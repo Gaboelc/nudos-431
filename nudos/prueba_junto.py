@@ -28,6 +28,11 @@ ANTES, DESPUES = 5.0, 15.0        # s de la mesa, a cada lado del cambio de paso
 # Lo que se ve de la escena: lo último de cada toma, en segundos (`escenas33.previa.linea`, la primera vez que sale).
 PRACTICA = {"perimetro-de-estacas": (("estaca", 1.0), ("estaca-cerca", 1.5), ("perimetro", 2.5), ("perimetro-tenso", 2.5),
                                      ("perimetro-lejos", 2.5))}
+# Donde una toma mira el suelo lejos del centro del lugar, la foto sale estirada (en `perimetro-lejos`, más de tres veces, con las
+# hojas blancas hechas rayas) y el césped de lejos es ralo y no la tapa. Ahí va otro pedazo de la foto, más cercano, como en el
+# comedor (`escenas.CORRIDA`): hacia dónde (grados), cuánto se corre y entre qué distancias pasa de uno al otro (d). Va en el lote de
+# la escena: las otras tomas y las demás escenas de la tienda no cambian.
+CORRIDA = {"perimetro-de-estacas": (200.0, 600.0, 200.0, 360.0)}
 
 
 def _carpeta() -> Path:
@@ -64,11 +69,13 @@ def trozos(linea: list, tomas) -> list[tuple[int, str]]:
     return out
 
 
-def con_aspecto(lote: dict, slug: str) -> dict:
-    """El lote de una escena con lo elegido para los 33: su cuerda y su luz, y los ajustes del video final."""
+def con_aspecto(lote: dict, slug: str, escena: str = "") -> dict:
+    """El lote de una escena con lo elegido para los 33: su cuerda y su luz, y los ajustes del video final; y su CORRIDA."""
     from .armado import AJUSTES_PRACTICA, aspecto_practica
     for x in lote["lugares"]:
         x["aspecto"].update(aspecto_practica(slug))
+        if escena in CORRIDA:
+            x.setdefault("escenas", {}).setdefault("formas", {})["CORRIDA"] = list(CORRIDA[escena])
     return {**lote, "ajustes": {**lote["ajustes"], **AJUSTES_PRACTICA}}
 
 
@@ -83,7 +90,7 @@ def practica(slug: str, pkl: str, probar: str = "") -> None:
     cuadros = pocos(cuadros) if probar else cuadros
     base = _carpeta() / f"practica-{slug}{'-prueba' if probar else ''}"
     ruta = dibujo.lote(e, escena, slug, base, cuadros, *TAM, muestras=0)      # las muestras las pone `con_aspecto`
-    ruta.write_text(json.dumps(con_aspecto(json.loads(ruta.read_text(encoding="utf-8")), slug)), encoding="utf-8")
+    ruta.write_text(json.dumps(con_aspecto(json.loads(ruta.read_text(encoding="utf-8")), slug, escena)), encoding="utf-8")
     (base / "tomas.json").write_text(json.dumps([t for _, t in cuadros]), encoding="utf-8")
     # prueba_luz.py es render/blender/lugares.py con la luz, el naranja y la cinta de los 33.
     with open(base / "blender.log", "w", encoding="utf-8") as log:

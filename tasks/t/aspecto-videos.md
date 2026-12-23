@@ -146,6 +146,15 @@ Tres casos, los peores entre los 33: liberación rápida 3, pescador doble 5 y c
 - **Más de 2 s, vertical:** liberación rápida 2 (7,8; antes, 9,2), nudo aguja 2 (3,4, igual), presilla de alondra 2 (3,4; antes, 3,6), ballestrinque doble 2 (2,6, igual), vuelta de braza 4 (2,4, igual) y cornamusa 3 (2,2; antes, 4,0). Ahí la cuerda pasa por arriba a todo lo ancho, y cambiar de lado casi no ayuda.
 - Los números de la lámina eran con el atado de ese día y 19 nudos; los atados nuevos cambiaron algunos pasos. El rizo, el pescador y la vuelta de escota, medidos con su atado de `D:/nudos/dos-cuerdas`.
 
+### El suelo estirado de la toma lejana del perímetro (22 dic)
+
+En `perimetro-lejos`, abajo a la izquierda, se veían puntos blancos y el suelo estirado en diagonal. **No es brillo ni una foto mal proyectada.** La foto del suelo se proyecta desde 1,7 m de alto en el centro del lugar; a 5 m de ahí sale estirada más de tres veces, y las hojas claras que trae quedan como rayas. El césped sí llega, pero esa cámara está a más de 4 m y le toca el nivel ralo (`escenas.NIVELES`), que no la tapa.
+
+- **Arreglo:** otro pedazo de la foto, más cercano, como ya se hace en el comedor (`escenas.CORRIDA`). Hacia 200°, corrido 600 d y mezclado entre 200 y 360 d: las sombras de los árboles siguen derechas. No añade briznas.
+- **Lo que cambia:** el 39 % de esa toma. En las otras cuatro del perímetro, nada.
+- **Dónde está:** `prueba_junto.CORRIDA`, solo en el video corto. **Falta ponerlo para el video de verdad** en el lote de la escena (`nudos/escenas33/dibujo.py`, `lote`), que es de la sesión de las escenas: `datos["escenas"]["formas"]["CORRIDA"]`. En `lugares.escenas_de` cambiaría las ocho escenas de la tienda.
+- **Las demás tomas lejanas** de los 33 no se han mirado con esto.
+
 ### El pasto casi blanco (22 dic)
 
 - **No lo causa la luz C:** está igual con la luz de hoy, y ya estaba anotado el 4 dic. Es el brillo de las hojas a contraluz (`Specular IOR Level` 0,3 en el césped, las hojas y las plantas de `utileria.py`): sin él, sale verde. El suelo ya lo lleva en 0 por lo mismo.
