@@ -65,6 +65,21 @@ def test_la_mano_se_pone_enfrente_del_nudo_y_tira_derecho(lado):
         assert np.allclose(mano.direccion, d[k])
 
 
+def test_un_firme_acostado_en_el_palo_todavia_no_lo_rodea():
+    """El de la vuelta de braza toca el palo desde su punta: la mano lo levanta y se pone enfrente de donde dobla.
+    En los demás, la cuerda rodea el poste desde que lo toca."""
+    poste = solido(cargar("ballestrinque").anfitrion)
+    suelto = _firme_de_lado(2.0)
+    assert E.donde_rodea(suelto, poste) == E.en_el_poste(suelto, poste)[0]
+    a = np.linspace(0, 4 * math.pi, 120)
+    X = np.column_stack([0.2 * a, -poste.rb * np.cos(a), poste.zc + poste.rb * np.sin(a)])
+    X = np.vstack([np.column_stack([np.arange(-12, 0, 0.2), np.full(60, X[0, 1]), np.full(60, poste.zc)]), X])
+    k = E.donde_rodea(X, poste)
+    assert E.en_el_poste(X, poste)[0] == 0 and 50 <= k <= 60
+    P = E.camino(X, poste)
+    assert P[-1][0] == pytest.approx(X[k, 0]) and P[-2][1] == pytest.approx(-poste.rb - 0.2 * k, abs=0.1)
+
+
 def test_tira_hasta_que_la_cuerda_queda_libre(monkeypatch):
     """Con el poste y el nudo un poco más arriba, para que la mesa no apriete la cuerda, y el poste más largo, para
     que no salga por la punta. Lo que sale va a la altura de la ficha y se corta con la cuerda ya libre."""
