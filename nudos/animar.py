@@ -993,12 +993,12 @@ def animar_apretado(spec, modelo) -> Animado | None:
     la última pose del video, con su depósito y su cola (`_apretado_en_la_pose`). El de un anillo (el
     prusik) va aparte: `vueltas_juntas.animar_apretado_junto`."""
     from .fisica.atar import SALTO, comprobar, saltos
-    if apretado_quieto(modelo):
-        return None
     anillo = next((k for k, c in enumerate(spec.cuerdas or ()) if c.dos_firmes), None)
-    if anillo is not None:
+    if anillo is not None and modelo.apretado is not None:
         from .vueltas_juntas import animar_apretado_junto
         return animar_apretado_junto(poses_atado(modelo)[-1], anillo)
+    if apretado_quieto(modelo):
+        return None
     final, apretado = modelo.pasos[-1], modelo.apretado
     A = np.asarray(final.puntos, float)
     Z = np.asarray(apretado.puntos, float)

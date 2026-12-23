@@ -29,6 +29,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from scipy.optimize import brentq
 
+from .anillo_apretado import _largo, _lomo, _parejo, _suave
 from .libre import TrazadoError
 
 # ---- El pescador doble -------------------------------------------------------------------
@@ -53,11 +54,6 @@ ENTRE = 0.15       # d: entre una pose y el camino, la gruesa sube un cuarto de 
 SUAVE = 0.7        # d: a cada lado, el promedio que quita las esquinas de una hebra
 FINO = 0.1         # d: de a cuánto va la hebra antes de repartir sus nodos
 MUESTRAS = {"puente": 160, "viejas": 240, "lazo": 160, "nueva": 120, "tramo": 160}
-
-
-def _suave(x):
-    x = np.clip(x, 0.0, 1.0)
-    return x ** 3 * (x * (6 * x - 15) + 10)
 
 
 def _unit(v):
@@ -178,13 +174,6 @@ def recogido(X, visible) -> np.ndarray:
 PIEZAS = ("puente", "viejas", "lazo", "nueva", "tramo")
 
 
-def _parejo(P, n: int) -> np.ndarray:
-    """n puntos a pasos iguales por el largo de la polilínea P."""
-    l = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
-    s = np.linspace(0.0, l[-1], n)
-    return np.column_stack([np.interp(s, l, P[:, i]) for i in range(3)])
-
-
 def _arco(p, d, q, e, n: int = 60) -> np.ndarray:
     """La cúbica de Hermite de p, saliendo hacia d, a q, llegando hacia e. Entre dos puntos de un círculo da el arco."""
     p, q, d, e = np.asarray(p, float), np.asarray(q, float), _unit(d), _unit(e)
@@ -223,11 +212,6 @@ def _de_la_pose(H, h: float, cortes: dict) -> dict:
     P = np.vstack([[H[0, 0], 0.0, H[0, 2]], H])
     return {k: np.column_stack([np.interp(np.linspace(a, b, MUESTRAS[k]), s, P[:, i]) for i in range(3)])
             for k, (a, b) in cortes.items()}
-
-
-def _lomo(y, centro: float, ancho: float):
-    """De 1 en `centro` a 0 a `ancho` de él, suave."""
-    return np.cos(0.5 * np.pi * np.clip((np.abs(y) - centro) / ancho, -1.0, 1.0)) ** 2
 
 
 @dataclass
@@ -412,10 +396,6 @@ class _Paso:
                                         vuelta=None if M.vuelta is None else M.vuelta + a * M.sobra[1]))
         _, a = _con_largo(lambda a: self.hebra(piezas(a), 0.0, M.sobra, E, M.giro, M.dobla, sube), self.L)
         return piezas(a)
-
-
-def _largo(Q) -> float:
-    return float(np.sum(np.linalg.norm(np.diff(Q, axis=0), axis=1)))
 
 
 def _con_largo(arma, L: float, a: float = 0.0) -> tuple[np.ndarray, float]:

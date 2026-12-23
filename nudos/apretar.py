@@ -36,6 +36,10 @@ relajado), apretado igual, con la secuencia invertida.
 
 Un nudo de plantilla no se aprieta: su plantilla ya traza la cuerda tensa.
 
+Un anillo que da vueltas a otra cuerda (el cordino del prusik) tampoco se aprieta así: con las rondas,
+las vueltas quedaban separadas como en el paso, y de verdad quedan lado a lado. Es una forma ya
+calculada (nudos/anillo_apretado.py), que se comprueba como un paso; si algo falla, se ve.
+
 Con la opción del motor (T15d), el apretado es el modo 2 del motor (nudos/fisica/asentar.py,
 `apretar`): el último paso asentado, con las manos de nudos/fisica/manos.py (`para_apretar`)
 tirando fuerte. Se comprueba como un paso, y sus fallas sí cuentan: el motor no busca la ronda que
@@ -150,7 +154,7 @@ def de_otro_proceso(respuesta, base):
 def apretado_delante(spec: Spec, final: Resultado, rondas: int = RONDAS) -> Resultado:
     """El nudo terminado apretado, por delante (lo primero de apretado())."""
     paso: Paso = spec.pasos[-1]
-    r = _con_motor(spec, paso, final, paso.secuencia)
+    r = _vueltas_juntas(spec, paso, final, paso.secuencia) or _con_motor(spec, paso, final, paso.secuencia)
     if r is not None:
         return r
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
@@ -165,11 +169,33 @@ def apretado_detras(spec: Spec, reverso: Resultado | None, rondas: int = RONDAS)
     paso: Paso = spec.pasos[-1]
     if reverso is None or (spec.anfitrion is not None and not spec.anfitrion.en_la_mesa):
         return None
-    r = _con_motor(spec, paso, reverso, invertida(paso.secuencia))
+    al_reves = invertida(paso.secuencia)
+    r = _vueltas_juntas(spec, paso, reverso, al_reves, detras=True) or _con_motor(spec, paso, reverso, al_reves)
     if r is not None:
         return r
-    return apretar(reverso, invertida(paso.secuencia), paso.pasadas, rondas=rondas,
-                   **_mesa(spec, paso))
+    return apretar(reverso, al_reves, paso.pasadas, rondas=rondas, **_mesa(spec, paso))
+
+
+def _vueltas_juntas(spec: Spec, paso: Paso, base: Resultado, secuencia, detras: bool = False) -> Resultado | None:
+    """El nudo de un anillo que da vueltas a la otra cuerda (`dos_firmes` en una de las dos), con las vueltas lado a lado
+    (nudos/anillo_apretado.py); en los demás, None. Las dos cuerdas llegan hasta donde llegan en `base`."""
+    m = next((k for k, c in enumerate(spec.cuerdas or ()) if c.dos_firmes), None)
+    if m is None or base.reparto is None:
+        return None
+    from .anillo_apretado import cuerdas, volteadas
+    rep, X = base.reparto, base.puntos
+    (g0, g1), (a, b) = rep.tramos[1 - m], rep.tramos[m]
+    G, C = cuerdas(float(rep.radio[g0]), float(rep.radio[a]), (X[g0, 1], X[g1, 1]), float(np.abs(X[a:b + 1, 0]).max()))
+    if X[a, 1] < 0:                                      # el anillo se recorre como en el paso
+        C = C[::-1]
+    partes = [G, C] if m == 1 else [C, G]
+    cuerda = np.repeat([0, 1], [len(P) for P in partes])
+    grosor = np.array([float(rep.grosor[i]) for i, _ in rep.tramos])[cuerda]
+    Y = np.vstack(partes)
+    if detras:
+        Y = volteadas(Y, grosor / 2, cuerda != m)
+    Y, _, rep, h = _remuestrear(Y, np.arange(len(Y)) * base.h, Reparto(cuerda, grosor, rep.nombres), base.h)
+    return _resultado(base.n, Y, h, secuencia, None, reparto=rep, pasadas=paso.pasadas)
 
 
 def _con_motor(spec: Spec, paso: Paso, base: Resultado, secuencia,
