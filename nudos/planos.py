@@ -1150,8 +1150,9 @@ TOMAS = {
         # dos formatos (Gabriel, 22 dic: «Apruebo con el arreglo»).
         "margarita": {"mira": (205.6, 142.8, 190.0), "pos": (180.5, 179.0, 187.0), "alto": 2.1, "entra": (0.9, 3.0),
                       "entra_ancho": (0.4, 3.0)},
-        # Con la margarita entera: con la mira en una punta, el seno de la otra se salía del cuadro (22 dic).
-        "margarita-punta": {"mira": (206.4, 141.6, 191.0), "pos": (193.4, 168.6, 193.0), "alto": 2.4},
+        # Con la margarita entera: con la mira en una punta, el seno de la otra se salía del cuadro (22 dic). En el
+        # vertical, también cuando se alarga al apretarla (23 dic).
+        "margarita-punta": {"mira": (206.4, 141.6, 191.0), "pos": (193.4, 168.6, 193.0), "alto": 3.1},
         "ropa": {"mira": (205.6, 142.8, 156.0), "pos": (17.9, 414.2, 141.0), "alto": 1.6},
         "margarita-tensa": {"mira": (205.6, 142.8, 186.0), "pos": (174.0, 186.0, 176.0), "alto": 1.6},
         "largo-lejos": {"mira": (205.0, 143.0, 150.0), "pos": (-170.0, 640.0, 210.0), "alto": 1.6},
