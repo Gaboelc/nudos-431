@@ -124,9 +124,9 @@ TENSOR = "tensor-ajustable-22dic"
 PIEZA = {"perimetro-de-estacas": "ballestrinque-perimetro", "viento-al-arbol": "media-llave-y-dos-cotes-lugar-f",
          "viento-a-la-estaca": TENSOR, "balde-en-el-poste": "ballestrinque-doble-lugar-e",
          "viento-a-la-anilla": "nudo-de-liberacion-rapida-lugar-d"}
-# Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
-# entonces el video deja el hueco, como hoy: con la pieza puesta, `armado` la buscaría en los lugares de los pilotos.
-EN_EL_VIDEO: frozenset = frozenset()
+# Las que ya entran al video (`video.practica`): las aprobadas por Gabriel que ya se probaron en él, de a una (23 dic). Las
+# dibuja nudos/practica33.py en su lugar de nudos/lugares.py. Las demás dejan el hueco.
+EN_EL_VIDEO: frozenset = frozenset({"linterna-en-la-entrada"})
 
 
 def tiene(spec) -> bool:

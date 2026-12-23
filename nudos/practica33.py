@@ -1,0 +1,97 @@
+"""El dibujo de «En la práctica» de los 33 en su video: la escena de nudos/escenas33 en su lugar de nudos/lugares.py.
+
+Lo usa `armado._dibujar_practica` con los nudos que no están en `utileria.LUGAR_DE`, que son los pilotos. Hace lo mismo que
+`utileria.preparar` y `utileria.preparar_cuadros` con ellos, con las piezas de la previa (escenas33/dibujo.py): el lugar se
+arma quieto una vez (`preparar`) y cada cuadro lleva sus cuerdas, lo que se mueve y la tela que mueve la cuerda (`tanda`). La
+cámara y dónde se escribe los pone el video.
+
+Va aparte de nudos/escenas33, que entra en la huella del motor (`video.codigo_33`): cambiar el dibujo no vuelve a atar nada.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+from . import RAIZ
+
+# Con la luz de relleno, la cinta, el enfoque sin temblor y, si hay viento, el pasto y las telas que se mueven.
+GUION = RAIZ / "render" / "blender" / "viento33.py"
+# Lo que dibuja estos cuadros, además de `armado.CODIGO_PRACTICA_33`.
+CODIGO = ("nudos/practica33.py", "nudos/escenas33/dibujo.py", "nudos/escenas33/pieza.py", "nudos/lugares.py",
+          "render/blender/lugares.py", "render/blender/viento33.py", "render/blender/mece.py", "render/blender/telas33.py")
+
+
+def escena_de(ap: dict):
+    """La escena (`Escena33`), de vuelta de su pieza guardada (`video.practica`)."""
+    from .escenas33.pieza import Escena33
+    return Escena33(ap["X"], ap["fases"], ap["fallas"], ap["medidas"], ap.get("cuerdas") or {}, ap.get("movimientos") or {},
+                    ap.get("datos") or {}, ap.get("visible"), ap.get("h"))
+
+
+def preparar(ap: dict, escena: str, slug: str, ks: list[int], carpeta: Path, aviso=print) -> tuple[dict, dict]:
+    """Lo que no cambia entre cuadros: el lugar sin la copia del nudo, como lo lee render/blender/lugares.py, y lo que cada
+    cuadro de `ks` lleva ya preparado (la tela que mueve la cuerda, que se suaviza con los de al lado)."""
+    from . import lugares as L
+    from .escenas33 import dibujo as D
+    l = D.lugar_sin_su_nudo(escena, slug)
+    datos = L.preparar(l, Path(carpeta) / "mallas", aviso)
+    datos["cuadros"] = {"toldo": None}
+    ks = sorted(set(ks))
+    telas = D.telas_de(escena_de(ap), escena, ks, Path(carpeta) / "mallas")
+    for o in datos["objetos"]:
+        if o["nombre"] in telas[0]:
+            o["cuello"] = telas[0][o["nombre"]]
+    return datos, {k: {"telas": t} for k, t in zip(ks, telas) if t}
+
+
+def _pesos(pasos: list, taus) -> list[np.ndarray]:
+    """Cuánto cuenta en cada instante cada toma de un plano, con el arranque y la llegada suaves de `planos.metas`."""
+    ts = np.array([t for t, _ in pasos], float)
+    P = np.eye(len(ts))
+    out = np.tile(P[0], (len(taus), 1))
+    for i in range(len(ts) - 1):
+        u = np.clip((np.asarray(taus, float) - ts[i]) / max(ts[i + 1] - ts[i], 1e-6), 0.0, 1.0)
+        u = u * u * (3 - 2 * u)
+        dentro = taus >= ts[i]
+        out[dentro] = P[i] + (P[i + 1] - P[i]) * u[dentro, None]
+    return list(out.T)
+
+
+def mover_camaras(cams: list[dict], e, planos: list, ks: list[int], taus, ap: dict, tomas: dict, lugar) -> list[dict]:
+    """Las cámaras de un plano del video (`planos.cuadros`) con lo que les agrega la escena: lo que se mueve la toma que sigue
+    algo (`previa.camaras`: el saco que sube, el amarre acostado), sumado a la cámara del video, y, en el primer plano que
+    muestra una toma que entra corrida o se acerca, `planos.entrando`, desde que empieza el plano."""
+    from . import planos as PL
+    from .escenas33.previa import camaras
+    pasos = e.camara or [(e.desde, next(iter(tomas)))]
+    v = escena_de(ap)
+    C = np.array([[*c["pos"], *c["target"]] for c in cams], float)
+    for (_, n), w in zip(pasos, _pesos(pasos, taus)):
+        quieta = np.r_[tomas[n]["pos"], tomas[n]["target"]]
+        C += w[:, None] * (camaras(v, ap["escena"], lugar, [(k, n) for k in ks], tomas, entran=False) - quieta)
+    una = pasos[0][1]
+    toma = PL.TOMAS[lugar.clave][una]
+    primero = next((p for p in planos if una in [n for _, n in p.camara]), e)
+    if primero.desde == e.desde and any(x.startswith(("entra", "acerca")) for x in toma):
+        C = np.array([PL.entrando(c, toma, max(t - e.desde, 0.0), tomas[una]["aspecto"]) for c, t in zip(C, taus)])
+    return [{**c, "pos": x[:3], "target": x[3:]} for c, x in zip(cams, C)]
+
+
+_E = _ESCENA = _FIJO = None         # en cada proceso que prepara: la escena, su nombre y lo que ya está preparado
+
+
+def iniciar(ap: dict, escena: str, fijo: dict) -> None:
+    global _E, _ESCENA, _FIJO
+    _E, _ESCENA, _FIJO = escena_de(ap), escena, fijo
+
+
+def tanda(ks: list[int], carpeta: str) -> list[dict]:
+    """Los cuadros `ks` de la escena, con sus mallas en `carpeta`: sus cuerdas, dónde va lo que se mueve y su tela."""
+    from .escenas33 import dibujo as D
+    carpeta = Path(carpeta)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    estilo, cuales, hechas = D.ESTILO.get(_ESCENA, "real"), D.CHICOTES.get(_ESCENA, ()), {}
+    return [{"k": int(k), "toma": "", "titulo": "", "cuerdas": D.cuadros_de(_E, k, carpeta, estilo, hechas, cuales),
+             "movimientos": {n: np.asarray(M[k], float).tolist() for n, M in _E.movimientos.items()}, **_FIJO.get(k, {})}
+            for k in ks]

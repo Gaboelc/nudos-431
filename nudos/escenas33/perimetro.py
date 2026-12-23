@@ -314,6 +314,8 @@ def _tensa(p0, t0, p3, t3, comba: float) -> np.ndarray:
     """La cuerda tensa de p0 a p3 (`puesto.curva`, con asas de MANO_TENSA), que cuelga `comba` en su medio medida desde
     la recta entre sus puntas: las direcciones con que sale y llega la suben o la bajan, y se corrige."""
     from .tensar import comba as comba_de
+    if np.linalg.norm(np.asarray(p3, float) - np.asarray(p0, float)) < 1e-6:      # la mano, todavía en la punta del nudo
+        return P.curva(p0, t0, p3, t3, 0.0, mano=MANO_TENSA)
     c = comba
     for _ in range(4):
         C = P.curva(p0, t0, p3, t3, c, mano=MANO_TENSA)

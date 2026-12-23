@@ -1499,6 +1499,9 @@ def cuadros(e: EnTiempo, a: int, b: int, fps: int, hp: Horario, ap: dict, spec, 
         k, fase_ = motor_en(hp.segmentos, max(tau, e.desde + 1e-4))
         lista.append(Cuadro(cuerda_de(ap, k), total + 1, fase_, None, 0, practica=k))
     cams = K.ruta(metas(e, camaras, taus, fps, asp), fps).camaras()
+    if ap.get("escena") in LUGAR:                       # una de los 33: hay tomas que siguen algo o entran corridas
+        from .practica33 import mover_camaras
+        cams = mover_camaras(cams, e, hp.planos, [c.practica for c in lista], taus, ap, camaras, lugar_de(spec))
     nombres = [n for _, n in e.camara] or [next(iter(camaras))]
     foco = np.asarray(camaras[nombres[0]]["target"], float)
     for c, cam in zip(lista, cams):

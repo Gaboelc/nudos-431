@@ -2119,6 +2119,14 @@ def test_una_copia_con_otros_cruces_no_sale(monkeypatch):
         Q.terminado(Q.LLAVE, 18.75, 3.0)
 
 
+def test_la_cuerda_tensa_del_perimetro_empieza_con_la_mano_en_la_punta():
+    """Sin largo no hay comba que corregir: daba nan y la escena no se armaba (23 dic)."""
+    p, t = np.array([10.0, 0.0, 90.0]), np.array([1.0, 0.0, 0.0])
+    assert np.allclose(E._tensa(p, t, p, t, 0.0), p)
+    C = E._tensa(p, t, p + [0.02, 0.0, 0.0], t, 0.01)
+    assert np.all(np.isfinite(C)) and np.allclose(C[-1], p + [0.02, 0.0, 0.0], atol=0.01)
+
+
 def test_lo_que_la_mano_jala_cuelga_de_ella_hasta_la_tierra():
     lado = np.array([0.0, 1.0, 0.0])
     for largo in (30.0, 90.0, 140.0):
@@ -2979,14 +2987,13 @@ def test_una_pieza_del_lugar_atada_con_otra_ficha_no_pasa(monkeypatch, tmp_path)
             pieza(cambia)
 
 
-def test_ninguna_escena_de_los_33_entra_todavia_al_video():
-    """Entran a `main` apagadas (22 dic): varias esperan a Gabriel y ninguna tiene su dibujo. Al encender la primera, esta
-    prueba pasa a decir cuáles son."""
+def test_que_escenas_de_los_33_entran_al_video():
+    """Se encienden de a una, ya aprobadas por Gabriel y probadas en el video (23 dic). Las demás dejan el hueco."""
     from nudos import RAIZ
     from nudos import escenas33 as E33
     from nudos.spec import cargar
-    assert E33.EN_EL_VIDEO == frozenset()
-    assert not [r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))]
+    assert E33.EN_EL_VIDEO == {"linterna-en-la-entrada"}
+    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"presilla-de-alondra"}
 
 
 def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):
@@ -2998,11 +3005,10 @@ def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp
 
 
 def test_la_prueba_del_dibujo_conectado_distingue(monkeypatch, tmp_path):
-    """El piloto, que el video sí dibuja, pide su lugar; una de los 33 sin conectar, no."""
+    """El piloto pide su lugar de la utilería; una de los 33, el de su escena, y una que no tiene lugar, ninguno."""
     assert _lugar_que_dibuja("as-de-guia", monkeypatch, tmp_path) == "comedor"
-    from nudos.escenas33 import EN_EL_VIDEO
-    for escena in sorted(set(ESCENAS) - EN_EL_VIDEO)[:1]:
-        assert _lugar_que_dibuja(_nudo_de(escena), monkeypatch, tmp_path) is None
+    monkeypatch.delitem(PL.LUGAR, "saco-de-arroz")
+    assert _lugar_que_dibuja(_nudo_de("saco-de-arroz"), monkeypatch, tmp_path) is None
 
 
 # --------------------------------------------------------------------------
