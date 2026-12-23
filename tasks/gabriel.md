@@ -8,6 +8,10 @@ Lo que la gestora eligió con la opción recomendada, para que lo cambies si qui
 
 - Todavía nada.
 
+Para que lo veas, sin nada que decidir:
+
+- **El final del tensor ajustable en el video:** el remate ya llega despacio hasta las vueltas y termina como la ficha que aprobaste; antes llegaba de un salto. `D:/nudos/atar-33/sesion/apretar-9/tensor-remate-antes-despues.png`.
+
 ## Ahora
 
 - **Los dobleces de guardada, dibujados** (23 dic; **espera** la imagen de la prueba de las arrugas): eligió «Solo dibujadas» el 23 dic. Se le enseñan en la tienda, la lona de la leña, el toldo chico del almacén y la bandera, más suaves ahí, antes de usarlos.
