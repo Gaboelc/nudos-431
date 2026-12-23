@@ -320,6 +320,10 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
         {"k": k, "t": DESDE + k / FPS, "cuerdas": [], "camara": cams[k], "salida": str(destino / f"{k:04d}.png")}
         for k in range(*cuadros)]}
     L["mece"] = lote_mece(L, version)
+    if L["mece"]:
+        m, ts = M.de_lote(L["mece"]), [j["t"] for j in L["cuadros"]["trabajos"]]
+        L["mece"]["mapas"] = str(destino / "mapas.npz")
+        np.savez(L["mece"]["mapas"], t=np.array(ts), mapas=np.stack([m.mapa(t) for t in ts]))
     lote = {"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": muestras or 24, "sin_temblor": True},
             "ancho": W, "alto": H, "salida": str(destino), "lugares": [L]}
     ruta = destino / "lote.json"

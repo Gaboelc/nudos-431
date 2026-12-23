@@ -3,12 +3,12 @@ de Blender 5.2, sin interfaz, y la llama nudos/prueba_pasto.py:
 
     blender --background --factory-startup --python render/blender/mece.py -- --lote <lote.json>
 
-El lote es el de render/blender/lugares.py. Con «mece» en un lugar (nudos/mece.py, `de_lote`) su pasto cercano se mece; sin él,
-todo sale como con lugares.py. Lleva los ajustes y la luz de los 33 (video_ajustes.py y luz_practica.py).
+El lote es el de render/blender/lugares.py. Con «mece» en un lugar (nudos/prueba_pasto.py, `lote_mece`) su pasto cercano se mece;
+sin él, todo sale como con lugares.py. Lleva los ajustes y la luz de los 33 (video_ajustes.py y luz_practica.py).
 
 **No se guarda una malla por cuadro:** cada brizna lleva una sola vez su raíz, cuánto cede y su fase, y el material la dobla en
 la tarjeta (el desplazamiento de verdad de EEVEE). En cada cuadro cambian solo la imagen de 64 × 64 con el doblez de cada lugar
-(`Mece.mapa`) y el reloj del vaivén. La cuenta de los nodos es la de `mece.doblar`.
+(`Mece.mapa`, que llega ya calculado en un archivo: el viento necesita lo que Blender no trae) y el reloj del vaivén. La cuenta de los nodos es la de `mece.doblar`.
 
 Solo se tocan los materiales del pasto (el césped, las matas de `grass_bermuda_01` y las de los atlas de briznas): el suelo, la
 tierra, las hojas caídas y las demás plantas se quedan como están. Va aparte para no cambiar la huella de ningún video.
@@ -18,6 +18,7 @@ from __future__ import annotations
 import math
 import os
 import sys
+from types import SimpleNamespace
 
 import bpy
 import numpy as np
@@ -127,7 +128,9 @@ def armar(escena, a, lugar, carpeta):
     U.seg._PUESTAS.clear()
     VA.clear()
     if lugar.get("mece"):
-        mv = M.de_lote(lugar["mece"])
+        mv = SimpleNamespace(**{k: lugar["mece"][k] for k in ("fuerza", "foco", "cerca", "lejos")})
+        with np.load(lugar["mece"]["mapas"]) as z:
+            mv.t, mv.mapas = z["t"], z["mapas"]
         VA.update(mece=mv, estorbos=[(np.asarray(X, float), float(r)) for X, r in lugar["mece"].get("estorbos", [])], celdas=[], matas=set(),
                   relojes=[])
     _armar(escena, a, lugar, carpeta)
@@ -153,7 +156,11 @@ def poner_viento(t: float) -> None:
     """El pasto en el tiempo t del viento."""
     img = VA["imagen"]
     px = np.zeros((M.LADO, M.LADO, 4), np.float32)
-    px[..., :2] = VA["mece"].mapa(t)
+    mv = VA["mece"]
+    i = int(np.argmin(np.abs(mv.t - t)))
+    if abs(mv.t[i] - t) > 1e-6:
+        raise RuntimeError(f"no hay un mapa del viento para t = {t}")
+    px[..., :2] = mv.mapas[i]
     px[..., 3] = 1.0
     img.pixels.foreach_set(px.ravel())
     img.update()

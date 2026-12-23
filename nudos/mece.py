@@ -1,7 +1,8 @@
 """El pasto cercano que se mece apenas con el viento de la escena: una prueba (Gabriel, 22 dic; tasks/t/prueba-pasto.md),
 apagada si el lote no la pide.
 
-Solo numpy, como nudos/pasto.py y nudos/escenas.py. Todo va en diámetros de cuerda (1 d = 8 mm), con la tierra en z = 0, y
+Solo numpy, como nudos/pasto.py y nudos/escenas.py, porque Blender no trae más; el viento se pide solo en `de_lote`, que
+corre fuera de Blender. Todo va en diámetros de cuerda (1 d = 8 mm), con la tierra en z = 0, y
 el tiempo, en segundos.
 
 - **El viento es el de la escena** (nudos/fisica/viento.py, `Campo`), a `ALTURA` del suelo. `Mece.doblez` dice cuánto y
@@ -14,7 +15,7 @@ el tiempo, en segundos.
 - **Nada toca la cuerda:** junto a lo que no se puede atravesar (la cuerda, la estaca) el pasto se queda quieto (`calma`).
 
 render/blender/mece.py hace esta misma cuenta en la tarjeta, sin guardar una malla por cuadro: el doblez de cada cuadro va en
-una imagen chica (`Mece.mapa`) y las cuentas de `briznas`, en la malla, una sola vez.
+una imagen chica (`Mece.mapa`, calculada antes) y las cuentas de `briznas`, en la malla, una sola vez.
 
 Va aparte a propósito: nudos/pasto.py, nudos/escenas.py y render/blender/utileria.py están en la huella de «En la práctica»
 (`armado.CODIGO_PRACTICA`), y tocarlos vuelve a dibujar todos los nudos.
@@ -23,11 +24,14 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from . import escenas as E, pasto as P
-from .fisica.viento import Campo, Racha
+
+if TYPE_CHECKING:
+    from .fisica.viento import Campo
 
 SEMILLA = 431
 ALTURA = 125.0            # d: a qué altura se mide el viento (1 m). Junto al suelo es más lento, y eso ya va en la fuerza
@@ -132,17 +136,28 @@ def briznas(nivel: int, V, estorbos=None) -> dict:
             "fase": np.repeat(fase, nv).astype(np.float32)}
 
 
+def cerca_de(Q, eje, tope: float) -> np.ndarray:
+    """La distancia de cada punto de Q (n, k) al más cercano de `eje` (m, k), y `tope` si es más. Sin scipy."""
+    Q, eje = np.asarray(Q, float), np.asarray(eje, float)
+    out = np.full(len(Q), float(tope))
+    # El eje por tramos seguidos: cada uno mira solo los puntos de su caja.
+    for E_ in np.array_split(eje, max(1, len(eje) // 64)):
+        i = np.flatnonzero(((Q > E_.min(0) - tope) & (Q < E_.max(0) + tope)).all(1))
+        for j in np.array_split(i, max(1, len(i) // 20000)):
+            out[j] = np.minimum(out[j], np.sqrt(((Q[j, None] - E_[None]) ** 2).sum(-1).min(1)))
+    return out
+
+
 def calma(B, estorbos, margen=CALMA) -> np.ndarray:
     """De 0 a 1, cuánto se deja mover cada brizna B (n, k, 3): nada si alguno de sus puntos llega a CALMA[0] d de algo que
     no se puede atravesar, y entero desde CALMA[1]. `estorbos`: [(puntos (m, 3), radio)], el eje de cada cosa."""
-    from scipy.spatial import cKDTree
     B = np.asarray(B, float)
     k = np.linspace(0, B.shape[1] - 1, 3 * (B.shape[1] - 1) + 1)
     i = np.minimum(k.astype(int), B.shape[1] - 2)
     Q = B[:, i] + (k - i)[None, :, None] * (B[:, i + 1] - B[:, i])
     out = np.ones(len(B))
     for eje, r in estorbos:
-        d, _ = cKDTree(np.asarray(eje, float)).query(Q.reshape(-1, 3), distance_upper_bound=r + margen[1] + 0.1)
+        d = cerca_de(Q.reshape(-1, 3), eje, r + margen[1] + 0.1)
         out = np.minimum(out, P.suave(d.reshape(len(B), -1).min(1) - r, *margen))
     return out
 
@@ -156,13 +171,12 @@ def matas(puntos: dict, alcances, estorbos=None) -> np.ndarray:
     n = len(puntos["pos"])
     cede = np.random.default_rng((SEMILLA, 32)).uniform(1 - SUELTA, 1 + SUELTA, n)
     if estorbos and n:
-        from scipy.spatial import cKDTree
         M = np.asarray(alcances, float)[puntos["cual"]] * np.asarray(puntos["tam"], float)[:, None]
         for eje, r in estorbos:
             eje = np.asarray(eje, float)
             eje = eje[eje[:, 2] < M[:, 0].max() + r + CALMA[1]]
             if len(eje):
-                d, _ = cKDTree(eje[:, :2]).query(np.asarray(puntos["pos"], float)[:, :2])
+                d = cerca_de(np.asarray(puntos["pos"], float)[:, :2], eje[:, :2], r + M[:, 1].max() + CALMA[1] + 0.1)
                 cede = cede * P.suave(d - r - M[:, 1], *CALMA)
     return cede.astype(np.float32)
 
@@ -174,6 +188,7 @@ def cede_en_mata(z, cede) -> np.ndarray:
 
 def de_lote(m: dict) -> Mece:
     """El movimiento que pide un lote: {"campo": los números de `Campo`, "fuerza", "foco", "cerca", "lejos"}."""
+    from .fisica.viento import Campo, Racha
     c = dict(m["campo"])
     c["direccion"] = np.asarray(c["direccion"], float)
     c["rachas"] = tuple(Racha(**r) for r in c.get("rachas", ()))

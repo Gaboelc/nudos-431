@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-from nudos import escenas as E, mece as M, pasto as P, toldo as T
+from nudos import RAIZ, escenas as E, mece as M, pasto as P, toldo as T
 from nudos.fisica.viento import Campo
 
 CAMPO = {"direccion": [-1.0, 0.0, 0.0], "media": T.MEDIA, "desde": T.DESDE, "subir": T.SUBIR, "semilla": T.SEMILLA,
@@ -208,3 +208,21 @@ def test_el_vigilante_corta_solo_lo_suyo_y_mide_el_pico():
         assert otro.poll() is None
     finally:
         otro.kill()
+
+
+def test_la_distancia_sin_scipy_es_la_de_siempre():
+    from scipy.spatial import cKDTree
+    rng = np.random.default_rng(3)
+    eje = np.cumsum(rng.normal(0, 0.2, (500, 3)), 0)
+    Q = rng.uniform(-12, 12, (4000, 3))
+    d, _ = cKDTree(eje).query(Q)
+    assert np.allclose(M.cerca_de(Q, eje, 5.0), np.minimum(d, 5.0))
+
+
+def test_blender_puede_importarlo():
+    """El Python de Blender no trae yaml ni scipy."""
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, "-c", "import sys; sys.modules['yaml'] = sys.modules['scipy'] = None; from nudos import mece"],
+                       capture_output=True, text=True, cwd=RAIZ)
+    assert r.returncode == 0, r.stderr
