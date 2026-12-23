@@ -10,6 +10,11 @@ deja en build/atar/:
   Blender con la escena de T16, a 1280 × 720 y 30 cuadros por segundo.
 - `<slug>-previa.mp4`, el nudo entero en baja calidad (960 × 540, 16 muestras, 15 cuadros por
   segundo), para ver todos los pasos.
+- `<slug>-finales.png`, el último paso y los finales que comparó el apretado, lado a lado.
+
+Después del último paso aprieta el nudo, como el video final (`animar.animar_apretado`): sin eso, «0 fallas» no
+decía nada del final, y el as de guía español, la silla de bombero y el arnés de hombre terminaban flojos o torcidos
+sin que nada lo mostrara (22 dic).
 
 La cámara va por tramos: cada paso tiene su toma, encuadrada con la cuerda de ese paso, y la
 cámara solo se mueve en la pausa. En una plantilla, el ángulo alrededor de la mesa se elige en
@@ -38,6 +43,7 @@ from .fisica.atar import FPS
 DESTINO = BUILD / "atar"
 PILOTOS = ("as-de-guia", "amarre-cuadrado")
 PAUSA = 1.5           # s quieta en la pose de la ficha al final de cada paso
+DUDA = 1.5            # d: si el final que se elige deja más cuerda dentro que el otro por más de esto, se avisa
 QUIETA = 0.5          # s de la pausa antes de que la cámara se mueva
 CAMBIO = 0.8          # s que tarda la cámara en ir de una toma a la siguiente
 GIRO = math.radians(8)   # el giro lento de la cámara a lo largo de un paso
@@ -73,6 +79,11 @@ def linea_de_tiempo(modelo, animados) -> list[Cuadro]:
     out = [Cuadro(primero.puntos, primero.n, "pausa", primero.resaltado,
                   visible=getattr(primero, "visible", None)) for _ in range(pausa)]
     for a in animados:
+        if a.modo == "apretar":
+            # El nudo terminado que se aprieta: no es un paso, y nada se resalta.
+            out += [Cuadro(np.asarray(X), a.n, "apretar", None) for X in a.X[1:]]
+            out += [Cuadro(np.asarray(a.X[-1]), a.n, "pausa", None) for _ in range(pausa)]
+            continue
         B = P[a.n]
         fase_de = {}
         for nombre, (f0, f1) in a.fases.items():
@@ -85,6 +96,72 @@ def linea_de_tiempo(modelo, animados) -> list[Cuadro]:
         out += [Cuadro(B.puntos, a.n, "pausa", B.resaltado, visible=getattr(B, "visible", None))
                 for _ in range(pausa)]
     return out
+
+
+def revisar_apretado(modelo, a) -> dict:
+    """Lo que se dice del apretado `a` (None si el nudo no se aprieta en el video): con qué final termina, cuánta cuerda
+    deja dentro cada uno de los que se compararon y, si el elegido no es el que más aprieta, un aviso. No es una falla:
+    sobre un poste la medida es menos segura, y si el nudo queda torcido solo se ve en la imagen. En los nudos de
+    `animar.APRETAR_POR_RONDAS` el de la ficha se eligió mirándolos, así que no se avisa."""
+    from .animar import APRETAR_POR_RONDAS, cuerda_dentro
+    if a is None:
+        return {"aprieta": False}
+    out = {"aprieta": True, "segundos": round(len(a.X) / FPS, 1), "fallas": len(a.fallas), "elige": a.elige}
+    if a.finales:
+        f = modelo.pasos[-1]
+        d = {k: cuerda_dentro(X, f.h, f.reparto) for k, X in a.finales.items()}
+        out["dentro"] = {k: None if v is None else round(v, 1) for k, v in d.items()}
+        otros = {k: v for k, v in d.items() if k != a.elige and v is not None}
+        a_mano = modelo.spec.slug in APRETAR_POR_RONDAS and a.elige == "ficha"
+        if not a_mano and d.get(a.elige) is not None and otros and min(otros.values()) < d[a.elige] - DUDA:
+            k = min(otros, key=otros.get)
+            out["aviso"] = (f"termina con el final «{a.elige}», que deja {d[a.elige]:.0f} d de cuerda dentro del nudo, y el "
+                            f"otro, «{k}», {d[k]:.0f}: mira la imagen de los finales")
+    return out
+
+
+def decir_apretado(r: dict) -> list[str]:
+    """Los renglones que `prueba-atar` imprime del apretado."""
+    if not r["aprieta"]:
+        return ["  no se aprieta en el video: termina en el último paso"]
+    otros = "; ".join(f"«{k}», {v:.0f} d dentro" for k, v in r.get("dentro", {}).items() if v is not None)
+    out = [f"  apretado: {r['segundos']} s, {r['fallas']} fallas"
+           + (f"; termina con el final «{r['elige']}» ({otros})" if otros else "")]
+    return out + ([f"  AVISO: {r['aviso']}"] if "aviso" in r else [])
+
+
+def imagen_finales(modelo, a, salida: Path) -> Path | None:
+    """El último paso y los finales que se compararon, lado a lado, desde arriba y desde la vista de la previa, sin
+    Blender (`hoja._cuadro`): un nudo torcido, o un lazo de canto, solo se ve ahí. None sin finales."""
+    if a is None or not a.finales:
+        return None
+    from PIL import Image, ImageDraw
+    from .anfitrion import solido
+    from .construir import datos_json
+    from .hoja import ANCHO, hoja
+    spec, ult = modelo.spec, modelo.pasos[-1]
+    e = spec.terminado.encuadre or spec.encuadre
+    datos = datos_json(modelo)
+    if e is not None:
+        datos["encuadre"] = {"x": list(e.x), "y": list(e.y)}
+    base = {**datos["pasos"][-1], "resaltado": None}
+    nombres = ["paso " + str(ult.n)] + [f"final «{k}»" + (", el del video" if k == a.elige else "") for k in a.finales]
+    datos["pasos"] = [{**base, "n": n, "puntos": np.asarray(X, float).tolist()}
+                      for n, X in zip(nombres, [ult.puntos, *a.finales.values()])]
+    ho = None if spec.anfitrion is None else solido(spec.anfitrion).datos()
+    filas = [hoja(datos, v, ho) for v in ("arriba", str(round(math.degrees(POLAR))))]
+    ancho = ANCHO * len(nombres)
+    im = Image.new("RGB", (ancho, sum(f.height for f in filas)), "white")
+    d, y = ImageDraw.Draw(im), 0
+    for f in filas:
+        im.paste(f.crop((0, 0, ancho, f.height)), (0, y))
+        for k, n in enumerate(nombres):          # encima del «Paso…» de la hoja
+            d.rectangle((k * ANCHO + 6, y + 5, k * ANCHO + 260, y + 27), fill=(230, 230, 230))
+            d.text((k * ANCHO + 12, y + 10), n, fill=(30, 30, 30))
+        y += f.height
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    im.save(salida)
+    return salida
 
 
 # --------------------------------------------------------------------------
@@ -162,6 +239,7 @@ def _tapado(c: dict, puntos, solido) -> float:
 def tomas(spec, modelo, cuadros: list[Cuadro], aspecto) -> dict[int, tuple[dict, dict]]:
     """La toma de cada paso animado: (al empezar, al terminar), con el giro lento entre las dos."""
     from .animar import cuerda_visible, de_plantilla
+    from .video import az_de_la_ficha
     P = {r.n: r for r in modelo.pasos}
     e = spec.encuadre
     out = {}
@@ -170,15 +248,18 @@ def tomas(spec, modelo, cuadros: list[Cuadro], aspecto) -> dict[int, tuple[dict,
         if c.fase != "pausa":
             movidos.setdefault(c.paso, []).append(cuerda_visible(c.X, modelo.pasos[-1].h, c.visible)[0])
     for n, Xs in movidos.items():
-        A, B = P[n - 1].puntos, P[n].puntos
+        apretado = n not in P                    # el nudo terminado que se aprieta, después del último paso
+        A, B = P[n - 1].puntos, Xs[-1] if apretado else P[n].puntos
         pts = np.vstack([A, B] + [np.asarray(x) for x in Xs[::10]])
         if e is not None:
             m = 3.0
             dentro = ((pts[:, 0] > e.x[0] - m) & (pts[:, 0] < e.x[1] + m)
                       & (pts[:, 1] > e.y[0] - m) & (pts[:, 1] < e.y[1] + m))
             pts = pts[dentro]
-        az = AZ
-        if spec.plantilla is not None:
+        az = az_de_la_ficha(spec)
+        if spec.plantilla is not None and apretado:
+            az = az_previo                       # mira como el último paso
+        elif spec.plantilla is not None:
             solido, _ = de_plantilla(spec, n)
             r0 = int(round(P[n].resaltado[0] / P[n].h)) if P[n].resaltado else 0
             r1 = int(round(P[n].resaltado[1] / P[n].h)) if P[n].resaltado else len(B)
@@ -192,6 +273,7 @@ def tomas(spec, modelo, cuadros: list[Cuadro], aspecto) -> dict[int, tuple[dict,
                 if mejor is None or clave < mejor[0]:
                     mejor = (clave, cand)
             az = mejor[1]
+        az_previo = az
         out[n] = (toma(pts, POLAR, az - GIRO / 2, aspecto), toma(pts, POLAR, az + GIRO / 2, aspecto))
     return out
 
@@ -274,6 +356,9 @@ def renderizar_cuadros(cuadros: list[Cuadro], h: float, mallas: list[dict], dos_
     """Dibuja los cuadros con Blender y arma el video con ffmpeg. Devuelve los tiempos. Con
     `reparto` (`dos_cuerdas_dibujo.reparto_video`), un nudo de varias cuerdas: una malla por cuerda, cada
     una con su grosor y su color."""
+    from . import previa_rapida
+    if previa_rapida.pedida():      # con EEVEE, unas veces más rápido; NUDOS_PREVIA=cycles, el dibujo de aquí abajo
+        return previa_rapida.renderizar_cuadros(cuadros, h, mallas, dos_remates, salida, tam, muestras, fps, reparto)
     from .dos_cuerdas_dibujo import escena_cuerdas
     from . import blender
     t0 = time.time()
@@ -292,7 +377,7 @@ def renderizar_cuadros(cuadros: list[Cuadro], h: float, mallas: list[dict], dos_
                 cuerdas = [{"espina": X.ravel().tolist(), "radio": 0.5, "grosor": 1.0,
                             "color": "azul", "tramos": _tramos(len(X), h, c.resaltado, dos_remates)}]
             else:
-                cuerdas = escena_cuerdas(X, h, c.resaltado, dos_remates, reparto)
+                cuerdas = escena_cuerdas(X, h, c.resaltado, dos_remates, reparto, getattr(c, "visible", None))
             esc = {"cuerdas": cuerdas, "mallas": mallas}
             hechas = []
             for j, cu in enumerate(cuerdas):
@@ -338,7 +423,9 @@ def guardar(slug: str, cuadros: list[Cuadro], animados, destino: Path) -> None:
     destino.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(destino / f"{slug}.npz",
                         **{f"c{k:05d}": np.asarray(c.X, np.float32) for k, c in enumerate(cuadros)})
-    info = {"fps": FPS, "cuadros": [{"paso": c.paso, "fase": c.fase, "visible": c.visible} for c in cuadros],
+    info = {"fps": FPS, "cuadros": [{"paso": c.paso, "fase": c.fase,
+                                     "visible": np.asarray(c.visible).tolist() if np.ndim(c.visible) else c.visible}
+                                    for c in cuadros],
             "tramos": [{"paso": a.n, "modo": a.modo, "fases": a.fases, "medidas": a.medidas,
                         "fallas": a.fallas} for a in animados]}
     (destino / f"{slug}.json").write_text(json.dumps(info, indent=1, ensure_ascii=False),
@@ -347,10 +434,14 @@ def guardar(slug: str, cuadros: list[Cuadro], animados, destino: Path) -> None:
 
 def cargar_cuadros(slug: str, modelo, destino: Path = DESTINO) -> list[Cuadro]:
     """Los cuadros que guardó `guardar`, con su paso, su movimiento y el resaltado del paso."""
+    from .animar import poses_atado
     info = json.loads((destino / f"{slug}.json").read_text(encoding="utf-8"))
-    P = {r.n: r for r in modelo.pasos}
+    # Lo resaltado, a lo largo de la cuerda del video, que lleva más firme que la ficha: con el de la ficha, la previa
+    # pintaba otro pedazo, tan corrido como el firme de más (en el as de guía español, 80 a 120 d: fuera del cuadro).
+    P = {r.n: r for r in poses_atado(modelo)}
     with np.load(destino / f"{slug}.npz") as z:
-        return [Cuadro(z[f"c{k:05d}"].astype(float), c["paso"], c["fase"], P[c["paso"]].resaltado,
+        # El apretado va con el número que sigue al último paso, y no resalta nada.
+        return [Cuadro(z[f"c{k:05d}"].astype(float), c["paso"], c["fase"], getattr(P.get(c["paso"]), "resaltado", None),
                        visible=c.get("visible")) for k, c in enumerate(info["cuadros"])]
 
 
@@ -390,8 +481,123 @@ def _videos(slug, m, cuadros, destino, video: bool, previa: bool) -> dict:
     return out
 
 
-def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, previa: bool = True) -> dict:
-    from .animar import animar
+# --------------------------------------------------------------------------
+# Las ondas
+# --------------------------------------------------------------------------
+# Una serie de dobleces seguidos, cada uno hacia el lado contrario del anterior, que no está en ninguna
+# de las dos poses del paso: la guía quedó más corta que la cuerda, y el motor metió en ondas lo que
+# sobraba. El puño de mono 4 llegaba a 16 dobleces y duraba 1,1 s; pasar por encima y por debajo al
+# enhebrar o en un nudo abierto (el ocho doble, la mariposa) da hasta 7, y no es una falla.
+ONDA_DOBLEZ = math.radians(15)   # lo menos que gira un doblez que cuenta...
+ONDA_JUNTOS = 4.0      # d: ...lo más que hay de uno al siguiente...
+ONDA_CUANTOS = 8       # ...los seguidos que hacen una onda...
+ONDA_DURA = 0.25       # s: ...y lo que tiene que durar para verse
+
+
+def ondas(X, h: float) -> list[tuple[int, int, int]]:
+    """Las series de 3 dobleces alternados o más de la cuerda X, con sus nodos: (desde, hasta, cuántos)."""
+    from scipy.ndimage import uniform_filter1d
+    d = np.diff(np.asarray(X, float), axis=0)
+    largo = np.linalg.norm(d, axis=1)
+    t = uniform_filter1d(d / np.maximum(largo, 1e-9)[:, None], 2 * max(1, round(0.4 / h)) + 1, axis=0, mode="nearest")
+    t /= np.maximum(np.linalg.norm(t, axis=1), 1e-9)[:, None]
+    giro = np.diff(t, axis=0)
+    corto = largo < 0.3 * h
+    giro[corto[1:] | corto[:-1]] = 0.0
+    # Cada doblez: los nodos seguidos que giran hacia el mismo lado, y lo que giran entre todos.
+    dobleces, suma, a = [], np.zeros(3), 0
+    for i, g in enumerate(giro):
+        if g @ suma < 0 and np.linalg.norm(suma) > 1e-3:
+            dobleces.append((a, i, suma))
+            suma, a = g.copy(), i
+        else:
+            suma = suma + g
+    dobleces = [q for q in [*dobleces, (a, len(giro), suma)] if np.linalg.norm(q[2]) > ONDA_DOBLEZ]
+    series, serie = [], []
+    for q in [*dobleces, None]:
+        if q is not None and serie:
+            p = serie[-1]
+            contrario = q[2] @ p[2] < -0.5 * np.linalg.norm(q[2]) * np.linalg.norm(p[2])
+            if contrario and (q[0] + q[1] - p[0] - p[1]) / 2 * h < ONDA_JUNTOS:
+                serie.append(q)
+                continue
+        if len(serie) >= 3:
+            series.append((serie[0][0], serie[-1][1], len(serie)))
+        serie = [q]
+    return series
+
+
+def fallas_de_ondas(X, visible=None, cada: int = 3) -> list[str]:
+    """Las ondas de un paso (los cuadros X, del primero al último, y hasta dónde se ve cada uno). Las busca en uno
+    de cada `cada` cuadros y, donde hay la mitad de los dobleces, las cuenta en todos: una falla si en ONDA_DURA s o más hay ONDA_CUANTOS dobleces alternados seguidos
+    donde ninguna de las dos poses los tiene."""
+    if len(X) < 2:
+        return []
+    h = float(np.median(np.linalg.norm(np.diff(np.asarray(X[0], float), axis=0), axis=1)))
+
+    def visto(i):
+        if visible is None:
+            return X[i]
+        if np.ndim(visible[i]):             # un anillo (el prusik): lo que no se ve va recogido en su pescador doble
+            from .guia_tramos import recogido
+            return recogido(X[i], visible[i])
+        return X[i][:max(12, round(visible[i] / h))]
+
+    def dobleces(i):
+        return max([n for a, b, n in ondas(visto(i), h) if en_pose[a:b].mean() < 0.5], default=0)
+    en_pose = np.zeros(max(map(len, X)), bool)
+    margen = round(2 / h)
+    for i in (0, len(X) - 1):
+        for a, b, _ in ondas(visto(i), h):
+            en_pose[max(0, a - margen):b + margen] = True
+    cuantos = {i: dobleces(i) for i in range(0, len(X), cada)}
+    cerca = {j for i, n in cuantos.items() if n >= ONDA_CUANTOS // 2 for j in range(i - cada, i + cada + 1) if 0 <= j < len(X)}
+    cuantos.update({j: dobleces(j) for j in sorted(cerca - set(cuantos))})
+    malos = sorted(i for i, n in cuantos.items() if n >= ONDA_CUANTOS)
+    if len(malos) < ONDA_DURA * FPS:
+        return []
+    peor = max(cuantos, key=cuantos.get)
+    return [f"la cuerda se ondula en {len(malos) / FPS:.2f} s, entre los cuadros {malos[0]} y {malos[-1]}: "
+            f"hasta {cuantos[peor]} dobleces alternados seguidos en el cuadro {peor}"]
+
+
+# El gancho de la punta: en sus últimos GANCHO_LARGO d la cuerda dobla para un lado y enseguida vuelve. En la media llave
+# del árbol (22 dic) la mano llevaba la punta corrida hacia atrás, y se vio 1,1 s; en 16 nudos hechos, lo más es 0,5 s.
+GANCHO_LARGO = 6.0           # d
+GANCHO_DOBLA = 40.0          # grados: lo que dobla para cada lado, menos lo que queda doblada al final
+GANCHO_DURA = 0.8            # s
+
+
+def gancho_punta(X, h: float) -> float:
+    """Cuántos grados dobla la punta de la cuerda X para un lado y vuelve: 0 en una curva o una U, por cerrada que sea."""
+    c = max(1, round(0.6 / h))
+    P = np.asarray(X, float)[-1 - round(GANCHO_LARGO / h):]
+    t = P[c::c] - P[:-c:c]
+    t /= np.maximum(np.linalg.norm(t, axis=1), 1e-9)[:, None]
+    g = np.degrees(np.arccos(np.clip(t @ t.T, -1.0, 1.0)))
+    return max((float((np.minimum(g[:j, j][:, None], g[j, j + 1:][None]) - g[:j, j + 1:]).max())
+                for j in range(1, len(t) - 1)), default=0.0)
+
+
+def avisos_de_punta(X, cada: int = 3) -> list[str]:
+    """Un aviso, no una falla, si la punta va en gancho GANCHO_DURA s o más en los cuadros X de un paso."""
+    if len(X) < 2:
+        return []
+    h = float(np.median(np.linalg.norm(np.diff(np.asarray(X[0], float), axis=0), axis=1)))
+    g = {i: gancho_punta(X[i], h) for i in range(0, len(X), cada)}
+    malos = [i for i, v in g.items() if v > GANCHO_DOBLA]
+    if len(malos) * cada < GANCHO_DURA * FPS:
+        return []
+    peor = max(g, key=g.get)
+    return [f"la punta va doblada en gancho {len(malos) * cada / FPS:.1f} s, entre los cuadros {malos[0]} y {malos[-1]}; "
+            f"mírala en el cuadro {peor}"]
+
+
+def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, previa: bool = True,
+           apretado: bool = True) -> dict:
+    """Ata cada nudo con el motor, guarda sus cuadros y, si se pide, dibuja sus videos. Con `apretado`, también lo
+    aprieta después del último paso, como el video final."""
+    from .animar import animar, animar_apretado
     from .prueba_blender import construir_pilotos
     t0 = time.time()
     modelos = construir_pilotos(slugs)
@@ -402,16 +608,32 @@ def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, previa: b
             raise RuntimeError(f"{slug}: el nudo tiene fallas con el motor")
         t = time.time()
         animados = animar(m.spec, m)
+        final, t_final = None, time.time()
+        if apretado:
+            final = animar_apretado(m.spec, m)
+            if final is not None:
+                animados.append(final)
+        t_final = time.time() - t_final
         cuadros = linea_de_tiempo(m, animados)
         guardar(slug, cuadros, animados, destino)
-        fallas = [f for a in animados for f in a.fallas]
+        fallas = [f for a in animados for f in
+                  [*a.fallas, *(f"{'el apretado' if a.modo == 'apretar' else f'paso {a.n}'}: {g}"
+                               for g in fallas_de_ondas(a.X, getattr(a, "visible", None)))]]
+        avisos = [f"paso {a.n}: {g}" for a in animados for g in avisos_de_punta(a.X)]
         informe[slug] = {"segundos_motor": round(time.time() - t, 1),
-                         "segundos_video": round(len(cuadros) / FPS, 1), "fallas": fallas,
+                         "segundos_video": round(len(cuadros) / FPS, 1), "fallas": fallas, "avisos": avisos,
                          "tramos": {a.n: a.medidas for a in animados}}
         print(f"{slug}: {len(cuadros)} cuadros ({len(cuadros) / FPS:.1f} s) en "
               f"{time.time() - t:.0f} s; {len(fallas)} fallas", flush=True)
         for f in fallas:
             print("  -", f, flush=True)
+        for f in avisos:
+            print("  AVISO:", f, flush=True)
+        if apretado:
+            r = {**revisar_apretado(m, final), "segundos_motor": round(t_final, 1)}
+            ruta = imagen_finales(m, final, destino / f"{slug}-finales.png")
+            informe[slug]["apretado"] = r
+            print("\n".join(decir_apretado(r) + ([] if ruta is None else [f"  los finales, en {ruta}"])), flush=True)
         if video or previa:
             informe[slug].update(_videos(slug, m, cuadros, destino, video, previa))
     informe["segundos"] = round(time.time() - t0, 1)

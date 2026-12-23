@@ -8,6 +8,7 @@ import stat
 
 import pytest
 
+from nudos import exportar
 from nudos import URL_BASE
 from nudos.exportar import (EXTENSIONES, MARCA, SitioError, _limpiar, archivos_no_permitidos,
                             construir_sitio, datos_visor, leer_publicados, nudos_del_sitio)
@@ -133,3 +134,23 @@ def test_el_resaltado_cae_dentro_de_la_cuerda(modelo_as_de_guia):
         if paso["hl"] is not None:
             a, b = paso["hl"]
             assert 0 <= a < b <= 1
+
+
+# --------------------------------------------------------------------------
+# Las páginas en corrección (config/avisos.yaml)
+# --------------------------------------------------------------------------
+def test_una_pagina_en_correccion_lleva_el_aviso_y_no_los_pasos(tmp_path, modelo_as_de_guia, monkeypatch):
+    """La dirección sigue funcionando, pero sin el visor, los pasos ni el video de una ficha que tiene un error."""
+    avisos = tmp_path / "avisos.yaml"
+    avisos.write_text("as-de-guia: No uses <esta> ficha.\n", encoding="utf-8")
+    monkeypatch.setattr(exportar, "leer_avisos", lambda f=exportar.leer_avisos: f(avisos))
+    exportar.construir_sitio(tmp_path / "sitio", [modelo_as_de_guia], publicados=["as-de-guia"])
+    carpeta = tmp_path / "sitio" / "as-de-guia"
+    pagina = (carpeta / "index.html").read_text(encoding="utf-8")
+    assert "No uses &lt;esta&gt; ficha." in pagina and f"{exportar.URL_BASE}as-de-guia/" in pagina
+    assert "visor.js" not in pagina and modelo_as_de_guia.spec.pasos[0].titulo not in pagina
+    assert [p.name for p in carpeta.iterdir()] == ["index.html"]
+
+
+def test_los_avisos_son_de_nudos_publicados():
+    assert set(exportar.leer_avisos()) <= set(exportar.leer_publicados())

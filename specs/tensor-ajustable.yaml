@@ -9,16 +9,22 @@ nombre: Tensor ajustable
 familia: De sujeción
 abok: 1800
 # El paso 4 cambió el 16 dic de 2026: el chicote del remate pasa por debajo del tramo que sube al firme
-# (cruce 8; Gabriel: «Sí, apruebo el cambio»). El filtro 1 del 16 nov ya no vale para ese paso: espera
-# uno nuevo con la ficha nueva. Sigue en `publicado` porque su visor sigue en el sitio, con la ficha de antes.
+# (cruce 8; Gabriel: «Sí, apruebo el cambio»). Con ese paso, pasó el filtro 1 otra vez el 22 dic. Su visor
+# sigue en el sitio con la ficha de antes.
 estado: publicado
 
 # El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
 filtros:
+  # Con el paso 4 de antes: el chicote del remate pasaba por encima.
   - filtro: 1
     fecha: 2026-11-16
     resultado: aprobado
     ficha: b5fe363
+  # Con el paso 4 del 16 dic: el chicote del remate, por debajo.
+  - filtro: 1
+    fecha: 2026-12-22
+    resultado: aprobado
+    ficha: 0bcd0f71
 
 usos: >-
   Tensa una cuerda atada a una estaca, como el viento de una tienda de campaña o de un toldo,

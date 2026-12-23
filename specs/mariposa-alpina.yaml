@@ -282,3 +282,9 @@ error:
         corre. Sostén la gaza, y tira de los dos firmes a la vez.
       falla: >-
         Se aprieta tirando de un solo firme: el nudo se deforma y la gaza se corre.
+
+# El nudo terminado, más de cerca (Gabriel, 22 dic: «B, más de cerca»): los dos firmes salen por el borde del cuadro.
+terminado:
+  encuadre:
+    x: [-7.8, 7.8]
+    y: [-4.8, 17.8]

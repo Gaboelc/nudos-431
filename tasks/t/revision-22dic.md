@@ -6,10 +6,12 @@ La hizo la gestora, con dos auditorías de solo lectura (el código y la velocid
 
 ## Qué falta
 
-1. El sí de Gabriel a la lista de borrado (abajo).
-2. La previa rápida de `prueba-atar`, con una previa al lado de la otra para Gabriel.
-3. La prueba de aspecto: la mesa, el resaltado y la luz del campamento, con cuadros de Blender.
-4. La ventana de limpieza del código del atado, cuando estén integradas las cuatro ramas y antes de atar T19.
+Gabriel, 22 dic: «Para ir mas rapido: aplica las 3 / Para que los videos se vean mejor: Me parecen las 3 / Y si, borra las 3 cosas».
+
+1. **La previa rápida,** en su sesión (local_1f238737): que Gabriel vea la comparación.
+2. **El aspecto,** en su sesión (local_2c1ac54a): la mesa, después la luz y después la tarjeta y la cuerda, de a una. Lo elegido entra junto, en una sola vez.
+3. **Guardar lo atado por paso** (aprobado), con la huella por nudo y la ventana de limpieza del código del atado: después de integrar las cuatro ramas y antes de atar T19, porque vence los 36 una vez.
+4. **La suite** (aprobado): hecho `test_suelo.py`. Faltan `test_largo_fijo.py` (lo cambian el atado y el prusik) y `test_lugares.py` (lo cambia la rama de las escenas), después de integrarlas.
 
 ## Lo hecho
 
@@ -17,9 +19,11 @@ La hizo la gestora, con dos auditorías de solo lectura (el código y la velocid
 - **Código:** fuera `scripts/sellar_t8.py` y su lista (496 líneas, el sello ya se usó), `camara.Metas.de_camara` y `unir`, y dos reglas de `inicio.css`. Nadie los usaba, tampoco en las cuatro ramas vivas.
 - **Finales de línea:** ocho archivos en LF y `eol=lf` en `.gitattributes`. Era la causa del aviso de cada commit.
 - **Documentos:** `tasks/estado.md` de 79 a 8 KB (el viejo, en `tasks/historial/estado-hasta-21-dic.md`); seis tareas cerradas al historial; rutas y reglas vencidas de `docs/entorno.md`, `docs/comandos.md` y la skill de la gestora.
+- **La suite:** `test_suelo.py` arma una vez las caras de la tierra y no en cada punto. Siete tomas, de 45,8 a 4,9 s, con los mismos valores; las 41 pruebas, en 58 s con cuatro carriles (antes, 791 s de trabajo dentro de la suite).
+- **El borrado,** con el sí de Gabriel: 168 GB, 11 ramas de GitHub y cuatro worktrees. Queda en `.git/worktrees` el registro vacío de tres: Windows no dejó borrarlo y git lo quita solo.
 - **El tablero** contaba 0 pendientes de Gabriel: buscaba números y la fila va con viñetas. Arreglado.
 
-## Lo que se puede borrar (se le pide a Gabriel)
+## La lista de borrado (lo primero, las ramas y los worktrees: borrados el 22 dic; lo demás se le pide a Gabriel)
 
 - **Los cuadros de las previas de los tres pilotos:** 168 GB, `completo-previa` y `completo-previa-vertical` de as de guía, amarre cuadrado y eslinga de andamio, en `D:/nudos/cuadros`. Son unos 55.000 `.tif` y 38.000 `.png` sueltos, más sus carpetas `tarjetas` y `tramos`. Los 4K y los reels aprobados están aparte, en `D:/nudos/build/videos/<slug>/` (comprobado el 22 dic), y las copias del visor, en `videos/`. Su sello ya no coincide, así que tampoco sirven para dibujar más rápido.
 - **Los de los otros 19 nudos:** 216 GB. Esperan a la decisión de la mesa: si cambia, dejan de servir; si no, ahorran parte de la previa siguiente.

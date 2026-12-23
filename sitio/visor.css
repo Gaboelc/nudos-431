@@ -87,6 +87,17 @@ h1 {
   font-size: 0.7rem; color: var(--ink); background: var(--tag-bg); white-space: nowrap;
   transform: translate(-50%, -50%); will-change: transform;
 }
+/* Los números de las vueltas y la flecha que rodea una cuerda, como en la ficha (render/impresion.html). */
+.numero {
+  position: absolute; left: 0; top: 0; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink);
+  font: 500 0.95rem/1.32rem var(--font-mono); text-align: center; will-change: transform;
+}
+.numero.nuevo { background: #eca63f; color: #16202f; }
+.flecha { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+.flecha.detras { stroke-dasharray: 5 4; }
+.flecha.punta { fill: var(--ink); stroke-width: 1; }
+.flecha.borde { stroke: var(--table); stroke-opacity: 0.85; stroke-width: 5.5; }
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
 .nav, .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }

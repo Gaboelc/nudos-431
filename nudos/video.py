@@ -60,7 +60,6 @@ QUIETA = 0.5               # s de la pausa antes de que la cámara se mueva
 CAMBIO = 0.8               # s que tarda la cámara en ir de una toma a la siguiente
 GIRO = math.radians(8)     # el giro lento a lo largo de un paso
 POLAR, AZ, FOV = 0.68, -0.32, 30.0   # la vista «3d» de render/escena.js
-MARGEN_ANILLO = 3.0        # d: en un anillo (`_es_anillo`), lo que la toma deja alrededor del nudo de llegada
 ANTES_DEL_NUDO = 6.0       # d: la toma empieza tanto antes del primer cruce
 SEMIANCHO_MIN = 8.0        # d
 # Los nudos con la cámara cerca (`tomas`; Gabriel, 16 dic, de la media llave: «Acercar la camara»; de la
@@ -74,11 +73,12 @@ SEMIANCHO_MIN = 8.0        # d
 # 17 dic: «aplicale lo mismo a todos los que consideres»). La liberación 4 también (Gabriel, 19 dic: «Sí,
 # acércala»): la cámara iba a 101–87 d. El pescador doble, desde el 19 dic («Sí, los tres»: la cámara cerca
 # en los pasos del medio, donde el nudo quedaba chico): en los pasos 2, 3 y 5, de 87, 85 y 118 d a 50, 55 y
-# 51; los pasos 4 y 6 quedan igual (58 a 57 d).
+# 51; los pasos 4 y 6 quedan igual (58 a 57 d). La silla de bombero 3 (22 dic): la cuerda del segundo lazo entra por el
+# firme de la derecha, y la toma, que la seguía 19 d hacia abajo, se iba de 71 a 92 d. Así queda como estaba.
 ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble",
                   ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
                   ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
-                  ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4)}
+                  ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4), ("silla-de-bombero", 3)}
 ENCUADRE_MARGEN = 3.0      # d
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
@@ -166,7 +166,8 @@ class Tramo:
     fases: dict
     fallas: list
     medidas: dict
-    visible: list | None = None   # en una plantilla (T21d), hasta dónde se ve la cuerda en cada cuadro
+    visible: list | None = None   # en una plantilla (T21d), hasta dónde se ve la cuerda en cada cuadro; en un
+                                  # anillo, `guia_tramos.visible_de`
 
 
 def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
@@ -192,7 +193,8 @@ def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
                 tramos = [Tramo(t["n"], t["modo"],
                                 [z[f"t{k}c{i}"].astype(float) for i in range(t["cuadros"])],
                                 {a: tuple(b) for a, b in t["fases"].items()}, t["fallas"], t["medidas"],
-                                z[f"t{k}v"].tolist() if t.get("visible") else None)
+                                None if not t.get("visible") else
+                                z[f"t{k}v"].tolist() if z[f"t{k}v"].ndim == 1 else list(z[f"t{k}v"]))
                           for k, t in enumerate(info["tramos"])]
             return tramos, huella
     animados = animar(modelo.spec, modelo)
@@ -381,12 +383,23 @@ CODIGO_TOLDO = ("nudos/practica.py", "nudos/diagnostico.py", "nudos/toldo.py", "
                 "nudos/fisica/viento.py", "nudos/fisica/conjunto.py", "nudos/fisica/acoplado.py")
 
 
+def codigo_33() -> tuple[str, ...]:
+    """El código de las escenas de los 33 (nudos/escenas33), los lugares de T19 de donde toman sus objetos y
+    `practica.seguidos`, con el que siguen el atado. La previa no cuenta: no cambia lo que hace el motor."""
+    escenas = sorted(f"nudos/escenas33/{p.name}" for p in (RAIZ / "nudos" / "escenas33").glob("*.py")
+                     if p.name != "previa.py")
+    return (*escenas, "nudos/lugares.py", "nudos/practica.py")
+
+
 def codigo_practica(escena: str | None = None) -> str:
     """La huella del código de «En la práctica»: la del atado (`codigo_atar`: el cierre de nudos/animar.py,
     con el motor) y la de nudos/practica.py, los lugares de la utilería y el diagnóstico que usa; la del
-    toldo, CODIGO_TOLDO. No es la del cierre entero de nudos/practica.py: por sus importaciones ese cierre llega al
-    video y al montaje, y a las variables de los recursos y de las entradas, y cada cambio del montaje
-    volvía a atar «En la práctica» (51 min en el as de guía)."""
+    toldo, CODIGO_TOLDO; la de una escena de los 33, `codigo_33`. No es la del cierre entero de nudos/practica.py:
+    por sus importaciones ese cierre llega al video y al montaje, y a las variables de los recursos y de las
+    entradas, y cada cambio del montaje volvía a atar «En la práctica» (51 min en el as de guía)."""
+    from .escenas33 import ESCENAS
+    if escena in ESCENAS:
+        return _huella(codigo_atar(), _codigo(*codigo_33()))
     return _huella(codigo_atar(), _codigo(*(CODIGO_TOLDO if escena == "toldo" else CODIGO_PRACTICA)))
 
 
@@ -398,7 +411,8 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     las cuerdas de los lados (`cuerdas`); en la mesa (el
     amarre cuadrado), los cuadros del amarre de la pata explicada (`X` y `visible`), las juntas, los
     movimientos de la utilería y los cuadros de la escena (`cuadros_escena`). None si su escena todavía
-    no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE): el video deja
+    no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE) ni en las de los 33
+    (nudos/escenas33: el atado del video puesto en su lugar, con las demás cuerdas en `cuerdas`): el video deja
     el hueco. Atarla toma cerca de una hora en el as de guía; con `solo_guardado`, None si no está
     guardada."""
     from . import firme
@@ -408,15 +422,20 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     from . import utileria as U
     from .animar import poses_atado
     spec = modelo.spec
+    from . import escenas33 as E33
     ap = spec.video.aplicacion if spec.video is not None else None
     repisa = ap is not None and ap.escena in RP.PRACTICAS
-    if ap is None or not (repisa or ap.escena in PR.PRACTICAS) or spec.slug not in U.LUGAR_DE:
+    # Las de los 33 (nudos/escenas33) parten del atado del video, puesto en su lugar de nudos/lugares.py.
+    de_33 = ap is not None and E33.tiene(spec) and spec.slug not in U.LUGAR_DE
+    if not de_33 and (ap is None or not (repisa or ap.escena in PR.PRACTICAS) or spec.slug not in U.LUGAR_DE):
         return None
     P = poses_atado(modelo)
     # De la aplicación, solo la escena: la voz y el título no cambian lo que hace el motor, y con ellos en la
-    # huella cambiar una palabra volvía a atarla (51 min en el as de guía).
+    # huella cambiar una palabra volvía a atarla (51 min en el as de guía). Las de los 33 llevan también el
+    # apretado: con las poses y el código del atado, es la huella de su atado (`atar`).
     huella = _huella(*[p.puntos for p in P], ap.escena, codigo_practica(ap.escena),
-                     *([_codigo("nudos/repisa.py")] if repisa else []))
+                     *([_codigo("nudos/repisa.py")] if repisa else []),
+                     *([modelo.apretado.puntos if modelo.apretado is not None else np.zeros((0, 3))] if de_33 else []))
     dest = carpeta_cuadros(spec.slug)
     carpeta = dest / "practica"
     ruta_huella = carpeta / "huella.txt"
@@ -427,7 +446,10 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
         return None
     t = time.time()
     aviso(f"  {spec.slug}: atando «En la práctica» con el motor (cerca de una hora)")
-    p = RP.PRACTICAS[ap.escena](spec, modelo, aviso) if repisa else PR.aplicacion(spec, modelo)
+    if de_33:
+        p = E33.aplicacion(spec, modelo, atar(modelo)[0], aviso)
+    else:
+        p = RP.PRACTICAS[ap.escena](spec, modelo, aviso) if repisa else PR.aplicacion(spec, modelo)
     if p.fallas:
         raise VideoError(f"{spec.slug}: «En la práctica» tiene fallas con el motor:\n  " + "\n  ".join(p.fallas))
     # Como la guarda prueba-falla (T21e): la mesa del amarre (`Mesa`), con sus juntas y sus movimientos, o el
@@ -460,7 +482,8 @@ class Cuadro:
     acercar: float = 0.0
     foco: np.ndarray | None = None   # el punto que sigue el foco (sin él, la punta de la cuerda)
     visible: float | None = None     # en una plantilla (T21d), hasta dónde se ve la cuerda (σ): lo de
-                                     # después está en la mano, sin dibujarse
+                                     # después está en la mano, sin dibujarse. En un anillo, hasta su pescador
+                                     # doble (`guia_tramos.visible_de`)
     # El video completo (T22b, nudos/montaje.py): la escena de su capítulo, el capítulo y, en un
     # cuadro quieto, la clave de su render (uno solo para todo el plano) y cuánto se acerca la
     # composición (1: el render entero; 1,08: el centro, un 8 % más cerca).
@@ -475,6 +498,12 @@ class Cuadro:
     # el motor, si se ve en otro lugar (una tabla que se zafa se apoya en la mesa): ahí se oye la cuerda.
     cuerpos: dict | None = None
     en_el_motor: dict | None = None
+
+    def __post_init__(self):
+        # Un anillo, con lo que no se ve recogido en su pescador doble: ningún cuadro lleva cuerda que no se dibuja.
+        if np.ndim(self.visible):
+            from .guia_tramos import recogido
+            self.X = recogido(self.X, self.visible)
 
     @property
     def para_oir(self) -> dict | None:
@@ -496,15 +525,35 @@ FOCO_MANO = (6.0, 12.0)   # d: el foco va pasando a la mano cuando la punta est�
 
 
 def _foco_de(p) -> np.ndarray | None:
-    """Con largo fijo (T21), la punta del tramo de la ficha de la pose; si no, nada (el foco
-    sigue la punta de la cuerda)."""
+    """Con largo fijo (T21), la punta del tramo de la ficha de la pose; en un anillo, que no tiene punta, el medio del
+    nudo: donde la otra cuerda pasa más cerca del medio de la gaza; si no, nada (el foco sigue la punta de la cuerda)."""
     if not hasattr(p, "tramo_ficha"):
         return None
+    vis = getattr(p, "visible", None)
+    if np.ndim(vis):
+        return _medio_del_anillo(p.X, vis)[0]
     return np.asarray(p.X[p.tramo_ficha()[1]], float)
 
 
+def _medio_del_anillo(X, visible) -> tuple[np.ndarray, np.ndarray]:
+    """Donde la otra cuerda pasa más cerca del medio de la gaza, y el medio de la gaza."""
+    X, a, b = np.asarray(X, float), int(visible[1]), int(visible[2])
+    otra, gaza = np.vstack([X[:a], X[b:]]), X[(a + b) // 2]
+    return otra[np.argmin(np.linalg.norm(otra - gaza, axis=1))], gaza
+
+
+def _foco_apretado(X, visible) -> np.ndarray | None:
+    """El foco al apretar un anillo: el nudo, entre la gaza y la cuerda que lleva las vueltas. En el pescador doble no puede ir:
+    con el tirón queda detrás de la cámara, y la imagen salía negra y después borrosa. En los demás nudos, None (la punta)."""
+    return np.mean(_medio_del_anillo(X, visible), axis=0) if np.ndim(visible) else None
+
+
 def mano(X, h: float, visible=None) -> np.ndarray:
-    """Dónde está la mano: la punta de la cuerda o, en una plantilla (T21d), donde sale la cuerda."""
+    """Dónde está la mano: la punta de la cuerda; en una plantilla (T21d), donde sale la cuerda, y en un anillo, el
+    pescador doble."""
+    if np.ndim(visible):
+        from .guia_tramos import lugar_del_pescador
+        return lugar_del_pescador(X, visible)[2]
     from .animar import cuerda_visible
     return np.asarray(cuerda_visible(X, h, visible)[0][-1], float)
 
@@ -558,14 +607,15 @@ def simulacion(modelo, tramos: list[Tramo]) -> tuple[list[Cuadro], np.ndarray]:
             if spec.plantilla is not None and vis is None and fase in ("enhebrar", "recoger") and not apretar:
                 if (len(X) - N0) * h >= LENTO:
                     v = MUY_RAPIDO if _es_serie(spec, t.n) else RAPIDO
-            vi = None if vis is None else float(vis[i])
-            # Con varias cuerdas, la mano lleva la punta de la que se mueve (`PoseCuerdas.punta`).
-            en_mano = mano(X, h, vi) if punta is None else np.asarray(X[punta], float)
+            vi = None if vis is None else vis[i]
+            # Con varias cuerdas, la mano lleva la punta de la que se mueve (`PoseCuerdas.punta`) o el pescador doble.
+            en_mano = mano(X, h, vi) if punta is None or np.ndim(vi) else np.asarray(X[punta], float)
             out.append(Cuadro(np.asarray(X, float), t.n, fase, res, 0 if apretar else t.n,
-                              foco=_foco_mano(en_mano, destino), visible=vi))
+                              foco=_foco_apretado(X, vi) if apretar else _foco_mano(en_mano, destino), visible=vi))
             vel.append(v)
         if apretar:
-            pausa(t.X[-1], t.n, PAUSA_FINAL, None, 0)
+            vi = vis[-1] if vis is not None and np.ndim(vis[-1]) else None
+            pausa(t.X[-1], t.n, PAUSA_FINAL, None, 0, _foco_apretado(t.X[-1], vi), vi)
         else:
             pausa(P[t.n].puntos, t.n, PAUSA, res, t.n, destino, getattr(P[t.n], "visible", None))
     if tramos and tramos[-1].modo != "apretar":
@@ -635,14 +685,21 @@ def _mirar(pos, target):
     return m(pos, target)
 
 
-def toma(puntos, polar, az, aspecto, area=(0.03, 0.03, 0.97, 0.97), fov=FOV) -> dict:
+def az_de_la_ficha(spec) -> float:
+    """Desde dónde se mira el nudo: la vista «3d» de la ficha (`AZ`) y, si la ficha lo gira (`Spec.giro`, formato
+    v2.2), la cámara gira al revés alrededor de él, que en la imagen es lo mismo (Gabriel, 21 dic, en el prusik: «Sí,
+    girarla»). La cuerda no se toca, así que el atado es el mismo. La luz y las demás cámaras salen de la primera."""
+    return AZ - math.radians(spec.giro) if spec.giro else AZ
+
+
+def toma(puntos, polar, az, aspecto, area=(0.03, 0.03, 0.97, 0.97), fov=FOV, justa: bool = False) -> dict:
     """La cámara que encuadra la caja de los puntos (de la mesa a lo más alto) dentro del área
-    útil del cuadro (x0, y0, x1, y1, en fracciones, con y hacia abajo)."""
+    útil del cuadro (x0, y0, x1, y1, en fracciones, con y hacia abajo). `justa`, los puntos en vez de su caja."""
     P = np.asarray(puntos, float)
     x0, y0 = P[:, :2].min(axis=0)
     x1, y1 = P[:, :2].max(axis=0)
     z1 = max(float(P[:, 2].max()), 1.0)
-    esquinas = np.array([[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (0.0, z1)])
+    esquinas = P if justa else np.array([[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (0.0, z1)])
     ax0, ay0, ax1, ay1 = area
     cx_t, cy_t = (ax0 + ax1) - 1.0, 1.0 - (ay0 + ay1)        # el centro del área, en [-1, 1]
     wx_t, wy_t = 2 * (ax1 - ax0), 2 * (ay1 - ay0)
@@ -698,23 +755,25 @@ def _sigma_primer_cruce(p) -> float | None:
 
 def _es_anillo(p) -> bool:
     """Si la cuerda de la toma es un anillo con sus dos firmes (el cordino del prusik): su ficha no termina en
-    una punta, sino en el otro firme."""
+    una punta, sino en el otro firme, y se ve hasta su pescador doble."""
     df = getattr(p, "dos_firmes", ())
     return bool(df) and bool(df[p._de_la_mano()])
 
 
-def _nudo_del_video(p, s_otro=None) -> tuple[int, int]:
+def _nudo_del_video(p, s_otro=None, visible=None) -> tuple[int, int]:
     """Los nodos de una pose con largo fijo que encuadra la cámara: desde ANTES_DEL_NUDO antes
     de su primer cruce (sin cruces, del `s_otro` del paso siguiente) hasta la punta de la ficha. En un anillo
-    (`_es_anillo`), lo mismo desde el otro firme, porque su ficha va y vuelve: en el prusik, la toma llegaba
-    hasta el final del otro tramo, a 25 d del nudo, y el nudo se veía chico (17 dic)."""
+    (`_es_anillo`), lo que se dibuja: de una punta del pescador doble a la otra, por la gaza (lo que no se ve sigue
+    derecho por donde va él), con lo que se ve en la pose o, apretado, con `visible`."""
+    if _es_anillo(p):
+        from .guia_tramos import ADELANTE, ATRAS
+        nodos, a, b = p.visible if visible is None else visible
+        lejos = int(math.ceil(nodos + (ATRAS + ADELANTE) / p.h))
+        return max(int(a), int(a + b) // 2 - lejos), min(int(b) - 1, int(a + b) // 2 + lejos)
     a, b = p.tramo_ficha()
     s = _sigma_primer_cruce(p)
     s = s_otro if s is None else s
-    i = a if s is None else max(a, int((s - ANTES_DEL_NUDO) / p.h))
-    if _es_anillo(p):
-        b = max(i, a + b - i)
-    return i, b
+    return (a if s is None else max(a, int((s - ANTES_DEL_NUDO) / p.h))), b
 
 
 def _poses_de_la_toma(P: dict, n: int) -> tuple:
@@ -766,6 +825,9 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
         return cuerda_visible(p.puntos, h, getattr(p, "visible", None))[0]
 
     pts_de = {}
+    # El pescador doble de un anillo va lejos cuando está en la mesa y alto cuando está cerca: con la caja, que lo supone alto
+    # y lejos, la cámara quedaba hasta un tercio más atrás.
+    justa = spec.plantilla is None and _es_anillo(P[max(P)])
     for n, Xs in movidos.items():
         A = vista(P[n - 1]) if n - 1 in P else vista(P[n])
         B = vista(P[n]) if n in P else Xs[-1]
@@ -788,15 +850,18 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             if cerca:
                 lo, hi = pausas[:, :2].min(axis=0) - ENCUADRE_MARGEN, pausas[:, :2].max(axis=0) + ENCUADRE_MARGEN
                 mov = mov[np.all((mov[:, :2] >= lo) & (mov[:, :2] <= hi), axis=1)]
-            todos = np.vstack([pausas, mov])
+            if _es_anillo(pb) and n not in P:
+                # Apretado, las vueltas quedan en 8 d de los 53 que tenían: la toma llega cerca del nudo, y el pescador doble
+                # sale del cuadro con el tirón.
+                from .vueltas_juntas import de_cerca
+                pts_de[n] = de_cerca(Xs[-1], pb)
+                continue
             if _es_anillo(pb):
-                # En un anillo, la cuerda corre por los dos firmes: en el prusik, los tramos entran 20 d por la
-                # mesa en cada paso, y la toma los seguía hasta afuera del nudo. Solo lo que queda cerca del nudo
-                # en la pose de llegada (a MARGEN_ANILLO).
-                caja = pb.X[ib[0]:ib[1] + 1, :2]
-                lo, hi = caja.min(axis=0) - MARGEN_ANILLO, caja.max(axis=0) + MARGEN_ANILLO
-                todos = todos[np.all((todos[:, :2] >= lo) & (todos[:, :2] <= hi), axis=1)]
-            pts = _con_minimo(todos)
+                # En un anillo, el pescador doble sale siempre en el cuadro (Gabriel, 22 dic: «Apruebo»). Lo que no se ve
+                # ya está recogido en él (`Cuadro`).
+                a, b = (int(q) for q in pb.visible[1:])
+                mov = np.vstack([np.asarray(x)[a:b] for x in Xs[::10]])
+            pts = _con_minimo(np.vstack([pausas, mov]))
         else:
             pts = np.vstack([A, B] + [np.asarray(x) for x in Xs[::10]])
             e = spec.encuadre
@@ -806,15 +871,15 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
                           & (pts[:, 1] > e.y[0] - m) & (pts[:, 1] < e.y[1] + m))
                 pts = pts[dentro]
         pts_de[n] = pts
-    az_libre = AZ
+    az_ficha = az_libre = az_de_la_ficha(spec)
     if spec.plantilla is None and formato == "vertical":
         # El vertical puede girar el nudo hasta 90° respecto de la ficha (Gabriel, 25 nov), para
         # que salga lo más grande posible: el ángulo que deja la cámara más cerca del nudo
         # terminado.
-        fin = pts_de[max(pts_de)]
-        cands = [AZ + math.radians(30 * k) for k in range(-3, 4)]
-        az_libre = min(cands, key=lambda a: (round(toma(fin, POLAR, a, asp, area)["d"], 1),
-                                             abs(a - AZ)))
+        fin = pts_de[max(n for n in pts_de if n in P or not justa)]
+        cands = [az_ficha + math.radians(30 * k) for k in range(-3, 4)]
+        az_libre = min(cands, key=lambda a: (round(toma(fin, POLAR, a, asp, area, justa=justa)["d"], 1),
+                                             abs(a - az_ficha)))
     out = {}
     for n, pts in pts_de.items():
         az = az_libre
@@ -843,7 +908,9 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             az = mejor[1]
             if n not in P:      # el apretado mira como el último paso
                 az = out[max(out)][2] if out else az
-        out[n] = (toma(pts, POLAR, az - GIRO / 2, asp, area), toma(pts, POLAR, az + GIRO / 2, asp, area), az)
+        out[n] = (*(toma(pts, POLAR, az + g, asp, area, justa=justa) for g in (-GIRO / 2, GIRO / 2)), az)
+        if justa and n not in P and n - 1 in out:       # el apretado de un anillo sale de la toma del último paso
+            out[n] = (out[n - 1][1], *out[n][1:])
     for n, e in (elegidas or {}).items():
         if "llega" in e and n in out:
             giro, polar = map(math.radians, e["llega"])
@@ -1038,7 +1105,7 @@ def velocidad_vista(cuadros: list[Cuadro], i: int, fps: int, h: float):
     from .aspecto import velocidad_nodos
     c = cuadros[i]
     v = velocidad_nodos(cuadros, i, fps)
-    if v is None or c.visible is None:
+    if v is None or c.visible is None or np.ndim(c.visible):
         return v
     X, s = visto(c, h)
     out = np.array(v[:len(X)], float)
@@ -1061,8 +1128,8 @@ def _clave(c: Cuadro, h: float, dos: bool, formato: str, base: str, foco: float 
     from .prueba_atar import _tramos
     cam = _datos_camara(c.camara)
     X, s = visto(c, h)
-    # La punta que sale de la mano (T21d) se dibuja en su σ: va en la huella con la cuerda.
-    extra = [] if c.visible is None else [round(float(s[-1]), 4)]
+    # La punta que sale de la mano (T21d) se dibuja en su σ: va en la huella con la cuerda. En un anillo, hasta dónde se ve.
+    extra = [] if c.visible is None else np.round(c.visible, 4).tolist() if np.ndim(c.visible) else [round(float(s[-1]), 4)]
     return _huella(np.round(X, 5), _tramos(len(X), h, c.resaltado, dos), *extra,
                    np.round(cam["matriz"], 6).tolist(), c.camara["centro"], round(c.camara["extension"], 4),
                    formato, base, round(foco, 3), None if vel is None else np.round(vel, 2))
@@ -1502,7 +1569,7 @@ def calidad(modelo, formato: str = "horizontal") -> dict:
     # medida como un nodo más. El largo es el de toda la cuerda, con lo que la mano todavía lleva.
     puntas = None
     if any(c.visible is not None for c in cuadros):
-        puntas = [visto(c, h)[0][-1] for c in cuadros]
+        puntas = [mano(c.X, h, c.visible) for c in cuadros]
     informe = medir([c.X for c in cuadros], F["fps"], fases=[c.fase for c in cuadros], puntas=puntas,
                     largos=[largo(c.X) for c in cuadros])
     # El resaltado va por índice de nodo: si la cuerda se acorta por debajo de donde empieza,
@@ -1514,7 +1581,7 @@ def calidad(modelo, formato: str = "horizontal") -> dict:
             continue
         con += 1
         X, _ = visto(c, h)
-        fin = c.resaltado[1] if c.visible is None else min(c.resaltado[1], c.visible)
+        fin = c.resaltado[1] if c.visible is None or np.ndim(c.visible) else min(c.resaltado[1], c.visible)
         nominal = fin - c.resaltado[0]
         verde = sum((b - a) * h for a, b, m in _tramos(len(X), h, c.resaltado, dos) if m == 1)
         vacio += int(verde <= 0)
@@ -1567,12 +1634,21 @@ def ya_armado(salida: Path, sello: dict, firma: str, n_cuadros: int) -> bool:
     return "imagen" not in sello and "firma" in sello and cuadros_del_video(salida) == n_cuadros
 
 
-def video(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False) -> dict:
+def ondas_del_atado(slug: str, tramos: list[Tramo]) -> list[str]:
+    """Los pasos del atado donde la cuerda se arruga en ondas (`prueba_atar.fallas_de_ondas`): el nudo, el
+    paso y los cuadros de cada uno."""
+    from .prueba_atar import fallas_de_ondas
+    return [f"{slug}, {'el apretado' if t.modo == 'apretar' else f'paso {t.n}'}: {f}"
+            for t in tramos for f in fallas_de_ondas(t.X, t.visible)]
+
+
+def video(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False,
+          con_ondas: bool = False) -> dict:
     """El video completo de un nudo ya construido con el motor (T22b, nudos/armado.py): los
     capítulos de T22a con la voz, la música y las tarjetas, el reel vertical, los subtítulos, los
     capítulos para YouTube y la copia del visor. Con `previa`, en 960 × 540. Da un informe."""
     from .armado import hacer
-    return hacer(modelo, previa=previa, solo=solo, aviso=aviso, estimadas=estimadas)
+    return hacer(modelo, previa=previa, solo=solo, aviso=aviso, estimadas=estimadas, con_ondas=con_ondas)
 
 
 def video_pasos(modelo, previa: bool = False, solo: str | None = None, aviso=print) -> dict:
@@ -1721,9 +1797,11 @@ def todos() -> list[str]:
     return nudos_hechos()
 
 
-def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estimadas: bool = False) -> int:
+def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estimadas: bool = False,
+         con_ondas: bool = False) -> int:
     """Los videos de varios nudos, uno tras otro. Un nudo que falla no detiene la cola; cada
-    uno se anota en NUDOS_VIDEOS/cola.txt. Da cuántos fallaron."""
+    uno se anota en NUDOS_VIDEOS/cola.txt. Al final repite las ondas de los que se dibujaron con ellas.
+    Da cuántos fallaron."""
     os.environ["NUDOS_MOTOR"] = "1"     # el apretado del video es el del motor, como el de la ficha
     slugs = list(dict.fromkeys(slugs))
     registro = carpeta_videos() / "cola.txt"
@@ -1739,7 +1817,7 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
             f.write(texto + "\n")
 
     anotar(f"\n{datetime.datetime.now():%Y-%m-%d %H:%M}: cola de {len(slugs)} nudos: {' '.join(slugs)}")
-    malos = 0
+    malos, ondas = 0, []
     # Mientras Blender dibuja un nudo (la tarjeta), el siguiente se construye y se ata con el motor (el procesador),
     # con su error y su «En la práctica» (la 33): en otro proceso (`adelantar`), y el nudo, cuando le toca, sale de
     # lo guardado. El primero, sin nada que dibujar al lado, se prepara aquí, con todos los procesos.
@@ -1761,7 +1839,8 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
                 hecho = futuros.pop(slug).result()
                 modelo = hecho if i == 0 else preparar(slug)
                 pedir(i + 1)
-                inf = video(modelo, previa=previa, solo=solo, aviso=av, estimadas=estimadas)
+                inf = video(modelo, previa=previa, solo=solo, aviso=av, estimadas=estimadas, con_ondas=con_ondas)
+                ondas += inf.get("ondas", [])
                 hechos = ", ".join(f"{k} {v['segundos']} s" for k, v in inf.items()
                                    if isinstance(v, dict) and "segundos" in v)
                 av.marcar("nudo_listo", ok=True)
@@ -1775,6 +1854,8 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
         adelante.shutdown()
         av.marcar("fin")
         anotar(f"{datetime.datetime.now():%Y-%m-%d %H:%M}: cola terminada, {malos} con fallas")
+        if ondas:
+            anotar("\nOJO: LA CUERDA SE ARRUGA EN ONDAS. Revísalo antes del 4K:\n" + "\n".join(f"  {o}" for o in ondas))
     finally:
         if not av.terminado:
             av.marcar("fin", cortada=True)

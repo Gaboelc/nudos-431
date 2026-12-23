@@ -95,7 +95,7 @@ def _largo() -> dict:
 def _rama() -> dict:
     """El puño de mono: sus cinco primeros pasos, el apretado vuelta por vuelta y el lanzamiento."""
     pasos = {k: v for k, v in _PASOS.items() if k != "paso 6"}
-    return _fases({**pasos, "apretar": [600, 1140], "lanzar": [1140, 1440]})
+    return _fases({**pasos, "apretar": [600, 1140], "lanzar": [1140, 1440], "cuelga": [1440, 1620]})
 
 
 def _pasos(n: int) -> dict:
@@ -177,9 +177,9 @@ def _fugitivo(mueve: bool = True) -> dict:
 
 
 def _braza() -> dict:
-    """El atado sube, baja y la vuelta se deshace."""
-    return _fases({**_pasos(5), "apretar": [600, 780], "subir": [780, 1020], "bajar": [1020, 1200],
-                   "deshacer": [1200, 1380]})
+    """El atado sube, cuelga y baja, y la vuelta se deshace y cae."""
+    return _fases({**_pasos(5), "apretar": [600, 780], "subir": [780, 1236], "en el aire": [1236, 1476], "bajar": [1476, 1791],
+                   "deshacer": [1791, 3175], "soltar": [3175, 3455]})
 
 
 VIENTO = {"fugitivo": _fugitivo, "simple": _simple, "vuelta-de-escota": _escota, "pescador-doble": _pescador_doble, "prusik": _prusik,
@@ -257,7 +257,7 @@ def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cu
     assert hp.planos[-1].hasta == pytest.approx(hp.fin)
     # Cada fase termina en su plano; solo el viento y la carga de la repisa siguen en el plano siguiente.
     for t, s in hp.segmentos:
-        e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta)
+        e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta - 1e-6)
         assert s[0] in ("viento", "taza-2") or t + PL.dura(s) <= e.hasta + 1e-6, s
 
 
@@ -692,7 +692,8 @@ def test_el_reel_sigue_mostrando_el_uso_despues_de_la_voz(slug, cuadros):
     assert [c for _, c, _ in hp.frases] == ["aplicacion"]
     assert hp.frases[0][2].texto == G.frase_aplicacion_reel(cargar(slug))
     assert hp.fin >= hp.ultima_voz + G.USO_REEL - 1e-3
-    assert [e.clave for e in hp.planos] == ["prueba", "lejos"]
+    # El saco sube en dos planos: su pie, que se despega del pasto, y el nudo (`planos._al_pie`).
+    assert [e.clave for e in hp.planos] == ["prueba", *(["nudo-que-sube"] if slug == "constrictor" else []), "lejos"]
 
 
 @pytest.mark.parametrize("slug", CON_PLANOS)
@@ -884,7 +885,10 @@ def test_en_el_amarre_redondo_los_ahorcados_van_con_su_palabra():
     s = _segmentos(hp)
     assert s["paso 4"][1][3] <= 3.0 and s["paso 4"][0] >= _palabra(hp, "y los ahorcados,") - PL.CON_LA_VOZ - 1e-3
     assert s["el otro amarre"][0] >= _palabra(hp, "Con la cuerda tensa") - PL.CON_LA_VOZ - 1e-3
-    assert s["parar el asta"][0] + PL.dura(s["parar el asta"][1]) <= _plano(hp, "por-que").hasta + 1e-6
+    # El asta se para en su propio plano, de lejos (Gabriel, 21 dic).
+    parar = _plano(hp, "parar")
+    assert [toma for _, toma in parar.camara] == ["asta-se-para"] and s["parar el asta"][0] >= parar.desde - 1e-6
+    assert s["parar el asta"][0] + PL.dura(s["parar el asta"][1]) <= parar.hasta + 1e-6
 
 
 def test_en_el_tensor_la_cumbrera_sube_y_sopla_cuando_la_voz_lo_dice():
@@ -911,8 +915,13 @@ def test_la_vuelta_de_braza_aguanta_callada_y_se_deshace_cuando_la_voz_lo_dice()
     t, bajar = s["bajar"]
     assert bajar[3] == 1.0 and t >= _palabra(hp, "Cuando el atado vuelve al suelo,") - PL.CON_LA_VOZ - 1e-3
     assert t >= arriba.hasta and arriba.hasta - arriba.desde >= 2.0
-    assert s["deshacer"][0] == pytest.approx(t + PL.dura(bajar)) and s["deshacer"][1][3] == 1.0
-    assert s["deshacer"][0] + PL.dura(s["deshacer"][1]) <= _plano(hp, "soltar").hasta + 1e-6
+    # Con la leña ya en el suelo se corta de cerca: la vuelta se deshace rápido, y el chicote se suelta a su velocidad.
+    cerca, suelta = _plano(hp, "deshacer"), _plano(hp, "suelta")
+    assert s["en el aire"][0] >= arriba.desde - 1e-6
+    assert t + PL.dura(bajar) <= cerca.desde + 1e-6 <= s["deshacer"][0] + 2e-6 and s["deshacer"][1][3] == 4.0
+    assert s["deshacer"][0] + PL.dura(s["deshacer"][1]) <= cerca.hasta + 1e-6
+    assert s["soltar"][0] >= suelta.desde - 1e-6 and s["soltar"][1][3] == 1.0
+    assert s["soltar"][0] + PL.dura(s["soltar"][1]) <= suelta.hasta + 1e-6
 
 
 def test_el_fugitivo_aguanta_la_lona_y_se_suelta_con_el_tiron_del_chicote():
@@ -968,6 +977,15 @@ def test_de_lejos_la_camara_sube_con_el_balde_hasta_el_puente():
     assert s["tensar"][1][3] == 1.0 and s["tensar"][0] >= _plano(hp, "por-que").desde - 1e-6
 
 
+def test_en_el_arbol_el_tiron_mas_grande_del_viento_se_ve_de_cerca():
+    """La gestora (23 dic): de lejos la línea no se mueve a la vista. En el motor, su tirón más grande es a los 11 s."""
+    hp = _horario("media-llave-y-dos-cotes", AP["media-llave-y-dos-cotes"]())
+    sopla = _segmentos(hp)["viento"][0]
+    de, cerca = _plano(hp, "rafaga"), _plano(hp, "arbol-en-el-viento")
+    assert de.hasta - de.desde <= 4.0 and [t for _, t in cerca.camara] == ["arbol-rafaga"]
+    assert cerca.desde < sopla + 10.5 and cerca.hasta > sopla + 11.6 and hp.planos[-1].hasta - sopla <= 15.0
+
+
 def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
     hp = _horario("mariposa-alpina", _argollas())
     s = _segmentos(hp)
@@ -1019,7 +1037,7 @@ CERCA = {
                "tensor-ajustable": ("tensor", "tensor-cerca", "anilla-tensa"),
                "nudo-de-liberacion-rapida": ("anilla", "anilla-cerca", "anilla-tensa", "viento-tela"),
                "pescador": ("pescador", "pescador-cerca", "viento-roto"),
-               "media-llave-y-dos-cotes": ("arbol", "arbol-cerca", "arbol-viento"),
+               "media-llave-y-dos-cotes": ("arbol", "arbol-cerca", "arbol-rafaga", "arbol-viento"),
                "presilla-de-alondra": ("palo", "palo-cerca", "linterna"),
                "rizo": ("colchoneta", "colchoneta-arriba"),
                "cabeza-de-turco": ("panoleta", "anillo-a", "anillo-b", "anillo-c")},

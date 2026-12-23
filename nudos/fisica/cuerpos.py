@@ -319,15 +319,17 @@ def malla_acoplada(x, cuerpos, quietos=(), mesa=None) -> MallaAcoplada:
 
 def mover(x0, cuerpos, cuadros: int, manos=(), quietos=(), mesa=None, fuerza: float = 20.0, antes: float = 0.3,
           material=None, largos=None, memoria=True, eps_roce: float = 1e-4, registro=None, v0=None,
-          parar=None, frenar=None, arranca: float = 0.0) -> Movido:
+          parar=None, frenar=None, arranca: float = 0.0, viscosidad: float | None = None) -> Movido:
     """Los cuadros de la cuerda x0 y de los `cuerpos`, a 60 por segundo, con las manos que tiran de la
     cuerda (`usar.Mano`), lo quieto (`quietos`, unos `Solido`) y la mesa a la altura `mesa`. `fuerza` es
     lo más que se espera en un contacto, para la barrera. `registro(i, x, cuerpos)` se llama en cada
     cuadro; cuando `frenar(i, x, cuerpos)` da True, las manos se detienen poco a poco donde están; y si
-    `parar(i, x, cuerpos)` da True, termina ahí. Con `arranca`, los primeros segundos van frenados."""
+    `parar(i, x, cuerpos)` da True, termina ahí. Con `arranca`, los primeros segundos van frenados.
+    `viscosidad`: el aire en cada nodo de la cuerda (N·s/d); por omisión, el de `usar`."""
     from .asentar import material_de
     from .usar import ADELANTE, FRENAR, TOL_USO, VISC_USO, _ConManos
     material = material or material_de(1.0)
+    aire = VISC_USO if viscosidad is None else float(viscosidad)
     x = np.array(x0, float)
     v = np.zeros_like(x) if v0 is None else np.array(v0, float)
     largos = np.linalg.norm(np.diff(x, axis=0), axis=1) if largos is None else np.asarray(largos, float)
@@ -360,7 +362,7 @@ def mover(x0, cuerpos, cuadros: int, manos=(), quietos=(), mesa=None, fuerza: fl
         estados = [c.estado() for c in cuerpos]
         s = sistema(metas1)
         V0 = s.vertices_ahora(x)
-        p = s.paso(x, v, dt, viscosidad=VISC_USO + VISC_ARRANCA * soltado(reloj[0], arranca), rayleigh=RAYLEIGH)
+        p = s.paso(x, v, dt, viscosidad=aire + VISC_ARRANCA * soltado(reloj[0], arranca), rayleigh=RAYLEIGH)
         out.newton += p.iteraciones
         if nivel < SUBDIVIDIR and malla.libre(V0, s.vertices_ahora(p.x), malla.dmin * DMIN_MOVIMIENTO) < 1.0:
             for c, e in zip(cuerpos, estados):

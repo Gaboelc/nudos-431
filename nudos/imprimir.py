@@ -150,7 +150,7 @@ def imagenes(modelo: Modelo) -> list[Imagen]:
     """Las imágenes de la ficha de un nudo."""
     s = modelo.spec
     todos = nombres(modelo)
-    pasos = datos_escena(modelo, s.encuadre, modelo.pasos)
+    pasos = datos_escena(modelo, s.encuadre, modelo.pasos, marcas=True)
     out = [Imagen(f"paso-{r.n}", f"Paso {r.n}", pasos, i + 1, VISTA_PASOS, True,
                   todos if r.anillo is None else _del_anillo(r), reservado_mm=ESQUINA_PASO)
            for i, r in enumerate(modelo.pasos)]
@@ -243,8 +243,10 @@ def terminado(modelo: Modelo, final, reverso, prefijo: str = "terminado") -> lis
     out = [Imagen(frente, "Terminado, por delante", datos_escena(modelo, enc, [final]), 1,
                   VISTA_TERMINADO, False, todos, reservado_mm=ESQUINA_SELLO)]
     if reverso is not None:
+        # Volteado, el giro va al revés: así se voltea como la página de un libro el nudo tal como se ve
+        # por delante, también si va girado (`Spec.giro`).
         out.append(Imagen(atras, "Terminado, por detrás",
-                          datos_escena(modelo, espejo(enc), [reverso]), 1, VISTA_TERMINADO,
+                          datos_escena(modelo, espejo(enc), [reverso], giro=-s.giro), 1, VISTA_TERMINADO,
                           False, todos, reservado_mm=ESQUINA_SELLO))
     return out
 

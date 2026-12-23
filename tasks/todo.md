@@ -26,10 +26,12 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 - [ ] T22c La utilería de «En la práctica»: `tasks/t/t22c.md`
 - [ ] «En la práctica» con más presencia, en los 36. El diseño, el código, los 33 textos y los cuadros de los pilotos, aprobados y en `main` (30 nov); la voz y la previa, aprobadas (1 dic): `tasks/t/practica.md`
 - [x] El viento en el motor: en `main`, con su sonido, aprobado; la comparación con las tres librerías, hecha (1 dic): ninguna vale la pena: `tasks/historial/viento.md`
+- [ ] Mejoras del motor, como pruebas en paralelo y sin integrar (Gabriel, 22 dic): `tasks/t/prueba-telas.md`, `prueba-pasto.md`, `prueba-cuerda.md` y `prueba-arrugas.md`. La propuesta: `tasks/t/motor-mejoras.md`
 - [ ] El amarre flojo, el error más común de los cuatro amarres, en la ficha y en el video. En `main` (30 nov); el sitio se publicó (no lleva el error); falta el flojo con cuerda, antes de T19: `tasks/t/amarre-flojo.md`
 - [ ] Pruebas de librerías (LUTs, n8ao, ambientCG, physically-based, los nodos de Blender y Sonniss; libuipc, Newton y OpenSimplex, en el viento): `tasks/t/librerias.md`
 - [x] El campamento aclarado, en `main`: `tasks/historial/campamento.md`
 - [ ] Más rápido, el motor y el render (de la 24 a la 33): buscado y medido en parte (1 dic); falta que Gabriel decida: `tasks/t/velocidad.md`
+- [ ] El prusik se desata: corregir los cruces de la ficha, el error, los textos, la voz y el video; otro filtro 1, con carga; y pasar la prueba de «¿queda trabado?» (`D:/nudos/prusik/se-desata`) a los otros 35 nudos, como comprobación fija
 - [ ] La revisión del proyecto del 22 dic: la limpieza, la previa rápida, el aspecto de los videos y la ventana de código: `tasks/t/revision-22dic.md`
 - [ ] T24, lo opcional: los pasos animados en el visor, si Gabriel lo quiere: `tasks/t/t24.md`
 - [ ] T19 Todos los nudos a la vez, y el punto de control de la fase 5: `tasks/t/t19.md`
@@ -44,6 +46,8 @@ Espera a que cierre la fase 5 (Gabriel, 29 nov): `tasks/t/fase-6.md`.
 - [ ] T13 La edición 1
 - [ ] El punto de control final
 - [ ] Los nudos de dos cuerdas en el video (vuelta de escota, pescador, pescador doble, rizo y prusik): `tasks/t/dos-cuerdas.md`
-- [ ] Los nudos que todavía no atan (tensor, adujado, ocho doble, refuerzo, mariposa, silla de bombero, arnés y as de guía español): `tasks/t/no-atan.md`
+- [x] Los nudos que todavía no atan (tensor, adujado, ocho doble, refuerzo, mariposa, silla de bombero, arnés y as de guía español): `tasks/t/no-atan.md`
+- [ ] La eslinga de barril no ata: los pasos 2 a 4 piden una guía propia, y en el 4 baja el anillo por el borde (`tasks/t/no-atan.md`); su apretado, en la fila de Gabriel
 - [ ] Las escenas de «En la práctica» de los 33, en el motor: `tasks/t/escenas-33.md`
 - [ ] Medir la cuerda suelta sobre la mano en los nudos de una cuerda (más de 2 d): primero anotarla y después que sea falla, cuando estén integrados no-atan, el prusik, el atado y las escenas (gestora, 21 dic). La tabla de hoy: `D:/nudos/prusik/rollo/tabla.md`; la mariposa alpina 3, aprobada, no se toca.
+- [ ] Si matan una orden de video, Blender puede quedar abierto con la tarjeta tomada, fuera del candado: `video.py` y `armado.py` lo abren como lo hacía la previa rápida, que ya lo arregló (`previa_rapida.cerrar_con_este`). Sin probar; mueve las huellas del video, así que va junto con otro cambio que las mueva (22 dic)

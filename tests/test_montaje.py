@@ -526,7 +526,7 @@ def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_de
     assert "az_base + GIRO_APERTURA, sol=_sol(spec, az_base - GIRO_APERTURA / 2)," in video
     assert "luz=_sol_campamento(az_base - GIRO_APERTURA / 2))" in video
     # Y, como en el reel, nunca con la tabla de la eslinga delante del nudo.
-    assert "sirve=lambda c: not _tabla_delante(spec, c, nudo_f)," in video
+    assert "sirve=lambda c: not _tabla_delante(spec, c, nudo_f)" in video
     # Y en el reel, que empieza la apertura 0,2 antes: el sol va con su primera cámara.
     assert "toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_APERTURA_AMARRE" in codigo
     assert "az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))" in codigo
@@ -1267,6 +1267,11 @@ def test_el_quieto_del_error_en_un_nudo_de_dos_cuerdas(slug):
         tramos = np.linalg.norm(np.diff(Y, axis=0), axis=1) / B.h
         assert tramos.max() < 1.5 and abs(tramos.mean() - 1) < 0.005, (k, tramos.max(), tramos.mean())
         F = _de_la_cuerda(modelo.error, k).puntos
+        if B.visible is not None and B.cortes[k] == B.visible[1]:
+            # Los tramos de un anillo se abren al llegar a su pescador doble (`guia_tramos.junto_al_pescador`).
+            from nudos.guia_tramos import ABRE, lugar_del_pescador
+            arriba, *_ = lugar_del_pescador(q.X, q.visible)
+            F = F[F[:, 0] > arriba[0] + ABRE + 0.5]
         lejos = np.linalg.norm(F[:, None, :] - Y[None, :, :], axis=2).min(axis=1).max()
         assert lejos < 1.5 * B.cuerdas[k].h_ficha, (k, lejos)        # toda la ficha del error está en la cuerda
         cambia += not np.array_equal(Y, B.cuerdas[k].X)
