@@ -239,9 +239,3 @@ error:
       falla: >-
         Con las vueltas montadas, al tirar del firme el nudo queda flojo y las vueltas se
         corren.
-
-# El nudo terminado, con sitio para la punta del chicote, que apretado queda más estirado.
-terminado:
-  encuadre:
-    x: [-23.0, 4.5]
-    y: [-6.0, 6.5]

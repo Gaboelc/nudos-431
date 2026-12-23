@@ -686,14 +686,19 @@ def animar(spec, modelo, pasos=None) -> list[Animado]:
 
 
 def apretado_quieto(modelo) -> bool:
-    """Si el nudo terminado no se aprieta en el video: sin apretado, con otra cantidad de nodos o
-    con el mismo del último paso. En la eslinga de andamio, el motor no lo aprieta sin que cambie
+    """Si el nudo terminado no se aprieta en el video: sin apretado, con otra cantidad de nodos (se
+    construyó sin el motor) o con el mismo del último paso. Los de `apretar.AJUSTES` tienen siempre otra
+    cantidad, porque van por las rondas de la ficha también con el motor, y sí se aprietan (22 dic: el
+    tensor ajustable terminaba flojo). En la eslinga de andamio, el motor no lo aprieta sin que cambie
     lo que se ve, y su apretado es el paso 4. Entonces `animar_apretado` da None, y la cuerda de más
     que lleva la última pose del video (en la eslinga, 16,6 d de cola acostada después de la punta)
     se queda como está: no hay apretado que tenga que llevarla."""
     final, apretado = modelo.pasos[-1], modelo.apretado
-    if apretado is None or apretado is final or len(apretado.puntos) != len(final.puntos):
+    if apretado is None or apretado is final:
         return True
+    if len(apretado.puntos) != len(final.puntos):
+        from .apretar import AJUSTES
+        return modelo.spec.slug not in AJUSTES
     Z, A = np.asarray(apretado.puntos, float), np.asarray(final.puntos, float)
     return float(np.max(np.linalg.norm(Z - A, axis=1))) < 1e-6
 
@@ -968,7 +973,8 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
-    from .apretar import AJUSTES, RONDAS, _con_cola, _gana, _lleva, _mesa, _partes, _remuestrear, _ronda
+    from .apretar import (AJUSTES, RONDAS, _con_cola, _gana, _lleva, _mesa, _partes, _puntas_derechas, _remuestrear,
+                          _ronda)
     from .libre import Reparto, _resultado
     paso = spec.pasos[-1]
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
@@ -996,7 +1002,7 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
         parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
         _ronda(X, h, rep, parte, anfitrion, gravedad, **lleva(ronda, u, X, h, parte))
         X, u, rep, h = _remuestrear(X, u, rep, h)
-        hh, uu, Xv, repv = h, u, X.copy(), rep
+        hh, uu, Xv, repv = h, u, _puntas_derechas(X, ajuste.get("tira", 0)), rep
         if "cola" in ajuste:
             Xv, uu = _con_cola(Xv, u, h, ajuste["cola"], ronda)
             repv = Reparto.una(len(Xv))
@@ -1062,7 +1068,9 @@ def animar_apretado(spec, modelo) -> Animado | None:
     reparto = None
     mapa_ficha: list = []
     como_ficha = aprieta_como_ficha(spec)
-    finales = {} if spec.plantilla is not None else {"motor": Z}      # los que se compararon (`prueba-atar`)
+    from .apretar import AJUSTES
+    # Los que se compararon (`prueba-atar`). En los de AJUSTES, el apretado del modelo no es el del motor: es el de la ficha.
+    finales = {} if spec.plantilla is not None or spec.slug in AJUSTES else {"motor": Z}
     if como_ficha:
         # Si desde el último paso del video ninguna ronda cumple la secuencia y los límites, el apretado
         # del motor, como antes. (17 dic: hoy cumplen todos los nudos libres de una cuerda que se aprietan.)
@@ -1074,7 +1082,6 @@ def animar_apretado(spec, modelo) -> Animado | None:
     if como_ficha:
         # Con el motor, el apretado del modelo es el del motor (`apretar.apretado_delante`), desde el
         # mismo último paso: si aprieta más que las rondas, el del motor (18 dic: el más apretado).
-        from .apretar import AJUSTES
         from .fisica import usar_motor
         tramos = list(final.reparto.tramos) if final.reparto is not None else []
         if spec.slug not in APRETAR_POR_RONDAS and spec.slug not in AJUSTES and usar_motor() and (
