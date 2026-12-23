@@ -81,8 +81,8 @@ def test_lo_que_sale_del_nudo_va_derecho(modelos, slug):
     m = modelos[slug]
     for r in (m.apretado, m.reverso_apretado):
         s, fin = _pasa(r), (len(r.puntos) - 1) * r.h
-        for tramo in (_tramo(r, 0.0, min(s) - 1.0), _tramo(r, max(s) + 1.0, fin)):
-            assert _se_aparta(tramo) < 0.3
+        for tramo in (_tramo(r, -1.0, min(s) - 1.0), _tramo(r, max(s) + 1.0, fin + 1.0)):
+            assert _se_aparta(tramo) < 0.1
 
 
 def test_la_mariposa_se_cierra_alrededor_de_la_gaza(modelos):

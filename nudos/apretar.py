@@ -140,7 +140,7 @@ def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfi
         _ronda(X, h, rep, parte, anfitrion, gravedad, **lleva(ronda, u, X, h, parte))
         X, u, rep, h = _remuestrear(X, u, rep, h)
         hh, uu = h, u
-        a = _resultado(r.n, X.copy(), h, secuencia, None,
+        a = _resultado(r.n, _puntas_derechas(X, (ajuste or {}).get("tira", 0)), h, secuencia, None,
                        buscar=None if buscar is None else (lambda Y: buscar(Y, hh, uu)),
                        medir=medir, reparto=None if r.reparto is None else rep, pasadas=pasadas)
         cumple = not a.fallas
@@ -340,6 +340,15 @@ def _derechos(parte, h, cruces) -> list[tuple[int, int]]:
         out.append((max(int(i) - 1, FIJOS), int(en.min() - borde)))
         out.append((int(en.max() + borde), min(int(j), N - 1)))
     return [(a, b) for a, b in out if b - a > 3]
+
+
+def _puntas_derechas(X, tira: int) -> np.ndarray:
+    """Una copia de X con los puntos fijos de cada punta de la que se tira (`tira`, en AJUSTES) en la recta que les
+    sigue: quietos, dejaban un doblez en la punta. No vuelve a las rondas: el nudo queda igual."""
+    X = X.copy()
+    for Y in (X, X[::-1])[:tira]:
+        Y[:FIJOS, :2] = Y[FIJOS, :2] + np.arange(FIJOS, 0, -1)[:, None] * (Y[FIJOS, :2] - Y[FIJOS + 1, :2])
+    return X
 
 
 def _lleva(ajuste: dict, X, h, cruces, partes) -> Callable:

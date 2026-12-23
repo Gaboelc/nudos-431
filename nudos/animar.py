@@ -968,7 +968,7 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
-    from .apretar import AJUSTES, RONDAS, _lleva, _mesa, _partes, _remuestrear, _ronda
+    from .apretar import AJUSTES, RONDAS, _lleva, _mesa, _partes, _puntas_derechas, _remuestrear, _ronda
     from .libre import Reparto, _resultado
     paso = spec.pasos[-1]
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
@@ -997,14 +997,15 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
         _ronda(X, h, rep, parte, anfitrion, gravedad, **lleva(ronda, u, X, h, parte))
         X, u, rep, h = _remuestrear(X, u, rep, h)
         hh, uu = h, u
-        a = _resultado(final.n, X.copy(), h, paso.secuencia, None,
+        P = _puntas_derechas(X, ajuste.get("tira", 0))
+        a = _resultado(final.n, P, h, paso.secuencia, None,
                        buscar=None if buscar is None else (lambda Y: buscar(Y, hh, uu)),
                        medir=medir, reparto=None if final.reparto is None else rep, pasadas=paso.pasadas)
         # Con los nodos de la ficha: la cuerda que falta, por el firme, en la dirección de su primer tramo. Con
         # varias cuerdas, cada una por el suyo (su primer nodo), con los nodos que tiene en la ficha.
         partes_y = []
         for k_, ((a0, b0), (a1, b1)) in enumerate(zip(rep0.tramos, rep.tramos)):
-            Y = np.asarray(X[a1:b1 + 1], float)
+            Y = np.asarray(P[a1:b1 + 1], float)
             falta = max(0.0, (b0 - a0) * h0 - float(np.sum(np.linalg.norm(np.diff(Y, axis=0), axis=1))))
             hacia = Y[0] - Y[1]
             hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
