@@ -542,7 +542,8 @@ class Animado:
     fases: dict                # nombre → (primer cuadro, último)
     fallas: list
     medidas: dict
-    visible: list | None = None   # en una plantilla (T21d), hasta dónde se ve la cuerda en cada cuadro (σ)
+    visible: list | None = None   # en una plantilla (T21d), hasta dónde se ve la cuerda en cada cuadro (σ); en un
+                                  # anillo, hasta su pescador doble (`guia_tramos.visible_de`)
     finales: dict | None = None   # en el apretado, los finales que se compararon: «motor» y «ficha», con sus nodos
     elige: str | None = None      # ...y con cuál termina
 
@@ -783,13 +784,14 @@ def _apretado_en_la_pose(estados: list, final, pose) -> list:
 # («me gusta que quede bien apretado, como en la vida real»; «bien apretado» en todos: «Sí, en todos»).
 # Vale para los nudos libres de una cuerda: los amarres ya siguen el cálculo de la ficha
 # (`plantillas.pasos.apretado_con_motor`), y los de dos cuerdas, con el del motor, que en ellos aprieta más (19 dic, por
-# cuerda: el rizo 11,4 contra 16,6 y 14,4 de la ficha; el prusik, el cordino 10,6 contra 126,5), salvo los de
+# cuerda: el rizo 11,4 contra 16,6 y 14,4 de la ficha), salvo los de
 # `apretar.AJUSTES`: los dos pescadores y la vuelta de escota terminan siempre como la ficha. El constrictor va siempre
 # con el del motor (Gabriel lo vio el 18 dic; su ficha no se aprieta: el apretado es el último paso).
 # El nudo aguja iba aquí, porque con la ficha quedaba abierto en un rectángulo; desde el 22 dic la ficha junta sus vueltas
 # (`apretar.AJUSTES`) y el video termina como ella.
 # Y el as de guía (Gabriel, 22 dic: «A, el de hoy»): con el motor, 69,0 d, queda derecho y parejo; el de la ficha, 66,4,
 # ganaba por poco y dejaba torcidos el firme y el lazo de arriba.
+# El prusik no va con ninguno de los dos: sus vueltas se juntan lado a lado (`vueltas_juntas`; Gabriel, 22 dic: «B, juntas»).
 APRETAR_CON_EL_MOTOR = {"constrictor", "as-de-guia"}
 # Los que van siempre con las rondas de la ficha, sin compararlas con el motor, y cómo (Gabriel, 22 dic, del as de guía
 # español: «lo quiero más apretado»). En los dos primeros, el motor tira más de un firme que del otro y deja el nudo
@@ -1064,8 +1066,13 @@ def animar_apretado(spec, modelo) -> Animado | None:
     revisa todos los cuadros. En un amarre tallado, las medidas dicen además cómo quedó el reparto
     (`reparto`, de `_cuadros_tallado`), y si un nodo salta porque ni en 2·APRETAR cabe, la falla lo
     dice. Sin apretado (o igual al último paso), None. En un nudo libre, los estados van a la cuerda de
-    la última pose del video, con su depósito y su cola (`_apretado_en_la_pose`)."""
+    la última pose del video, con su depósito y su cola (`_apretado_en_la_pose`). El de un anillo (el
+    prusik) va aparte: `vueltas_juntas.animar_apretado_junto`."""
     from .fisica.atar import SALTO, comprobar, saltos
+    anillo = next((k for k, c in enumerate(spec.cuerdas or ()) if c.dos_firmes), None)
+    if anillo is not None and modelo.apretado is not None:
+        from .vueltas_juntas import animar_apretado_junto
+        return animar_apretado_junto(poses_atado(modelo)[-1], anillo)
     if apretado_quieto(modelo):
         return None
     final, apretado = modelo.pasos[-1], modelo.apretado
@@ -6595,10 +6602,11 @@ def cuerda_visible(X, h: float, visible) -> tuple[np.ndarray, np.ndarray]:
     """Lo que se ve de la cuerda X (N, 3) hasta σ = `visible`, donde sale de la mano (T21d), y el σ
     de cada punto: los nodos hasta ahí y la punta, entre el último y el siguiente. Si la punta queda
     a menos de 0,3·h del último nodo, lo reemplaza: un tramo tan corto doblaría la malla. Sin
-    `visible`, toda la cuerda."""
+    `visible`, toda la cuerda; y en un anillo (`guia_tramos.visible_de`), todos los nodos: ahí la corta el dibujo
+    (`dos_cuerdas_dibujo.piezas`), que pone el pescador doble."""
     X = np.asarray(X, float)
     N = len(X)
-    if visible is None:
+    if visible is None or np.ndim(visible):
         return X, np.arange(N) * h
     vis = float(visible)
     n = visibles(vis, h, N)

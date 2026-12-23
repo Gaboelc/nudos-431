@@ -1595,7 +1595,7 @@ def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa(
     assert not any(aprieta_como_ficha(s) for s in specs if s.plantilla is not None)
     assert any(s.plantilla is not None for s in specs) and any(s.cuerdas for s in specs)
     # De los de dos cuerdas, los tres que tienen su fila en `apretar.AJUSTES` (Gabriel, 22 dic: «le falta apretarlos
-    # más»): en los demás, el del motor aprieta más que la ficha.
+    # más»): en los demás, el del motor aprieta más que la ficha. El prusik va aparte (tests/test_vueltas_juntas.py).
     assert {s.slug for s in specs if s.cuerdas and aprieta_como_ficha(s)} == {"pescador", "pescador-doble", "vuelta-de-escota"}
 
 

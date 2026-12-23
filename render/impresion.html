@@ -10,6 +10,7 @@
      la imagen a 300 ppp, así que 1 pt = 300/72 px. -->
 <style>
 @font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("recursos/vendor/fuentes/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; src: url("recursos/vendor/fuentes/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
 :root { --pt: calc(300px / 72); --ink: #16202f; }
 html, body { margin: 0; background: #fff; }
 .stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
@@ -24,6 +25,19 @@ html, body { margin: 0; background: #fff; }
   text-transform: uppercase; letter-spacing: 0.09em;
   color: var(--ink); background: rgba(255, 255, 255, 0.9);
 }
+/* Los números de las vueltas y la flecha que rodea una cuerda (formato v2.2). El de la vuelta que se da en
+   el paso va en ámbar, como ella. */
+.numero {
+  position: absolute; left: 0; top: 0; box-sizing: border-box;
+  width: calc(10 * var(--pt)); height: calc(10 * var(--pt)); border-radius: 50%;
+  border: calc(0.7 * var(--pt)) solid var(--ink); background: #fff; color: var(--ink);
+  font: 500 calc(7.5 * var(--pt))/calc(8.6 * var(--pt)) "IBM Plex Mono", monospace; text-align: center;
+}
+.numero.nuevo { background: #eca63f; }
+.flecha { fill: none; stroke: var(--ink); stroke-width: calc(1.1 * var(--pt)); stroke-linejoin: round; }
+.flecha.detras { stroke-dasharray: calc(2 * var(--pt)) calc(1.6 * var(--pt)); }
+.flecha.punta { fill: var(--ink); stroke-width: calc(0.4 * var(--pt)); }
+.flecha.borde { stroke: #fff; stroke-opacity: 0.85; stroke-width: calc(2.4 * var(--pt)); }
 [hidden] { display: none !important; }
 </style>
 </head>
