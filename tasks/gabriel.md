@@ -14,7 +14,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 ## Ahora
 
 - **El 4K del as de guía con el prusik corregido** (22 dic; el filtro 1 del prusik, pasado; el nudo, aprobado el 23 dic; **espera** el turno de la tarjeta): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
-- **El toldo: la voz mientras se ata al poste** (23 dic, de las escenas): la mano jala, un corte lleva al poste con las vueltas puestas, y se ven los dos cotes en cámara rápida. **A:** 1,5 s sin voz y unos 33 s de escena, pero la voz explica el nudo simple mientras se ve el otro nudo, y el apretado del simple pierde su explicación de cerca. **B:** el porqué va entero sobre el nudo simple y los dos cotes se ven sin voz; 5,1 s callados y unos 37 s. El texto no cambia en ninguna. Recomendación: la B.
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
 - **Los videos en 4K:** no se corren hasta que estén las previas de los 36 y T19 («Entonces si no son el video final para que lo voy a correr?», 10 dic); `D:/nudos/render-4k.ps1` se pone al día antes.
 
