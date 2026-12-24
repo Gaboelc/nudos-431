@@ -344,8 +344,7 @@ El primer cuadro de cada corrida tarda más (1,3 a 2 s) y no está en la tabla.
 - **Los tiempos:** la voz del paso 2 que hoy está en el caché dura 1,12 s menos que la de ese video. Con las duraciones guardadas en el montaje, los 20 planos y los 14 821 cuadros caen iguales. Las tarjetas y los subtítulos caen en su cuadro exacto.
 - **El ensayo, con un Blender de mentira:** solo cambian los cuadros del tramo; los demás, el audio y los tiempos quedan iguales.
 - **La comprobación de los tiempos** se hace en el orden de verlos: en el de decodificar, el trozo nuevo puede repartir distinto los cuadros B y dar una falla que no es. El `verifica.py` del prusik todavía la hace en el de decodificar.
-- **Falta:** los cuadros de prueba con la tarjeta (`asa-amarre/prueba-fila.sh`), en la ventana que dé la gestora.
-- **Los cuadros de prueba no se han dibujado** (23 dic, 22:10): pedían 14 GB libres y había 5. Van primero después del reinicio, con el aviso de la gestora: `bash D:/nudos/aspecto-videos/asa-amarre/prueba-fila.sh`, desde la sesión y en segundo plano. Si salen bien, se miran de cerca contra el video de hoy, se crea `asa-amarre/sal/prueba-bien` y el comando queda listo.
+- **La prueba salió bien** (23 dic, 22:51; `asa-amarre/sal/lamina-bordes.png` y `cerca.png`): con el código de ese día, los 8 cuadros son los del video (lo más que cambia un cuadrito de 16 px, 2,45 de 255; el límite, 2,5). Con el asa puesta, el primer cuadro de cada tramo es idéntico y en los demás solo cambian el asa y su sombra. Memoria: lo menos libre, 7,4 GB; la tarjeta, 9,1 GB de pico. **El comando queda listo:** cerca de una hora, calculado con 2,2 a 2,4 s por cuadro en el 4K y 1 a 1,3 en el vertical.
 
 ## La fila de los 4K (23 dic)
 
