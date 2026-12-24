@@ -84,8 +84,8 @@ def _argollas(viento: float = 30.0, mueve: bool = True) -> dict:
     """La mariposa alpina en el tendedero de argollas: sus pasos, el apretado, las otras dos, el tendedero que se
     tensa, las tres cargas y el viento (30 s: el reel con «por-que», alargado hasta 45 s, sopla más que el video)."""
     return _fases({**_pasos(7), "apretar": [840, 1020], "las otras argollas": [1020, 1920],
-                   "tensar el tendedero": [1920, 2160], "colgar": [2160, 2520],
-                   "viento": [2520, 2520 + int(round(viento * 60))]}, "viento" if mueve else None)
+                   "tensar el tendedero": [1920, 2160], "colgar": [2160, 2424],
+                   "viento": [2424, 2424 + int(round(viento * 60))]}, "viento" if mueve else None)
 
 
 def _largo() -> dict:
@@ -193,13 +193,13 @@ VIENTO = {"fugitivo": _fugitivo, "simple": _simple, "vuelta-de-escota": _escota,
 AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa(7.2), "eslinga-de-andamio": _repisa,
       "margarita": _largo, "puno-de-mono": _rama, "ballestrinque": _perimetro, "presilla-de-alondra": _con("colgar"),
       "rizo": _con("empujar"), "cabeza-de-turco": lambda: _fases({"subir": [0, 180]}),
-      "ocho": lambda: _fases({**_pasos(3), "apretar": [360, 540], "correr": [540, 840], "tiron": [840, 960]}),
+      "ocho": lambda: _fases({**_pasos(3), "apretar": [360, 540], "correr": [540, 998], "tiron": [998, 1094]}),
       "ocho-doble": lambda: _fases({**_pasos(4), "enganchar": [480, 600], "apretar": [600, 780], "colgar": [780, 960]}),
       "refuerzo-de-cabo": lambda: _fases({**_pasos(6), "pasar": [720, 1080]}),
       "as-de-guia-espanol": lambda: _fases({**_pasos(7), "poner las gazas": [840, 960], "apretar": [960, 1140],
                                             "levantar": [1140, 1440]}),
       "vuelta-de-braza": _braza,
-      "amarre-tripode": lambda: _fases({**_pasos(7), "llenar": [840, 1140]}),
+      "amarre-tripode": lambda: _fases({**_pasos(6), "paso 7": [720, 1038], "llenar": [1038, 1338]}),
       "amarre-diagonal": lambda: _fases({**_pasos(7), "ollas": [840, 1200]}),
       "ballestrinque-doble": lambda: _fases({**_pasos(6), "apretar": [720, 900], "llenar": [900, 1200]}),
       "constrictor": lambda: _fases({**_pasos(5), "apretar": [600, 780], "levantar": [780, 1020]}),
@@ -283,6 +283,51 @@ def test_sin_los_cuadros_del_motor_los_tiempos_son_casi_los_mismos(slug):
     con, sin = _horario(slug, AP[slug]()), _horario(slug, None)
     assert [e.clave for e in con.planos] == [e.clave for e in sin.planos] and sin.segmentos == []
     assert sin.fin == pytest.approx(con.fin, abs=1.5) and sin.real == []
+
+
+# Las voces que esperan al motor (`Voz.con`): lo que dicen, y en qué fase y a qué segundos de ella se ve, medido en la escena
+# armada. La cuerda del árbol cambia de lado con el viento (`arbol.CAMBIA`).
+SE_VE = {"tensor": ("Sopla el viento,", "viento", 0.0), "amarre-cuadrado": ("tablero.", "tablero", 0.0),
+         "ocho": ("llega a la roldana,", "correr", 7.5), "mariposa-alpina": ("mueve lo que cuelga,", "viento", 0.5),
+         "nudo-aguja": ("girar,", "viento", 0.5), "amarre-tripode": ("La olla se llena,", "llenar", 0.0),
+         "vuelta-de-braza": ("se afloja y la vuelta se deshace.", "deshacer", 0.0),
+         "media-llave-y-dos-cotes": ("cambia de dirección,", "viento", 4.5)}
+
+
+def _planos_de(slug: str) -> tuple:
+    return PL.PLANOS[cargar(slug).video.aplicacion.escena]
+
+
+@pytest.mark.parametrize("slug", [s for s in CON_PLANOS if any(v.con for p in _planos_de(s) for v in p.voces)])
+def test_la_voz_que_espera_no_nombra_nada_antes_de_que_se_vea(slug):
+    texto, fase, s = SE_VE[slug]
+    ap = AP[slug]()
+    sin = tuple(replace(p, voces=tuple(replace(v, con=None) for v in p.voces)) for p in _planos_de(slug))
+
+    def adelanto(planos) -> float:
+        hp = PL.horario(cargar(slug).video.aplicacion.escena, ap, _ideas(slug), CORTE, planos=planos,
+                        primera=T0 + MO.VOZ_CAPITULO + 0.3)
+        return PL.cuando(hp.segmentos, ap["fases"][fase][0] + round(s * 60)) - _palabra(hp, texto)
+    # Ni antes de que se vea ni mucho después; sin la espera, se adelantaba.
+    assert -1.5 <= adelanto(None) <= PL.CON_LA_VOZ
+    assert adelanto(sin) > 1.0
+
+
+def test_una_voz_espera_a_los_segundos_que_lleva_una_fase():
+    ap = _fases({"subir": [0, 120], "viento": [120, 420]})
+    mueve = (PL.Motor("subir", 2.0, espera=0.0), PL.Motor("viento", 1.0, espera=0.0))
+
+    def empieza(con) -> float:
+        hp = PL.horario("x", ap, {"uso": _ideas("tensor")["uso"]}, 10.0, planos=(PL.Plano("a", (PL.Voz("uso", 0, con=con),), mueve),))
+        return hp.frases[0][0]
+    # «subir» va al doble: dura 1 s, y sus segundos son los del motor.
+    assert empieza(None) == empieza("subir") == pytest.approx(10.0 + PL.VOZ_PLANO)
+    assert empieza(("subir", 1.0)) == pytest.approx(10.5)
+    assert empieza("viento") == empieza(("viento", 0.0)) == pytest.approx(11.0)
+    assert empieza(("viento", 2.5)) == pytest.approx(13.5)
+    # Una fase más corta, hasta su final; y una que la escena no tiene no se espera.
+    assert empieza(("viento", 9.0)) == pytest.approx(16.0)
+    assert empieza(("caer", 1.0)) == empieza(None)
 
 
 def test_un_nudo_sin_sus_ideas_lleva_toda_su_voz_en_un_solo_plano():
@@ -1042,12 +1087,13 @@ def test_el_de_liberacion_rapida_aguanta_y_despues_se_suelta_con_el_tiron():
 
 
 def test_la_vuelta_de_braza_aguanta_callada_y_se_deshace_cuando_la_voz_lo_dice():
+    """El atado baja callado, y la voz lo dice cuando está por llegar al suelo."""
     hp = _horario("vuelta-de-braza", _braza())
     s = _segmentos(hp)
     arriba = _plano(hp, "atado-en-el-aire")
     assert s["subir"][0] + PL.dura(s["subir"][1]) <= arriba.desde + 1e-6
     t, bajar = s["bajar"]
-    assert bajar[3] == 1.0 and t >= _palabra(hp, "Cuando el atado vuelve al suelo,") - PL.CON_LA_VOZ - 1e-3
+    assert bajar[3] == 1.0 and t + 3.5 < _palabra(hp, "Cuando el atado vuelve al suelo,") < t + PL.dura(bajar)
     assert t >= arriba.hasta and arriba.hasta - arriba.desde >= 2.0
     # Con la leña ya en el suelo se corta de cerca: la vuelta se deshace rápido, y el chicote se suelta a su velocidad.
     cerca, suelta = _plano(hp, "deshacer"), _plano(hp, "suelta")
