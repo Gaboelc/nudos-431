@@ -1062,12 +1062,13 @@ def test_el_de_liberacion_rapida_aguanta_y_despues_se_suelta_con_el_tiron():
 
 
 def test_la_vuelta_de_braza_aguanta_callada_y_se_deshace_cuando_la_voz_lo_dice():
+    """El atado baja callado, y la voz lo dice cuando está por llegar al suelo."""
     hp = _horario("vuelta-de-braza", _braza())
     s = _segmentos(hp)
     arriba = _plano(hp, "atado-en-el-aire")
     assert s["subir"][0] + PL.dura(s["subir"][1]) <= arriba.desde + 1e-6
     t, bajar = s["bajar"]
-    assert bajar[3] == 1.0 and t >= _palabra(hp, "Cuando el atado vuelve al suelo,") - PL.CON_LA_VOZ - 1e-3
+    assert bajar[3] == 1.0 and t + 3.5 < _palabra(hp, "Cuando el atado vuelve al suelo,") < t + PL.dura(bajar)
     assert t >= arriba.hasta and arriba.hasta - arriba.desde >= 2.0
     # Con la leña ya en el suelo se corta de cerca: la vuelta se deshace rápido, y el chicote se suelta a su velocidad.
     cerca, suelta = _plano(hp, "deshacer"), _plano(hp, "suelta")

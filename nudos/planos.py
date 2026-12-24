@@ -511,7 +511,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               sigue=True),
         Plano("atado-en-el-aire", (), (Motor("en el aire", 1.0, espera=0.0),), ((0.0, "braza-arriba"),), minimo=4.0,
               silencio=SILENCIO),
-        Plano("soltar", (Voz("uso", 1),), (Motor("bajar", 1.0, con=("uso", 1, 0)),), ((0.0, "atado-sube"),), minimo=5.3,
+        # La voz espera a que el atado esté por llegar al suelo, para que la vuelta se deshaga cuando lo dice.
+        Plano("soltar", (Voz("uso", 1, con=("bajar", 3.6)),), (Motor("bajar", 1.0),), ((0.0, "atado-sube"),), minimo=5.3,
               sigue=True),
         Plano("deshacer", (), (Motor("deshacer", 4.0, espera=0.0),), ((0.0, "braza-cerca"),), minimo=6.0, sigue=True),
         Plano("suelta", (), (Motor("soltar", 1.0, espera=0.0),), ((0.0, "braza-suelta"),), minimo=4.7, silencio=SILENCIO),
