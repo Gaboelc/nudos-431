@@ -63,6 +63,12 @@ LINEAS["viento-a-la-anilla"] = {
               ("soltar", 1.0, "anilla")],
     "final": ["anilla-tensa", "tienda-costado"],
 }
+LINEAS["viento-roto"] = {
+    "lugar": "tienda",
+    "fases": [(("paso 1", "paso 5"), 4.0, "pescador"), ("paso 6", 1.0, "pescador-cerca"), ("viento", 1.0, "viento-roto")],
+    "cortes": {"viento": ((0.0, "viento-roto"), (3.0, "pescador-cerca"), (7.0, "viento-roto"), (9.0, "tienda-costado"))},
+    "final": [],
+}
 LINEAS["viento-al-arbol"] = {
     "lugar": "tienda",
     "fases": [(("paso 1", "paso 5"), 4.0, "arbol"), ("apretar", 1.0, "arbol-cerca"), ("viento", 1.0, "arbol-viento")],
@@ -397,12 +403,12 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
                     "matriz": quieto})
         medio = [L.TIENDA_L / 2, L.TIENDA_A / 2, c[2] / 2 - 2.0]
         out.append({"tipo": "caja", "centro": [0.0, 0.0, medio[2]], "medio": medio, "color": LONA, "matriz": quieto})
-    if escena in ("viento-a-la-estaca", "viento-a-la-anilla"):
+    if escena in ("viento-a-la-estaca", "viento-a-la-anilla", "viento-roto"):
         from .. import lugares as L
         from .tensor import VIENTO
         l = L.lugar("tienda")
         p = next(q for nombre, slug, q in l.nudos if slug == "tensor-ajustable")
-        v = next(v for v in p["vientos"] if v["nombre"] == VIENTO)
+        v = next(v for v in p["vientos"] if (v["roto"] if escena == "viento-roto" else v["nombre"] == VIENTO))
         e_ = l.objeto(v["estaca"]).datos
         out.append({"tipo": "cilindro", "a": e_["a"], "b": e_["b"], "r": e_["r"], "color": MADERA, "matriz": quieto})
         # Su anilla, en pedacitos rectos.

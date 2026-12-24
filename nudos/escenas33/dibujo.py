@@ -25,7 +25,7 @@ from .previa import FPS_PREVIA, camaras, linea
 # liberación (Gabriel, 22 dic: «Crema»): es la misma cuerda, y los otros siete ya son así. La driza de la roldana y la cuerda del
 # tendedero, claras (Gabriel, 23 dic: «Claras las dos»).
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema", "viento-a-la-estaca": "crema",
-          "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "driza-en-la-roldana": "crema",
+          "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "viento-roto": "crema", "driza-en-la-roldana": "crema",
           "tendedero-largo": "real-claro"}
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
@@ -47,7 +47,8 @@ CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
             "rama-alta": (("X", -1), ("larga", -1)), "balde-en-el-poste": (("X", -1), ("firme", -1)),
             "atado-de-lena": (("X", -1), ("firme", -1)),
             # En el comedor, la cumbrera sigue en el as de guía del árbol A.
-            "cumbrera-tensa": (("X", -1), ("nudo-a", -1))}
+            "cumbrera-tensa": (("X", -1), ("nudo-a", -1)),
+            "viento-roto": (("linea", 0), ("X", -1), ("otra", 0), ("otra", -1))}
 
 
 def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
@@ -81,7 +82,8 @@ def malla(nombre: str, P, antes: float, carpeta: Path, estilo: str, cintas=(Fals
 SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "destorcedor", "destorcedor-abajo",
                                                                 "ojal-bandera-arriba", "ojal-bandera-abajo")},
        "asta-de-dos-palos": {"nudos": ("driza", "vientos")},
-       **dict.fromkeys(("viento-a-la-estaca", "viento-a-la-anilla"), {"vientos": ("viento-alero-1",)})}
+       **dict.fromkeys(("viento-a-la-estaca", "viento-a-la-anilla"), {"vientos": ("viento-alero-1",)}),
+       "viento-roto": {"vientos": ("viento-alero-2",)}}
 
 
 def _sin_nan(P) -> np.ndarray:
