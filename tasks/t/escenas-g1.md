@@ -1,0 +1,43 @@
+# Escenas de los 33, grupo 1
+
+Cuatro escenas de «En la práctica»: `cumbrera-tensa` (tensor), `viento-roto` (pescador), `cuerda-del-toldo` (vuelta de escota) y `esquina-en-la-cumbrera` (prusik). Rama `claude/escenas-g1`, desde `claude/escenas-33-sigue`. Las reglas, en `D:/nudos/plan-25dic.md`.
+
+## Estado (24 dic)
+
+Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. Ninguna está en `EN_EL_VIDEO`: eso lo hace quien las encienda. Cada `escena()` se corrió también por el camino del video (`arma_una.py`).
+
+| Escena | Módulo (`nudos/escenas33/`) | Pruebas | Previa (`D:/nudos/escenas-33/g1/`) | Qué falta decidir |
+|---|---|---|---|---|
+| `cumbrera-tensa` | `cumbrera.py` | `test_escenas33_comedor.py` | `cumbrera-tensa-h/-v.mp4` | Tres tomas (`tomas-tensor.json`), y si al final se ven los dos cotes de la ficha |
+| `viento-roto` | `roto.py` | `test_escenas33_roto.py` | `viento-roto-h/-v.mp4` | Nada: aprobada con sus dos tomas (`tomas-roto.json`), que faltan en `planos.py` |
+| `cuerda-del-toldo` | `escota.py` | `test_escenas33_escota.py` | `cuerda-del-toldo-h/-v.mp4` | La toma vertical `esquina-c` (`tomas-escota.json`) |
+| `esquina-en-la-cumbrera` | `esquina.py` | `test_escenas33_esquina.py` | `esquina-en-la-cumbrera-h/-v.mp4` | Las tomas verticales `prusik` y `toldo-a` (`tomas-esquina.json`) |
+
+Las tomas propuestas solo están en las previas (`--tomas`). `planos.py` no se tocó.
+
+## Falta para dibujarlas con luz
+
+`escenas33/dibujo.py` y `practica33.py` todavía no leen dos cosas que traen las escenas del comedor:
+
+- **El grosor de cada cuerda** (`datos["grosores"]`): `dibujo.malla` hace todas de 1 d. El cordino del prusik es de 2/3 d, y la gruesa de la escota y la cuerda del árbol C, de 1,5 d. El estilo de cada una (`datos["estilos"]`) sí se lee.
+- **La lona que se mueve** (`deformables["toldo"]`, el formato de `practica.Practica`): el lugar la dibuja quieta. En el as de guía la mueve `utileria.preparar_cuadros`.
+
+Son archivos compartidos con la sesión de las escenas: se le preguntó a la gestora quién lo hace.
+
+## Cómo están hechas
+
+- **El toldo es el del as de guía** (`comedor.piloto`), sin volver a atar nada. `estado` dice qué cuadro del as de guía va en cada cuadro de la escena, y de ahí salen la cumbrera, los lados y la lona. Solo la cumbrera del tensor corre el motor (`cumbrera.tensar`): parte del toldo tenso, alarga la cuerda 8 d hasta que cuelga y la vuelve a acortar.
+- **Los cortes que ningún plano muestra** son fases o saltos entre dos planos: «a la estaca» en el pescador, «al árbol» en la escota, y de «correr» a «tensar» en el prusik, donde se pone el toldo.
+- **La escota en el árbol C** (radio 25): los cotes van a 14 d (`escota.MARGEN`). Con los 5 d de `puntas.MARGEN_ARBOL`, la cuerda dobla a menos de 0,9 d.
+- **El prusik va a escala exacta:** la ficha tiene la gruesa de 1,5 y aquí el cordino mide 2/3 d en la cumbrera de 1 d. La ficha queda parada (`EnLaCumbrera.pone`): su −x cuelga hacia abajo y su cara mira a +y, donde están las tomas.
+- **El anillo se ata como en el video de la ficha,** con el pescador doble cerca (`del_atado`, con `dos_cuerdas_dibujo.pescador_en`). Al apretar ya no cambia de largo, y el pescador doble baja lo que sale de las vueltas. Los tramos se abren parejo hasta él (`abierto`): en la ficha se abren donde ella lo tiene, más arriba.
+- **Con el toldo puesto,** los prusiks son los de `utileria.prusiks_cuadro`. En el ojal, el anillo doblaba hasta 54° entre dos nodos; `redondo` lo deja en 20° sin tocar las vueltas del nudo, que si se promedian se encogen dentro de la cumbrera.
+- **Se corre 16 d y no más:** con 26 d, el atado y su lugar no caben juntos en la toma vertical propuesta.
+
+## Para seguir
+
+`source D:/nudos/escenas-33/g1/env.sh`, desde la raíz del worktree, y de ahí:
+
+- `"$P" $S/arma_esquina.py` (o `arma_escota.py`, `arma_roto.py`): la escena, a `*-dev.pkl`. Los prusiks del as de guía quedan guardados en `prusiks-dev.pkl`: si cambia `utileria.py` o el as de guía, hay que quitarlo.
+- `"$P" $S/hoja.py <pkl> <escena> <png> <toma> k…`: cuadros sueltos. `compara_tomas.py`: las tomas aprobadas y las propuestas, lado a lado. `revisa.py`: saltos, quiebres y si la cuerda se toca.
+- La previa: `"$P" D:/nudos/escenas-33/guiones/previa33_lineas.py <pkl> <escena> <mp4> [--vertical] [--tomas json] [--hoja png]`.
