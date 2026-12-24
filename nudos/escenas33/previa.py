@@ -121,6 +121,14 @@ LINEAS["atado-de-lena"] = {
               ("soltar", 1.0, "braza-suelta")],
     "final": ["braza-suelta", "lena-oeste"],
 }
+LINEAS["driza-en-la-cornamusa"] = {
+    "lugar": "asta",
+    "fases": [("izar", 4.0, "cornamusa"), (("paso 1", "paso 6"), 4.0, "cornamusa"), ("tirar", 1.0, "cornamusa-cerca"),
+              ("viento", 1.0, "bandera-medio"), ("soltar", 1.0, "cornamusa"), ("bajar", 1.0, "asta-baja")],
+    "cortes": {"viento": ((0.0, "bandera-medio"), (8.0, "cornamusa-cerca"))},      # los de sus planos
+    "final": ["asta-baja"],
+}
+DEL_ASTA = ("asta-de-dos-palos", "driza-en-la-cornamusa")       # las que llevan el asta con su bandera
 MANTA = (0.80, 0.74, 0.62)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
@@ -356,28 +364,32 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         base = np.asarray(k["base"], float)
         out.append({"tipo": "caja", "centro": (base + [-2.5, 0.0, 0.0]).tolist(), "medio": [2.5, 1.0, 8.0],
                     "color": (0.3, 0.3, 0.32), "matriz": quieto})
-    if escena == "asta-de-dos-palos":
+    if escena in DEL_ASTA:
         # Los dos palos, la roldana, la cornamusa y la bandera, que se mueven, y las tres estacas.
+        def va(nombre):
+            return np.asarray(e.movimientos[nombre])[cuadros] if nombre in e.movimientos else quieto
         from .. import lugares as L
         l = L.lugar("asta")
         for nombre in ("asta-abajo", "asta-arriba"):
             p = l.objeto(nombre).datos
             out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA,
-                        "matriz": np.asarray(e.movimientos[nombre])[cuadros]})
+                        "matriz": va(nombre)})
         r = l.objeto("roldana").datos
         c, n = np.asarray(r["centro"], float), np.asarray(r["eje"], float)
         ancho = r["ancho"] / 2 + r["cachete"]
         out.append({"tipo": "cilindro", "a": (c - ancho * n).tolist(), "b": (c + ancho * n).tolist(),
                     "r": r["radio"] + r["sale"], "color": (0.55, 0.55, 0.58),
-                    "matriz": np.asarray(e.movimientos["roldana"])[cuadros]})
+                    "matriz": va("roldana")})
         base = np.asarray(l.objeto("cornamusa").datos["base"], float)
-        out.append({"tipo": "caja", "centro": (base + [-2.5, 0.0, 0.0]).tolist(), "medio": [2.5, 1.0, 8.0],
-                    "color": (0.3, 0.3, 0.32), "matriz": np.asarray(e.movimientos["cornamusa"])[cuadros]})
+        for p, q, r in (([-2.0, 0.0, -8.0], [-2.0, 0.0, 8.0], 1.0), ([0.0, 0.0, -1.5], [-2.0, 0.0, -1.5], 1.0),
+                        ([0.0, 0.0, 1.5], [-2.0, 0.0, 1.5], 1.0)):
+            out.append({"tipo": "cilindro", "a": (base + p).tolist(), "b": (base + q).tolist(), "r": r,
+                        "color": (0.3, 0.3, 0.32), "matriz": va("cornamusa")})
         b = l.objeto("bandera").datos
         arriba, abajo = np.asarray(b["arriba"], float), np.asarray(b["abajo"], float)
         out.append({"tipo": "caja", "centro": [arriba[0] - b["largo"] / 2, arriba[1], (arriba[2] + abajo[2]) / 2],
                     "medio": [b["largo"] / 2, 0.3, (arriba[2] - abajo[2]) / 2 + b["borde"]], "color": BANDERA,
-                    "matriz": np.asarray(e.movimientos["bandera"])[cuadros]})
+                    "matriz": va("bandera")})
         for k in (1, 2, 3):
             p = l.objeto(f"estaca-{k}").datos
             out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})

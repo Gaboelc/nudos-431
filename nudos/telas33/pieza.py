@@ -24,7 +24,7 @@ from . import telas as T
 TELAS = {
     "asta-de-dos-palos": ("bandera", "redondo"),
     "destorcedor-de-la-bandera": ("bandera", None),
-    "driza-en-la-cornamusa": ("bandera", None),
+    "driza-en-la-cornamusa": ("bandera", "cornamusa"),
     "viento-a-la-estaca": ("tienda", "tensor"),
     "viento-a-la-anilla": ("tienda", "anilla"),
     "viento-al-arbol": ("tienda", "arbol"),
