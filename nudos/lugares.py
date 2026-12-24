@@ -1074,7 +1074,7 @@ def tienda() -> Lugar:
                                                     "estilo": CORDON_ESTILO})]
     junto = np.array([xp + PALO_TIENDA_R + 2.0, 0.0, 0.0])
     l.focos = {"ballestrinque": [0.0, -py, PERIMETRO_ALTO],
-               "cabeza-de-turco": (junto + [0.0, 0.0, 1.3 * U.M - 30.0]).tolist(),
+               "cabeza-de-turco": (junto + [0.0, 0.0, 1.06 * U.M - 30.0]).tolist(),
                "rizo": [L / 2 + 45.0, -75.0, 16.0],
                "pescador": ((np.asarray(roto_a) + np.asarray(roto_e)) / 2).tolist(),
                "media-llave-y-dos-cotes": tronco.tolist(),

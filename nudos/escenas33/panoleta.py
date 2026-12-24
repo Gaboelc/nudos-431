@@ -18,7 +18,8 @@ brazos, se suelta y ahí se queda. El nudo ya está hecho y no se ata: la escena
   con la misma tela que afuera. Donde él ya pasó, se abren otra vez en `ABRE` s. Arriba los brazos son más gruesos: ahí llenan el
   hueco, y el anillo se queda.
 - **El lugar:** el anillo sube hasta 30 d por debajo de la percha, a la altura del foco del nudo en la tienda, y apartado del palo para
-  que el triángulo cuelgue entre los dos. La linterna cuelga en ese mismo sitio, así que en esta escena no va (`dibujo.SIN`).
+  que el triángulo cuelgue entre los dos. Todo va a la altura en que las hojas enrolladas de la puerta le dejan lugar. La linterna
+  cuelga en ese mismo sitio, así que en esta escena no va (`dibujo.SIN`).
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ from .pieza import Escena33
 
 ESCENA = "anillo-de-panoleta"
 ESCALA = 0.5             # el cordón del anillo, de 4 mm, en las cuerdas de 8 mm del lugar
-ABAJO, ARRIBA = 121.5, 132.5   # d: la altura del anillo al empezar y donde se queda (30 d bajo la percha, el foco del nudo)
+ABAJO, ARRIBA = 91.5, 102.5   # d: la altura del anillo al empezar y donde se queda (30 d bajo la percha, el foco del nudo)
 QUIETO, SUBE, QUEDA = 0.5, 1.3, 1.0   # s: antes de subir; lo que tarda en subir (9 cm); y ahí se queda
 GIRO = -49.0             # grados: el anillo alrededor de su eje, con sus dos puntas del lado del palo
 
@@ -59,7 +60,8 @@ JUNTA = 0.08             # la tela que el anillo va juntando delante de él mien
 
 # La percha, en el gancho del palo.
 SEPARA = 5.6             # d: del palo a la pañoleta
-PERCHA_ALTO = 162.5      # d: 1,3 m, lo aprobado para el gancho del palo de la entrada (`tasks/t/t22c.md`): ahí se apoya la tela
+PERCHA_ALTO = 132.5      # d: 1,06 m; ahí se apoya la tela. A 1,3 m, lo aprobado para ese gancho (`tasks/t/t22c.md`), la percha y los
+#                          brazos atravesaban las hojas enrolladas de la puerta (la gestora, 24 dic; falta Gabriel)
 PERCHA, FLECHA, MADERA = 14.5, 3.6, 1.35   # d: la mitad de su ancho, lo que baja en las puntas y su radio, con la holgura
 ALAMBRE = 0.3            # d: el radio del alambre del gancho, el de los del tendedero
 CUELGA = 10.5            # d: el gancho del palo, sobre la percha
@@ -420,6 +422,8 @@ def a_la_barra(V, Q) -> float:
 def armar(puntos, h: float, palo: dict) -> Escena33:
     """La escena con el anillo de la ficha (`puntos`, cada h) y el palo de la entrada (sus datos)."""
     from scipy.spatial import cKDTree
+
+    from .. import lugares as L
     A, h, m = anillo_en(puntos, h)
     alturas, fases = camino()
     eje, fallas = donde(palo), []
@@ -442,10 +446,16 @@ def armar(puntos, h: float, palo: dict) -> Escena33:
     a_la_percha = min(a_la_barra(V, Q) - g for Q, g in percha(palo).values())
     if a_la_percha < 0.0:
         fallas.append(f"la tela se mete {-a_la_percha:.2f} d en la percha")
+    hojas = L.malla_tienda()["rollos"]                                  # las de la puerta, enrolladas a los lados de la boca
+    a_las_hojas = min(a_la_barra(Q, np.asarray(hoja)) - g for hoja in hojas
+                      for Q, g in ((V, 0.0), *((x, ESCALA / 2) for x in (X[0], X[-1])), *percha(palo).values())) - L.ROLLO_R
+    if a_las_hojas < 0.0:
+        fallas.append(f"la pañoleta se mete {-a_las_hojas:.2f} d en las hojas de la puerta")
     return Escena33(X=X, fases=fases, fallas=fallas, h=h,
                     medidas={"cuadros": len(X), "sube": round(ARRIBA - ABAJO, 1), "brazos": [round(min(ancho), 2), round(max(ancho), 2)],
                              "llena": round(2 * r[-1] ** 2 / m["hueco"] ** 2, 2), "aire": round(aire, 3), "al_palo": round(al_palo, 2),
-                             "a_la_percha": round(a_la_percha, 2), "vueltas": round(float(T.vueltas), 1),
+                             "a_la_percha": round(a_la_percha, 2), "a_las_hojas": round(a_las_hojas, 2),
+                             "vueltas": round(float(T.vueltas), 1),
                              "puntas": [round(ANCHO / 2 - T.lineas[k][3], 1) for k in (0, -1)],
                              **{k: round(v, 4) for k, v in tela.items()}, **{k: round(v, 2) for k, v in m.items()}},
                     datos={"panoleta": {"eje": eje.tolist(), "medidas": m, "alturas": alturas.tolist(),

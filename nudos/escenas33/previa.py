@@ -871,6 +871,9 @@ def _panoleta(e, cuadros: list[int], quieto) -> list[dict]:
     p = L.lugar("tienda").objeto("palo-adelante").datos
     out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})
     out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [134.0, 112.5, 90.0], "color": LONA, "matriz": quieto})
+    # Las dos hojas de la puerta, enrolladas a los lados de la boca: sin ellas no se veía que la pañoleta las atravesaba (24 dic).
+    out += [{"tipo": "cilindro", "a": h[0].tolist(), "b": h[-1].tolist(), "r": L.ROLLO_R, "color": LONA, "matriz": quieto}
+            for h in L.malla_tienda()["rollos"]]
     return out
 
 

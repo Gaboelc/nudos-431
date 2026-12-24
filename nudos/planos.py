@@ -1367,14 +1367,14 @@ TOMAS = {
                              "alto": 1.45},
         "colchoneta-arriba": {"mira": (182.5, -75.0, 18.0), "pos": (172.0, -96.0, 64.0), "alto": 1.3},
         # La pañoleta torcida, entera, con su percha; y el anillo de cerca, en las puntas y arriba: la cámara le da la vuelta.
-        # Propuestas por la sesión (24 dic): Gabriel todavía no las aprueba.
-        "panoleta": {"mira": (142.5, 0.0, 142.5), "pos": (227.5, -79.0, 164.5), "alto": 1.4},
-        "anillo-abajo-a": {"mira": (142.5, 0.0, 121.5), "pos": (161.6, -22.0, 124.0), "alto": 1.3},
-        "anillo-abajo-b": {"mira": (142.5, 0.0, 121.5), "pos": (171.6, 0.0, 125.0), "alto": 1.3},
-        "anillo-abajo-c": {"mira": (142.5, 0.0, 121.5), "pos": (161.6, 22.0, 124.0), "alto": 1.3},
-        "anillo-a": {"mira": (142.5, 0.0, 132.5), "pos": (161.6, -22.0, 135.0), "alto": 1.3},
-        "anillo-b": {"mira": (142.5, 0.0, 132.5), "pos": (171.6, 0.0, 136.0), "alto": 1.3},
-        "anillo-c": {"mira": (142.5, 0.0, 132.5), "pos": (161.6, 22.0, 135.0), "alto": 1.3},
+        # Propuestas por la sesión (24 dic), y 24 cm más abajo, con ella (la gestora): Gabriel todavía no las aprueba.
+        "panoleta": {"mira": (142.5, 0.0, 112.5), "pos": (227.5, -79.0, 134.5), "alto": 1.4},
+        "anillo-abajo-a": {"mira": (142.5, 0.0, 91.5), "pos": (161.6, -22.0, 94.0), "alto": 1.3},
+        "anillo-abajo-b": {"mira": (142.5, 0.0, 91.5), "pos": (171.6, 0.0, 95.0), "alto": 1.3},
+        "anillo-abajo-c": {"mira": (142.5, 0.0, 91.5), "pos": (161.6, 22.0, 94.0), "alto": 1.3},
+        "anillo-a": {"mira": (142.5, 0.0, 102.5), "pos": (161.6, -22.0, 105.0), "alto": 1.3},
+        "anillo-b": {"mira": (142.5, 0.0, 102.5), "pos": (171.6, 0.0, 106.0), "alto": 1.3},
+        "anillo-c": {"mira": (142.5, 0.0, 102.5), "pos": (161.6, 22.0, 105.0), "alto": 1.3},
     },
     "asta": {
         # El asta (nudos/lugares.py, `asta`): dos palos parados en x = 0, unidos por los amarres redondos a 2,66 y

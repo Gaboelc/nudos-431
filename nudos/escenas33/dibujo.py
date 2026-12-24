@@ -117,8 +117,9 @@ SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "dest
 
 # Cuántos grados gira el sol del lugar, con sus árboles y su suelo pintado, solo en esa escena; en las demás es el mismo para todo
 # el lugar (`tasks/t/t22c.md`). La colchoneta quedaba entera a la sombra de la tienda, y de cerca la cuerda negra se perdía en la
-# espuma: así el sol le llega a 37° de la cámara, como en los amarres (`montaje.SOL_AMARRE`). La gestora, 24 dic; falta Gabriel.
-SOL = {"colchoneta-enrollada": 83.0}
+# espuma: así el sol le llega a 37° de la cámara, como en los amarres (`montaje.SOL_AMARRE`). El anillo de la pañoleta, en la entrada,
+# tampoco tenía sol: con el mismo giro, le da. La gestora, 24 dic; falta Gabriel.
+SOL = {"colchoneta-enrollada": 83.0, "anillo-de-panoleta": 83.0}
 
 POR_ADUJA = ("ganchos", "radios", "estilos", "gruesos")        # lo que el lugar dice de cada aduja
 
