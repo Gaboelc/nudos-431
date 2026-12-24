@@ -17,12 +17,13 @@ Las tomas propuestas solo están en las previas (`--tomas`). `planos.py` no se t
 
 ## Falta para dibujarlas con luz
 
-`escenas33/dibujo.py` y `practica33.py` todavía no leen dos cosas que traen las escenas del comedor:
+`escenas33/dibujo.py` y `practica33.py` todavía no están listos para las escenas del comedor. Faltan tres cosas:
 
 - **El grosor de cada cuerda** (`datos["grosores"]`): `dibujo.malla` hace todas de 1 d. El cordino del prusik es de 2/3 d, y la gruesa de la escota y la cuerda del árbol C, de 1,5 d. El estilo de cada una (`datos["estilos"]`) sí se lee.
 - **La lona que se mueve** (`deformables["toldo"]`, el formato de `practica.Practica`): el lugar la dibuja quieta. En el as de guía la mueve `utileria.preparar_cuadros`.
+- **Lo que saldría doble:** `utileria.preparar`, con el lugar quieto, también dibuja la lona, la cumbrera con su tensor, las cuerdas de los lados y los dos prusiks, que las escenas del comedor ya traen. Con `dinamico=True`, que es como lo piden los pilotos, los deja fuera; `lugares.preparar` no lo pasa.
 
-Son archivos compartidos con la sesión de las escenas: se le preguntó a la gestora quién lo hace.
+Leído en el código, sin dibujar: ninguna de estas escenas se ha visto con luz. Son archivos compartidos con la sesión de las escenas: se le preguntó a la gestora quién lo hace.
 
 ## Cómo están hechas
 
