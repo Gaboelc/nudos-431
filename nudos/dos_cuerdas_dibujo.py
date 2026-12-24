@@ -204,9 +204,14 @@ def pose_error_cuerdas(modelo, P) -> tuple[np.ndarray, tuple | None, np.ndarray 
     `animar.pose_error` en un nudo de una cuerda (`animar.pose_con_ficha`: los mismos nodos, el mismo depósito y
     la cuerda de más acostada después de la punta). La cuerda cuya ficha no cambia queda como en P. Da los puntos,
     con los nodos del video, el resaltado, en σ de X, y hasta dónde se ve un anillo (`PoseCuerdas.visible`). TrazadoError si
-    la ficha del error de una cuerda no mide lo mismo que la del paso."""
+    la ficha del error de una cuerda no mide lo mismo que la del paso.
+
+    La cuerda que espera con la cola en curva (`dos_cuerdas.COLA_EN_CURVA`) la empieza antes de la punta de la ficha: la del
+    error llega hasta ahí, y la cola queda como en P."""
+    import types
+
     from .animar import pose_con_ficha
-    from .dos_cuerdas import _de_la_cuerda
+    from .dos_cuerdas import COLA_EN_CURVA, _de_la_cuerda
     r, h = modelo.error, P.h
     partes, resaltado = [], None
     for k, q in enumerate(P.cuerdas):
@@ -215,8 +220,15 @@ def pose_error_cuerdas(modelo, P) -> tuple[np.ndarray, tuple | None, np.ndarray 
             Xk = q.X
             rk = None if sub.resaltado is None else (q.en_video(sub.resaltado[0]), q.en_video(sub.resaltado[1]))
         else:
+            en_curva = (modelo.spec.slug, modelo.spec.cuerdas[k].nombre) in COLA_EN_CURVA
+            if en_curva:
+                s, sf = np.arange(len(sub.puntos)) * sub.h, np.arange(len(q.ficha)) * q.h_ficha
+                hasta = np.column_stack([np.interp(sf, s, sub.puntos[:, i]) for i in range(3)])
+                sub = types.SimpleNamespace(n=sub.n, puntos=hasta, h=q.h_ficha, resaltado=sub.resaltado, esperada=sub.esperada)
             p = pose_con_ficha(q, sub)
             Xk, rk = p.X, p.resaltado
+            if en_curva:
+                Xk = np.where((np.arange(len(q.X)) * h > q.fin)[:, None], q.X, Xk)
         if rk is not None and resaltado is None:
             o = float(P.cortes[k]) * h
             resaltado = (o + rk[0], o + rk[1])

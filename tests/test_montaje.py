@@ -1266,7 +1266,9 @@ def test_el_quieto_del_error_en_un_nudo_de_dos_cuerdas(slug):
         Y = q.X[a:b]
         tramos = np.linalg.norm(np.diff(Y, axis=0), axis=1) / B.h
         assert tramos.max() < 1.5 and abs(tramos.mean() - 1) < 0.005, (k, tramos.max(), tramos.mean())
-        F = _de_la_cuerda(modelo.error, k).puntos
+        E = _de_la_cuerda(modelo.error, k)
+        # La azul del pescador espera en una curva que empieza antes de la punta de su ficha (`COLA_EN_CURVA`).
+        F = E.puntos[:int(B.cuerdas[k].largo / E.h) + 1]
         if B.visible is not None and B.cortes[k] == B.visible[1]:
             # Los tramos de un anillo se abren al llegar a su pescador doble (`guia_tramos.junto_al_pescador`).
             from nudos.guia_tramos import ABRE, lugar_del_pescador
