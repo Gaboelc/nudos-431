@@ -27,6 +27,7 @@ from .fisica.usar import Mano
 
 FLOJO_SE_CORRE, BIEN_SE_CORRE = 2.0, 0.2    # d: lo menos que se corre el palo con el amarre flojo y lo más, con el bien hecho
 # El trípode, fijado antes de correrlo (23 dic). Con el amarre bien hecho, la pata no resbala y deja de abrirse; con el flojo, resbala.
+# Había otro: que el amarre flojo bajara 1 d más que el bien hecho. No se cumplía (quedaba 4,5 d más alto) y se quitó porque ya no se muestra de pie.
 RESBALA, NO_RESBALA = 0.5, 0.2      # d
 AGUANTA, SE_DETIENE = 0.5, 1.0      # los últimos s del bien hecho, y los grados que se abre como mucho en ellos
 # Los amarres en que solo el flojo se mueve y el bien hecho va quieto, con los s que el flojo se asienta antes del empujón: con los 0,3 de `fallas.EMPUJA`
@@ -149,13 +150,18 @@ def empujar_asentado(X, anfitrion, espera: float):
                    medidas={**u.medidas, "espera": espera, "cuadros": len(u.X) - k, "segundos": round((len(u.X) - k - 1) / FPS, 2)})
 
 
-def quieto(modelo, mal):
-    """El nudo bien hecho sin usarlo, DURA_QUIETO s: la última pose del video, antes de apretar. El flojo sale del mismo paso, así que los dos llevan el
-    chicote igual. Los cuerpos que mueve `mal` van en su lugar."""
+def bien_hecho(modelo) -> np.ndarray:
+    """La cuerda del nudo bien hecho: la del último paso del video, y no la del apretado, como en el cuadrado. Son casi iguales, pero el apretado saca el
+    chicote hacia la mano, y el flojo sale del mismo paso: con el chicote en otro lugar, esa parecía la diferencia (la gestora, 24 dic)."""
     from .animar import cuerda_visible, poses_atado
-    from .fisica.usar import Usado
     pose = poses_atado(modelo)[-1]
-    X, n = cuerda_visible(pose.X, pose.h, getattr(pose, "visible", None))[0], round(DURA_QUIETO * FPS) + 1
+    return cuerda_visible(pose.X, pose.h, getattr(pose, "visible", None))[0]
+
+
+def quieto(X, mal):
+    """El nudo bien hecho X sin usarlo, DURA_QUIETO s. Los cuerpos que mueve `mal` van en su lugar."""
+    from .fisica.usar import Usado
+    n = round(DURA_QUIETO * FPS) + 1
     return Usado([X] * n, [[]] * n, None, {"quieto": (0, n - 1)}, [], {"termina": "quieto", "cuadros": n, "segundos": DURA_QUIETO}, [],
                  {nombre: np.tile(np.eye(4), (n, 1, 1)) for nombre in mal.movimientos})
 
@@ -188,8 +194,8 @@ def falla(spec, modelo, terminado, visible=None):
         mal = cuerda_visible(mal, float(np.linalg.norm(np.diff(mal, axis=0), axis=1).mean()), visible)[0]
     if bien_quieto(spec):
         um = empujar_asentado(mal, spec.anfitrion, BIEN_QUIETO[spec.slug])
-        return quieto(modelo, um), um
-    return {2: falla_del_redondo, 3: falla_del_tripode}[spec.anfitrion.cantidad](F.bien_hecho(spec, modelo), mal, spec.anfitrion)
+        return quieto(bien_hecho(modelo), um), um
+    return {2: falla_del_redondo, 3: falla_del_tripode}[spec.anfitrion.cantidad](bien_hecho(modelo), mal, spec.anfitrion)
 
 
 def cuerpos_de(spec) -> list[dict]:

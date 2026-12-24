@@ -75,8 +75,20 @@ def test_el_flojo_se_asienta_antes_del_empujon(monkeypatch):
     assert F.EMPUJA == (0.3, 2.0)
 
 
+@pytest.mark.parametrize("slug, quien", [("amarre-redondo", "falla_del_redondo"), ("amarre-tripode", "falla_del_tripode")])
+def test_el_bien_hecho_lleva_el_chicote_del_flojo(slug, quien, monkeypatch):
+    """Los dos parten del último paso, y no del apretado, que saca el chicote hacia la mano: parecía que esa era la diferencia (24 dic)."""
+    from types import SimpleNamespace
+
+    from nudos import animar
+    spec, X = cargar(slug), _lejos()
+    monkeypatch.setattr(animar, "poses_atado", lambda m: [SimpleNamespace(X=X + 9, h=0.25), SimpleNamespace(X=X, h=0.25, visible=5.0)])
+    monkeypatch.setattr(P, quien, lambda bien, flojo, a: (bien, flojo, a))
+    bien, flojo, a = P.falla(spec, SimpleNamespace(spec=spec, apretado=SimpleNamespace(puntos=X + 5)), X + 1)
+    assert np.array_equal(bien, X[:21]) and np.array_equal(flojo, X + 1) and a is spec.anfitrion
+
+
 def test_el_diagonal_bien_hecho_va_quieto_y_con_el_chicote_del_flojo(monkeypatch):
-    """El bien hecho es la última pose del video, y no el apretado, que saca el chicote hacia la mano: el del flojo sale del mismo paso."""
     from types import SimpleNamespace
 
     from nudos import animar
