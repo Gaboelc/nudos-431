@@ -256,9 +256,10 @@ error:
     gazas y rodea el firme primero por detrás.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El anillo se termina con el firme rodeado al revés y se aprieta siguiendo la cuerda: el
-    tejido no alterna, no se traba y el anillo se afloja y pierde la forma. Después, el bien
-    hecho queda firme y parejo.
+    El segundo paso, quieto, con el chicote por delante del firme primero y la gaza de la
+    derecha encima. Después, el mismo paso bien hecho, con el chicote por detrás del firme
+    primero.
+  uso: ninguno
   encuadre:
     x: [-7.5, 7.0]
     y: [-7.5, 7.0]

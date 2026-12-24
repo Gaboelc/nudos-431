@@ -208,8 +208,10 @@ error:
     se cae. Si te pasa, vuelve a hacer el medio nudo sobre la tapa.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    La eslinga se termina con las asas sin enganchar, y se levanta el balde: el anillo se abre y
-    el balde se cae. Después, la eslinga bien hecha lo sube derecho, sin derramar.
+    El último paso, quieto, con las asas sin enganchar: a cada lado, uno pasa las dos veces
+    por debajo del otro. Después, el mismo paso bien hecho, con las asas enganchadas, una
+    vez por encima y otra por debajo.
+  uso: ninguno
   otros:
     - titulo: El anillo muy abajo o muy arriba
       texto: >-

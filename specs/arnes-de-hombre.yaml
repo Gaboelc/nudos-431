@@ -254,9 +254,9 @@ error:
     debajo.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con el seno por encima del otro firme, y se tira de la gaza: no queda
-    nudo, la gaza se suelta y la cuerda queda recta. Después, el bien hecho aguanta el mismo
-    tirón y la gaza no se corre.
+    El cuarto paso, quieto, con el seno por encima del otro firme. Después, el mismo paso
+    bien hecho, con el seno por debajo.
+  uso: ninguno
   encuadre:
     x: [-6.0, 4.2]
     y: [-5.2, 6.4]

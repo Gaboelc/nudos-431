@@ -253,9 +253,9 @@ error:
     pasa, deshaz ese cruce, y hazlo con la derecha encima, igual que en el primero.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con el segundo cruce al revés, y sale un nudo de vaca. Se tira de los
-    firmes: el nudo se tuerce, las puntas se corren y se suelta. Después, el rizo bien hecho
-    queda plano y aguanta el mismo tirón.
+    El cuarto paso, quieto, con la punta derecha por debajo en el segundo cruce: es un nudo
+    de vaca. Después, el mismo paso bien hecho, con la derecha por encima.
+  uso: ninguno
   encuadre:
     x: [-9.0, 1.5]
     y: [-2.6, 6.2]

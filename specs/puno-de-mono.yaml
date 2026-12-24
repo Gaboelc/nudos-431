@@ -188,9 +188,10 @@ error:
     puño se deshace. Pásalas por dentro de las primeras vueltas.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El puño se arma con las últimas vueltas por fuera de las primeras, y se sacan los dedos:
-    nada sujeta esas vueltas, se corren y el puño se deshace. Después, el puño bien hecho queda
-    redondo al sacar los dedos.
+    El quinto paso, quieto, con las vueltas del tercer juego por fuera de las primeras,
+    alrededor de todo el puño. Después, el mismo paso bien hecho, con esas vueltas por
+    dentro de las primeras.
+  uso: ninguno
   otros:
     - titulo: Contar mal las vueltas
       texto: >-

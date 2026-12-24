@@ -219,9 +219,10 @@ error:
     por debajo de la punta, entre ella y el palo.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con el seno del firme por encima de la punta del primero, y se tira del
-    firme: el seno no queda preso, se sale, y el nudo se desarma. Después, el fugitivo bien
-    hecho aguanta el mismo tirón, y solo se suelta al tirar del chicote.
+    El tercer paso, quieto, con el seno del firme por encima de la punta del primer seno.
+    Después, el mismo paso bien hecho, con el seno por debajo de la punta, entre ella y el
+    palo.
+  uso: ninguno
   otros:
     - titulo: Los senos cambiados
       texto: >-

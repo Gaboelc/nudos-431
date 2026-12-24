@@ -1,4 +1,8 @@
 # Las formas de los otros errores, para verlos quietos en el video. Sus textos, en specs/tensor-ajustable.yaml.
+# El error principal, de cerca: las dos vueltas. En el reel, con otro giro: la estaca tapaba la punta del chicote solo en el malo.
+error:
+  encuadre: {x: [1.5, 14.5], y: [-1.0, 4.8]}
+  giro_vertical: 34
 formas:
   # Las tres vueltas van seguidas, y la última es la más cercana a la estaca: el chicote termina dentro de la gaza.
   - titulo: El remate dentro de la gaza

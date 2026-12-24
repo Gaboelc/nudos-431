@@ -337,9 +337,10 @@ error:
     vuelve a meterlo, por encima de las dos cuerdas.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El pescador doble se termina con el chicote de la azul por debajo de las dos cuerdas, y se
-    tira de los dos firmes: las vueltas de la azul se desarman, y la azul se desliza por el nudo
-    de la crema hasta salirse. Después, el bien hecho junta los nudos y aguanta el mismo tirón.
+    El cuarto paso, quieto, con el chicote de la azul por debajo de las dos cuerdas, por
+    fuera de las vueltas. Después, el mismo paso bien hecho, con el chicote por encima de
+    las dos cuerdas, por dentro de las vueltas.
+  uso: ninguno
   encuadre:
     x: [-0.6, 16.4]
     y: [-5.5, 5.5]

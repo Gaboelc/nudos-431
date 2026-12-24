@@ -1299,3 +1299,45 @@ def test_el_quieto_del_error_en_un_nudo_de_dos_cuerdas(slug):
         s0, s1 = q.resaltado
         k = int(np.searchsorted(B.cortes, s0 / B.h, side="right")) - 1
         assert B.cortes[k] * B.h <= s0 < s1 <= (B.cortes[k + 1] - 1) * B.h + 1e-9
+
+
+# De cada clase: una cuerda, dos cuerdas y una plantilla.
+@pytest.mark.parametrize("slug", ["nudo-aguja", "pescador", "adujado"])
+def test_un_error_se_ve_quieto_en_el_video_y_en_el_reel(slug):
+    """Gabriel, 23 dic: «A, quieto», en el constrictor. Con `uso: ninguno`, el paso con el error y la ✗ y, con lo que hay
+    que hacer, el mismo paso bien hecho y la ✓, con la misma cámara y sin el aviso de que falta la animación. Sirve para
+    cualquier nudo: con varias cuerdas y en una plantilla también."""
+    from nudos import guion
+    from nudos import video as V
+    from nudos.animar import poses_atado
+    from nudos.construir import construir
+    from nudos.spec import cargar
+    spec = cargar(slug)
+    modelo = construir(spec)
+    assert spec.error.uso == "ninguno" and modelo.fallas == [] and V.errores(modelo) is None
+    n = spec.error.paso
+    P = {p.n: p for p in poses_atado(modelo)}
+    tramos = [V.Tramo(m, "mano", [np.asarray(P[m].puntos, float)] * 40, {"mano": (0, 39)}, [], {}) for m in P if m > 1]
+    partes, reel = guion.partes(spec), guion.reel(spec, por_que=True)
+    video = MO.montar(modelo, tramos, "horizontal", MO.voces_estimadas(partes), partes)
+    corto = MO.montar_reel(modelo, tramos, "vertical", MO.voces_estimadas(reel))
+    for mo in (video, corto):
+        suyos = [p for p in mo.planos if p.capitulo == "errores"]
+        mal, bien = suyos[:2]
+        assert [(p.tipo, p.clave) for p in (mal, bien)] == [("quieto", "error"), ("quieto", "error-bien")]
+        assert mal.hasta == bien.desde and not (mal.pendiente or bien.pendiente), mo.formato
+        assert MO.PENDIENTE["errores"] not in [x.get("texto") for x in mo.tarjetas], mo.formato
+        x, ok = [x for x in mo.tarjetas if x["tipo"] == "error"][:2]           # las demás son de los otros errores
+        assert not x.get("si") and x["titulo"] == spec.error.titulo and ok["si"] and ok["titulo"] == spec.pasos[n - 1].titulo
+        assert x["hasta"] < ok["desde"]
+        qx, qok = mo.quietos["error"], mo.quietos["error-bien"]
+        assert all(np.allclose(qx.camara[c], qok.camara[c]) for c in ("pos", "target", "fov"))
+        assert np.array_equal(qok.X, P[n].puntos)
+        assert qx.X.shape != qok.X.shape or np.abs(qx.X - qok.X).max() > 0.5, "el error no se ve"
+    # En el video, la ✓ llega con lo que hay que hacer, y la ✗ no tapa la tarjeta del capítulo.
+    ultima = [d for d in video.dichos if d.clave == "error"][-1]
+    corte = next(p.desde for p in video.planos if p.clave == "error-bien") / video.fps
+    assert corte < ultima.t < corte + 0.3
+    t0 = next(c[1] for c in video.capitulos if c[0] == "errores")
+    x = next(x for x in video.tarjetas if x["tipo"] == "error")
+    assert x["desde"] >= t0 + MO.DESPUES_CAPITULO - 1e-3
