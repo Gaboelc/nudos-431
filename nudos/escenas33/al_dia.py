@@ -6,7 +6,8 @@ días después de que Gabriel aprobara pasarlo por debajo (21 dic): ninguna medi
 no tiene quiebres ni choca con nada.
 
 Al final de cada paso y del apretado se leen los cruces de la cuerda guardada, como los lee `animar` al terminar de
-atarlo, y se comparan con los de la especificación (`fallas`). Aparte, lo que la cuerda se aparta de la pose de hoy
+atarlo, y se comparan con los de la especificación (`fallas`). En el apretado, la punta suelta del chicote puede cruzar una
+vuelta de más o de menos (`_corre_la_punta`). Aparte, lo que la cuerda se aparta de la pose de hoy
 (`distancias`): con los mismos cruces, un paso que Gabriel cambió después se ve ahí.
 
     python -m nudos.escenas33.al_dia [slug | slug=carpeta]...     (sin nudos, los de las escenas ya hechas)
@@ -54,6 +55,25 @@ def _leidos_apretado(X, B, spec) -> list[str]:
     return list(secuencia_obtenida(xs, B.h, cruces, alturas))
 
 
+def _corre_la_punta(guardada: list[str], hoy: list[str]) -> str | None:
+    """El cruce que tiene solo una de las dos lecturas, si con él se diferencian nada más porque la punta del chicote se
+    corrió, o None. Desde su último cambio, el chicote va todo por encima (o todo por debajo) y su punta está suelta: al
+    apretar puede dejar de cruzar una vuelta, o cruzarla, y el nudo es el mismo. En el fugitivo deja la vuelta de al lado (24
+    dic). Un cruce al revés no pasa, tampoco ahí: los dos llevan los mismos cruces y no falta ninguno."""
+    corta, larga = sorted((guardada, hoy), key=len)
+    if len(larga) != len(corta) + 2:
+        return None
+    k = len(larga)
+    while k > 0 and larga[k - 1][-1] == larga[-1][-1]:
+        k -= 1
+    for cruce in larga[k:]:
+        n, nums = cruce[:-1], {}
+        resto = [f"{nums.setdefault(x[:-1], len(nums) + 1)}{x[-1]}" for x in larga if x[:-1] != n]
+        if resto == corta:
+            return n
+    return None
+
+
 def _leidos_cuerdas(X, B) -> dict:
     """Los de cada cuerda de un nudo de varias, como en `dos_cuerdas`."""
     from ..cruces import encontrar_cruces
@@ -82,7 +102,7 @@ def revisar(modelo, tramos) -> tuple[list[str], dict[str, float]]:
             X = np.asarray(t.X[-1], float)
             if spec.plantilla is None and not hasattr(B, "cuerdas") and len(X) == len(B.X):
                 guardada, hoy = _leidos_apretado(X, B, spec), list(B.esperada)
-                if guardada != hoy:
+                if guardada != hoy and _corre_la_punta(guardada, hoy) is None:
                     fallas.append(f"apretado: los cruces guardados son «{' '.join(guardada)}» y los de hoy, "
                                   f"«{' '.join(hoy)}»")
             continue

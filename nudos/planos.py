@@ -45,6 +45,7 @@ DERIVA_PLANO = 1.0      # la cámara nunca se queda quieta: gira como en las pau
 ALEJA_PLANO = 0.008     # por segundo, en el logaritmo: lo que se aleja en un plano abierto
 SILENCIO = 2.5          # s sin voz al final de una prueba: se ve que el nudo no se corre
 QUIETO_MOTOR = 0.05     # d: una cuerda que se mueve menos que esto en el viento está quieta
+TERMINA_QUIETO = 0.3    # d: si en su último segundo se mueve menos que esto, la ráfaga ya terminó
 OLLAS_MIN = 3.0         # s: las ollas, una tras otra, duran más que esto (hoy caen juntas en 1,5)
 FPS_MOTOR = 60.0
 
@@ -718,7 +719,9 @@ REEL.update({
     "driza-en-la-cornamusa": _reel_33(_VIENTO, "bandera-medio", "cornamusa-cerca", "asta-entera", "viento"),
     "asta-de-dos-palos": _reel_33((Motor("izar", 2.0, espera=0.1), *_VIENTO), "asta-medio", "amarres-cerca",
                                   "asta-entera", "viento"),
-    "ojal-del-toldo": _reel_33(_VIENTO, "esquina-poste", "ojal-cerca",
+    # Con la voz de verdad, el reel con «por-que» pide 15,6 s y el viento del toldo dura 15: el toldo espera quieto antes de
+    # la primera ráfaga, y no se detiene de golpe al final (23 dic).
+    "ojal-del-toldo": _reel_33((Motor("viento", 1.0, sigue=True, espera=0.7),), "esquina-poste", "ojal-cerca",
                                "poste-lejos", "viento"),
     "farol-del-comedor": _reel_33((Motor("colgar", 1.0, espera=0.1),), "mesa-farol", "farol-cerca", "comedor-mesa"),
     "cuerda-del-toldo": _reel_33(_VIENTO, "esquina-c", "escota-cerca", "arbol-c", "viento"),
@@ -816,7 +819,9 @@ def motor_en(segmentos: list, tau: float) -> tuple[int, str]:
             if u >= 1.0:
                 return int(f1), "pausa"
             u = rapida(u) if rampa else u
-            return int(round(f0 + (f1 - f0) * u)), nombre
+            # Los medios, siempre hacia arriba: `round` los lleva al par, y un tramo que empieza a mitad de cuadro
+            # repetía uno y se saltaba el siguiente (1784, 1784, 1786, 1786: el saco subía a tirones, 23 dic).
+            return math.floor(f0 + (f1 - f0) * u + 0.5 + 1e-6), nombre
     return int(s_ini[1]), "pausa"
 
 
@@ -835,17 +840,36 @@ def cuando(segmentos: list, cuadro: int) -> float | None:
     return None
 
 
+def _lo_que_mueve(cuadros: list) -> float:
+    """Lo más que un punto de una cuerda se aparta de su primer cuadro, sin los que todavía no se ven."""
+    P = np.asarray(cuadros, float)
+    if not len(P):
+        return 0.0
+    d = np.abs(P - P[0])
+    return float(d[np.isfinite(d)].max(initial=0.0))
+
+
+def _se_mueve(ap: dict, ks) -> float:
+    """Lo más que se mueve en los cuadros `ks` una cuerda de la escena: la del nudo o las demás."""
+    otras = (ap.get("cuerdas") or {}).values()
+    return max(_lo_que_mueve([ap["X"][k] for k in ks]),
+               *(_lo_que_mueve([c["pos"][k - int(c["desde"])] for k in ks if 0 <= k - int(c["desde"]) < len(c["pos"])])
+                 for c in otras), 0.0)
+
+
 def falta(ap: dict, pide: str | None, hasta: float | None = None) -> bool:
     """Si al motor le falta lo que pide un plano: que el viento mueva la cuerda y dure hasta `hasta` s de
-    la fase, o que las ollas bajen una tras otra."""
+    la fase, o que las ollas bajen una tras otra. En una de los 33 puede mover otra cuerda de la escena y no la del
+    nudo, que está quieta en su anilla (la línea de la tienda, en la liberación). Y si la ráfaga termina quieta,
+    puede durar menos: lo que falta es su último cuadro, y no se ve que se detuvo."""
     if pide == "viento":
         f = fase(ap, "viento")
         if f is None:
             return True
-        X = ap["X"]
-        mueve = max(float(np.abs(np.asarray(X[k], float) - np.asarray(X[f[0]], float)).max())
-                    for k in range(f[0], f[1] + 1, 15))
-        return mueve < QUIETO_MOTOR or (hasta is not None and (f[1] - f[0]) / FPS_MOTOR < hasta - 0.5)
+        if _se_mueve(ap, range(f[0], f[1] + 1, 15)) < QUIETO_MOTOR:
+            return True
+        corto = hasta is not None and (f[1] - f[0]) / FPS_MOTOR < hasta - 0.5
+        return corto and _se_mueve(ap, range(max(f[0], f[1] - int(FPS_MOTOR)), f[1] + 1, 5)) > TERMINA_QUIETO
     if pide == "ollas":
         f = fase(ap, "ollas")
         return f is None or (f[1] - f[0]) / FPS_MOTOR < OLLAS_MIN
@@ -1036,14 +1060,18 @@ TOMAS = {
         # «ojal-cerca» se abrió (Gabriel, 21 dic: el toldo se mueve): con el viento, el ojal sube 40 d y se corre 22, y
         # el nudo cabe entero en todo el viento, también en el reel.
         "ojal-cerca": {"mira": (-7.0, -236.0, 163.0), "pos": (86.0, -255.0, 174.0), "alto": 1.8},
-        "esquina-poste": {"mira": (0.0, -320.0, 110.0), "angosto": (-20.1, -281.5, 110.0),
-                          "pos": (230.0, -200.0, 190.0), "alto": 1.5},
+        # En el vertical, estas tres miran entre el ojal y el poste para que entren los dos: se ve de dónde se jala la cuerda y
+        # a dónde quedó amarrada (Gabriel, 23 dic: «Sí, la propuesta»).
+        "esquina-poste": {"mira": (0.0, -320.0, 110.0), "angosto": (-5.0, -325.0, 112.0),
+                          "pos": (230.0, -200.0, 190.0), "lado": (160.0, -180.0, 100.0), "alto": 1.8},
         # El nudo del poste, que se ata con la cuerda ya tensa (Gabriel, 23 dic): del mismo lado que «esquina-poste».
         "poste-nudo": {"mira": (-2.0, -415.0, 90.0), "pos": (78.0, -388.0, 112.0), "alto": 1.4},
         # De lejos, desde arriba y del lado del poste, hacia donde baja la lona: desde +y quedaba de canto y casi
         # no se veía (Gabriel, 21 dic). «esquina-alta» es donde empieza ese plano.
-        "esquina-alta": {"mira": (0.0, -290.0, 125.0), "pos": (200.0, -370.0, 300.0), "alto": 1.5},
-        "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (340.0, -480.0, 390.0), "alto": 1.6},
+        "esquina-alta": {"mira": (0.0, -290.0, 125.0), "pos": (200.0, -370.0, 300.0), "alto": 1.6,
+                         "angosto": (-5.0, -328.0, 111.0), "lado": (200.0, -200.0, 190.0)},
+        "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (340.0, -480.0, 390.0), "alto": 1.6,
+                        "angosto": (-5.0, -325.0, 110.0)},
         # La vuelta de escota, en la cuerda de la esquina del árbol C.
         "escota": {"mira": (40.3, 343.1, 109.5), "pos": (-47.5, 376.9, 122.7), "alto": 1.3},
         "escota-cerca": {"mira": (40.3, 343.1, 109.5), "pos": (-12.0, 363.0, 116.0), "alto": 1.3},

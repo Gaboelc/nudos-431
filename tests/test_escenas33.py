@@ -1645,6 +1645,25 @@ def test_un_atado_con_un_cruce_al_reves_detiene_la_escena(modelo_tensor_ajustabl
         aplicacion(modelo_tensor_ajustable.spec, modelo_tensor_ajustable, tr, lambda *a: None)
 
 
+FUGITIVO = "1U 2U 3O 4O 5U 5O 6U 7U 2O 6O 4U 3U 7O 1O"
+
+
+@pytest.mark.parametrize("guardada, cruce", [
+    ("1U 2U 3O 4O 5U 5O 6U 2O 6O 4U 3U 1O", "7"),               # el del fugitivo: la punta deja la vuelta de al lado
+    ("1U 2O 3U 4U 4O 5U 1O 5O 3O 2U 6U 6O", None),              # le falta el 1, y los demás cambian
+    ("1U 2U 3O 4O 5U 5O 6U 7O 2O 6O 4U 3U 7U 1O", None),        # el 7, al revés en la punta
+    ("1O 2U 3O 4O 5U 5O 6U 7U 2O 6O 4U 3U 7O 1U", None),        # el 1, al revés en la punta
+    ("1U 2U 3O 4O 5U 5O 6O 2O 6U 4U 3U 1O", None),              # falta el 7, y además el 6 va al revés
+    ("1U 2U 3O 4U 5U 2O 5O 3U 6O 1O", None),                    # faltan dos
+    ("1U 2U 3O 4O 5U 6U 2O 5O 4U 3U 6O 1O", None),              # falta el 5, que no es de la punta
+])
+def test_solo_la_punta_del_chicote_puede_perder_un_cruce_al_apretar(guardada, cruce):
+    """24 dic: el fugitivo, bien atado, no dejaba armar su escena."""
+    from nudos.escenas33 import al_dia as AD
+    assert AD._corre_la_punta(guardada.split(), FUGITIVO.split()) == cruce
+    assert AD._corre_la_punta(FUGITIVO.split(), guardada.split()) == cruce       # y si es el guardado el que lo tiene
+
+
 def test_un_atado_que_solo_se_mueve_distinto_se_avisa(modelo_tensor_ajustable):
     from nudos.escenas33 import al_dia as AD
     tr = _tramos_de_las_poses(modelo_tensor_ajustable)
@@ -2595,7 +2614,11 @@ VERTICALES = {
     "tienda/tienda-costado": ([(135.7, -240.1, 9.3), (139.4, -251.1, 6.8)], None),
     "tienda/perimetro": ([(-0.7, -422.1, 51.1), (1.9, -424.3, 49.2)], None),
     "tienda/perimetro-tenso": ([(-0.8, -422.2, 51.2), (1.9, -424.3, 49.2)], None),
-    "comedor/esquina-poste": ([(-1.7, -247.8, 142.3), (-2.5, -221.1, 143.6)], None),
+    # El nudo del ojal y el del poste, donde se amarra la cuerda (Gabriel, 23 dic). En las dos de lejos, el ojal en lo que más se corre
+    # con el viento, medido en la escena.
+    "comedor/esquina-poste": ([(-1.7, -247.8, 142.3), (-2.5, -221.1, 143.6), (-2.0, -415.0, 90.0)], None),
+    "comedor/esquina-alta": ([(-15.4, -249.7, 179.4), (-2.7, -246.8, 144.0), (-2.0, -415.0, 90.0)], None),
+    "comedor/poste-lejos": ([(-15.9, -249.2, 178.4), (-15.1, -238.0, 149.1), (-2.0, -434.4, 93.7)], None),
     "cocina/saco": ([(-136.6, 163.1, 44.3), (-149.3, 168.0, 26.9), (-148.0, 169.6, 25.6)], None),
     "asta/amarre-cerca": ([(147.3, -268.8, 3.4), (156.9, -285.3, 3.3)],
                           (135.61, -286.59, 36.59, 158.0, -273.66, 3.49)),
@@ -2605,8 +2628,9 @@ VERTICALES = {
 
 @pytest.mark.parametrize("cual", VERTICALES)
 def test_en_el_vertical_el_nudo_cabe_y_la_camara_no_gira(cual):
-    """La cámara del vertical se corre (`angosto`) o se aleja (`alto`), y el horizontal no cambia (Gabriel, 22 dic). Solo gira
-    la del perímetro al tensar (`lado`), para que quepa la estaca a donde va la cuerda (23 dic)."""
+    """La cámara del vertical se corre (`angosto`) o se aleja (`alto`), y el horizontal no cambia (Gabriel, 22 dic). Solo
+    giran (`lado`) la del perímetro al tensar, para que quepa la estaca a donde va la cuerda, y dos del toldo, para que quepa
+    el poste (23 dic)."""
     from nudos.escenas33.previa import como_la_toma
     lugar, toma = cual.split("/")
     puntos, base = VERTICALES[cual]
@@ -2616,7 +2640,7 @@ def test_en_el_vertical_el_nudo_cabe_y_la_camara_no_gira(cual):
     assert np.allclose(h["target"], PL.TOMAS[lugar][toma]["mira"])
     ejes = [np.subtract(c["target"], c["pos"]) / np.linalg.norm(np.subtract(c["target"], c["pos"])) for c in (h, v)]
     lado = PL.TOMAS[lugar][toma].get("lado")
-    assert (lado is not None) == (cual == "tienda/perimetro-tenso")
+    assert (lado is not None) == (cual in ("tienda/perimetro-tenso", "comedor/esquina-poste", "comedor/esquina-alta"))
     assert np.allclose(ejes[1], ejes[0] if lado is None else np.negative(lado) / np.linalg.norm(lado), atol=1e-6)
     c = np.r_[v["pos"], v["target"]] if base is None else como_la_toma(base, h, v)
     f = (c[3:] - c[:3]) / np.linalg.norm(c[3:] - c[:3])
@@ -3085,8 +3109,14 @@ def test_que_escenas_de_los_33_entran_al_video():
     from nudos import RAIZ
     from nudos import escenas33 as E33
     from nudos.spec import cargar
-    assert E33.EN_EL_VIDEO == {"driza-en-la-roldana", "perimetro-de-estacas"}
-    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"ballestrinque", "ocho"}
+    assert E33.EN_EL_VIDEO == {"balde-en-el-poste", "driza-en-la-roldana", "linterna-en-la-entrada",
+                               "perimetro-de-estacas", "viento-a-la-anilla", "viento-al-arbol"}
+    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"ballestrinque",
+                                                                                              "ballestrinque-doble",
+                                                                                              "media-llave-y-dos-cotes",
+                                                                                              "nudo-de-liberacion-rapida",
+                                                                                              "ocho",
+                                                                                              "presilla-de-alondra"}
 
 
 def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):
@@ -3095,6 +3125,16 @@ def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp
     sin_dibujo = [e for e in sorted(E33.EN_EL_VIDEO)
                   if _lugar_que_dibuja(_nudo_de(e), monkeypatch, tmp_path) != PL.LUGAR[e]]
     assert not sin_dibujo, f"en EN_EL_VIDEO sin que el video las sepa dibujar en su lugar: {sin_dibujo}"
+
+
+@pytest.mark.parametrize("escena", sorted(set(ESCENAS) - {"perimetro-de-estacas"}))
+def test_las_escenas_apagadas_ya_saben_dibujarse_en_su_lugar(escena, monkeypatch, tmp_path):
+    """Para que encender una sea solo ponerla en `EN_EL_VIDEO`: su nudo, su lugar, sus planos y los de su reel."""
+    slug = _nudo_de(escena)
+    assert _lugar_que_dibuja(slug, monkeypatch, tmp_path) == PL.LUGAR[escena]
+    tomas = PL.TOMAS[PL.LUGAR[escena]]
+    for planos in (PL.PLANOS[escena], *PL.REEL[escena]):
+        assert planos and not [n for p in planos for _, n in p.camara if n not in tomas]
 
 
 def test_la_prueba_del_dibujo_conectado_distingue(monkeypatch, tmp_path):
