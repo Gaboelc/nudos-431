@@ -26,7 +26,7 @@ from .previa import FPS_PREVIA, camaras, linea
 # liberación (Gabriel, 22 dic: «Crema»): es la misma cuerda, y los otros siete ya son así. La driza de la roldana y la cuerda del
 # tendedero, claras (Gabriel, 23 dic: «Claras las dos»).
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema", "viento-a-la-estaca": "crema",
-          "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "driza-en-la-roldana": "crema",
+          "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "viento-roto": "crema", "driza-en-la-roldana": "crema",
           "tendedero-largo": "real-claro"}
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
@@ -52,7 +52,13 @@ CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
             "atado-de-lena": (("X", -1), ("firme", -1)), "tronco-disparejo": _DOS,
             "tronco-entre-varios": (("X", 0), ("arnes-3", -1)),
             "tronco-levantado": (("firme-1", -1), ("firme-2", -1)), "farol-del-comedor": (("X", -1),),
-            "balde-del-arroyo": (("X", -1),)}
+            "balde-del-arroyo": (("X", -1),),
+            # En el comedor, la cumbrera sigue en el as de guía del árbol A.
+            "cumbrera-tensa": (("X", -1), ("nudo-a", -1)),
+            "viento-roto": (("linea", 0), ("X", -1), ("otra", 0), ("otra", -1)),
+            "cuerda-del-toldo": (("X", 0), ("X", -1), ("gruesa", -1), ("nudo-a", -1)),
+            # Del cordino del prusik, las dos puntas de su pescador doble: lo demás es un anillo.
+            "esquina-en-la-cumbrera": (("X", -1), *((b, -1) for b in ("barril-1", "barril-2", "barril-b1", "barril-b2")))}
 
 
 def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
@@ -91,7 +97,8 @@ SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "dest
                                                                 "ojal-bandera-arriba", "ojal-bandera-abajo")},
        "asta-de-dos-palos": {"nudos": ("driza", "vientos")},
        **dict.fromkeys(("viento-a-la-estaca", "viento-a-la-anilla"), {"vientos": ("viento-alero-1",)}),
-       "viento-al-arbol": {"vientos": ("viento-palo-atras",)}}
+       "viento-al-arbol": {"vientos": ("viento-palo-atras",)},
+       "viento-roto": {"vientos": ("viento-alero-2",)}}
 
 
 def _sin_nan(P) -> np.ndarray:

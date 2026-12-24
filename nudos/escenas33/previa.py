@@ -63,6 +63,25 @@ LINEAS["viento-a-la-anilla"] = {
               ("soltar", 1.0, "anilla")],
     "final": ["anilla-tensa", "tienda-costado"],
 }
+LINEAS["viento-roto"] = {
+    "lugar": "tienda",
+    "fases": [(("paso 1", "paso 5"), 4.0, "pescador"), ("paso 6", 1.0, "pescador-cerca"), ("viento", 1.0, "viento-roto")],
+    "cortes": {"viento": ((0.0, "viento-roto"), (3.0, "pescador-cerca"), (7.0, "viento-roto"), (9.0, "tienda-costado"))},
+    "final": [],
+}
+LINEAS["cuerda-del-toldo"] = {
+    "lugar": "comedor",
+    "fases": [(("paso 1", "paso 4"), 4.0, "escota"), ("apretar", 1.0, "escota-cerca"), ("viento", 1.0, "esquina-c")],
+    "cortes": {"viento": ((0.0, "esquina-c"), (3.0, "escota-cerca"), (7.0, "esquina-c"), (9.0, "arbol-c"))},
+    "final": [],
+}
+LINEAS["esquina-en-la-cumbrera"] = {
+    "lugar": "comedor",
+    "fases": [(("paso 1", "paso 4"), 4.0, "prusik"), ("correr", 2.0, "prusik"), ("tensar", 1.0, "prusik-cerca"),
+              ("viento", 1.0, "esquina-a")],
+    "cortes": {"viento": ((0.0, "esquina-a"), (3.0, "prusik-cerca"), (7.0, "esquina-a"), (9.0, "toldo-a"))},
+    "final": [],
+}
 LINEAS["viento-al-arbol"] = {
     "lugar": "tienda",
     "fases": [(("paso 1", "paso 5"), 4.0, "arbol"), ("apretar", 1.0, "arbol-cerca"), ("viento", 1.0, "arbol-viento")],
@@ -151,6 +170,14 @@ LINEAS["balde-del-arroyo"] = {
               ("subir", 1.0, "puente-lejos")],
     "cortes": {"despegar": ((0.0, "balde-sube"), (2.6, "balde-aire")), "subir": ((0.0, "balde-sube"), (1.0, "puente-lejos"))},
     "final": ["puente-lejos"],
+}
+LINEAS["cumbrera-tensa"] = {
+    "lugar": "comedor",
+    "fases": [(("paso 1", "paso 4"), 4.0, "tensor-b"), ("paso 5", 3.0, "tensor-b-cerca"), ("paso 6", 1.0, "cumbrera-b"),
+              ("viento", 1.0, "cumbrera-b")],
+    # Como en los planos: los cotes terminan, y se ven de cerca mientras empieza el viento.
+    "cortes": {"viento": ((0.0, "tensor-b-cerca"), (5.0, "cumbrera-b"), (6.0, "toldo-b"))},
+    "final": [],
 }
 MANTA = (0.80, 0.74, 0.62)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
@@ -451,12 +478,12 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
                     "matriz": quieto})
         medio = [L.TIENDA_L / 2, L.TIENDA_A / 2, c[2] / 2 - 2.0]
         out.append({"tipo": "caja", "centro": [0.0, 0.0, medio[2]], "medio": medio, "color": LONA, "matriz": quieto})
-    if escena in ("viento-a-la-estaca", "viento-a-la-anilla"):
+    if escena in ("viento-a-la-estaca", "viento-a-la-anilla", "viento-roto"):
         from .. import lugares as L
         from .tensor import VIENTO
         l = L.lugar("tienda")
         p = next(q for nombre, slug, q in l.nudos if slug == "tensor-ajustable")
-        v = next(v for v in p["vientos"] if v["nombre"] == VIENTO)
+        v = next(v for v in p["vientos"] if (v["roto"] if escena == "viento-roto" else v["nombre"] == VIENTO))
         e_ = l.objeto(v["estaca"]).datos
         out.append({"tipo": "cilindro", "a": e_["a"], "b": e_["b"], "r": e_["r"], "color": MADERA, "matriz": quieto})
         # Su anilla, en pedacitos rectos.
@@ -582,6 +609,9 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for q in np.arange(-15.0, 220.0, 5.0):
             (a, _, _), (b, _, _), g = (L.en_la_rama(r, v) for v in (q, q + 5.0, max(q + 2.5, 0.0)))
             out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
+    if LINEAS[escena]["lugar"] == "comedor" and escena != "ojal-del-toldo":
+        from . import comedor
+        out += comedor.objetos(cuadros)
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")

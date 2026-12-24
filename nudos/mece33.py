@@ -60,6 +60,11 @@ def _del_redondo(e):
     return campo()
 
 
+def _del_roto(e):
+    from .escenas33.tensor import campo
+    return campo()
+
+
 def _del_toldo(e):
     from .toldo import viento
     return viento()
@@ -73,7 +78,9 @@ def _del_arbol(e):
 # El campo de cada escena con viento. Una escena nueva que lo tenga se agrega aquí: lo cuida
 # `test_mece33.test_toda_escena_con_viento_mece_su_pasto`.
 VIENTOS = {"viento-a-la-estaca": _del_tensor, "viento-a-la-anilla": _de_la_anilla, "viento-al-arbol": _del_arbol,
-           "asta-de-dos-palos": _del_redondo, "ojal-del-toldo": _del_toldo}
+           "asta-de-dos-palos": _del_redondo, "ojal-del-toldo": _del_toldo, "cumbrera-tensa": _del_toldo,
+           "viento-roto": _del_roto, "cuerda-del-toldo": _del_toldo,
+           "esquina-en-la-cumbrera": _del_toldo}
 
 
 def movimiento(escena: str, e) -> M.Mece | None:

@@ -1,0 +1,83 @@
+# Escenas de los 33, grupo 1
+
+Cuatro escenas de «En la práctica»: `cumbrera-tensa` (tensor), `viento-roto` (pescador), `cuerda-del-toldo` (vuelta de escota) y `esquina-en-la-cumbrera` (prusik). Rama `claude/escenas-g1`, desde `claude/escenas-33-sigue`. Las reglas, en `D:/nudos/plan-25dic.md`.
+
+## Estado (24 dic)
+
+Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. Ninguna está en `EN_EL_VIDEO`: eso lo hace quien las encienda. Cada `escena()` se corrió también por el camino del video (`arma_una.py`).
+
+| Escena | Módulo (`nudos/escenas33/`) | Pruebas | Previa (`D:/nudos/escenas-33/g1/`) | Qué falta decidir |
+|---|---|---|---|---|
+| `cumbrera-tensa` | `cumbrera.py` | `test_escenas33_comedor.py` | `cumbrera-tensa-cotes-h/-v.mp4` | Aprobada con sus tres tomas y con los dos cotes al final (Gabriel, 24 dic: «Sí, con los cotes»). Falta que vea los cotes |
+| `viento-roto` | `roto.py` | `test_escenas33_roto.py` | `viento-roto-h/-v.mp4` | Nada: aprobada con sus dos tomas (Gabriel, 23 dic) |
+| `cuerda-del-toldo` | `escota.py` | `test_escenas33_escota.py` | `cuerda-del-toldo-h/-v.mp4` | Nada: aprobada con su toma vertical (Gabriel, 24 dic) |
+| `esquina-en-la-cumbrera` | `esquina.py` | `test_escenas33_esquina.py` | `esquina-en-la-cumbrera-h/-v.mp4` | Nada: aprobada con sus dos tomas verticales (Gabriel, 24 dic) |
+
+## Las tomas aprobadas, para pasar a `planos.TOMAS`
+
+`planos.py` no se tocó en esta rama: las previas las llevan con `--tomas`. Cada línea reemplaza a la de su nombre.
+
+```python
+    # "tienda" (Gabriel, 23 dic)
+        "pescador": {"mira": (-1.0, -195.0, 15.0), "pos": (-52.0, -217.0, 33.0), "angosto": (-1.0, -192.5, 15.5), "alto": 1.9},
+        "pescador-cerca": {"mira": (-1.0, -196.5, 14.5), "pos": (-33.0, -205.5, 24.5), "angosto": (-1.0, -195.5, 14.5), "alto": 2.6},
+    # "comedor" (Gabriel, 24 dic): solo cambia el vertical
+        "esquina-c": {"mira": (30.0, 300.0, 120.0), "pos": (-160.0, 420.0, 170.0), "angosto": (22.0, 297.0, 121.0), "alto": 2.5},
+        "prusik": {"mira": (-276.0, 0.0, 237.0), "pos": (-306.8, 58.1, 260.9), "angosto": (-278.0, 0.0, 237.0), "alto": 1.55},
+        "toldo-a": {"mira": (-80.0, 20.0, 170.0), "pos": (-360.0, 520.0, 215.0), "angosto": (-190.0, 20.0, 180.0), "alto": 1.6},
+    # "comedor" (Gabriel, 24 dic): las tres del tensor, `tomas-tensor.json`
+        "tensor-b": {"mira": (341.0, 0.0, 226.0), "pos": (301.0, 146.0, 248.0), "angosto": (322.0, 0.0, 222.0)},
+        "tensor-b-cerca": {"mira": (355.0, 0.0, 226.0), "pos": (319.0, 118.0, 243.0), "angosto": (347.0, 0.0, 224.0), "alto": 2.3, "lado": (-0.72, 0.66, 0.2)},
+        "cumbrera-b": {"mira": (300.0, 0.0, 225.0), "pos": (150.0, 330.0, 240.0), "angosto": (322.0, 0.0, 225.0), "alto": 1.8, "lado": (-0.1, 1.0, 0.05)},
+```
+
+`toldo-a` la usan también el pescador doble y el refuerzo de cabo.
+
+**La tela de la tienda:** esta rama agrega `viento-roto` a `telas33/pieza.TELAS`. La huella de cada tela incluye ese archivo, así que al integrarla vencen las tres guardadas (el asta, la anilla y la estaca), aunque su movimiento sea el mismo. Se mueven una sola vez, al final, cuando estén agregadas todas. `cuerda-del-toldo` no toca las telas.
+
+## Los dos cotes de la cumbrera (24 dic)
+
+- **De dónde salen** (`cumbrera.Cotes`): del atado de la media llave y dos cotes, desde que el chicote deja el poste, a 5 veces su velocidad. El firme de esa ficha va derecho en la cuerda que vuelve del árbol al seno. La escena pide también ese atado (`al_dia.exigir`); por eso esta rama trae `bf62337a`.
+- **Alrededor de una sola cuerda,** la que vuelve al seno, a 42 d del árbol: ahí se ven en `tensor-b-cerca`, también en vertical. Los cruces son los de la ficha, vistos desde la cámara, pero en espejo: aquí el chicote llega por arriba de la cuerda.
+- **Solo se mueve el chicote** mientras se atan: el nudo, las líneas, las vueltas y la cumbrera quedan quietos.
+- **La toma «tensar»** pasa de 9,1 a unos 15 s. Al terminar, el plano siguiente ya es `tensor-b-cerca`, 4 s: no hay que tocar `planos.py` para verlos de cerca.
+- **La voz se adelanta:** «Sopla el viento» se dice a los 24,8 s y el viento llega a los 34 (antes de los cotes, a los 28,5). Se arregla en `planos.py`, sin tocar el texto: en «tensar», `(Voz("uso", 0), Voz("uso", 1), Voz("uso", 2, con="viento"))`. Falta que se decida.
+- La copia del tensor de las demás escenas (`utileria.TensorEnArbol`) sigue sin cotes.
+- **La pieza y las previas con los cotes:** `cumbrera-tensa-cotes.pkl` (3841 cuadros, 0 fallas), `-h.mp4` y `-v.mp4`. La pieza se armó por el camino del video (`escenas33.aplicacion`), con la corrida del motor de `tensar` ya guardada, que los cotes no cambian; es idéntica a la de las previas. Las `cumbrera-tensa.*` son las de antes, sin cotes.
+
+## El dibujo con luz
+
+Está en la rama `claude/dibujo-grosor-y-lona`, que sale de `claude/escenas-33-sigue` y se junta con esta sin choques. Solo cambia `escenas33/dibujo.py` y `practica33.py`, con sus pruebas en `test_dibujo33.py`. Cambia la huella de «En la práctica» de los 33: espera a que empiece el 4K del ballestrinque.
+
+- **El grosor** de cada cuerda sale de `datos["grosores"]`; la que no está ahí es de 1 d.
+- **El toldo que se mueve** (`dibujo.Toldo`), si la escena trae `deformables`: el lugar va sin la lona quieta y sin las cuerdas que se mueven con ella, y en cada cuadro van la lona, sus ojales, la cumbrera hasta el tensor del árbol B, los dos prusiks y la cuerda del poste con su vuelta. El farol, la vuelta de escota y el algodón siguen a sus ojales (Gabriel, 21 dic).
+- **El cordel del farol va 18 cm más corto** (`dibujo.CORDEL_CORTO`; Gabriel, 24 dic: «Sí, acórtalo», solo en las escenas con viento): con el del lugar, en la ráfaga más fuerte el farol se metía 15 cm en la mesa, y así quedan 3,5 cm libres. Mide lo mismo en todas las escenas; el nudo y el lugar quieto no cambian (32d39abe).
+- **Una escena que ate sus propios prusiks** va en `dibujo.CON_SUS_PRUSIKS`. Hoy solo está `esquina-en-la-cumbrera`.
+- **Lo que se usa del as de guía** se reconoce por su nombre (`comedor.cuerda`): «cumbrera» (obligatoria con la lona), «nudo-a», «lado-poste» y «lado-arbol». La del poste lleva el estilo del lugar, claro, aunque la escena diga otro.
+- Un cuadro del viento pesa unos 150 MB en mallas y se arma en 1,5 a 2 s por proceso.
+
+**Vistas con luz** (24 dic, `D:/nudos/escenas-33/g1/`): el cordino de 5 mm, la cuerda de 12 y la lona en dos momentos (`luz-grosor-y-lona.png`), el farol con el viento más fuerte (`luz-farol.png`) y el viento roto en el segundo 9 (`luz-viento-roto-9s.png`). Salen bien. Son cuadros sueltos de 1920 × 1080: ninguna escena se ha dibujado entera. Los arma `cuadros_luz.py preparar`, sin tarjeta, y los dibuja `fila_luz.sh`, que entra solo al candado y pide 12 GB libres.
+
+**Espera a Gabriel:** si las dos partes del viento roto van crema. La escena del farol (grupo 3) no tiene viento y usa la cumbrera quieta del lugar, así que su cordel no cambia.
+
+**El simple en el ojal** (`ojal-del-toldo`) lleva la lona desde la rama `claude/ojal-con-lona`, que sale de la del dibujo y ya trae `claude/escenas-33-sigue` hasta `3bd0b8e5`. Su cuerda, sus fases y sus medidas son las mismas de la pieza de hoy, número por número (`compara_ojal.py`), y el ojal dibujado es el que sigue la cuerda. Trae `comedor.py`, igual al de esta rama. No se ha visto con luz.
+
+`"$P" $S/compara_dibujo.py` compara el dibujo nuevo con el de `a32b5e5b` en 13 escenas ya hechas: las mallas salen iguales, byte por byte.
+
+## Cómo están hechas
+
+- **El toldo es el del as de guía** (`comedor.piloto`), sin volver a atar nada. `estado` dice qué cuadro del as de guía va en cada cuadro de la escena, y de ahí salen la cumbrera, los lados y la lona. Solo la cumbrera del tensor corre el motor (`cumbrera.tensar`): parte del toldo tenso, alarga la cuerda 8 d hasta que cuelga y la vuelve a acortar.
+- **Los cortes que ningún plano muestra** son fases o saltos entre dos planos: «a la estaca» en el pescador, «al árbol» en la escota, y de «correr» a «tensar» en el prusik, donde se pone el toldo.
+- **La escota en el árbol C** (radio 25): los cotes van a 14 d (`escota.MARGEN`). Con los 5 d de `puntas.MARGEN_ARBOL`, la cuerda dobla a menos de 0,9 d.
+- **El prusik va a escala exacta:** la ficha tiene la gruesa de 1,5 y aquí el cordino mide 2/3 d en la cumbrera de 1 d. La ficha queda parada (`EnLaCumbrera.pone`): su −x cuelga hacia abajo y su cara mira a +y, donde están las tomas.
+- **El anillo se ata como en el video de la ficha,** con el pescador doble cerca (`del_atado`, con `dos_cuerdas_dibujo.pescador_en`). Al apretar ya no cambia de largo, y el pescador doble baja lo que sale de las vueltas. Los tramos se abren parejo hasta él (`abierto`): en la ficha se abren donde ella lo tiene, más arriba.
+- **Con el toldo puesto,** los prusiks son los de `utileria.prusiks_cuadro`. En el ojal, el anillo doblaba hasta 54° entre dos nodos; `redondo` lo deja en 20° sin tocar las vueltas del nudo, que si se promedian se encogen dentro de la cumbrera.
+- **Se corre 16 d y no más:** con 26 d, el atado y su lugar no caben juntos en la toma vertical propuesta.
+
+## Para seguir
+
+`source D:/nudos/escenas-33/g1/env.sh`, desde la raíz del worktree, y de ahí:
+
+- `"$P" $S/arma_esquina.py` (o `arma_escota.py`, `arma_roto.py`): la escena, a `*-dev.pkl`. Los prusiks del as de guía quedan guardados en `prusiks-dev.pkl`: si cambia `utileria.py` o el as de guía, hay que quitarlo.
+- `"$P" $S/hoja.py <pkl> <escena> <png> <toma> k…`: cuadros sueltos. `compara_tomas.py`: las tomas aprobadas y las propuestas, lado a lado. `revisa.py`: saltos, quiebres y si la cuerda se toca.
+- La previa: `"$P" D:/nudos/escenas-33/guiones/previa33_lineas.py <pkl> <escena> <mp4> [--vertical] [--tomas json] [--hoja png]`.
