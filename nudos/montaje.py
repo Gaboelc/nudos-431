@@ -1801,11 +1801,13 @@ def _se_rehace(spec) -> bool:
 def _rehacer(spec, tramos) -> list:
     """Los tramos con que se rehace el nudo de una plantilla, con cuánto pesa cada uno en su cámara rápida:
     desde la primera serie (las vueltas) hasta el apretado. Los que terminan una serie, en los que se tira
-    fuerte en cada vuelta, van PESO_SERIE veces más despacio."""
+    fuerte en cada vuelta, van PESO_SERIE veces más despacio. Si después se ve quieto (`palos_en_uso.bien_quieto`), termina
+    en su último paso, como el flojo: al apretarlo, el chicote sale hacia la mano, y al quedar quieto brincaría a su lugar."""
+    from .palos_en_uso import bien_quieto
     series = [p.n for p in spec.pasos if p.hasta.isalpha() and p.hasta.endswith("s")]
     desde = min([n for n in series if n <= spec.error.paso] or [spec.error.paso])
     return [(x, PESO_SERIE if x.modo != "apretar" and x.n in series else 1.0)
-            for x in tramos if x.n >= desde or x.modo == "apretar"]
+            for x in tramos if (x.n >= desde if x.modo != "apretar" else not bien_quieto(spec))]
 
 
 def _tiempo_rehacer(partes: list) -> list[float]:
@@ -1823,7 +1825,8 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
       del firme se deshace») empieza con él;
     - «correcto»: con la tercera frase, el error vuelve atrás («deshaz la gaza») y se ata el paso
       correcto, que se queda con la ✓;
-    - «bien»: el nudo bien hecho aguanta el mismo uso.
+    - «bien»: el nudo bien hecho aguanta el mismo uso. Si la voz tiene una cuarta frase, es la de este plano y lo
+      espera: la liberación rápida bien hecha, además de aguantar, se suelta con el chicote.
     Si la voz tiene dos frases, la primera dice también lo que pasa, y se corta ahí (`_en_tres`); el atado se
     acelera (VEL_ERROR como mucho) para durar lo que dura decirlo, y la cámara rápida, TERMINAR_MIN s.
     En una plantilla (un amarre flojo, `_se_rehace`), el nudo entero se ata mal en cámara rápida y la ✗ va al
@@ -1880,10 +1883,9 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
         tD = max(tC + dC + PAUSA_FALLA, fin_voz + 0.3)
     tD0 = tD + 0.3
     tE = tD0 if rehecho else tD0 + nE / fps_motor / VEL_VUELTA
-    for k, f in enumerate(fr[2:]):
-        t_f = tD + 0.2 if k == 0 else fin_voz + 0.4
-        salida.append((t_f, f))
-        fin_voz = t_f + _fin_palabras(f)
+    for f in fr[2:3]:
+        salida.append((tD + 0.2, f))
+        fin_voz = tD + 0.2 + _fin_palabras(f)
     if rehecho:
         sE, dE = 1.0, float(np.clip(fin_voz + 0.2 - tE, *REHACER))
     else:
@@ -1891,7 +1893,11 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
         sE = float(np.clip(T_correcto / max(1.5, fin_voz + 0.2 - tE), *VEL_CORRECTO))
         dE = T_correcto / sE
     tF = max(tE + dE + PAUSA_CORRECTO, fin_voz + 0.3)
-    fin = tF + reloj["bien"].dura + PAUSA_BIEN
+    for k, f in enumerate(fr[3:]):
+        t_f = tF + 0.2 if k == 0 else fin_voz + 0.4
+        salida.append((t_f, f))
+        fin_voz = t_f + _fin_palabras(f)
+    fin = max(tF + reloj["bien"].dura + PAUSA_BIEN, fin_voz + 0.3)
     tarjetas = [{"tipo": "error", "desde": round(tX - 0.4, 3), "hasta": round(tD - 0.15, 3),
                  "titulo": spec.error.titulo},
                 {"tipo": "error", "si": True, "desde": round(tE + dE - 0.2, 3), "hasta": round(fin - 0.3, 3),

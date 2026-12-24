@@ -1,6 +1,7 @@
 """Las fallas en el poste con más de una mano: la liberación rápida, que se suelta del chicote (nudos/tira_del_chicote.py).
 Las corridas enteras van con `python -m nudos prueba-falla`."""
 import math
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -86,12 +87,44 @@ def test_el_uso_del_chicote_termina_cuando_el_nudo_se_deshace():
     lazo = np.column_stack([4 * np.sin(a) + a, 4 * np.cos(a), np.full(101, 0.5)])
     assert C.deshecho([lazo] * 10, 0.2) is None and C.deshecho([derecha] * 10, 0.2) == 0
     anf = cargar("nudo-de-liberacion-rapida").anfitrion
-    u = C._se_deshace(_uso([lazo] * 100 + [derecha] * 200), derecha, anf)
+    u = C._se_deshace(_uso([lazo] * 100 + [derecha] * 200), derecha, anf, "firme")
     assert u.medidas["deshecho"] == pytest.approx(100 / FPS, abs=C.CADA / FPS) and not u.fallas
     assert len(u.X) == len(u.manos) == round((u.medidas["deshecho"] + E.DESPUES) * FPS) + 1
     (f,) = C._se_deshace(_uso([lazo] * 100), lazo, anf, "firme").fallas       # si no se deshace, lo dice
     assert f.startswith("al tirar del firme, el nudo no se deshizo")
-    assert not C._se_deshace(_uso([lazo] * 100, libre=1.2), lazo, anf).fallas     # y si ya salió del poste, no hace falta
+    assert not C._se_deshace(_uso([lazo] * 100, libre=1.2), lazo, anf, "firme").fallas     # y si ya salió del poste, no hace falta
+
+
+def _simple():
+    """Una cuerda con un medio nudo, que se cruza tres veces."""
+    a = np.linspace(-2.6, 2.6, 201)
+    return np.column_stack([a ** 3 - 3 * a, a ** 4 - 4 * a ** 2, np.full(201, 0.5)])
+
+
+def test_tirando_del_chicote_basta_con_que_no_quede_nudo():
+    """Un solo cruce es un rizo, no un nudo; y lo que haga después la cuerda suelta no cuenta."""
+    from nudos.cruces import encontrar_cruces
+    a = np.linspace(0, 2 * math.pi, 201)
+    rizo, nudo = np.column_stack([4 * np.sin(a) + a, 4 * np.cos(a), np.full(201, 0.5)]), _simple()
+    h = float(np.linalg.norm(np.diff(nudo, axis=0), axis=1).mean())
+    assert [len(encontrar_cruces(x, h)) for x in (nudo, rizo)] == [3, 1]
+    assert C.suelto([nudo] * 60 + [rizo] * 30 + [nudo] * 30, h) == 60 and C.suelto([nudo] * 60, h) is None
+    anf = cargar("nudo-de-liberacion-rapida").anfitrion
+    assert C._se_deshace(_uso([nudo] * 60 + [rizo] * 90), nudo, anf).medidas["deshecho"] == 1.0
+    assert "no se deshizo" in C._se_deshace(_uso([nudo] * 60), nudo, anf).fallas[0]
+
+
+def test_el_tramo_largo_se_apura_sin_saltos():
+    """Lo de antes y lo de después queda igual; lo de en medio va más rápido, y cambia de rapidez de a poco."""
+    X = [np.full((3, 3), float(i)) for i in range(1201)]            # se mueve un d por cuadro del motor
+    u = C.apurado(replace(_uso(X), fases={"usar": (0, 1200), "suelta": (1100, 1200)}), 170, 1110)
+    x = np.array([y[0, 0] for y in u.X])
+    v = np.diff(x)
+    assert np.allclose(x[:171], np.arange(171)) and np.allclose(x[-91:], np.arange(1110, 1201))
+    assert len(x) == len(u.manos) == 171 + 180 + 90 == u.medidas["cuadros"] and v.min() >= 1.0 - 1e-9
+    assert np.abs(np.diff(v)).max() < 0.1 * v.max() and u.medidas["apurado"] == (2.83, 18.5, round(v.max(), 1))
+    assert u.fases["usar"] == (0, len(x) - 1) and x[u.fases["suelta"][0]] == pytest.approx(1100, abs=v.max())
+    assert C.apurado(_uso(X), 170, 300).X is not None and len(C.apurado(_uso(X), 170, 300).X) == 1201     # si ya es corto, queda igual
 
 
 def test_lo_que_la_cuerda_se_corre_por_el_poste_se_mira_en_lo_que_se_ve():
@@ -107,6 +140,20 @@ def test_lo_que_la_cuerda_se_corre_por_el_poste_se_mira_en_lo_que_se_ve():
         return C._hasta(u, i, anf)
     assert corta(40).fallas == ["otra"] and corta(40).medidas["sobre_el_poste"] == (0.0, 0.0)
     assert corta(60).fallas == [dice, "otra"] and corta(60).medidas["sobre_el_poste"] == (0.0, 13.5)
+
+
+def test_el_otro_error_tira_hacia_afuera_del_poste(monkeypatch):
+    """No hacia donde apunta la punta, casi a lo largo del poste: así el nudo flojo se iba entero por él, sin abrirse."""
+    X = np.column_stack([np.linspace(0, 10, 51), np.full(51, -12.0), np.full(51, 0.5)])
+    assert np.allclose(C.enfrente(X), [(9.8, -12, 0.5), (9.8, -72, 0.5)])
+    assert np.allclose(C.enfrente(X * (1, -1, 1))[1], (9.8, 72, 0.5))        # hacia el lado en que ya estaba
+    visto = []
+    monkeypatch.setattr(U, "usar", lambda X, manos, poste, maximo: visto.append((manos, maximo)) or "uso")
+    monkeypatch.setattr(E, "tirar", lambda X, anf: E.usar(X, ["la del firme"], "poste", maximo=E.MAXIMO))
+    monkeypatch.setattr(C, "_se_deshace", lambda u, X, anf: u)
+    assert C.solo_del_chicote(X, None, 36.0) == "uso"
+    (((mano,), maximo),) = visto                                             # una sola mano: el firme va suelto
+    assert np.allclose(mano.puntos, C.enfrente(X)) and mano.recorrido == 72.0 and maximo == C.MAXIMO
 
 
 def test_la_falla_de_la_liberacion_rapida(monkeypatch):

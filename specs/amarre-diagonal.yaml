@@ -225,7 +225,7 @@ error:
   # Lo que se ve en el video (T22): el amarre flojo y lo que le pasa al usarlo.
   falla: >-
     Se empuja el palo de arriba: con el amarre flojo, gira sobre el de abajo y se corre. Después,
-    el amarre bien hecho no se mueve con el mismo empujón.
+    el amarre bien hecho, quieto.
   otros:
     - titulo: Los ahorcados por encima del palo de arriba
       texto: >-
