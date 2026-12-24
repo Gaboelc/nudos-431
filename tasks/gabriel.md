@@ -12,7 +12,7 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **La cumbrera tensa, con los dos cotes del final** (24 dic): la escena y sus tomas ya están aprobadas; falta que vea los cotes. Espera la previa del grupo 1.
+- **La cumbrera tensa, con los dos cotes del final** (24 dic; `D:/nudos/escenas-33/g1/cumbrera-tensa-cotes-h.mp4` y `-v.mp4`, 38,7 s). La escena y sus tomas ya están aprobadas; falta que vea los cotes. Lista. Recomendación: aprobarla.
 - **El tronco disparejo, la escena de la silla de bombero** (24 dic; `D:/nudos/escenas-33/g3/salidas/tronco-disparejo-h.mp4` y, con las tomas nuevas, `tronco-disparejo-propuesta-v.mp4`). Lista, revisada en cuadros. En vertical, hacia los segundos 10 y 11, una parte del lazo se sale por el borde izquierdo: decírselo. Recomendación: aprobarla.
 - **El tronco entre varios, la escena del arnés de hombre** (24 dic; `D:/nudos/escenas-33/g3/salidas/tronco-entre-varios-propuesta-h.mp4` y `-v.mp4`, 21,6 s, con las tomas nuevas y el paso 5 a 2 veces). Lista, revisada en cuadros. Recomendación: aprobarla.
 - **La colchoneta enrollada, la escena del rizo** (24 dic; `D:/nudos/escenas-g4/colchoneta-tomas-h.png` y `-v.png`, revisadas, bien). Espera las previas con las tomas nuevas y saber si se arregla un zigzag de la punta en el paso 4, que está en el nudo guardado (`zigzag2.png`).
