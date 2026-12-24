@@ -128,11 +128,18 @@ def _cuerda(slug: str, estilos=ESTILOS_CLAROS) -> dict:
     return {**BRILLO_33, "naranja": NARANJA_33, "cinta": list(CINTA_33), **({"cintas": claras} if claras else {})}
 
 
+# Media mesa (d), como poco, del estudio de los 33: la misma para todos, así ninguno enseña el canto (24 dic: en los pasos se veía en 29 de
+# 32 en el video y en 31 en el reel). La de `escenario_video` llega 10 d más allá de la cuerda, y la vista, más lejos: hasta 183 en los
+# pasos (el reel del adujado) y hasta 319 en los errores del puño. La veta no se mueve con ella y la luz, casi nada: en tres nudos, de
+# 0 a 6 niveles de 255. Los tres pilotos ya están hechos y se quedan con la suya.
+MESA_ESTUDIO = 330.0
+
+
 def info_escena(modelo, mo, escena: str, mallas) -> dict:
     """El lote de render/blender/video.py de una escena del video: el motor, el aspecto (con el
     HDRI bajado para que la cámara baja vea los árboles), la mesa, el fondo y la luz, que cubren la
     cuerda de todos los cuadros de esa escena, y la base de la huella de sus cuadros."""
-    from .aspecto import VIDEO, escenario_video, estilo_video, inclinacion_fondo, lote_video
+    from .aspecto import VIDEO, agrandar_mesa, escenario_video, estilo_video, inclinacion_fondo, lote_video
     cuadros = [c for c in mo.cuadros if c.escena == escena]
     if not cuadros:
         return {}
@@ -146,6 +153,8 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
         lote["aspecto"]["hdri_inclinacion"] = inclinacion_fondo(c0)
     color = modelo.spec.cuerdas[0].color if modelo.spec.cuerdas else "azul"
     esc = escenario_video([c.X for c in cuadros], mallas, az)
+    if escena == "estudio" and modelo.spec.slug not in PILOTOS_HECHOS:
+        agrandar_mesa(esc, MESA_ESTUDIO)
     # El fondo de papel del estudio encierra todas las cámaras de la escena: el reel encuadra el
     # nudo entre el 22 % y el 62 % del alto, y con la gaza grande del as de guía la cámara quedaba
     # fuera del fondo, que por fuera es negro.

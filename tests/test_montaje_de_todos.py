@@ -6,10 +6,14 @@ import math
 import numpy as np
 import pytest
 
+from nudos import armado as A
 from nudos import guion as G
 from nudos import montaje as M
 from nudos import video as V
+from nudos.armado import PILOTOS_HECHOS
+from nudos.aspecto import borde_en_la_mesa
 from nudos.cortado import corta
+from nudos.prueba_atar import mallas_anfitrion
 
 from conftest import modelados
 
@@ -53,6 +57,17 @@ def _montajes(modelo, tramos) -> list:
             M.montar_reel(modelo, tramos, "vertical", M.voces_estimadas(reel))]
 
 
+def _donde_se_ve_el_canto(modelo, mo) -> list:
+    """Las pausas (el capítulo y el paso) en que el canto de la mesa del estudio entra en el cuadro."""
+    mesa = A.info_escena(modelo, mo, "estudio", mallas_anfitrion(modelo))["mesa"]
+    ancho, alto = V.FORMATOS[mo.formato]["css"]
+    ve = set()
+    for c in [c for c in mo.cuadros if c.escena == "estudio" and c.fase == "pausa"][::6]:
+        if (np.abs(borde_en_la_mesa(c.camara, ancho / alto) - mesa["centro"]) > np.subtract(mesa["semi"], mesa["bisel"])).any():
+            ve.add((mo.formato, c.capitulo, c.paso))
+    return sorted(ve, key=str)
+
+
 @pytest.mark.parametrize("slug", [s for s in modelados() if s not in SIN_ATADO])
 def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
     modelo = modelos[slug]
@@ -64,6 +79,8 @@ def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
         assert [(t["n"], t["total"]) for t in mo.tarjetas if t["tipo"] == "paso"] == [(n, len(pasos)) for n in pasos]
         assert [d.clave for d in mo.dichos if d.clave.startswith("paso-")] == [f"paso-{n}" for n in pasos]
         assert all(np.isfinite(c.camara["pos"]).all() for c in mo.cuadros[::60])
+        if slug not in PILOTOS_HECHOS:
+            assert _donde_se_ve_el_canto(modelo, mo) == []
 
 
 def test_solo_el_refuerzo_de_cabo_corta_las_puntas(modelos):
@@ -184,11 +201,15 @@ def _donde(t: dict, caja, css) -> list[float]:
     return [x0, y0 + t.get("baja", 0), x1, y1 + t.get("baja", 0)]
 
 
+# Las pausas que se alejan más de un 30 %, y hasta cuánto (Gabriel, 24 dic, con la lámina: «Sí, los cuatro»).
+MAS_LEJOS = {("nudo-aguja", 1, "horizontal"): 1.42, ("nudo-aguja", 1, "vertical"): 1.53, ("nudo-aguja", 2, "vertical"): 1.43}
+
+
 @pytest.mark.parametrize("slug,formato", sorted({(s, f) for s, _, f in V.ENCUADRE_PUNTA}))
 def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_chrome):
     """Gabriel, 24 dic: «Sí, en todos». En la pausa de cada paso de `ENCUADRE_PUNTA`, la punta queda a 40 px o más del borde y lo
-    atado no se sale; la tarjeta del paso no tapa ni una ni lo otro (la gestora, 24 dic); la cámara no se aleja más de un 30 %, que
-    se le pregunta aparte, y las demás tomas quedan igual."""
+    atado no se sale; la tarjeta del paso no tapa ni una ni lo otro (la gestora, 24 dic); la cámara no se aleja más de un 30 %, salvo
+    en las de `MAS_LEJOS`, y las demás tomas quedan igual."""
     from nudos import animar, lado
     from nudos.construir import construir
     from nudos.prueba_atar import mallas_anfitrion
@@ -236,7 +257,8 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
     # Lo que se aleja se mide en la pausa del montaje, que es lo que se ve: la cámara de la toma solo entra en parte.
     for c, d in zip(mo.cuadros, montaje().cuadros, strict=True):
         if c.capitulo == "pasos" and c.paso in pasos and c.fase == "pausa":
-            assert (d.paso, d.fase) == (c.paso, c.fase) and lejos(c.camara) / lejos(d.camara) < 1.31, c.paso
+            tope = MAS_LEJOS.get((slug, c.paso, formato), 1.31)
+            assert (d.paso, d.fase) == (c.paso, c.fase) and lejos(c.camara) / lejos(d.camara) < tope, c.paso
 
 
 def test_la_regla_de_la_punta_no_toca_los_pilotos():

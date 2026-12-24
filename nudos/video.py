@@ -122,7 +122,9 @@ ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
     ("mariposa-alpina", "horizontal", {1: 0.65, 2: 0.75, 3: 0.7, 4: 0.4, 5: 0.15}), ("mariposa-alpina", "vertical", {1: 0.75}),
     ("ocho", "horizontal", {1: 0.5, 2: 0.6}),
     ("ballestrinque-doble", "horizontal", {1: 0.9, 2: 0.65}), ("ballestrinque-doble", "vertical", {1: 0.3, 2: 0.3}),
-    ("fugitivo", "horizontal", {2: 0.7}), ("nudo-aguja", "horizontal", {2: 0.65, 4: 0.4}), ("nudo-aguja", "vertical", {3: 0.25}),
+    ("fugitivo", "horizontal", {2: 0.7}),
+    # La 1 y, en el reel, la 2 alejan la cámara más de un 30 % (Gabriel, 24 dic: «Sí, los cuatro»).
+    ("nudo-aguja", "horizontal", {1: 0.9, 2: 0.65, 4: 0.4}), ("nudo-aguja", "vertical", {1: 0.85, 2: 0.85, 3: 0.25}),
     ("nudo-de-liberacion-rapida", "horizontal", {3: 0.7}), ("nudo-de-liberacion-rapida", "vertical", {1: 0.6}),
     ("pescador", "vertical", {1: 0.35}), ("pescador-doble", "vertical", {4: 0.75}), ("presilla-de-alondra", "vertical", {4: 0.15}),
     ("rizo", "horizontal", {1: 0.75, 2: 0.6}), ("silla-de-bombero", "vertical", {3: 0.25, 4: 0.15, 5: 0.25}),
