@@ -3,6 +3,7 @@ motor y cada toma, en el video y en el reel. Sin motor, sin Blender y sin la voz
 cuadros guardados y voces estimadas."""
 from dataclasses import replace
 
+import math
 import numpy as np
 import pytest
 
@@ -433,6 +434,16 @@ def test_dentro_de_un_plano_el_motor_no_salta_cuadros(slug, variante, fps):
             d = np.diff(ks)
             malos = np.flatnonzero((d < 0) | (d > tope))
             assert not len(malos), (slug, variante, clave, [(int(j), ks[j], ks[j + 1]) for j in malos[:3]], f"no más de {tope:.0f}")
+
+
+@pytest.mark.parametrize("fps", [30, 60])
+def test_un_tramo_que_empieza_a_mitad_de_un_cuadro_no_repite_ni_salta(fps):
+    """A velocidad real, de un cuadro del video al otro el motor avanza siempre lo mismo, empiece donde empiece el tramo."""
+    for ini in (10.0, 10.0 + 0.5 / 60, 34.6333, 34.625, 33.2 + 1 / 240):
+        segs = [(ini, ("levantar", 1568, 1850, 1.0, False))]
+        a = math.ceil(ini * fps)
+        ks = np.array([PL.motor_en(segs, i / fps)[0] for i in range(a, a + 4 * fps)])
+        assert set(np.diff(ks)) == {60 // fps}, (ini, ks[:8])
 
 
 def test_todas_las_escenas_con_planos_tienen_su_prueba():
@@ -888,6 +899,34 @@ def test_sin_el_viento_que_mueve_la_cuerda_sus_planos_quedan_marcados(slug):
                                                            next(p for p in PL.PLANOS[cargar(slug).video.aplicacion.escena]
                                                                 if p.clave == e.clave).pide]
     assert sum(1 for e in sin.planos if e.pendiente) >= 3
+
+
+def test_el_viento_que_mueve_otra_cuerda_de_la_escena_tambien_cuenta():
+    """En la liberación, la ráfaga mueve la línea de la tienda y el nudo queda quieto en su anilla: con la escena ya
+    armada, el video le ponía encima la tarjeta de «Pendiente» (23 dic)."""
+    slug = "nudo-de-liberacion-rapida"
+    ap = VIENTO[slug](mueve=False)
+    assert any(e.pendiente for e in _horario(slug, ap).planos)
+    a, b = ap["fases"]["viento"]
+    linea = np.zeros((b - a + 1, 4, 3))
+    linea[:, 1, 2] = np.sin(np.arange(b - a + 1) / 20.0)
+    linea[:, 3] = np.nan                                 # un punto que todavía no se ve
+    for pos, falta in ((linea, False), (linea * 0.0, True)):
+        ap["cuerdas"] = {"linea": {"desde": a, "pos": pos}}
+        assert any(e.pendiente for e in _horario(slug, ap).planos) == falta
+
+
+def test_una_rafaga_que_termina_quieta_puede_durar_menos_que_el_plano():
+    """La de la liberación dura 7 s y su reel, casi 11: lo que falta es su último cuadro, ya quieto. Si al terminar todavía
+    se mueve, se vería que se detuvo de golpe, y queda marcada."""
+    n, X = 421, np.zeros((421, 4, 3))
+    s = np.arange(n) / 60.0
+    ap = {"X": X, "fases": {"viento": (0, n - 1)}}
+    for calma, falta in ((np.clip(6.0 - s, 0.0, 1.0), False), (np.ones(n), True)):
+        linea = np.zeros((n, 4, 3))
+        linea[:, 1, 2] = 3.0 * np.sin(4.0 * s) * calma
+        ap["cuerdas"] = {"linea": {"desde": 0, "pos": linea}}
+        assert PL.falta(ap, "viento", 11.0) == falta and not PL.falta(ap, "viento", 7.0)
 
 
 def test_la_cornamusa_aguanta_y_despues_se_suelta_y_la_bandera_baja():
