@@ -173,3 +173,94 @@ En la escena con viento (la mariposa, toma `tendedero-b`) solo entra la toalla, 
 | Tienda | Sí, después de la bandera | Algo: el techo se infla hasta 15 cm | 9 min | Tensor ajustable, liberación rápida, pescador, y media llave y dos cotes |
 | Toalla | Sí, en la mariposa | Algo: sale en una orilla de la toma | 11 min | Mariposa alpina |
 | Camisa, pañoleta y medias | No: quietas, o apenas con brisa | Mucho, y le quitarían la atención al nudo | 6 min las tres | Margarita, que va sin viento |
+
+## El grupo 2 de «En la práctica» (23 y 24 dic)
+
+Encargo de la gestora, con `D:/nudos/plan-25dic.md`: las cuatro escenas que faltaban, en la rama `claude/escenas-g2`, que sale de `claude/escenas-33-sigue`. No está en `main` ni encendida en `EN_EL_VIDEO`: eso espera a que Gabriel vea las previas.
+
+| Escena | Nudo | Módulo (`nudos/escenas33/`) | Previa | Fallas |
+| --- | --- | --- | --- | --- |
+| `driza-en-la-cornamusa` | vuelta de cornamusa | `cornamusa.py` | 41,1 s | 0 |
+| `destorcedor-de-la-bandera` | nudo aguja | `aguja.py` | 32,5 s | 0 |
+| `lona-de-la-lena` | fugitivo | `fugitivo.py` | 39,7 s | 0 |
+| `punta-por-el-ojal` | refuerzo de cabo | `refuerzo.py` | 37,4 s | 0 |
+
+Las previas (`<escena>-h.mp4` y `-v.mp4`) y los guiones están en `D:/nudos/escenas-g2/`. Las pruebas, en `tests/test_escenas33_g2.py`.
+
+### Aprobado: la punta por el ojal
+
+Gabriel, 24 dic: «Apruebo», a «¿Apruebas la punta por el ojal, con las tomas nuevas?». El cordel, casi negro (`real`), como en el lugar aprobado. Las tomas del comedor que valen, ya en `planos.py`:
+
+| Toma | Cambia | A |
+| --- | --- | --- |
+| `ojal-algodon` | `mira` | (−129.5, 99.0, 137.5) |
+| | `pos` | (−113.0, 158.0, 150.5) |
+| | `alto` y `angosto` | 1.5 y (−134.0, 103.5, 138.0) |
+| `algodon-cerca` (solo el vertical) | `alto` y `angosto` | 1.9 y (−130.2, 120.0, 143.5) |
+
+Lo demás de cada toma queda como está. Al final, en vertical, usa la `toldo-a` que Gabriel aprobó aparte: `angosto` (−190.0, 20.0, 180.0).
+
+### Aprobado: la lona de la leña
+
+Gabriel, 24 dic: «Apruebo», a «¿Apruebas la lona de la leña, con las cámaras nuevas?». Ya en `planos.py`:
+
+| Toma | Cambia | A |
+| --- | --- | --- |
+| `lona-viento` (solo el vertical) | `alto` y `angosto` | 2.8 y (−118.0, 34.0, 62.0) |
+| `pila-lona` | `mira` | (−170.0, 5.0, 45.0) |
+| | `pos` | (−500.0, 270.0, 190.0) |
+| | `alto` y `angosto` | 2.65 y (−155.0, 25.0, 50.0) |
+
+El corte para que no quede el poste solo: «soltar» se partió en dos fases, «soltar» (el tirón, 5,3 s) y «caer la cuerda» (2,5 s), y hay un plano nuevo, «cae», con `lona-viento`. La cuerda ya va cayendo cuando se corta y no se detiene. «En la práctica» dura lo mismo. Estas tomas solo las usan sus escenas, así que sus reels también las llevan.
+
+### Aprobado: la driza en la cornamusa
+
+Gabriel, 24 dic: «Apruebo», a «¿Apruebas la driza en la cornamusa?». Sabe que la bandera se ve pequeña al bajar y que en vertical la punta sale un momento por la izquierda. Ya en `planos.py`:
+
+| Toma | `mira` | `pos` | `alto` | `angosto` |
+| --- | --- | --- | --- | --- |
+| `bandera-driza`, nueva, en lugar de `bandera-medio` | (−45, 0, 515) | (−150, 330, 470) | 1.6 | (−69, 0, 515) |
+| `asta-baja` | (−20, 0, 365) | (−731, −453, 256) | 1.08 | |
+
+El plano «soltar» se partió en dos: «soltar», en `cornamusa`, y «baja», en `asta-baja`, con un corte apenas la bandera empieza a bajar, como en la previa aprobada. Con la cámara alejándose desde la cornamusa, como estaba, la bandera bajaba la mitad del camino fuera del cuadro y la cámara daba un tirón (`D:/nudos/escenas-g2/cornamusa-la-bandera-baja.png`). Dura lo mismo. Sus reels también llevan `bandera-driza` (abajo).
+
+### Aprobado: el destorcedor de la bandera
+
+Gabriel, 24 dic: «Apruebo», a «¿Apruebas la escena del destorcedor de la bandera?». Ya en `planos.py`:
+
+| Toma | `mira` | `pos` | `alto` | `angosto` |
+| --- | --- | --- | --- | --- |
+| `aguja` | (−9.7, 0.8, 570.0) | (−54.3, 18.6, 568.5) | 1.3 | |
+| `aguja-cerca` | (−9.7, 0.8, 567.6) | (−45.7, 14.6, 569.0) | 1.3 | |
+| `bandera-aguja`, nueva, en lugar de `bandera` | (−59.7, 0.8, 516.6) | (−122, 236, 520) | 2.05 | (−69.5, 0.8, 516.6) |
+
+`bandera-driza` es la misma de la cornamusa. Los cortes: «sube» (2 s en `asta-medio`), «bandera», «aguja-en-el-viento», «nudo-entero» (2 s) y «lejos» (3 s). Dura lo mismo: 36 s con la voz estimada. La izada empieza en el corte: antes esperaba 0,4 s y se veía el nudo sin bandera, lejos del asta.
+
+**Los dos reels,** el del destorcedor y el de la cornamusa: «Sí, pásalos», a «¿Paso esos dos reels a las tomas con la bandera entera?» (Gabriel, 24 dic). Usan `bandera-driza`, y el final del destorcedor, `bandera-aguja`.
+
+### La revisión de los saltos (24 dic)
+
+Encargo de la gestora: buscar en las demás escenas lo que cambia de golpe dentro de un plano, con los tiempos y la cámara del video. Queda un detector, `python -m nudos.saltos <slug> [escena.pkl]`, sin el motor ni la tarjeta, y su prueba, `tests/test_saltos.py`. La prueba también mira lo guardado en `cuadros/<slug>/practica`; lo ya visto está anotado en `YA_VISTOS`.
+
+- **La causa más común:** la fase siguiente no empieza donde terminó la anterior y su plano espera. Arreglo: `espera=0.0`. Ensayado sin tocar las otras ramas: balde, ojal («al-poste»), leña («subir»), puño, prusik, argollas y pescador doble. El grupo 3 ya había arreglado los tres suyos.
+- **En la escena misma,** sin ensayar: el firme de la leña que cambia de lado de la rama, la bandera y la driza del asta, la olla del trípode y la cuerda del ojal.
+- **Solo en los reels:** la ropa del tendedero, el farol y la taza de las argollas y la olla grande de la mesa nacen dentro del cuadro.
+- **Los tres de la fila de los 4K:** en el ballestrinque aparece hecha la cola de la estaca 3, y en el as de guía, las dos cuerdas de los lados del toldo. En el amarre cuadrado, solo juntas de lejos, que casi no se notan. El del ballestrinque se queda (Gabriel: «Déjalo así»).
+- **El corte del as de guía,** en `claude/as-de-guia-corte` (sale de `main`; solo `planos.py` y su prueba), espera a Gabriel: al tensar el toldo, corte a la toma de «lona». Cambian 126 cuadros del 4K, del 9341 al 9466; las voces y lo que dura, no. La previa y la comparación con el 4K: `D:/nudos/escenas-g2/corte-asg/`. El 4K de ese nudo no usa `main`: lo arma el comando de la fila, con código fijo. La versión con los dos trozos está lista y ensayada sin la tarjeta en `D:/nudos/escenas-g2/corte-asg/4k-as-de-guia.ps1`; la pone en `fila.py` la gestora, si Gabriel aprueba. Dibuja 487 cuadros: el corte empieza en el 9317 porque el video ya codificado solo se corta en un cuadro clave. El trozo del corte va con el código viejo del prusik, para que siga igual en «lona».
+
+Cada lista está mandada a su sesión. Las láminas, con el antes y el después: `D:/nudos/escenas-g2/saltos/laminas/`.
+
+### Lo que falta
+
+- **Las telas ya movidas hay que moverlas otra vez,** una sola vez y al final: `telas33/pieza.py` y `telas.py` cambiaron (la bandera sube y gira; la lona se suelta) y están en su propia huella. De 3 a 10 min cada una. La de la lona ya se probó con una escena casi igual a la final: 4 min, sin cruces y sin subpasos sin converger; empieza en la forma aprobada.
+- **El refuerzo pasa justo por el ojal:** el hueco mide 16 mm, y la cuerda con su refuerzo, 12 más 4. Las puntas del cordel van cortadas con `nudos/cortado.py`, igual al de `claude/pescador-curva`.
+
+### Para no repetir
+
+- La previa sencilla no muestra lo que el video hace entre fases: ni las esperas de `planos.py` ni la cámara que se mueve de una toma a otra. `D:/nudos/escenas-g2/guiones/real.py` arma la tira con el horario y la cámara de verdad; con ella salieron la bandera que bajaba fuera del cuadro, el nudo sin bandera antes de izar y las puntas largas del cordel que desaparecían a la vista. Lo que cambia de golpe entre dos fases empieza en el corte: `espera=0.0`.
+
+- La mano que desenvuelve la cornamusa (`cornamusa.desenvuelve`): la curva se resuelve de cero en cada cuadro. Con una curva que recordaba el cuadro anterior, la cuerda se quedaba enganchada en el cuerno.
+- La previa pintaba el cordel del refuerzo del color de la cuerda. En el lugar aprobado, la cuerda es clara (`real-claro`) y el cordel, oscuro (`real`): la escena ya lo llevaba así.
+- La amarra de la lona es una bisagra: gira a donde va la cuerda. Girada por lo que avanza la esquina, la junta se quebraba 54° y la cuerda hacía un gancho.
+- El chicote de una ficha con poste va acostado en la mesa y ahí dobla de golpe unos 25°. En el aire se ve tieso: `fugitivo.redondo` lo abre sin cambiar su largo.
+- La punta que pasa por un ojal va tiesa 4 d y se dobla abierta (3,2 d) mientras asoma. Con el doblez cerrado del borde daba un latigazo: 90° en cinco cuadros.

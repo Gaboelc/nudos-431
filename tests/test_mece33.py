@@ -169,7 +169,8 @@ def test_el_pasto_no_entra_en_las_huellas_de_hoy():
 def test_el_viento_del_pasto_es_el_de_su_cuerda(nombre):
     m = M3.movimiento(nombre, escena())
     assert (m.fuerza, m.cerca, m.lejos) == (M.FUERZAS["un-poco-mas"], M3.CERCA, M3.LEJOS) and m.tope > 0
-    D = np.array([m.desde([0.0, 0.0, 50.0]).doblez([0.0], [0.0], t)[0] for t in np.arange(0.25, 6.0, 0.25)])
+    # Hasta los 9,5 s: la ráfaga de la lona de la leña llega después de los 6.
+    D = np.array([m.desde([0.0, 0.0, 50.0]).doblez([0.0], [0.0], t)[0] for t in np.arange(0.25, 9.5, 0.25)])
     # Se mece con ganas en alguna ráfaga, sin pasarse mucho de la fuerza.
     assert 0.25 * m.fuerza < np.hypot(*D.T).max() < 1.6 * m.fuerza
 

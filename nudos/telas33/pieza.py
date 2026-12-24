@@ -3,7 +3,8 @@
 Se corre después de la escena de «En la práctica» (`escenas33`), con su viento y con lo que ella mueve, y se junta con ella al
 dibujarla (`dibujo.py`). La escena no la conoce: su atado, su huella y sus movimientos no cambian.
 
-La tienda, la toalla y la lona están como en su lugar hasta que empieza el viento, y de ahí salen. La bandera va de sus dos
+La tienda, la toalla y la lona están como en su lugar hasta que empieza el viento, y de ahí salen. La esquina suelta de la lona
+va con la cuerda del fugitivo, que al final la deja ir. La bandera va de sus dos
 ojales desde que aparece, con lo que la sube y con lo que se mece el asta.
 """
 from __future__ import annotations
@@ -23,14 +24,14 @@ from . import telas as T
 # que van con None no están armadas todavía: cuando lo estén, aquí se pone su módulo.
 TELAS = {
     "asta-de-dos-palos": ("bandera", "redondo"),
-    "destorcedor-de-la-bandera": ("bandera", None),
-    "driza-en-la-cornamusa": ("bandera", None),
+    "destorcedor-de-la-bandera": ("bandera", "aguja"),
+    "driza-en-la-cornamusa": ("bandera", "cornamusa"),
     "viento-a-la-estaca": ("tienda", "tensor"),
     "viento-a-la-anilla": ("tienda", "anilla"),
     "viento-al-arbol": ("tienda", "arbol"),
-    "viento-roto": ("tienda", None),
-    "tendedero-de-argollas": ("toalla-1", None),       # el viento con que se probó: `telas.campo_toalla`
-    "lona-de-la-lena": ("lona-pila", None),            # y `telas.campo_lena`
+    "viento-roto": ("tienda", "tensor"),
+    "tendedero-de-argollas": ("toalla-1", "argollas"),
+    "lona-de-la-lena": ("lona-pila", "fugitivo"),
 }
 OJALES = (("ojal-bandera-arriba", "arriba"), ("ojal-bandera-abajo", "abajo"))
 LIBRE_SUELO = 20.0      # d: ninguna bandera baja de aquí (Gabriel, 21 dic: «una bandera nunca puede tocar suelo»)
@@ -81,7 +82,16 @@ def desde(escena: str, e) -> int:
     if TELAS[escena][0] != "bandera":
         return int(e.fases["viento"][0])
     from ..escenas33.redondo import LEJOS
-    return int(np.argmax(np.asarray(e.movimientos["destorcedor"])[:, 2, 3] > LEJOS / 2))
+    # La bandera y no su destorcedor, que en la escena del nudo aguja está desde el principio.
+    M = e.movimientos.get("bandera", e.movimientos["destorcedor"])
+    return int(np.argmax(np.asarray(M)[:, 2, 3] > LEJOS / 2))
+
+
+def _esquina(e, k0: int):
+    """Dónde está la esquina de la lona que sostiene la cuerda, en cada tiempo desde el cuadro k0 (`fugitivo`)."""
+    P = np.asarray(e.datos["esquina"]["pos"], float)[k0 - int(e.datos["esquina"]["desde"]):]
+    k = np.arange(len(P))
+    return lambda t: np.array([np.interp(t * T.FPS, k, P[:, i]) for i in range(3)])
 
 
 def mover(escena: str, e, aviso=print, guarda=None, **mas) -> dict:
@@ -92,8 +102,9 @@ def mover(escena: str, e, aviso=print, guarda=None, **mas) -> dict:
     n = len(e.X) - 1 - k0
     mas = {**mas, "aviso": aviso, "guarda": guarda}
     if o.tipo != "bandera":
+        esquina = _esquina(e, k0) if o.tipo == "lona-pila" else None
         t = {"tienda": lambda: T.tienda(campo, n / T.FPS, **mas), "ropa": lambda: T.toalla(o.datos, campo, n / T.FPS, **mas),
-             "lona-pila": lambda: T.lona_de_la_lena(o.datos, campo, n / T.FPS, **mas)}[o.tipo]()
+             "lona-pila": lambda: T.lona_de_la_lena(o.datos, campo, n / T.FPS, esquina=esquina, **mas)}[o.tipo]()
         return {"X": t.X, "desde": k0, "movimientos": {}, "medidas": t.medidas}
     # Lo que mueve a la bandera entera, sin girar: los destorcedores, que van en sus dos ojales.
     from scipy.interpolate import CubicSpline
@@ -151,7 +162,11 @@ def huella(escena: str, e) -> str:
     campo, n = viento(escena, e), len(e.X) - 1 - k0
     t = np.arange(0.0, n / T.FPS + 0.25, 0.25) + (k0 - e.fases["viento"][0]) / T.FPS
     sopla = np.round([campo.velocidad(V[::97], q) for q in t], 6)
-    lleva = np.asarray(e.movimientos["destorcedor"], float)[k0:] if o.tipo == "bandera" else np.zeros(0)
+    lleva = np.zeros(0)
+    if o.tipo == "bandera":
+        lleva = np.asarray(e.movimientos["destorcedor"], float)[k0:]
+    elif o.tipo == "lona-pila":
+        lleva = np.asarray(e.datos["esquina"]["pos"], float)[k0 - int(e.datos["esquina"]["desde"]):]
     return _huella(_codigo(*CODIGO), np.round(V, 6), o.datos, [L.PALO_TIENDA_R, L.DRIZA_R], sopla, n, lleva)
 
 

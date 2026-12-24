@@ -22,6 +22,7 @@ ESCENA = "diagonales-de-la-mesa"
 OLLA = 1.2              # s: cada cosa que se apoya en la mesa (con las cuatro, los 6 s que piden los planos)
 ENTRE = 0.4             # s: entre una y la siguiente
 QUIETAS = 0.1           # s: lo que se ven quietas al final; con la última apoyada en el último cuadro, el reel cortaba su golpe
+OLLAS_ARRIBA = 165.0    # d: de dónde baja cada cosa. Con los 150 del amarre cuadrado, la olla grande aparecía en el reel
 
 
 def _q(s: float) -> int:
@@ -33,7 +34,7 @@ def armar(Xs: list, fases: dict, fallas: list, M, cosas: list[str], aviso=print,
     """La escena con los cuadros del atado `Xs` (en la ficha), la matriz de la copia del lugar y los nombres de lo que
     se apoya en la mesa, en su orden. `visible`, hasta dónde se ve la cuerda en cada cuadro del atado, con sus nodos
     cada h."""
-    from ..practica import OLLAS_ARRIBA, OLLAS_ESPERAN
+    from ..practica import OLLAS_ESPERAN
     X = [P.en_el_mundo(M, x) for x in Xs]
     n_atado = len(X)
     una, entre = _q(OLLA), _q(ENTRE)

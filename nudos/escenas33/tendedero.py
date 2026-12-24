@@ -32,6 +32,7 @@ TRAE = 0.8              # s: lo que tarda la mano en subir una prenda a la cuerd
 ENTRE = 0.8             # s: entre una prenda y la siguiente
 ASIENTA = 0.4           # s: lo que tarda el tendedero en bajar con el peso de una prenda
 SUBE = 160.0            # d: de dónde viene cada prenda: abajo del cuadro de la toma de la ropa
+DE_LADO = 40.0          # d: y hacia afuera del nudo: en el reel, por donde sube se ve la tierra, y aparecía dentro del cuadro
 DELANTE = 15.0          # d: y hacia quien mira, que la mano la cuelga por delante
 QUIETO = 1.0            # s: al final
 ESTIRA = 0.2            # d: lo que un lado puede pedir de más, por el redondeo
@@ -267,6 +268,7 @@ def armar(Xs: list, fases: dict, fallas: list, ten: Tendedero, R, centro, ropa: 
     movimientos = {}
     for k, r in enumerate(ropa):
         sale = t0 + k * paso
+        afuera = np.sign((np.asarray(r["medio"], float) - ten.medio(TENSA)) @ ten.wl) * ten.wl
         for nombre, en in [(r["nombre"], r["medio"])] + list(r["prensas"]):
             m = np.repeat(np.eye(4)[None], F, axis=0)
             m[:sale + 1, 2, 3] = LEJOS
@@ -274,7 +276,7 @@ def armar(Xs: list, fases: dict, fallas: list, ten: Tendedero, R, centro, ropa: 
                 cuelga = np.array([0.0, 0.0, baja(en, comba_en[f])])
                 if f < sale + trae:
                     g = float(P.suave((f - sale) / trae))
-                    m[f, :3, 3] = (1 - g) * (-SUBE * Z + DELANTE * frente) + cuelga
+                    m[f, :3, 3] = (1 - g) * (-SUBE * Z + DELANTE * frente + DE_LADO * afuera) + cuelga
                 else:
                     m[f, :3, 3] = cuelga
             movimientos[nombre] = m

@@ -27,7 +27,8 @@ from . import puesto as P
 from .pieza import Escena33
 
 ESCENA = "linterna-en-la-entrada"
-ENTRA = 6.0              # d: el nudo, sin sus patas (`lugares.PRESILLA_ENTRA`)
+ENTRA = 3.0              # d: el nudo, sin sus patas. Con los 6 de `lugares.PRESILLA_ENTRA` quedaba quieto un trozo de cada pata y
+                         # hacía un codo donde empezaba a colgar (Gabriel, 23 dic)
 TRAER = 1.2              # s
 PASAR = 0.6              # s
 QUIETA = 2.0             # s
