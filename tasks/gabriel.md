@@ -13,7 +13,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 ## Ahora
 
 - **La cumbrera tensa, con los dos cotes del final** (24 dic): la escena y sus tomas ya están aprobadas; falta que vea los cotes. Espera la previa del grupo 1.
-- **El cordel del farol del comedor, 18 cm más corto** en las escenas con viento (24 dic; `D:/nudos/escenas-33/g1/farol-cordel.png`): si no, con el viento la cumbrera baja y el farol se mete 15 cm en la mesa. Lista. Recomendación: sí.
 - **El rizo, los pasos 2 y 4 sin ondas** (24 dic; `D:/nudos/atar-33/sesion/sello-23dic/rizo-lineas-4-2.mp4`, 13 s, hoy a la izquierda y arreglado a la derecha, y `rizo-hoy-arreglado.png`). La punta se ondulaba al girar. Los cruces no cambian; el paso 4 dura 0,8 s más. **Va antes del sello de la mañana.** Recomendación: cambiarlos.
 - **El tronco disparejo, la escena de la silla de bombero** (24 dic; `D:/nudos/escenas-33/g3/salidas/tronco-disparejo-h.mp4`; hoy y propuesta del vertical en `tomas-disparejo-v.mp4`, revisadas, bien). Espera el vertical entero con las tomas nuevas. Recomendación: aprobarla.
 - **El tronco entre varios, la escena del arnés de hombre** (24 dic; `D:/nudos/escenas-33/g3/salidas/tronco-entre-varios-h.mp4` y `-v.mp4`, 21,6 s, revisada, con el paso 5 a 2 veces, pero todavía con las tomas de antes; hoy y propuesta en `tomas-arnes-v.mp4`, bien). Espera las dos previas con las tomas nuevas. En vertical, el arrastre se ve desde el lado del que se tira, con el tronco siempre en el cuadro. Recomendación: aprobarla.
