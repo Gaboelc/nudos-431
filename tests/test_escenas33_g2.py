@@ -426,9 +426,9 @@ def lona():
 
 def test_la_lona_tiene_las_fases_que_piden_sus_planos(lona):
     e, _, _ = lona
-    orden = [*(f"paso {k}" for k in range(1, 5)), "apretar", "viento", "soltar"]
+    orden = [*(f"paso {k}" for k in range(1, 5)), "apretar", "viento", "soltar", "caer la cuerda"]
     assert list(e.fases) == orden and all(e.fases[a][1] == e.fases[b][0] for a, b in zip(orden, orden[1:]))
-    assert e.fases["soltar"][1] == len(e.X) - 1 == len(e.cuerdas["linea"]["pos"]) - 1
+    assert e.fases["caer la cuerda"][1] == len(e.X) - 1 == len(e.cuerdas["linea"]["pos"]) - 1
     for p in PL.PLANOS[EF.ESCENA]:
         for m in p.motor:
             assert m.de in e.fases and (m.a or m.de) in e.fases

@@ -6,8 +6,8 @@ se ata al poste con el nudo de la lección. Lo que se ve (los planos aprobados, 
 2. **Apretar:** el firme tira y aprieta el seno del chicote. La mano suelta, y el chicote cae, con el motor.
 3. **Viento:** una sola ráfaga, que solo crece. La lona se levanta y tira de su cuerda, que se endereza y queda quieta; el nudo
    aguanta. Tira con fuerza y no con un movimiento, así que lo que pasa lo decide el motor.
-4. **Soltar:** con la lona tirando igual, una mano tira del chicote: el nudo se suelta entero, la lona se lleva su esquina, que
-   cae contra la pila, y la cuerda cae.
+4. **Soltar:** con la lona tirando igual, una mano tira del chicote: el nudo se suelta entero y la lona se lleva su esquina.
+5. **Caer:** la esquina cae contra la pila y la cuerda, a la tierra. Es otra fase porque se ve desde más lejos.
 
 La pieza: la cuerda del atado en `X`, del chicote al firme, y en `cuerdas["linea"]` lo que sigue, hasta la esquina de la lona.
 `datos["esquina"]` dice dónde está la esquina en cada cuadro desde el viento: la tela que se mueve va con ella.
@@ -357,7 +357,8 @@ def armar(Xs: list, fases: dict, fallas: list, palo: Palo, d, T, normal, cae, h:
     p = np.cumsum([0, *m["partes"].values()]) + k0
     fases["apretar"] = (fases["apretar"][0], int(p[1]))
     fases["viento"] = (int(p[1]), int(p[2]))
-    fases["soltar"] = (int(p[2]), int(p[4]))
+    fases["soltar"] = (int(p[2]), int(p[3]))
+    fases["caer la cuerda"] = (int(p[3]), int(p[4]))
     pos = np.full((len(X), max(len(q) for q in lineas), 3), np.nan)
     for k, q in enumerate(lineas):
         pos[k, :len(q)] = q

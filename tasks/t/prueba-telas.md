@@ -189,7 +189,7 @@ Las previas (`<escena>-h.mp4` y `-v.mp4`) y los guiones están en `D:/nudos/esce
 
 ### Aprobado: la punta por el ojal
 
-Gabriel, 24 dic: «Apruebo», a «¿Apruebas la punta por el ojal, con las tomas nuevas?». El cordel, casi negro (`real`), como en el lugar aprobado. Las tomas del comedor que valen, en lugar de las de `planos.py`, que todavía tiene las de antes:
+Gabriel, 24 dic: «Apruebo», a «¿Apruebas la punta por el ojal, con las tomas nuevas?». El cordel, casi negro (`real`), como en el lugar aprobado. Las tomas del comedor que valen, ya en `planos.py`:
 
 | Toma | Cambia | A |
 | --- | --- | --- |
@@ -200,12 +200,24 @@ Gabriel, 24 dic: «Apruebo», a «¿Apruebas la punta por el ojal, con las tomas
 
 Lo demás de cada toma queda como está. Al final, en vertical, usa la `toldo-a` que Gabriel aprobó aparte: `angosto` (−190.0, 20.0, 180.0).
 
+### Aprobado: la lona de la leña
+
+Gabriel, 24 dic: «Apruebo», a «¿Apruebas la lona de la leña, con las cámaras nuevas?». Ya en `planos.py`:
+
+| Toma | Cambia | A |
+| --- | --- | --- |
+| `lona-viento` (solo el vertical) | `alto` y `angosto` | 2.8 y (−118.0, 34.0, 62.0) |
+| `pila-lona` | `mira` | (−170.0, 5.0, 45.0) |
+| | `pos` | (−500.0, 270.0, 190.0) |
+| | `alto` y `angosto` | 2.65 y (−155.0, 25.0, 50.0) |
+
+El corte para que no quede el poste solo: «soltar» se partió en dos fases, «soltar» (el tirón, 5,3 s) y «caer la cuerda» (2,5 s), y hay un plano nuevo, «cae», con `lona-viento`. La cuerda ya va cayendo cuando se corta y no se detiene. «En la práctica» dura lo mismo. Estas tomas solo las usan sus escenas, así que sus reels también las llevan.
+
 ### Lo que falta
 
-- **Las tomas propuestas, que Gabriel no ha visto.** `planos.py` no cambió: están en `D:/nudos/escenas-g2/tomas-asta.json` y `tomas-lona.json`, con sus láminas de hoy y propuesta (`cornamusa-`, `destorcedor-` y `lona-tomas-hoy-y-propuesta.png`) y las previas ya hechas con ellas (`cornamusa-propuesta-`, `destorcedor-propuesta-` y `lona-propuesta-`, `h` y `v`):
+- **Las tomas propuestas, que Gabriel no ha visto.** `planos.py` no cambió: están en `D:/nudos/escenas-g2/tomas-asta.json`, con sus láminas de hoy y propuesta (`cornamusa-` y `destorcedor-tomas-hoy-y-propuesta.png`) y las previas ya hechas con ellas (`cornamusa-propuesta-` y `destorcedor-propuesta-`, `h` y `v`):
   - Asta: `aguja` y `aguja-cerca`, más altas y abiertas, con el nudo y el ojo del destorcedor enteros; `asta-baja`, más alta y lejos, con la bandera entera desde el primer cuadro; y la izada del destorcedor, que empieza 2 s en `asta-medio`, porque en `bandera-medio` la bandera todavía no entra.
-  - Cornamusa en vertical: una propia, `bandera-driza`, en lugar de `bandera-medio` (la usan también el destorcedor y los reels de las dos escenas): un poco más lejos, con la bandera entera también cuando el viento la mueve.
-  - Lona: `lona-viento` en vertical, más lejos, con el poste, la cuerda y más lona; `pila-lona`, desde el lado del poste, con la cuerda caída; y en «soltar», el corte a `lona-viento` a los 5,4 s, para que no quede el poste solo.
+  - Cornamusa en vertical: una propia, `bandera-driza`, en lugar de `bandera-medio` (la usan también los reels de las dos escenas): un poco más lejos, con la bandera entera también cuando el viento la mueve. El destorcedor la usa igual (la gestora, 24 dic).
 - **Las telas ya movidas hay que moverlas otra vez,** una sola vez y al final: `telas33/pieza.py` y `telas.py` cambiaron (la bandera sube y gira; la lona se suelta) y están en su propia huella. De 3 a 10 min cada una. La de la lona ya se probó con una escena casi igual a la final: 4 min, sin cruces y sin subpasos sin converger; empieza en la forma aprobada.
 - **El refuerzo pasa justo por el ojal:** el hueco mide 16 mm, y la cuerda con su refuerzo, 12 más 4. Las puntas del cordel van cortadas con `nudos/cortado.py`, igual al de `claude/pescador-curva`.
 

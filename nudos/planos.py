@@ -528,8 +528,11 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("aguanta", (), (), ((0.0, "poste-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
         # El viento queda en su último cuadro, donde empieza el tirón; la lona sigue tirando en «soltar».
         Plano("soltar", (Voz("uso", 1),),
-              (Motor("viento", 1.0, fin=True, espera=0.0), Motor("soltar", 1.0, con=("uso", 1, 1))),
-              ((0.0, "poste"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+              (Motor("viento", 1.0, fin=True, espera=0.0), Motor("soltar", 1.0, con=("uso", 1, 1)),
+               Motor("caer la cuerda", 1.0, espera=0.0, sigue=True)),
+              ((0.0, "poste"),), minimo=6.0, sigue=True, pide="viento"),
+        # La cuerda sale del cuadro del poste y se corta a verla caer (Gabriel, 24 dic), aunque la voz no haya terminado.
+        Plano("cae", (), (), ((0.0, "lona-viento"),), minimo=2.5, pide="viento"),
         Plano("lejos", (), (), ((0.0, "lona-viento"), (1.0, "pila-lona")), minimo=6.0, pide="viento"),
     ),
     # El fogón. El amarre trípode: las vueltas (a 4 veces), los ahorcados con «Lo que aprieta son los ahorcados» (a 3)
@@ -1097,8 +1100,11 @@ TOMAS = {
         # unos 1,5 m, y la punta con su refuerzo cuelga unos 15 d más abajo: el foco del lugar (175) es el del toldo
         # sin relajar.
         "algodon": {"mira": (-134.0, 123.0, 142.0), "pos": (-120.0, 188.0, 150.0), "alto": 1.3},
-        "algodon-cerca": {"mira": (-134.0, 123.0, 142.0), "pos": (-127.0, 154.0, 146.0), "alto": 1.3},
-        "ojal-algodon": {"mira": (-134.0, 123.0, 150.0), "pos": (-100.0, 245.0, 168.0), "alto": 1.4},
+        # Con el ojal y la punta enteros, también en el vertical (Gabriel, 24 dic).
+        "algodon-cerca": {"mira": (-134.0, 123.0, 142.0), "pos": (-127.0, 154.0, 146.0), "alto": 1.9,
+                          "angosto": (-130.2, 120.0, 143.5)},
+        "ojal-algodon": {"mira": (-129.5, 99.0, 137.5), "pos": (-113.0, 158.0, 150.5), "alto": 1.5,
+                         "angosto": (-134.0, 103.5, 138.0)},
     },
     "cocina": {
         # La junta de la pata explicada, acostada: su `mira` la da el cuadro (`_mira_junta`).
@@ -1331,8 +1337,11 @@ TOMAS = {
         # Desde −x +y, para que el árbol no quede detrás del poste.
         "poste": {"mira": (-50.0, 95.0, 70.0), "pos": (-112.0, 125.0, 88.0), "alto": 1.3},
         "poste-cerca": {"mira": (-50.0, 95.0, 70.0), "pos": (-88.0, 113.0, 80.0), "alto": 1.3},
-        "lona-viento": {"mira": (-90.0, 60.0, 60.0), "pos": (-260.0, 140.0, 140.0), "alto": 1.5},
-        "pila-lona": {"mira": (-180.0, -20.0, 60.0), "pos": (-520.0, -150.0, 160.0), "alto": 1.6},
+        # Gabriel, 24 dic: en el vertical, el poste, la cuerda y más lona; y la pila, del lado del poste, con la cuerda caída.
+        "lona-viento": {"mira": (-90.0, 60.0, 60.0), "pos": (-260.0, 140.0, 140.0), "alto": 2.8,
+                        "angosto": (-118.0, 34.0, 62.0)},
+        "pila-lona": {"mira": (-170.0, 5.0, 45.0), "pos": (-500.0, 270.0, 190.0), "alto": 2.65,
+                      "angosto": (-155.0, 25.0, 50.0)},
     },
     "fogon": {
         # El fogón (nudos/lugares.py, `fogon`): el amarre trípode en (0, 0, 195), sobre el aro de piedras. Todas con el

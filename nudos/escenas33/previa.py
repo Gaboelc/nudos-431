@@ -138,7 +138,7 @@ LINEAS["destorcedor-de-la-bandera"] = {
 LINEAS["lona-de-la-lena"] = {
     "lugar": "lena",
     "fases": [(("paso 1", "paso 4"), 4.0, "poste"), ("apretar", 1.0, "poste-cerca"), ("viento", 1.0, "lona-viento"),
-              ("soltar", 1.0, "poste")],
+              ("soltar", 1.0, "poste"), ("caer la cuerda", 1.0, "lona-viento")],
     "cortes": {"viento": ((0.0, "lona-viento"), (5.0, "poste-cerca"))},      # los de sus planos
     "final": ["lona-viento", "pila-lona"],
 }
