@@ -98,9 +98,10 @@ ENCUADRE_ALTO = {("vuelta-de-cornamusa", 4): 7.5}
 # En el tensor no se puede: el chicote se ató pasando por donde iría el firme, y del paso 2 al 6 se meterían uno en otro.
 FIRME_SIGUE = {"ocho-doble", "silla-de-bombero", "as-de-guia-espanol", "mariposa-alpina", "nudo-aguja", "vuelta-de-braza",
                "media-llave-y-dos-cotes", "vuelta-de-cornamusa", "fugitivo", "margarita", "arnes-de-hombre"}
-FIRME_PASA = 6.0           # d que sigue más allá de donde llegó la cuerda: la mesa tiene 10 (`aspecto._escenario`)
+FIRME_PASA = 6.0           # d que sigue más allá de donde llegó la cuerda: la mesa llega a 330 (`armado.MESA_ESTUDIO`)
 # Con 6, el comienzo todavía se veía un rato: en el nudo aguja 3, al borde del cuadro; en el fugitivo y el arnés, en el reel.
-FIRME_PASA_MAS = {"nudo-aguja": 8.0, "fugitivo": 8.0, "arnes-de-hombre": 8.0}
+# Y con 8, en el nudo aguja 1 del reel, desde que en su pausa se ve la punta (24 dic).
+FIRME_PASA_MAS = {"nudo-aguja": 11.0, "fugitivo": 8.0, "arnes-de-hombre": 8.0}
 # Los pasos en que el motor enroscó el comienzo del firme, suelto en la mesa: en el constrictor 5, sus primeros 2,5 d se doblaban
 # en U 1,5 s (24 dic). Se arregla solo el dibujo (`montaje._firme_sin_gancho`): los primeros GANCHO_LARGO d.
 FIRME_GANCHO = {"constrictor": 5}
