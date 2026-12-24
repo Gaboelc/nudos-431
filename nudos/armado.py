@@ -241,16 +241,26 @@ def _base_plano(escenas: dict, p) -> str:
 
 # El sol de la apertura, a un lado del nudo y no atrás: en el ballestrinque, a contraluz, la cuerda se veía casi negra
 # (Gabriel, 23 dic: «Sí, sol de lado»). En grados desde la cámara, como `aspecto.SOL_CAMPAMENTO`, que sigue en los demás
-# nudos y en los demás planos del campamento.
-SOL_APERTURA = {"ballestrinque": -55.0}
+# nudos y en los demás planos del campamento. En el refuerzo de cabo, que abre desde el otro lado (`montaje.APERTURA_LADO`),
+# el sol quedaba justo de frente: va a la izquierda de la cámara de la mitad de su apertura (24 dic: «B, a la izquierda»).
+SOL_APERTURA = {"ballestrinque": -55.0, "refuerzo-de-cabo": -55.0}
 
 
-def _cielo(spec, escenas: dict, p) -> float | None:
-    """El giro del HDRI de la apertura de los nudos de SOL_APERTURA, o None si el plano lleva el de su escena."""
+def _az(c: dict) -> float:
+    d = np.subtract(c["pos"], c["target"])
+    return math.atan2(d[0], -d[1])
+
+
+def _cielo(spec, escenas: dict, p, mo=None) -> float | None:
+    """El giro del HDRI de la apertura de los nudos de SOL_APERTURA, o None si el plano lleva el de su escena. El de la
+    escena va con `mo.sol_de`, si lo hay, que no es la cámara de la apertura: entonces se cuenta desde la de la mitad."""
     from .aspecto import SOL_CAMPAMENTO
     if p.capitulo != "apertura" or spec.slug not in SOL_APERTURA:
         return None
-    return escenas[p.escena]["aspecto"]["hdri_giro"] + math.radians(SOL_CAMPAMENTO - SOL_APERTURA[spec.slug])
+    giro = escenas[p.escena]["aspecto"]["hdri_giro"] + math.radians(SOL_CAMPAMENTO - SOL_APERTURA[spec.slug])
+    if getattr(mo, "sol_de", None):
+        giro += _az(mo.sol_de) - _az(mo.cuadros[(p.desde + p.hasta) // 2].camara)
+    return giro
 
 
 def _luz(spec, escenas: dict, p, lista: list) -> dict | None:
@@ -296,7 +306,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         base = _base_plano(escenas, p)
         luz = _luz(modelo.spec, escenas, p, lista)
         base = base if luz is None else _huella(base, luz)
-        cielo = _cielo(modelo.spec, escenas, p)
+        cielo = _cielo(modelo.spec, escenas, p, mo)
         base = base if cielo is None else _huella(base, {"hdri_giro": round(cielo, 6)})
         for j, c in enumerate(lista):
             vel = velocidad_vista(lista, j, F["fps"], mo.h)
@@ -1109,7 +1119,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         if not lista or lista[0].quieto is not None or p.tipo == "practica":
             continue
         luz = _luz(modelo.spec, escenas, p, lista)
-        cual = (p.escena, _nombres(p), luz, _cielo(modelo.spec, escenas, p))
+        cual = (p.escena, _nombres(p), luz, _cielo(modelo.spec, escenas, p, mo))
         if corridas and corridas[-1][0] == cual:
             corridas[-1][1].append(p)
         else:

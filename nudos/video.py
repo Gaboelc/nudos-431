@@ -109,6 +109,12 @@ ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (
 ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
     ("mariposa-alpina", "horizontal", {1: 0.65, 2: 0.75, 3: 0.7, 4: 0.4, 5: 0.15}), ("mariposa-alpina", "vertical", {1: 0.75}),
     ("ocho", "horizontal", {1: 0.5, 2: 0.6}),
+    ("ballestrinque-doble", "horizontal", {1: 0.9, 2: 0.65}), ("ballestrinque-doble", "vertical", {1: 0.2, 2: 0.3}),
+    ("fugitivo", "horizontal", {2: 0.7}), ("nudo-aguja", "horizontal", {2: 0.65, 4: 0.4}), ("nudo-aguja", "vertical", {3: 0.25}),
+    ("nudo-de-liberacion-rapida", "horizontal", {3: 0.7}), ("nudo-de-liberacion-rapida", "vertical", {1: 0.6}),
+    ("pescador", "vertical", {1: 0.35}), ("pescador-doble", "vertical", {4: 0.75}), ("presilla-de-alondra", "vertical", {4: 0.15}),
+    ("rizo", "horizontal", {1: 0.75, 2: 0.6}), ("silla-de-bombero", "vertical", {3: 0.25, 4: 0.15, 5: 0.25}),
+    ("tensor", "horizontal", {5: 0.2}), ("tensor", "vertical", {5: 0.5}),
     ("vuelta-de-braza", "horizontal", {1: 0.85, 2: 0.65, 4: 0.35}), ("vuelta-de-braza", "vertical", {4: 0.4}),
 ) for paso, parte in partes.items()}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
