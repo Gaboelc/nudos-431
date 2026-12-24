@@ -12,7 +12,7 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **Dos saltos más, en los reels de la margarita y del amarre redondo** (24 dic): esperan las imágenes de la sesión de las escenas.
+- **Un salto en el reel del amarre redondo** (24 dic; `D:/nudos/escenas-33/saltos/redondo-antes-despues.png`): a los 1,9 s la punta de la driza pasa de colgar suelta a estar amarrada en la cornamusa. Es chico y queda abajo; arreglarlo pide cambiar el plano. Recomendación: dejarlo así. El de la margarita espera su imagen.
 - **La forma de la pañoleta, en la escena de la cabeza de turco** (24 dic): la segunda lámina va mejor, pero falta que esté torcida, con cada punta girada sobre sí misma hasta que quede solo un pedazo atrás. El grupo 4 investiga cómo es y hace otra lámina. Espera esa lámina.
 - **La punta a la vista cuando la cámara se aleja más de un 30 %** (24 dic; `D:/nudos/atar-33/sesion/sello-23dic/puntas-aguja.png`, `mas30-video-1.png`, `mas30-video-2.png` y `mas30-reel-*-hoja.png`; la tabla, en `puntas-tabla.md`). Son 28 pausas. Recomendación: alejarla solo en las pausas 1 y 2 del nudo aguja, y dejar como hoy la silla de bombero, el tensor, el fugitivo, la media llave, el pescador doble, el rizo, la braza y la mariposa, porque el nudo quedaría muy chico.
 - **La previa corta del amarre diagonal** (24 dic; `D:/nudos/atar-33/sesion/sello-23dic/previas/amarre-diagonal-pasos-previa-corta.mp4`, 83 s). Lista, revisada en cuadros. Al final la punta queda casi de frente a la cámara y su rojo apenas se nota. Recomendación: aprobarla.
