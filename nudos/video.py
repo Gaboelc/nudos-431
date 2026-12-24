@@ -526,7 +526,7 @@ def codigo_practica(escena: str | None = None) -> str:
     return _huella(codigo_atar(), _codigo(*(CODIGO_TOLDO if escena == "toldo" else CODIGO_PRACTICA)))
 
 
-def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False) -> dict | None:
+def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False, mover_tela: bool = True) -> dict | None:
     """«En la práctica» de un nudo atada con el motor (`practica.aplicacion`, de T21e), desde lo
     guardado si la huella coincide, como la lee la utilería de T22c (`utileria.cargar_aplicacion`):
     en el árbol (el as de guía), la cuerda en cada cuadro (`X`, en el mundo y a 60 por segundo), las
@@ -537,7 +537,8 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE) ni en las de los 33
     (nudos/escenas33: el atado del video puesto en su lugar, con las demás cuerdas en `cuerdas`): el video deja
     el hueco. Atarla toma cerca de una hora en el as de guía; con `solo_guardado`, None si no está
-    guardada."""
+    guardada. En los 33 con una tela que mueve el viento también la mueve (de 3 a 12 min); sin `mover_tela`, como la pide el
+    video, se niega si falta (`practica33.con_tela`)."""
     from . import firme
     from . import practica as PR
     from . import prueba_falla as PF
@@ -569,10 +570,13 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
         if de_33:
             from .practica33 import con_tela
             try:
-                ap_ = con_tela(ap_, dest / "tela", solo_guardado, aviso)
-            except ValueError as x:                 # la tela salió con fallas
-                raise VideoError(f"{spec.slug}: {x}") from x
-        return None if ap_ is None else firme.en_una_curva(ap_)
+                ap_ = con_tela(ap_, spec.slug, dest / "tela", mover_tela and not solo_guardado, aviso)
+            except ValueError as x:                 # falta, o salió con fallas
+                if solo_guardado:
+                    aviso(f"  {x}")
+                    return None
+                raise VideoError(str(x) if str(x).startswith(spec.slug) else f"{spec.slug}: {x}") from x
+        return firme.en_una_curva(ap_)
     if not rehacer and ruta_huella.exists() and ruta_huella.read_text(encoding="utf-8").strip() == huella \
             and (carpeta / "cuadros.npz").exists():
         return lista()

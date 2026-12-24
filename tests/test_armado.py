@@ -1805,7 +1805,7 @@ def _hacer_de_mentira(tmp_path, monkeypatch, duracion: float = 50.0, veces: int 
     monkeypatch.setenv("NUDOS_MOTOR", "1")
     monkeypatch.setattr(V, "atar", lambda m: ([], None))
     monkeypatch.setattr(V, "errores", lambda m, aviso=None: None)
-    monkeypatch.setattr(V, "practica", lambda m, aviso=None: None)
+    monkeypatch.setattr(V, "practica", lambda m, aviso=None, mover_tela=True: None)
     monkeypatch.setattr(V, "carpeta_videos", lambda slug=None: tmp_path)
     monkeypatch.setattr(G, "revisado", lambda spec: [])
     monkeypatch.setattr(G, "reel", lambda spec, por_que=False: [])

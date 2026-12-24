@@ -1317,7 +1317,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     # El error con imagen atado y usado (T21e), si el motor ya lo arma; si no, su hueco.
     err = errores(modelo, aviso=aviso)
     # «En la práctica» con el motor y la utilería (T21e y T22c), si su escena la tiene; si no, su hueco.
-    pr = practica(modelo, aviso=aviso)
+    pr = practica(modelo, aviso=aviso, mover_tela=False)
     informe = {"slug": slug, "segundos_atar": round(time.time() - t0, 1),
                "errores": "animados" if err is not None else "hueco",
                "practica": "con la utilería" if pr is not None else "hueco", "ondas": ondas}
