@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 24 dic de 2026, 00:41. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 24 dic de 2026, 00:42. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5. Los tres pilotos están terminados y en el sitio. De los otros 33, los lugares y los planos están en `main`; ahora se termina de atar cada nudo y de armar su escena de «En la práctica», y después vienen las previas enteras y los 4K.
 
