@@ -250,6 +250,26 @@ class Errores:
 
 
 CODIGO_FALLAS = ("nudos/fallas.py", "nudos/fisica/cuerpos.py", "nudos/fisica/acoplado.py")
+# Los módulos que arman la falla de un nudo en su poste cuando no basta con tirar del firme (nudos/en_su_poste.py), cada
+# uno con sus NUDOS, y los archivos de cada uno que van en la huella del error. No se juntan en uno: cambiar un archivo
+# pide atar otra vez los errores que lo llevan.
+EN_EL_POSTE = {"firme_acostado": ("nudos/firme_acostado.py",),
+               "aprieta_y_mueve": ("nudos/dos_manos.py", "nudos/aprieta_y_mueve.py"),
+               "tira_del_chicote": ("nudos/dos_manos.py", "nudos/tira_del_chicote.py")}
+
+
+def falla_en_el_poste(spec) -> tuple | None:
+    """El módulo que arma la falla de un nudo que va en un poste y sus archivos para la huella, o None si no va en uno."""
+    from importlib import import_module
+
+    from . import en_su_poste
+    if not en_su_poste.va_en_un_poste(spec):
+        return None
+    for nombre, archivos in EN_EL_POSTE.items():
+        modulo = import_module(f"nudos.{nombre}")
+        if spec.slug in modulo.NUDOS:
+            return modulo, ("nudos/en_su_poste.py", *archivos)
+    return en_su_poste, ("nudos/en_su_poste.py",)
 
 
 def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False) -> Errores | None:
@@ -259,8 +279,8 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     None si el nudo no tiene error con imagen o si el motor todavía no lo arma (un `uso` que no está en
     USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
     `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
-    from . import en_su_poste, firme_acostado
     from . import fallas as con_cuerpos
+    from . import firme_acostado
     from .animar import animar_error, falla, pasos_con_error, terminar_con_error
     spec = modelo.spec
     if spec.error is None or spec.error.uso not in USOS_DEL_MOTOR:
@@ -301,9 +321,10 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
         bien, mal = con_cuerpos.falla(spec, modelo, T[-1], visible["terminar"][-1] if visible else None)
         otras = con_cuerpos.otros(spec, modelo)
     else:
-        arma = (firme_acostado.falla if firme_acostado.va_acostado(spec)
-                else en_su_poste.falla if en_su_poste.va_en_un_poste(spec) else falla)
-        bien, mal = arma(spec, modelo, pasos, terminado=T[-1])
+        poste = falla_en_el_poste(spec)
+        bien, mal = (poste[0].falla if poste else falla)(spec, modelo, pasos, terminado=T[-1])
+        if poste and hasattr(poste[0], "otros"):
+            otras = poste[0].otros(spec, modelo)
     fallas = ([f"error: {f}" for f in e.fallas] + [f"terminado con el error: {f}" for tr in tramos for f in tr.fallas]
               + [f"uso con el error: {f}" for f in mal.fallas] + [f"uso bien hecho: {f}" for f in bien.fallas]
               + [f"{k}: {f}" for k, u in otras.items() for f in u.fallas])
@@ -329,7 +350,6 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
 def huella_errores(modelo) -> tuple[str, list | None] | None:
     """La huella del error atado de `errores` y el resaltado de su pose: la de las poses, la del error (`pose_error`), su
     texto y el código del atado. None si el error no se puede trazar."""
-    from . import en_su_poste, firme_acostado
     from . import fallas as con_cuerpos
     from .animar import poses_atado
     pe = pose_error_guardada(modelo)
@@ -340,9 +360,8 @@ def huella_errores(modelo) -> tuple[str, list | None] | None:
     huella = _huella(*[p.puntos for p in poses_atado(modelo)], puntos, str(spec.error), codigo_atar())
     if spec.error.uso in con_cuerpos.USOS:
         huella = _huella(huella, _codigo(*CODIGO_FALLAS))
-    elif en_su_poste.va_en_un_poste(spec):
-        acostado = ["nudos/firme_acostado.py"] if firme_acostado.va_acostado(spec) else []
-        huella = _huella(huella, _codigo("nudos/en_su_poste.py", *acostado))
+    elif (poste := falla_en_el_poste(spec)) is not None:
+        huella = _huella(huella, _codigo(*poste[1]))
     return huella, resaltado
 
 

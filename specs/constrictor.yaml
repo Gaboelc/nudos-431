@@ -206,6 +206,7 @@ error:
     El nudo se termina con el chicote por encima del firme, y sale un ballestrinque. Se tira de
     los dos extremos y después se sueltan: el ballestrinque se afloja y deja de apretar el palo.
     Después, el constrictor bien hecho muerde el palo y sigue apretado.
+  uso: tirar-del-firme
   encuadre:
     x: [-4.0, 3.5]
     y: [-4.5, 3.5]

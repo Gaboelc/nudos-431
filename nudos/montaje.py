@@ -1765,10 +1765,10 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
 # --------------------------------------------------------------------------
 def _modo_de_otro(spec, o, err) -> tuple[str, str | None]:
     """Cómo se muestra un «otro error»: con su «falla», si el motor la hizo (y su id en `Errores.otras`: el
-    `cambio` o, sin él, el `uso`); «quieta», con su forma de specs/otros (nudos/otros.py) o la variante de la
+    `cambio`, el `uso` o su lugar, `otro-1`…); «quieta», con su forma de specs/otros (nudos/otros.py) o la variante de la
     plantilla, si no lleva escena (`uso: ninguno`); o con su «hueco»."""
     from . import otros
-    que = o.cambio or o.uso
+    que = o.cambio or o.uso or f"otro-{spec.error.otros.index(o) + 1}"
     if o.uso != "ninguno" and que in (getattr(err, "otras", None) or {}):
         return "falla", que
     if o.uso == "ninguno" and o.variante is not None and _se_rehace(spec) or otros.tiene(spec, o):
