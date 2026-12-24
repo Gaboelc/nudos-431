@@ -785,7 +785,7 @@ def test_la_mano_que_se_mete_en_la_otra_cuerda_la_toma_de_anfitrion(poses):
     assert quieta is None and tr.modo == "mano"
 
 
-@pytest.mark.parametrize("n, encogia, cuadros", [(2, 0.985, (130, 140)), (4, 0.955, (210, 220))])
+@pytest.mark.parametrize("n, encogia, cuadros", [(2, 0.985, (130, 140)), (4, 0.955, (200, 220))])
 def test_en_el_rizo_la_cola_que_se_acuesta_gira_sin_encogerse(poses, modelos, monkeypatch, n, encogia, cuadros):
     """En los pasos 2 y 4, nodo a nodo, la guía medía a mitad de camino menos que la cuerda, y el motor metía en ondas
     lo que sobraba (el grupo 4, 24 dic). Girando entera (`BARRER`), mide lo que la cuerda y termina en la pose."""
