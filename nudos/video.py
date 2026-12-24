@@ -76,12 +76,23 @@ SEMIANCHO_MIN = 8.0        # d
 # 51; los pasos 4 y 6 quedan igual (58 a 57 d). La silla de bombero 3 (22 dic): la cuerda del segundo lazo entra por el
 # firme de la derecha, y la toma, que la seguía 19 d hacia abajo, se iba de 71 a 92 d. Así queda como estaba. El ocho
 # doble 2 a 4 (23 dic: «Más cerca»): de 172, 122 y 156 d a 113, 92 y 98; el nudo se veía chico y asomaba el borde de la mesa.
+# Y el mismo día («Más cerca», con `chicos-los-cuatro.png`): la silla 4 y 7, el español 4, 6 y 7, el tensor 5 y 6 y los cuatro
+# apretados, que van con el número que sigue al último paso.
 ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble",
                   ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
                   ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
                   ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4), ("silla-de-bombero", 3),
+                  ("silla-de-bombero", 4), ("silla-de-bombero", 7), ("silla-de-bombero", 8),
+                  ("as-de-guia-espanol", 4), ("as-de-guia-espanol", 6), ("as-de-guia-espanol", 7), ("as-de-guia-espanol", 8),
+                  ("mariposa-alpina", 8), ("tensor", 5), ("tensor", 6), ("tensor", 7),
                   ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4)}
 ENCUADRE_MARGEN = 3.0      # d
+# Cuánto se acerca la toma al empezar y al terminar el paso, cuando entera (1) no se puede; 0 es la de antes. En la silla 7 y el
+# tensor 5 y 6, más cerca, la punta se salía mientras se mueve (y en la silla, la tarjeta tapaba el firme todo el paso); la
+# mariposa crecía de golpe al apretarla. Con el formato, solo en ese.
+ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (0.5, 1.0),
+                  ("tensor", 5): (0.0, 0.5), ("tensor", 6): (0.5, 1.0),
+                  ("tensor", 5, "vertical"): (0.0, 0.0), ("tensor", 6, "vertical"): (0.25, 1.0)}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
 RAMPA_VEL = 0.5            # s: lo que tarda un cambio de velocidad
@@ -826,7 +837,7 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
     def vista(p):
         return cuerda_visible(p.puntos, h, getattr(p, "visible", None))[0]
 
-    pts_de = {}
+    pts_de, enteros = {}, {}
     # El pescador doble de un anillo va lejos cuando está en la mesa y alto cuando está cerca: con la caja, que lo supone alto
     # y lejos, la cámara quedaba hasta un tercio más atrás.
     justa = spec.plantilla is None and _es_anillo(P[max(P)])
@@ -856,6 +867,8 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             partes = [pa.X[ia[0]:ia[1] + 1], pb.X[ib[0]:ib[1] + 1]]
             pausas = np.vstack(partes)
             mov = np.vstack([np.asarray(x)[i0:i1 + 1] for x in Xs[::10]])
+            if (spec.slug, n) in ENCUADRE_CERCA:
+                enteros[n] = _con_minimo(np.vstack([pausas, mov]))
             if cerca:
                 lo, hi = pausas[:, :2].min(axis=0) - ENCUADRE_MARGEN, pausas[:, :2].max(axis=0) + ENCUADRE_MARGEN
                 mov = mov[np.all((mov[:, :2] >= lo) & (mov[:, :2] <= hi), axis=1)]
@@ -884,8 +897,9 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
     if spec.plantilla is None and formato == "vertical":
         # El vertical puede girar el nudo hasta 90° respecto de la ficha (Gabriel, 25 nov), para
         # que salga lo más grande posible: el ángulo que deja la cámara más cerca del nudo
-        # terminado.
-        fin = pts_de[max(n for n in pts_de if n in P or not justa)]
+        # terminado. Un apretado que se acerca solo (`ENCUADRE_CERCA`) no cambia el ángulo de los demás pasos.
+        ultimo = max(n for n in pts_de if n in P or not justa)
+        fin = enteros.get(ultimo, pts_de[ultimo])
         cands = [az_ficha + math.radians(30 * k) for k in range(-3, 4)]
         az_libre = min(cands, key=lambda a: (round(toma(fin, POLAR, a, asp, area, justa=justa)["d"], 1),
                                              abs(a - az_ficha)))
@@ -918,6 +932,10 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             if n not in P:      # el apretado mira como el último paso
                 az = out[max(out)][2] if out else az
         out[n] = (*(toma(pts, POLAR, az + g, asp, area, justa=justa) for g in (-GIRO / 2, GIRO / 2)), az)
+        parte = ENCUADRE_PARTE.get((spec.slug, n, formato), ENCUADRE_PARTE.get((spec.slug, n)))
+        if parte is not None and n in enteros:
+            lejos = (toma(enteros[n], POLAR, az + g, asp, area, justa=justa) for g in (-GIRO / 2, GIRO / 2))
+            out[n] = (*(_mezclar(a, c, u) for a, c, u in zip(lejos, out[n], parte)), az)
         if justa and n not in P and n - 1 in out:       # el apretado de un anillo sale de la toma del último paso
             out[n] = (out[n - 1][1], *out[n][1:])
     for n, e in (elegidas or {}).items():

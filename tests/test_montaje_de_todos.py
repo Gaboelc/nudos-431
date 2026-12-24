@@ -85,3 +85,27 @@ def test_el_video_del_refuerzo_de_cabo_termina_en_el_paso_6(modelos):
     for mo in _montajes(modelo, tramos):
         assert [(t["n"], t["total"]) for t in mo.tarjetas if t["tipo"] == "paso"] == [(n, 6) for n in range(1, 7)]
         assert np.allclose(mo.cuadros[-1].X, PP[-1].puntos)
+
+
+def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
+    # Gabriel, 23 dic («Más cerca»): donde la toma entera dejaba la punta fuera, el paso empieza o termina a medio camino entre la
+    # de antes y la de cerca. Solo cambia ese paso, y solo en el formato que se nombra.
+    for clave in V.ENCUADRE_PARTE:
+        assert clave[:2] in V.ENCUADRE_CERCA, clave
+    m = modelos["tensor"]
+    sim = V.simulacion(m, _tramos_atados("tensor"))[0]
+    lejos = lambda c: float(np.linalg.norm(np.subtract(c["pos"], c["target"])))
+
+    def tomas(cerca, parte, formato):
+        monkeypatch.setattr(V, "ENCUADRE_CERCA", cerca)
+        monkeypatch.setattr(V, "ENCUADRE_PARTE", parte)
+        return {n: tuple(map(lejos, c)) for n, c in V.tomas(m, sim, formato)[0].items()}
+
+    cerca, parte = V.ENCUADRE_CERCA, {("tensor", 5): (0.0, 0.5), ("tensor", 5, "vertical"): (0.0, 0.0)}
+    for formato, u in (("horizontal", 0.5), ("vertical", 0.0)):
+        antes = tomas(cerca - {("tensor", 5)}, {}, formato)
+        entera, a_medias = tomas(cerca, {}, formato), tomas(cerca, parte, formato)
+        assert entera[5][1] < 0.8 * antes[5][1]
+        assert a_medias[5][0] == pytest.approx(antes[5][0])
+        assert a_medias[5][1] == pytest.approx(antes[5][1]) if u == 0 else entera[5][1] < a_medias[5][1] < antes[5][1]
+        assert {n: c for n, c in a_medias.items() if n != 5} == {n: c for n, c in entera.items() if n != 5}
