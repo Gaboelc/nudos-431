@@ -3261,11 +3261,12 @@ def test_que_escenas_de_los_33_entran_al_video():
     assert E33.EN_EL_VIDEO == {"asta-de-dos-palos", "atado-de-lena", "balde-en-el-poste", "cuerda-en-el-gancho",
                                "diagonales-de-la-mesa", "driza-en-la-roldana", "linterna-en-la-entrada", "ojal-del-toldo",
                                "perimetro-de-estacas", "rama-alta", "tendedero-largo", "tripode-del-fogon",
-                               "viento-a-la-anilla", "viento-al-arbol"}
+                               "tronco-entre-varios", "viento-a-la-anilla", "viento-al-arbol"}
     assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"adujado",
                                                                                               "amarre-diagonal",
                                                                                               "amarre-redondo",
                                                                                               "amarre-tripode",
+                                                                                              "arnes-de-hombre",
                                                                                               "ballestrinque",
                                                                                               "ballestrinque-doble",
                                                                                               "margarita",

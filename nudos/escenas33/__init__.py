@@ -248,7 +248,7 @@ PIEZA = {"perimetro-de-estacas": "ballestrinque-perimetro", "viento-al-arbol": "
 EN_EL_VIDEO: frozenset = frozenset({"asta-de-dos-palos", "atado-de-lena", "balde-en-el-poste", "cuerda-en-el-gancho",
                                     "diagonales-de-la-mesa", "driza-en-la-roldana", "linterna-en-la-entrada",
                                     "ojal-del-toldo", "perimetro-de-estacas", "rama-alta", "tendedero-largo",
-                                    "tripode-del-fogon", "viento-a-la-anilla", "viento-al-arbol"})
+                                    "tripode-del-fogon", "tronco-entre-varios", "viento-a-la-anilla", "viento-al-arbol"})
 
 
 def tiene(spec) -> bool:
