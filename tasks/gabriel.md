@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Decidido mientras duermes (24 dic)
 
-Lo que la gestora elige con la opción recomendada desde las 05:40 («mismo protocolo que ayer, usa la opción que recomiendes y cuando vuelva se hace un informe»), para que lo cambies si quieres. Lo que salga para ver se junta aquí, por grupos.
+Lo que la gestora elige con la opción recomendada desde las 05:40 («mismo protocolo que ayer, usa la opción que recomiendes y cuando vuelva se hace un informe»), para que lo cambies si quieres. Lo que salga para ver se junta aquí, por grupos. **Volviste el 24 a las 15:24.** Se te mandó todo junto a las 15:26, en siete grupos (`D:/nudos/informe-24dic/`), con una sola pregunta: si apruebas todo.
 
 - **El fugitivo, paso 2, sin el aro de la punta** (la tomó la gestora): la cuerda espera quieta y la punta baja al palo en una curva abierta. El paso dura 0,9 s más, y la punta entra al cuadro un segundo después que hoy. `D:/nudos/atar-33/sesion/sello-23dic/fugi-2-antes-y-despues.png` y `.mp4`.
 - **La cornamusa, paso 4, sin el rizo** (lo aprobaste: «Sí, cámbialo»), ya atada: el lazo sube la mitad y no se tuerce. `corna-4-antes-y-despues.png` y `.mp4`, en la misma carpeta.
