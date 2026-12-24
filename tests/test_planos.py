@@ -968,6 +968,13 @@ def test_la_bandera_del_destorcedor_sube_en_dos_tomas_y_el_viento_empieza_cuando
     assert [n for e in hp.planos[2:] for _, n in e.camara] == ["asta-medio", "bandera-driza", "aguja-cerca", "aguja", "bandera-aguja"]
 
 
+def test_el_cordel_ya_esta_cortado_cuando_se_corta_a_ver_la_punta_que_pasa():
+    hp = _horario("refuerzo-de-cabo", AP["refuerzo-de-cabo"]())
+    # Desde el primer cuadro del plano: antes, las puntas del cordel todavía están largas.
+    assert _segmentos(hp)["pasar"][0] == pytest.approx(_plano(hp, "pasar").desde, abs=1e-4)
+    assert PL.motor_en(hp.segmentos, _plano(hp, "pasar").desde + 1e-4) == (720, "pasar")
+
+
 def test_en_el_amarre_redondo_los_ahorcados_van_con_su_palabra():
     hp = _horario("amarre-redondo", _redondo())
     s = _segmentos(hp)

@@ -464,8 +464,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
               ((0.0, "algodon"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("paso 6", 1.0),), ((0.0, "algodon-cerca"),), minimo=5.0, cola=0.4),
-        # La punta pasa por el ojal unas cuantas veces: unos 6 s.
-        Plano("pasar", (Voz("uso"),), (Motor("pasar", 1.0, espera=0.4),), ((0.0, "ojal-algodon"),), minimo=6.5,
+        # La punta pasa por el ojal unas cuantas veces: unos 6 s. Empieza en el corte, donde el cordel ya está cortado: si
+        # esperara, sus puntas largas desaparecerían a la vista.
+        Plano("pasar", (Voz("uso"),), (Motor("pasar", 1.0, espera=0.0),), ((0.0, "ojal-algodon"),), minimo=6.5,
               sigue=True),
         Plano("punta-entera", (), (), ((0.0, "algodon-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (), (), ((0.0, "algodon"), (1.0, "toldo-a")), minimo=7.5),

@@ -245,7 +245,7 @@ Gabriel, 24 dic: «Apruebo», a «¿Apruebas la escena del destorcedor de la ban
 
 ### Para no repetir
 
-- La previa sencilla no muestra lo que el video hace entre fases: ni las esperas de `planos.py` ni la cámara que se mueve de una toma a otra. `D:/nudos/escenas-g2/guiones/real.py` arma la tira con el horario y la cámara de verdad; con ella salieron la bandera que bajaba fuera del cuadro y el nudo sin bandera antes de izar.
+- La previa sencilla no muestra lo que el video hace entre fases: ni las esperas de `planos.py` ni la cámara que se mueve de una toma a otra. `D:/nudos/escenas-g2/guiones/real.py` arma la tira con el horario y la cámara de verdad; con ella salieron la bandera que bajaba fuera del cuadro, el nudo sin bandera antes de izar y las puntas largas del cordel que desaparecían a la vista. Lo que cambia de golpe entre dos fases empieza en el corte: `espera=0.0`.
 
 - La mano que desenvuelve la cornamusa (`cornamusa.desenvuelve`): la curva se resuelve de cero en cada cuadro. Con una curva que recordaba el cuadro anterior, la cuerda se quedaba enganchada en el cuerno.
 - La previa pintaba el cordel del refuerzo del color de la cuerda. En el lugar aprobado, la cuerda es clara (`real-claro`) y el cordel, oscuro (`real`): la escena ya lo llevaba así.
