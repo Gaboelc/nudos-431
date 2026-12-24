@@ -3264,7 +3264,7 @@ def test_que_escenas_de_los_33_entran_al_video():
                                "farol-del-comedor", "linterna-en-la-entrada", "lona-de-la-lena", "ojal-del-toldo",
                                "perimetro-de-estacas", "rama-alta", "saco-de-arroz", "tendedero-de-argollas",
                                "tendedero-largo", "tripode-del-fogon", "tronco-entre-varios", "tronco-levantado",
-                               "viento-a-la-anilla", "viento-al-arbol"}
+                               "viento-a-la-anilla", "viento-al-arbol", "viento-roto"}
     assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"adujado",
                                                                                               "amarre-diagonal",
                                                                                               "amarre-redondo",
@@ -3282,6 +3282,7 @@ def test_que_escenas_de_los_33_entran_al_video():
                                                                                               "nudo-aguja",
                                                                                               "nudo-de-liberacion-rapida",
                                                                                               "ocho", "ocho-doble",
+                                                                                              "pescador",
                                                                                               "pescador-doble",
                                                                                               "presilla-de-alondra",
                                                                                               "puno-de-mono", "simple",

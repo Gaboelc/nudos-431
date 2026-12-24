@@ -251,7 +251,7 @@ EN_EL_VIDEO: frozenset = frozenset({"anillo-de-panoleta", "anillo-del-prusik", "
                                     "farol-del-comedor", "linterna-en-la-entrada", "lona-de-la-lena", "ojal-del-toldo",
                                     "perimetro-de-estacas", "rama-alta", "saco-de-arroz", "tendedero-de-argollas",
                                     "tendedero-largo", "tripode-del-fogon", "tronco-entre-varios", "tronco-levantado",
-                                    "viento-a-la-anilla", "viento-al-arbol"})
+                                    "viento-a-la-anilla", "viento-al-arbol", "viento-roto"})
 
 
 def tiene(spec) -> bool:
