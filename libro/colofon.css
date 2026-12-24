@@ -1,0 +1,7 @@
+/* El colofón del libro (T13): la última página, con el material inicial (libro/inicio.css) de base. */
+.colofon .bloque { max-width: 160mm; }
+.colofon .sitio { hyphens: manual; }
+.colofon h3 { margin: 2mm 0 1mm; color: var(--muted); }
+.colofon ul { margin: 0; padding: 0 0 0 4mm; }
+.colofon li { margin: 0 0 1.2mm; }
+.colofon li::marker { color: var(--accent-ink); }

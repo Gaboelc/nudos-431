@@ -1,6 +1,6 @@
 /* Ficha de un nudo: un pliego de dos páginas tamaño carta (216 × 279 mm), a doble cara y
    con encuadernación de resorte (D2). La página izquierda lleva el resorte a la derecha y la
-   derecha a la izquierda; de ese lado el margen es de 19 mm.
+   derecha a la izquierda; de ese lado el margen es de 19 mm (--resorte, en libro/base.css).
    La rejilla tiene tres columnas de 58 mm: es el ancho de cada imagen (CELDA_MM en
    nudos/imprimir.py). Si cambia aquí, cambia también allí. */
 /* Las fuentes, los colores y el papel, en libro/base.css. */
@@ -12,8 +12,8 @@
   break-after: page;
 }
 .pagina:last-child { break-after: auto; }
-.izq { padding-right: 19mm; }   /* resorte */
-.der { padding-left: 19mm; }    /* resorte */
+.izq { padding-right: var(--resorte); padding-left: calc(31mm - var(--resorte)); }
+.der { padding-left: var(--resorte); padding-right: calc(31mm - var(--resorte)); }
 
 h2 {
   margin: 0 0 1mm; font: 500 6.8pt/1.2 var(--mono); text-transform: uppercase;
@@ -87,6 +87,10 @@ figcaption .t { display: block; margin-bottom: 0.4mm; font-weight: 600; font-siz
   margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 6mm;
   font: 400 6pt/1 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);
 }
+/* En el libro, el número de página va en la esquina de afuera (Gabriel, 2 dic). No agranda el pie. */
+.pie .folio { font: 500 8pt/6pt var(--mono); color: var(--ink); }
+.izq .folio { margin-right: 4mm; }
+.der .folio { margin-left: 4mm; }
 /* En el pie, el logo va centrado en la línea y fuera del flujo, en el hueco que ya hay arriba y abajo. */
 .pie .grupo { position: relative; padding-left: 8.4mm; }
 .pie .logo { position: absolute; left: 0; top: 50%; height: 6.8mm; width: auto; transform: translateY(-50%); }

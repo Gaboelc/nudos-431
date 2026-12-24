@@ -1,0 +1,13 @@
+# Lo que pide la imprenta para el libro (D8). Es el único lugar donde se cambia. Todavía no han
+# contestado: son valores de partida. Después de cambiar uno: python -m nudos libro
+imprenta:
+  # Lo que el color sigue más allá del corte, en cada borde. Solo la portada llega al borde. El PDF
+  # se ve y se imprime en casa en tamaño carta, y lleva el sangrado por fuera (TrimBox y BleedBox).
+  # Con 0, el PDF mide una hoja carta justa.
+  sangrado_mm: 3
+  # El margen del lado del resorte. Del otro lado queda lo que falta para 31 mm.
+  resorte_mm: 19
+  # El color y el formato que sabe hacer hoy el libro. Con otro valor no se arma y dice qué falta:
+  # el CMYK pide el perfil de la imprenta (un archivo .icc).
+  color: sRGB
+  formato: PDF

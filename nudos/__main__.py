@@ -62,8 +62,8 @@ def main(argv=None) -> int:
     i.add_argument("slug")
     f = ordenes.add_parser("ficha", help="ficha impresa en PDF: pliego de dos páginas con QR")
     f.add_argument("slug")
-    ordenes.add_parser("libro", help="el libro impreso en PDF; hoy, el material inicial (portada, "
-                                     "seguridad, índice, cómo leer una ficha y glosario) y los anexos, en build/libro/")
+    ordenes.add_parser("libro", help="el libro impreso entero en un PDF, build/libro/libro.pdf, con las "
+                                     "imágenes que ya están dibujadas")
     po = ordenes.add_parser("portada", help="dibuja con Blender la cuerda de la portada del libro (la D2): los "
                                             "distintivos de las cuatro secciones, en build/libro/portada/")
     po.add_argument("--prueba", action="store_true", help="solo el recorte de un cruce y un nudo, al tamaño real")
@@ -352,12 +352,11 @@ def _libro() -> int:
     from .anexos import AnexoError
     from .libro import LibroError, libro
     try:
-        destinos, version = libro()
-    except (LibroError, AnexoError) as e:
+        destino, version = libro()
+    except (LibroError, AnexoError, FichaError) as e:
         print(e, file=sys.stderr)
         return 1
-    print(" · ".join(str(d.relative_to(RAIZ)) for d in destinos)
-          + f" · partición de palabras con el diccionario de Edge {version}")
+    print(f"{destino.relative_to(RAIZ)} · partición de palabras con el diccionario de Edge {version}")
     return 0
 
 
