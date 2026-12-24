@@ -180,21 +180,39 @@ Encargo de la gestora, con `D:/nudos/plan-25dic.md`: las cuatro escenas que falt
 
 | Escena | Nudo | Módulo (`nudos/escenas33/`) | Previa | Fallas |
 | --- | --- | --- | --- | --- |
-| `driza-en-la-cornamusa` | vuelta de cornamusa | `cornamusa.py` | 40 s | 0 |
+| `driza-en-la-cornamusa` | vuelta de cornamusa | `cornamusa.py` | 41,1 s | 0 |
 | `destorcedor-de-la-bandera` | nudo aguja | `aguja.py` | 32,5 s | 0 |
 | `lona-de-la-lena` | fugitivo | `fugitivo.py` | 39,7 s | 0 |
 | `punta-por-el-ojal` | refuerzo de cabo | `refuerzo.py` | 37,4 s | 0 |
 
 Las previas (`<escena>-h.mp4` y `-v.mp4`) y los guiones están en `D:/nudos/escenas-g2/`. Las pruebas, en `tests/test_escenas33_g2.py`.
 
+### Aprobado: la punta por el ojal
+
+Gabriel, 24 dic: «Apruebo», a «¿Apruebas la punta por el ojal, con las tomas nuevas?». El cordel, casi negro (`real`), como en el lugar aprobado. Las tomas del comedor que valen, en lugar de las de `planos.py`, que todavía tiene las de antes:
+
+| Toma | Cambia | A |
+| --- | --- | --- |
+| `ojal-algodon` | `mira` | (−129.5, 99.0, 137.5) |
+| | `pos` | (−113.0, 158.0, 150.5) |
+| | `alto` y `angosto` | 1.5 y (−134.0, 103.5, 138.0) |
+| `algodon-cerca` (solo el vertical) | `alto` y `angosto` | 1.9 y (−130.2, 120.0, 143.5) |
+
+Lo demás de cada toma queda como está. Al final, en vertical, usa la `toldo-a` que Gabriel aprobó aparte: `angosto` (−190.0, 20.0, 180.0).
+
 ### Lo que falta
 
-- **La lona no pasa todavía la revisión de cruces** (`al_dia.exigir`). El atado del fugitivo es el que Gabriel aprobó: los pasos coinciden con la ficha (el 4, a 0,12 d). Al apretar, el chicote se corre y deja de cruzar por encima de la vuelta de al lado, el cruce 7, y la revisión lo lee como un atado viejo. La regla es de la sesión de las escenas: se le preguntó el 24 dic. Hasta que cambie, la escena solo se arma sin esa revisión, y así salió su previa. Lo que propuse, solo para el apretado: no contar los cruces del final del chicote que van todos del mismo lado, porque la punta suelta se corre. Medido con los atados de hoy (`D:/nudos/escenas-g2/guiones/regla_apretado.py`): el fugitivo pasa y en los demás nudos no cambia ningún resultado.
+- **Las tomas propuestas, que Gabriel no ha visto.** `planos.py` no cambió: están en `D:/nudos/escenas-g2/tomas-asta.json` y `tomas-lona.json`, con sus láminas de hoy y propuesta (`cornamusa-`, `destorcedor-` y `lona-tomas-hoy-y-propuesta.png`) y las previas ya hechas con ellas (`cornamusa-propuesta-`, `destorcedor-propuesta-` y `lona-propuesta-`, `h` y `v`):
+  - Asta: `aguja` y `aguja-cerca`, más altas y abiertas, con el nudo y el ojo del destorcedor enteros; `asta-baja`, más alta y lejos, con la bandera entera desde el primer cuadro; y la izada del destorcedor, que empieza 2 s en `asta-medio`, porque en `bandera-medio` la bandera todavía no entra.
+  - Cornamusa en vertical: una propia, `bandera-driza`, en lugar de `bandera-medio` (la usan también el destorcedor y los reels de las dos escenas): un poco más lejos, con la bandera entera también cuando el viento la mueve.
+  - Lona: `lona-viento` en vertical, más lejos, con el poste, la cuerda y más lona; `pila-lona`, desde el lado del poste, con la cuerda caída; y en «soltar», el corte a `lona-viento` a los 5,4 s, para que no quede el poste solo.
 - **Las telas ya movidas hay que moverlas otra vez,** una sola vez y al final: `telas33/pieza.py` y `telas.py` cambiaron (la bandera sube y gira; la lona se suelta) y están en su propia huella. De 3 a 10 min cada una. La de la lona ya se probó con una escena casi igual a la final: 4 min, sin cruces y sin subpasos sin converger; empieza en la forma aprobada.
 - **El refuerzo pasa justo por el ojal:** el hueco mide 16 mm, y la cuerda con su refuerzo, 12 más 4. Las puntas del cordel van cortadas con `nudos/cortado.py`, igual al de `claude/pescador-curva`.
 
 ### Para no repetir
 
+- La mano que desenvuelve la cornamusa (`cornamusa.desenvuelve`): la curva se resuelve de cero en cada cuadro. Con una curva que recordaba el cuadro anterior, la cuerda se quedaba enganchada en el cuerno.
+- La previa pintaba el cordel del refuerzo del color de la cuerda. En el lugar aprobado, la cuerda es clara (`real-claro`) y el cordel, oscuro (`real`): la escena ya lo llevaba así.
 - La amarra de la lona es una bisagra: gira a donde va la cuerda. Girada por lo que avanza la esquina, la junta se quebraba 54° y la cuerda hacía un gancho.
 - El chicote de una ficha con poste va acostado en la mesa y ahí dobla de golpe unos 25°. En el aire se ve tieso: `fugitivo.redondo` lo abre sin cambiar su largo.
 - La punta que pasa por un ojal va tiesa 4 d y se dobla abierta (3,2 d) mientras asoma. Con el doblez cerrado del borde daba un latigazo: 90° en cinco cuadros.
