@@ -477,7 +477,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")),
               (Motor("paso 1", 4.0, a="paso 7", rampa=True), Motor("poner las gazas", 2.0, espera=0.0)),
               ((0.0, "espanol"),), minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "espanol-cerca"),), minimo=5.0, cola=0.4),
+        # El nudo aparece ya colgado en el corte: si el apretado esperara, se vería un momento acostado en el tronco.
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0, espera=0.0),), ((0.0, "espanol-cerca"),), minimo=5.0,
+              cola=0.4),
         Plano("levantar", (Voz("uso"),), (Motor("levantar", 1.0, espera=0.4),), ((0.0, "tronco-sube"),), minimo=5.0,
               sigue=True),
         Plano("tronco-en-el-aire", (), (), ((0.0, "espanol-arriba"),), minimo=4.0, silencio=SILENCIO),
@@ -501,13 +503,16 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("lejos", (), (), ((0.0, "atado-sube"), (1.0, "lena-oeste")), minimo=7.0),
     ),
     # El arnés de hombre: una gaza atada de cerca, sus patas que quedan apretadas al tirar hacia su costado y, al abrir
-    # (no hay idea «arma»), las otras dos ya hechas; las tres tiran hacia fuera del cuadro y el tronco se arrastra.
+    # (no hay idea «arma»), las otras dos ya hechas; las tres tiran hacia fuera del cuadro y el tronco se arrastra. El paso
+    # 5, en que el seno pasa por dentro, va a la mitad de rápido (Gabriel, 24 dic).
     "tronco-entre-varios": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),), ((0.0, "arnes"),),
+        Plano("atar", (Voz("para"), Voz("hace")),
+              (Motor("paso 1", 4.0, a="paso 4", rampa=True), Motor("paso 5", 2.0, espera=0.0)), ((0.0, "arnes"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),),
               ((0.0, "arnes-cerca"), (("por-que", 1, 0), "arneses")), minimo=6.0, cola=0.4),
-        Plano("arrastrar", (Voz("uso"),), (Motor("arrastrar", 1.0, espera=0.4),), ((0.0, "arneses-tiran"),),
+        # Empieza en el corte, donde aparecen las otras dos gazas: si esperara, saldrían de golpe a la vista.
+        Plano("arrastrar", (Voz("uso"),), (Motor("arrastrar", 1.0, espera=0.0),), ((0.0, "arneses-tiran"),),
               minimo=5.0, sigue=True),
         Plano("gaza-tira", (), (), ((0.0, "arnes-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "arneses-tiran"), (1.0, "lena-sur")), minimo=6.0,
@@ -521,7 +526,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("paso 6", 1.0, a="paso 7"),), ((0.0, "silla-cerca"),), minimo=5.0,
               cola=0.4),
-        Plano("arrastrar", (Voz("uso"),), (Motor("arrastrar", 1.0, espera=0.4),), ((0.0, "silla-tira"),),
+        # Empieza en el corte, donde el nudo ya está del lado del que se tira: si esperara, brincaría a la vista.
+        Plano("arrastrar", (Voz("uso"),), (Motor("arrastrar", 1.0, espera=0.0),), ((0.0, "silla-tira"),),
               minimo=5.0, sigue=True),
         Plano("gazas-tiran", (), (), ((0.0, "silla-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "silla-tira"), (1.0, "lena-norte")), minimo=6.0,
@@ -1324,6 +1330,7 @@ TOMAS = {
         # y = 150: de ella cuelgan el tronco de 10 cm (el as de guía español, en x = 130) y el atado (la vuelta de braza,
         # en x = 51). Las tomas de cerca van del lado del sol.
         "espanol": {"mira": (130.6, 150.3, 22.0), "pos": (60.0, 175.0, 55.0), "alto": 1.3},
+        # El nudo colgado de sus firmes queda más alto que acostado en el tronco (Gabriel, 23 dic).
         "espanol-cerca": {"mira": (130.6, 150.3, 28.5), "pos": (85.0, 165.0, 46.5), "alto": 1.3},
         "tronco-sube": {"mira": (130.0, 150.0, 100.0), "pos": (-120.0, -60.0, 130.0), "alto": 1.5},
         "espanol-arriba": {"mira": (130.6, 150.3, 60.0), "pos": (40.0, 180.0, 80.0), "alto": 1.3},
@@ -1344,8 +1351,12 @@ TOMAS = {
         "arnes-cerca": {"mira": (130.0, -282.5, 2.0), "pos": (100.0, -292.0, 22.0), "alto": 1.3},
         "arneses": {"mira": (130.0, -252.5, 1.5), "pos": (35.9, -338.1, 81.0), "alto": 1.4},
         # Por encima del tocón (−40, −250), que no tapa la cuerda.
-        "arneses-tiran": {"mira": (130.0, -300.0, 5.0), "pos": (-120.0, -330.0, 200.0), "alto": 1.5},
-        "lena-sur": {"mira": (130.0, -300.0, 20.0), "pos": (-300.0, -560.0, 280.0), "alto": 1.6},
+        # En el vertical, desde el lado del que se tira: el tronco se ve todo el arrastre y las gazas salen del cuadro. Y la de
+        # lejos, sin la punta de la primera gaza, que quedaría quieta en el aire (Gabriel, 24 dic).
+        "arneses-tiran": {"mira": (130.0, -300.0, 5.0), "pos": (-120.0, -330.0, 200.0), "alto": 1.2,
+                          "angosto": (129.1, -276.1, -17.0), "lado": (-0.284, -0.779, 0.559)},
+        "lena-sur": {"mira": (124.0, -290.0, 14.0), "pos": (-150.0, -482.0, 196.0), "alto": 1.35,
+                     "angosto": (110.2, -293.4, 2.9), "lado": (-0.476, -0.679, 0.559)},
         # La silla de bombero en el tronco disparejo (y = 320), con sus chicotes hacia +y.
         "silla": {"mira": (60.0, 325.0, 15.0), "pos": (0.0, 345.0, 55.0), "alto": 1.3},
         "silla-cerca": {"mira": (60.0, 322.0, 17.0), "pos": (25.0, 338.0, 40.0), "alto": 1.3},
@@ -1391,7 +1402,10 @@ TOMAS = {
         "balde": {"mira": (-100.0, -145.0, 31.85), "pos": (-193.0, -258.5, 63.0), "alto": 1.3},
         "balde-cerca": {"mira": (-100.0, -162.5, 27.85), "pos": (-110.0, -223.0, 36.5), "alto": 1.3},
         "balde-sube": {"mira": (-100.0, -145.0, 50.0), "pos": (-305.0, -395.0, 105.0), "alto": 1.5},
-        "balde-aire": {"mira": (-100.0, -145.0, 68.0), "pos": (-150.0, -225.0, 93.0), "angosto": (-100.0, -145.0, 66.0), "alto": 1.3},
+        # El as de guía, entero y con aire encima; en el vertical, un poco menos, para que quepa también el fondo del balde
+        # (Gabriel, 24 dic).
+        "balde-aire": {"mira": (-100.0, -145.0, 68.0), "pos": (-150.0, -225.0, 93.0), "alto": 1.3,
+                       "angosto": (-100.0, -145.0, 66.0)},
         "puente-lejos": {"mira": (-70.0, -140.0, 110.0), "pos": (-330.0, -420.0, 230.0), "alto": 1.6},
     },
 }

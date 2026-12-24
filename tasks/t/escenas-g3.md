@@ -9,23 +9,26 @@ Cinco escenas de «En la práctica»: `tronco-disparejo` (silla de bombero), `tr
 | Escena | Módulo | Pruebas | Cómo va |
 |---|---|---|---|
 | `tronco-disparejo` | `disparejo.py`, con `tronco.py` | `test_escenas33_troncos.py` | Faltan dos tomas del vertical, propuestas |
-| `tronco-entre-varios` | `arnes.py`, con `tronco.py` | `test_escenas33_troncos.py` | Faltan dos tomas, propuestas |
+| `tronco-entre-varios` | `arnes.py`, con `tronco.py` | `test_escenas33_troncos.py` | Aprobada por Gabriel (24 dic), con las tomas propuestas |
 | `tronco-levantado` | `espanol.py`, con `tronco.py` | `test_escenas33_troncos.py` | Aprobada por Gabriel (23 dic) |
 | `farol-del-comedor` | `farol.py` | `test_escenas33_farol.py` | Falta una toma del vertical, propuesta |
 | `balde-del-arroyo` | `eslinga.py` | `test_escenas33_eslinga.py` | Aprobada por Gabriel (24 dic), con la toma del segundo 18 un poco más arriba |
 
-## Las tomas propuestas
+## Las tomas
 
-No están en `planos.py`: las pasa la sesión de las escenas. Los números, en `D:/nudos/escenas-33/g3/tomas-<escena>.json`, cada uno con una nota de qué cambia; hoy y la propuesta, lado a lado, en `salidas/tomas-*`.
-- **`tronco-disparejo`, solo el vertical:** `silla-cerca`, más atrás, hasta que se ve la punta fina; `silla-tira`, desde el lado del que se tira.
-- **`tronco-entre-varios`:** `arneses-tiran` en vertical, con el tronco siempre en el cuadro; `lena-sur`, sin la punta de la primera gaza. Y el paso 5 a 2 veces: en la previa ya va así (21,6 s), y en `planos.py` falta (`Motor("paso 1", 4.0, a="paso 4", rampa=True), Motor("paso 5", 2.0, espera=0.0)`).
-- **`tronco-levantado`:** `espanol-cerca`, 5 cm más arriba, aprobada. Al pasarla, `espanol.CAMARA` queda en 0. `tronco-sube` en horizontal, un poco más abajo.
-- **`balde-del-arroyo`:** `balde-aire` (el segundo 18), 6 cm más arriba en horizontal y 5 en vertical, para que el as de guía no quede pegado al borde. Aprobada.
+**Ya en `planos.py`, aprobadas:** las del tronco entre varios (`arneses-tiran`, `lena-sur` y el paso 5 a 2 veces), la del balde (`balde-aire`) y las del tronco levantado (`espanol-cerca` y `tronco-sube`). Las cámaras de la previa salen iguales a las aprobadas, cuadro por cuadro (`iguales.py`). El español ya no corre su toma: no lleva `datos["sigue"]`.
+
+**Todavía propuestas,** hasta que Gabriel las apruebe. Los números y lo que hay que quitar, en `D:/nudos/escenas-33/g3/tomas-<escena>.json`:
+- **`tronco-disparejo`, solo el vertical:** `silla-cerca`, más atrás, hasta que se ve la punta fina; `silla-tira`, desde el lado del que se tira. En los segundos 10 y 11, una parte del lazo del paso 6 se sale por el borde izquierdo.
 - **`farol-del-comedor`:** `farol` y `farol-cerca`, como ya las corre la escena (al pasarlas, se quita su `datos["sigue"]`); `comedor-mesa` en vertical, sin el árbol delante.
 
-Las escenas enteras con las tomas propuestas, en `salidas/<escena>-propuesta-<h|v>.mp4`: `tronco-entre-varios` (las dos), `tronco-disparejo` (vertical) y `farol-del-comedor` (vertical). Se graban con `propuesta.sh`.
+Las escenas enteras con las tomas propuestas, en `salidas/<escena>-propuesta-<h|v>.mp4`. Se graban con `propuesta.sh`.
 
 En las tomas que siguen algo (`datos["sigue"]`), `lado` no cuenta: el vertical mira desde donde mira el horizontal (`previa.como_la_toma`).
+
+## Los saltos después del corte
+
+Un plano que espera antes de moverse muestra el último cuadro de la fase anterior. Tres míos dejaban ver un cambio de golpe, y ahora empiezan en el corte (`espera=0.0`): el arrastre del arnés (aparecían las otras dos gazas), el apretado del español (el nudo pasaba de acostado a colgado) y el arrastre del disparejo (el nudo brincaba 29 d). En las previas no se veía, porque ahí los planos no esperan. `saltos.py` los busca en los planos y `horario.py`, en el horario del video: en las cinco no queda ninguno.
 
 ## El palo del balde
 
