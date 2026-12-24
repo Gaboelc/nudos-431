@@ -46,7 +46,7 @@ Los midió la sesión de las telas con el horario y la cámara del video. Quitad
 
 - **Mariposa, plano «argollas», y pescador doble, plano «por-que»:** la espera del motor mostraba el final de la fase anterior, y la cuerda cambiaba de golpe. Ahora van con `espera=0.0`, y el cambio cae en el corte.
 - **Los dos reels de la mariposa:** la taza y el farol aparecían de la nada, porque la toma `carga` aprobada ve más abajo en el vertical. La mano los trae desde el costado (`argollas.DE_LADO`): la taza, 30 d hacia A, y el farol, 50 hacia B. En el horizontal entran desde abajo, algo más inclinados. Los cuadros, antes y ahora: `cargas-entran-v.png` y `-h.png`.
-- `argollas-5.pkl` es `argollas-4.pkl` con esa entrada (`guiones/argollas_5.py`), sin volver a correr el motor. Las previas del tendedero son de antes de esto.
+- `argollas-5.pkl` es `argollas-4.pkl` con esa entrada (`guiones/argollas_5.py`), sin volver a correr el motor. Las previas enteras del tendedero son de antes de esto; el rato de las cargas, con el horario y las cámaras del video, está en `tendedero-cargas-h.mp4` y `-v.mp4` (el vertical es el reel corto entero).
 - **Queda, y casi no se nota:** en «las otras argollas», la gaza de la argolla 3 da un tirón de 13 d en un cuadro del motor (3297 a 3299), a 4 veces la velocidad.
 
 ## El rizo nuevo (24 dic)
@@ -93,5 +93,6 @@ Desde la raíz del worktree, con `PYTHONPATH="$(pwd -W)"`, `PYTHONUTF8=1` y `OMP
 
 - Armar una escena: `bash D:/nudos/escenas-g4/guiones/cola_motor.sh "" <nombre> "D:/nudos/escenas-33/guiones/arma_una.py <slug> <salida.pkl> D:/nudos/cuadros/<slug>"` (espera a que haya 9 GB libres).
 - La previa con las tomas propuestas: `propuesta.py <escena> <pkl> <salida sin .mp4> h|v` (con `tira`, 12 cuadros). Las otras tres tienen el suyo: `aduja_mano.py`, `anillo_propuesta.py` y `panoleta_previa.py`. Todos, en `D:/nudos/escenas-g4/guiones/`.
+- Con el horario y las cámaras del video o del reel: `previa_video.py <slug> <pkl> <salida.mp4> h|v [desde s] [hasta s]` (con `solo-tiempos`, no dibuja). Un minuto por cada 10 s.
 - Con las tomas de `planos.py`: `previa_g4.py <escena> <pkl> <salida sin .mp4> h v`. De cerca: `cerca.py`, y con las tomas cambiadas, `cerca_toma.py`.
 - `D:/nudos/escenas-33/guiones/previa33_lineas.py` dibuja un vértice de cada dos de la lona y se salta el del ojal: la esquina se ve suelta del anillo, y en la escena no lo está. `anillo_propuesta.py` lo corrige solo para esta.
