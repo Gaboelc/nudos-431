@@ -162,7 +162,7 @@ def tres(lena, apretado):
     X, braza = apretado
     p = next(q for _, slug, q in lena.nudos if slug == "arnes-de-hombre")
     toma = PL.tomas(lena, None, 16 / 9)["arnes-cerca"]
-    return A.armar([X] * 101, {"paso 1": (0, 10), "paso 5": (10, 90)}, [], lena.objeto(p["tronco"]).datos, braza, p["arneses"],
+    return A.armar([X] * 101, {"paso 1": (0, 5), "paso 4": (5, 10), "paso 5": (10, 90)}, [], lena.objeto(p["tronco"]).datos, braza, p["arneses"],
                    (toma["pos"], toma["target"]))
 
 
@@ -335,3 +335,21 @@ def test_el_espanol_apretado_cabe_en_su_toma_de_cerca(lena, espanol, asp):
         nudo = X[np.linalg.norm(X - medio, axis=1) < 6.0]
         q = _en_el_cuadro(lena, "espanol-cerca", nudo, asp)
         assert len(nudo) > 100 and _adentro(q).all(), (k, len(nudo), q.min(axis=0), q.max(axis=0))
+
+
+@pytest.mark.parametrize("nombre", ["silla", "tres", "espanol"])
+def test_nada_cambia_de_golpe_mientras_un_plano_espera(nombre, request):
+    """Un plano que espera después del corte muestra el último cuadro de la fase anterior. Si la siguiente empieza de otra
+    forma (las otras dos gazas, el nudo ya colgado), tiene que empezar en el corte."""
+    e = request.getfixturevalue(nombre)
+    escena = {"silla": D.ESCENA, "tres": A.ESCENA, "espanol": E.ESCENA}[nombre]
+    seguidas = [(m, PL.fase({"fases": e.fases}, m.de), PL.fase({"fases": e.fases}, m.a or m.de))
+                for p in PL.PLANOS[escena] for m in p.motor]
+    golpes = 0
+    for (_, _, antes), (m, desde, _) in zip(seguidas, seguidas[1:]):
+        a, b = antes[1], desde[0]
+        salta = (np.shape(e.X[a]) != np.shape(e.X[b]) or np.abs(np.asarray(e.X[a]) - e.X[b]).max() > 1.0
+                 or any(a < c["desde"] <= b for c in e.cuerdas.values()))
+        golpes += salta
+        assert not (salta and m.espera > 0), (m.de, m.espera)
+    assert golpes == 1

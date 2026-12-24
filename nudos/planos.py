@@ -467,7 +467,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")),
               (Motor("paso 1", 4.0, a="paso 7", rampa=True), Motor("poner las gazas", 2.0, espera=0.0)),
               ((0.0, "espanol"),), minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "espanol-cerca"),), minimo=5.0, cola=0.4),
+        # El nudo aparece ya colgado en el corte: si el apretado esperara, se vería un momento acostado en el tronco.
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0, espera=0.0),), ((0.0, "espanol-cerca"),), minimo=5.0,
+              cola=0.4),
         Plano("levantar", (Voz("uso"),), (Motor("levantar", 1.0, espera=0.4),), ((0.0, "tronco-sube"),), minimo=5.0,
               sigue=True),
         Plano("tronco-en-el-aire", (), (), ((0.0, "espanol-arriba"),), minimo=4.0, silencio=SILENCIO),
@@ -499,7 +501,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),),
               ((0.0, "arnes-cerca"), (("por-que", 1, 0), "arneses")), minimo=6.0, cola=0.4),
-        Plano("arrastrar", (Voz("uso"),), (Motor("arrastrar", 1.0, espera=0.4),), ((0.0, "arneses-tiran"),),
+        # Empieza en el corte, donde aparecen las otras dos gazas: si esperara, saldrían de golpe a la vista.
+        Plano("arrastrar", (Voz("uso"),), (Motor("arrastrar", 1.0, espera=0.0),), ((0.0, "arneses-tiran"),),
               minimo=5.0, sigue=True),
         Plano("gaza-tira", (), (), ((0.0, "arnes-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "arneses-tiran"), (1.0, "lena-sur")), minimo=6.0,
@@ -513,7 +516,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("paso 6", 1.0, a="paso 7"),), ((0.0, "silla-cerca"),), minimo=5.0,
               cola=0.4),
-        Plano("arrastrar", (Voz("uso"),), (Motor("arrastrar", 1.0, espera=0.4),), ((0.0, "silla-tira"),),
+        # Empieza en el corte, donde el nudo ya está del lado del que se tira: si esperara, brincaría a la vista.
+        Plano("arrastrar", (Voz("uso"),), (Motor("arrastrar", 1.0, espera=0.0),), ((0.0, "silla-tira"),),
               minimo=5.0, sigue=True),
         Plano("gazas-tiran", (), (), ((0.0, "silla-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "silla-tira"), (1.0, "lena-norte")), minimo=6.0,
