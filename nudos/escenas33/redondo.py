@@ -50,7 +50,7 @@ LIBRE_SUELO = 20.0      # d: lo menos que queda la bandera sobre la tierra, aunq
 ESTELA = {1: 5.0, 2: -150.0, 3: -125.0}   # grados desde x: cómo quedan los vientos en el pasto, sin cruzarse
 ROCE = 0.6              # el de la cuerda con el pasto
 H_SUELTA = 3.0          # d: entre nodo y nodo de la cuerda suelta, para calcularla
-H_VIENTO = 0.4          # d: y de los vientos que se dibujan
+H_VIENTO = 0.3          # d: cada cuánto lleva un nodo la cuerda de un viento. Con 0,4, la media llave apretada marcaba esquinas de 29° (23 dic)
 H_DRIZA = 0.25          # d: y de la driza, que lleva las copias de dos nudos y dobla más cerrado en ellas
 H_LINEA = 3.0           # d: la línea de cada viento en el motor
 SALE_DEL_NUDO = 25.0    # d: lo que tarda la cuerda suelta en pasar de la dirección con que sale del nudo a la que cuelga
@@ -531,16 +531,17 @@ def armar(Xs, visible, fases, fallas, lugar: dict, arriba: list, Xt: list, driza
 
     # Al final, la punta suelta pasa de un cuadro al otro a la cornamusa: queda bajo el cuadro de la toma.
     quieta = redonda(driza.quieta)
-    pos = [redonda(driza.libre(b)) for b in s_iza[:-1]] + [quieta]
+    # «izar» empieza un cuadro después de «parar el asta»: así la driza y la bandera aparecen con el corte, y no antes.
+    pos = [redonda(driza.libre(b)) for b in s_iza[1:-1]] + [quieta]
     pos += [_aplicar(T[f], quieta) for f in range(fin_izar + 1, F)]
-    cuerdas["driza"] = {"desde": fin_parar, "pos": pos}
+    cuerdas["driza"] = {"desde": fin_parar + 1, "pos": pos}
 
     movimientos = {nombre: np.array(T) for nombre in DEL_ASTA}
     eje = np.asarray(lugar["bandera"]["arriba"], float)
     for nombre in SE_IZAN:
         M = np.repeat(np.eye(4)[None], F, axis=0)
-        M[:fin_parar, 2, 3] = LEJOS
-        M[fin_parar:fin_izar + 1, 2, 3] = -s_iza
+        M[:fin_parar + 1, 2, 3] = LEJOS
+        M[fin_parar + 1:fin_izar + 1, 2, 3] = -s_iza[1:]
         for f in range(1, n_v + 1):
             G = np.eye(4)
             if nombre in GIRAN:
@@ -553,7 +554,7 @@ def armar(Xs, visible, fases, fallas, lugar: dict, arriba: list, Xt: list, driza
     fases_out["paso 7"] = (fases["paso 7"][0], fases["apretar"][1])
     fases_out["el otro amarre"] = (n_atado - 1, n_atado - 1 + n_otro)
     fases_out["parar el asta"] = (n_atado - 1 + n_otro, fin_parar)
-    fases_out["izar"] = (fin_parar, fin_izar)
+    fases_out["izar"] = (fin_parar + 1, fin_izar)
     fases_out["viento"] = (fin_izar, F - 1)
 
     centros = [_aplicar(M, np.array([[0.0, 0.0, zc]]))[0] for M in (M1, M2)]

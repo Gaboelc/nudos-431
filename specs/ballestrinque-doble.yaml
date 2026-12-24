@@ -229,9 +229,9 @@ error:
     vuelve a darla por encima del firme.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con la segunda vuelta por debajo del firme, y se tira del firme a lo
-    largo del poste: el firme no queda apretado y el nudo resbala por el poste. Después, el
-    ballestrinque doble bien hecho aprieta y no se corre con el mismo tirón.
+    El tercer paso, quieto, con la segunda vuelta por debajo del firme, que queda levantado
+    del poste. Después, el mismo paso bien hecho, con la vuelta por encima del firme.
+  uso: ninguno
   encuadre:
     x: [-1.5, 5.0]
     y: [-4.5, 3.5]

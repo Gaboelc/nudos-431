@@ -192,9 +192,9 @@ error:
     Mete el chicote por dentro de la curva.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El refuerzo se termina con el chicote por encima de la curva, y se tira del extremo corto:
-    el seno sale solo, el chicote queda suelto y el refuerzo se deshace. Después, el bien hecho
-    arrastra el chicote bajo las vueltas y queda firme.
+    El quinto paso, quieto, con el chicote por encima de la curva del seno. Después, el
+    mismo paso bien hecho, con el chicote por dentro de la curva.
+  uso: ninguno
   otros:
     - titulo: Tirar de más
       texto: >-

@@ -10,7 +10,7 @@ from nudos import montaje as MO
 from nudos import otros as O
 from nudos.animar import poses_atado
 from nudos.construir import construir
-from nudos.cruces import encontrar_cruces, secuencia_obtenida
+from nudos.cruces import encontrar_cruces, ocurrencias, secuencia_obtenida
 from nudos.spec import SpecError, cargar
 
 CON_FORMA = sorted(p.stem for p in O.CARPETA.glob("*.yaml"))
@@ -69,7 +69,7 @@ def test_lo_que_no_cuadra_con_la_especificacion_se_dice(monkeypatch, tmp_path, c
 def test_no_entran_en_el_sello_del_atado():
     """Ni el módulo, ni el montaje que lo usa, ni los archivos: cambiar una forma no vence el atado de los 36."""
     rutas = {r.resolve() for r in cache.cierre("nudos.animar").values()}
-    assert not rutas & {(SPECS.parent / "nudos" / n).resolve() for n in ("otros.py", "puno_desigual.py", "plantillas_mal.py", "montaje.py")}
+    assert not rutas & {(SPECS.parent / "nudos" / n).resolve() for n in ("otros.py", "otros_tirados.py", "puno_desigual.py", "plantillas_mal.py", "montaje.py")}
     assert not any(O.CARPETA.resolve() in r.parents for r in rutas)
     assert all("otros" not in p.stem for p in SPECS.glob("*.yaml"))
 
@@ -175,6 +175,19 @@ def test_se_encuadra_el_nudo_entero(modelos):
     entero = np.vstack([MO._dentro(x, m.spec.encuadre) for x in (q.puntos, p.puntos)])
     assert _quieto(m, "otro-1", q, p.X).camara["pts"] == pytest.approx(np.ptp(entero[:, 0]))
     assert np.ptp(MO._dentro(q.puntos, m.spec.error.encuadre)[:, 0]) < np.ptp(entero[:, 0]) - 3
+
+
+@pytest.mark.parametrize("vista, video, reel", [({}, 0, 0), ({"giro": 180.0}, 180, 180), ({"giro_vertical": 34.0}, 0, 34),
+                                                ({"giro": 20.0, "giro_vertical": 0.0}, 20, 0)])
+def test_la_camara_gira_en_el_video_y_en_el_reel_por_su_cuenta(vista, video, reel):
+    from types import SimpleNamespace as S
+    X = np.column_stack([np.linspace(0, 10, 21), np.zeros(21), np.ones(21)])
+    m, P = S(spec=S(error=S(encuadre=None), encuadre=None), error=None), {2: S(puntos=X, h=0.5, resaltado=None)}
+    toma = lambda X, polar, az, area, d, pts: {"az": az}   # noqa: E731
+    for asp, giro in ((16 / 9, video), (9 / 16, reel)):
+        for clave in ("error", "error-bien"):
+            c, _ = MO._quieto(clave, m, P, X, None, X, X[0], {}, 10, 30, asp, None, 1.0, 0.5, toma, {"error": O.Quieta(2, X, **vista)})
+            assert c.camara["az"] == pytest.approx(0.5 + np.radians(giro))
 
 
 def test_su_forma_va_antes_que_el_hueco_y_despues_de_la_falla():
@@ -322,6 +335,83 @@ def test_los_cruces_mal_hechos_son_los_que_dice_el_texto(slug, titulo, al_reves,
     assert len(O.construida(spec, f).secuencia) == len(f.trazado.secuencia)
 
 
+# Las que calculó el motor (nudos/otros_tirados.py): los cruces que aparecen y los que se deshacen al tirar, vistos desde arriba.
+# Ninguno se invierte, porque la cuerda no se atraviesa. En el puño y en el anillo no se buscan desde arriba.
+TIRADAS = [
+    ("arnes-de-hombre", "Apretarlo con la gaza suelta", "", ""),
+    ("as-de-guia-espanol", "Apretarlo de un solo lado", "", "7 13"),
+    ("cabeza-de-turco", "Apretar de una vez", None, None),
+    ("mariposa-alpina", "Apretarlo de un solo lado", "", "1 6"),
+    ("puno-de-mono", "Apretar tirando solo del firme", None, None),
+]
+
+
+def test_cada_cuerda_tirada_tiene_su_receta_y_su_forma():
+    from nudos.otros_tirados import RECETAS
+    usadas = {f.cuerda[0]: (slug, t) for slug in CON_FORMA for t, f in O.formas(cargar(slug)).items() if f.cuerda is not None}
+    assert set(usadas.values()) == {(slug, t) for slug, t, *_ in TIRADAS}
+    assert {n: slug for n, (slug, _) in usadas.items()} == {n: r.slug for n, r in RECETAS.items()}
+    assert {p.stem for p in O.CUERDAS.iterdir()} == set(RECETAS)
+
+
+@pytest.mark.parametrize("slug, titulo, de_mas, faltan", TIRADAS, ids=[s for s, *_ in TIRADAS])
+def test_al_tirar_de_la_cuerda_ningun_cruce_se_invierte(slug, titulo, de_mas, faltan):
+    spec = cargar(slug)
+    f = O.formas(spec)[titulo]
+    O.construida(spec, f)               # con sus límites y, si la trae, con su secuencia
+    assert (f.cuerda[1] is None) == (de_mas is None)
+    if de_mas is None:
+        return
+    bien, mal = _encima(spec.pasos[f.paso - 1].secuencia), _encima(f.cuerda[1])
+    assert all(bien[k] == mal[k] for k in set(bien) & set(mal))
+    assert set(mal) - set(bien) == set(de_mas.split()) and set(bien) - set(mal) == set(faltan.split())
+
+
+def _entre(X, h, secuencia, a: str, b: str) -> float:
+    """Los diámetros de cuerda que hay entre la pasada `a` y la `b` de la secuencia."""
+    s = [x for x, *_ in ocurrencias(encontrar_cruces(X, h))]
+    assert len(s) == len(secuencia)
+    return abs(s[secuencia.index(b)] - s[secuencia.index(a)])
+
+
+def _bien_y_mal(modelos, slug):
+    """La cuerda del último paso y la del error que calculó el motor, cada una con su h y su secuencia."""
+    m = modelos(slug)
+    f = next(f for f in O.formas(m.spec).values() if f.cuerda is not None)
+    r, paso = O.construida(m.spec, f), m.spec.pasos[f.paso - 1]
+    return (np.asarray(m.pasos[f.paso - 1].puntos), m.pasos[f.paso - 1].h, paso.secuencia), (r.puntos, r.h, f.cuerda[1])
+
+
+def test_con_la_gaza_suelta_el_arnes_se_la_come(modelos):
+    bien, mal = (_entre(*x, "6O", "7O") for x in _bien_y_mal(modelos, "arnes-de-hombre"))
+    assert mal < 0.6 * bien
+
+
+def test_en_el_espanol_la_cuerda_pasa_de_una_gaza_a_la_otra(modelos):
+    """La de la izquierda va del cruce 10 al 11, y la de la derecha, que es de la que se tira, del 14 al 15."""
+    bien, mal = ([_entre(*x, "10U", "11U"), _entre(*x, "14U", "15U")] for x in _bien_y_mal(modelos, "as-de-guia-espanol"))
+    assert bien[0] == pytest.approx(bien[1], rel=0.05)
+    assert mal[1] > 1.8 * mal[0] and mal[1] > 1.8 * bien[1]
+
+
+def test_en_la_mariposa_se_cierra_solo_el_lado_del_que_se_tira(modelos):
+    """La vuelta que da el firme del que se tiró, del cruce 4 a él mismo, y la del otro firme, del 5 al 3."""
+    bien, mal = _bien_y_mal(modelos, "mariposa-alpina")
+    assert _entre(*mal, "4U", "4O") < 0.5 * _entre(*bien, "4U", "4O")
+    assert _entre(*mal, "5O", "3U") == pytest.approx(_entre(*bien, "5O", "3U"), rel=0.1)
+
+
+def test_el_puno_queda_flojo_y_el_anillo_pierde_su_hueco(modelos):
+    (X, *_), (Y, *_) = _bien_y_mal(modelos, "puno-de-mono")
+
+    def ancho(P):
+        P = P[len(P) // 3:]             # sin el firme
+        return np.percentile(np.linalg.norm(P - np.median(P, axis=0), axis=1), 90)
+    assert ancho(Y) > 1.2 * ancho(X)
+    (X, *_), (Y, *_) = _bien_y_mal(modelos, "cabeza-de-turco")
+    assert np.hypot(X[:, 0], X[:, 1]).min() > 3.5 and np.hypot(Y[:, 0], Y[:, 1]).min() < 1.0
+
+
 def _forma(slug, titulo):
     spec = cargar(slug)
     f = O.formas(spec)[titulo]
@@ -442,3 +532,55 @@ def test_el_encuadre_propio_acerca_las_dos_tarjetas(modelos):
     entero = np.vstack([MO._dentro(x, e) for x in (q.puntos, p.puntos)])
     mal, bien = _quieto(m, "otro-1", q, p.puntos), _quieto(m, "otro-1-bien", q, p.puntos)
     assert mal.camara == bien.camara and mal.camara["pts"] == pytest.approx(np.ptp(entero[:, 0]))
+
+
+def test_el_paso_con_el_error_lleva_la_cola_del_bien_hecho(modelos):
+    """Las dos cuerdas terminan en el mismo lugar, así que lo que sigue es la cola del paso bien hecho. Acostada derecho, la
+    de la azul del pescador pasaba por dentro de la vuelta de la crema (23 dic)."""
+    from dataclasses import replace
+
+    from nudos.animar import pose_error
+    modelo = modelos("nudo-aguja")
+    p, n = pose_error(modelo)[1], modelo.spec.error.paso
+    q = next(x for x in poses_atado(modelo) if x.n == n)
+    X, fin = O.con_su_cola(p, q), q.tramo_ficha()[1]
+    assert len(X) > fin + 50 and np.array_equal(X[:fin + 1], p.puntos[:fin + 1])      # lo atado, con su error
+    assert np.abs(np.diff(X[fin:], axis=0) - np.diff(q.puntos[fin:], axis=0)).max() < 1e-9
+    assert np.linalg.norm(X[-1] - q.puntos[-1]) < O.MISMO_LUGAR
+    # Si termina cerca, su cola se junta con la del bien hecho, sin quebrarse (el ballestrinque doble, 24 dic).
+    alli = p.X - p.puntos[fin] + q.puntos[fin]
+    cerca = replace(p, X=alli + 0.7)
+    Y = O.con_su_cola(cerca, q)
+    assert np.array_equal(Y[:fin + 1], cerca.puntos[:fin + 1]) and np.abs(Y[-1] - q.puntos[-1]).max() < 1e-9
+    assert np.abs(np.diff(Y[fin:], axis=0) - np.diff(q.puntos[fin:], axis=0)).max() < 0.2 * q.h
+    # Y sin hundirse en la mesa si el error termina más abajo: el nudo aguja, con el motor.
+    for z in (-0.3, -1.0):
+        baja = O.con_su_cola(replace(p, X=alli + [0.0, 0.5, z]), q)
+        assert baja[fin + 1:, 2].min() >= min(baja[fin, 2], q.puntos[fin + 1:, 2].min()) and np.abs(baja[-1] - q.puntos[-1]).max() < 1e-9
+        assert np.linalg.norm(np.diff(baja[fin:], axis=0), axis=1).max() < 1.2 * q.h      # sin quebrarse: el prusik
+    # Si termina en otro lugar, su cola es la suya.
+    lejos = replace(p, X=alli + 1.0)
+    assert np.array_equal(O.con_su_cola(lejos, q), lejos.puntos)
+
+
+def test_el_error_principal_quieto_se_puede_mirar_de_otra_manera(monkeypatch, tmp_path):
+    """La cornamusa, del otro lado y de cerca, y el tensor ajustable, de cerca (Gabriel, 23 dic). Sin `error`, como en la ficha."""
+    from dataclasses import replace
+    cornamusa = cargar("vuelta-de-cornamusa")
+    cerca, giro, vertical = O.vista_del_error(cornamusa)
+    assert (giro, vertical) == (180.0, None) and np.ptp(cerca.x) < 0.5 * np.ptp(cornamusa.encuadre.x)
+    cerca, giro, vertical = O.vista_del_error(cargar("tensor-ajustable"))
+    assert (giro, vertical) == (0.0, 34.0) and cerca.x[1] - cerca.x[0] < 0.5 * np.ptp(cargar("tensor-ajustable").encuadre.x)
+    simple = cargar("simple")
+    assert O.vista_del_error(simple) == (None, 0.0, None)
+    monkeypatch.setattr(O, "CARPETA", tmp_path)
+    escribe = lambda e: (tmp_path / "simple.yaml").write_text(yaml.safe_dump({"error": e}), encoding="utf-8")   # noqa: E731
+    escribe({"giro": 90})
+    assert O.vista_del_error(simple) == (None, 90.0, None) and O.formas(simple) == {}
+    movido = replace(simple, error=replace(simple.error, uso="tirar-del-firme"))
+    with pytest.raises(SpecError, match="se ve quieto"):
+        O.vista_del_error(movido)
+    for mal, pista in (({"giro": 270}, "de -180 a 180"), ({"giro_vertical": True}, "«giro_vertical» son grados"), ({"polar": 3}, "«encuadre», «giro»"), ({}, "«encuadre», «giro»")):
+        escribe(mal)
+        with pytest.raises(SpecError, match=pista):
+            O.vista_del_error(simple)

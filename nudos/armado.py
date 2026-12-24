@@ -128,15 +128,22 @@ def _cuerda(slug: str, estilos=ESTILOS_CLAROS) -> dict:
     return {**BRILLO_33, "naranja": NARANJA_33, "cinta": list(CINTA_33), **({"cintas": claras} if claras else {})}
 
 
+# Media mesa (d), como poco, del estudio de los 33: la misma para todos, así ninguno enseña el canto (24 dic: en los pasos se veía en 29 de
+# 32 en el video y en 31 en el reel). La de `escenario_video` llega 10 d más allá de la cuerda, y la vista, más lejos: hasta 183 en los
+# pasos (el reel del adujado) y hasta 319 en los errores del puño. La veta no se mueve con ella y la luz, casi nada: en tres nudos, de
+# 0 a 6 niveles de 255. Los tres pilotos ya están hechos y se quedan con la suya.
+MESA_ESTUDIO = 330.0
+
+
 def info_escena(modelo, mo, escena: str, mallas) -> dict:
     """El lote de render/blender/video.py de una escena del video: el motor, el aspecto (con el
     HDRI bajado para que la cámara baja vea los árboles), la mesa, el fondo y la luz, que cubren la
     cuerda de todos los cuadros de esa escena, y la base de la huella de sus cuadros."""
-    from .aspecto import VIDEO, escenario_video, estilo_video, inclinacion_fondo, lote_video
+    from .aspecto import VIDEO, agrandar_mesa, escenario_video, estilo_video, inclinacion_fondo, lote_video
     cuadros = [c for c in mo.cuadros if c.escena == escena]
     if not cuadros:
         return {}
-    c0 = cuadros[0].camara
+    c0 = (escena == "campamento" and getattr(mo, "sol_de", None)) or cuadros[0].camara
     d = np.asarray(c0["pos"], float) - np.asarray(c0["target"], float)
     az = float(math.atan2(d[0], -d[1]))
     lote = lote_video(escena, az)
@@ -146,6 +153,8 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
         lote["aspecto"]["hdri_inclinacion"] = inclinacion_fondo(c0)
     color = modelo.spec.cuerdas[0].color if modelo.spec.cuerdas else "azul"
     esc = escenario_video([c.X for c in cuadros], mallas, az)
+    if escena == "estudio" and modelo.spec.slug not in PILOTOS_HECHOS:
+        agrandar_mesa(esc, MESA_ESTUDIO)
     # El fondo de papel del estudio encierra todas las cámaras de la escena: el reel encuadra el
     # nudo entre el 22 % y el 62 % del alto, y con la gaza grande del as de guía la cámara quedaba
     # fuera del fondo, que por fuera es negro.
@@ -239,18 +248,28 @@ def _base_plano(escenas: dict, p) -> str:
     return base if not p.utileria else _huella(base, list(_nombres(p)))
 
 
-# El sol de la apertura, a un lado del nudo y no atrás: en el ballestrinque, a contraluz, la cuerda se veía casi negra
-# (Gabriel, 23 dic: «Sí, sol de lado»). En grados desde la cámara, como `aspecto.SOL_CAMPAMENTO`, que sigue en los demás
-# nudos y en los demás planos del campamento.
-SOL_APERTURA = {"ballestrinque": -55.0}
+# El sol de la apertura, a un lado del nudo y no atrás: a contraluz, la cuerda se veía casi negra (Gabriel, el ballestrinque, 23
+# dic: «Sí, sol de lado»; los demás, 24 dic: «Sí, en los 30»). En grados desde la cámara, como `aspecto.SOL_CAMPAMENTO`, que
+# sigue en los demás planos del campamento y en los tres pilotos, que ya están hechos. En el refuerzo de cabo, que abre desde
+# el otro lado (`montaje.APERTURA_LADO`), va a la izquierda de la cámara de la mitad de su apertura («B, a la izquierda»).
+SOL_APERTURA = -55.0
 
 
-def _cielo(spec, escenas: dict, p) -> float | None:
-    """El giro del HDRI de la apertura de los nudos de SOL_APERTURA, o None si el plano lleva el de su escena."""
+def _az(c: dict) -> float:
+    d = np.subtract(c["pos"], c["target"])
+    return math.atan2(d[0], -d[1])
+
+
+def _cielo(spec, escenas: dict, p, mo=None) -> float | None:
+    """El giro del HDRI de la apertura (SOL_APERTURA), o None si el plano lleva el de su escena, como en los pilotos. El de la
+    escena va con `mo.sol_de`, si lo hay, que no es la cámara de la apertura: entonces se cuenta desde la de la mitad."""
     from .aspecto import SOL_CAMPAMENTO
-    if p.capitulo != "apertura" or spec.slug not in SOL_APERTURA:
+    if p.capitulo != "apertura" or spec.slug in PILOTOS_HECHOS:
         return None
-    return escenas[p.escena]["aspecto"]["hdri_giro"] + math.radians(SOL_CAMPAMENTO - SOL_APERTURA[spec.slug])
+    giro = escenas[p.escena]["aspecto"]["hdri_giro"] + math.radians(SOL_CAMPAMENTO - SOL_APERTURA)
+    if getattr(mo, "sol_de", None):
+        giro += _az(mo.sol_de) - _az(mo.cuadros[(p.desde + p.hasta) // 2].camara)
+    return giro
 
 
 def _luz(spec, escenas: dict, p, lista: list) -> dict | None:
@@ -296,7 +315,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         base = _base_plano(escenas, p)
         luz = _luz(modelo.spec, escenas, p, lista)
         base = base if luz is None else _huella(base, luz)
-        cielo = _cielo(modelo.spec, escenas, p)
+        cielo = _cielo(modelo.spec, escenas, p, mo)
         base = base if cielo is None else _huella(base, {"hdri_giro": round(cielo, 6)})
         for j, c in enumerate(lista):
             vel = velocidad_vista(lista, j, F["fps"], mo.h)
@@ -306,10 +325,12 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         escala = math.ceil(q.zoom * 20 - 1e-9) / 20
         from .aspecto import _profundidad
         foco = _profundidad(q.camara, q.foco if q.foco is not None else np.asarray(q.X, float)[-1])
-        h = _huella(np.round(np.asarray(q.X, float), 5), q.resaltado, q.visible,
+        cinta = () if getattr(q, "cinta", True) else ("sin cinta",)
+        h = _huella(np.round(dibujada(q, mo.h)[0] if getattr(q, "firme", None) is not None else np.asarray(q.X, float), 5), q.resaltado, q.visible,
                     np.round(np.asarray(q.camara["pos"], float), 6).tolist(),
                     np.round(np.asarray(q.camara["target"], float), 6).tolist(), round(q.camara["fov"], 6),
-                    round(foco, 3), escala, escenas[q.escena]["base"], mo.formato, *([] if q.mallas is None else [q.mallas]))
+                    round(foco, 3), escala, escenas[q.escena]["base"], mo.formato, *cinta,
+                    *([] if q.mallas is None else [q.mallas]))
         quietos[clave] = {"ruta": carpeta / f"q-{h}{EXT}", "escala": escala, "foco": foco, "quieto": q}
     for i, c in enumerate(mo.cuadros):
         if c.quieto is not None:
@@ -513,8 +534,8 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
 
     from . import blender as B
     from .dos_cuerdas_dibujo import de_cada_malla, piezas, preparar_mallas, vecinos
-    from .prueba_atar import _tramos
-    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos, velocidad_vista, visto
+    from .video import (ADELANTE, GPU_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos, tramos_de,
+                        dibujada, velocidad_vista)
     if not pendientes:
         return
     with tempfile.TemporaryDirectory(prefix="nudos-armado-") as tmp:
@@ -548,7 +569,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                     for k, (ruta, c, lista, j, foco) in enumerate(parte):
                         if not b.lugar(k, ADELANTE):
                             return
-                        X, s = visto(c, h)
+                        X, s = dibujada(c, h)
                         vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
                         if reparto is not None:
                             f = pool.submit(preparar_mallas, piezas(X, h, c.resaltado, dos, reparto, vel, c.visible,
@@ -556,9 +577,9 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                                             [m["malla"] for m in trabajos[k]["cuerdas"]], h, c.cuerpos, trenza)
                             f.add_done_callback(grupo.al_terminar())
                             continue
-                        f = pool.submit(_preparar_malla, np.asarray(X, np.float32), _tramos(len(X), h, c.resaltado, dos),
+                        f = pool.submit(_preparar_malla, np.asarray(X, np.float32), tramos_de(c, len(X), h, dos),
                                         trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
-                                        None if c.visible is None else s, c.cuerpos, *(() if trenza is None else (trenza,)))
+                                        None if c.visible is None and s[0] == 0 else s, c.cuerpos, *(() if trenza is None else (trenza,)))
                         f.add_done_callback(grupo.al_terminar())
                 return _Blender(guion(info), lote, [p[0] for p in parte], soltar, GPU_VIDEO), dar
             _Grupo(aviso, nombre, len(pendientes)).dibujar(pendientes, abrir, cuantos)
@@ -1093,7 +1114,9 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         tam = (int(round(F["tam"][0] * escala / 2) * 2), int(round(F["tam"][1] * escala / 2) * 2))
         from .video import Cuadro
         pend = [(q["ruta"], Cuadro(q["quieto"].X, 0, "pausa", q["quieto"].resaltado, camara=q["quieto"].camara,
-                                   visible=q["quieto"].visible), None, 0, q["foco"]) for q in lista]
+                                   visible=q["quieto"].visible, cinta=getattr(q["quieto"], "cinta", True),
+                                   firme=getattr(q["quieto"], "firme", None)),
+                 None, 0, q["foco"]) for q in lista]
         blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos,
                 lista[0]["quieto"].mallas if propias else mallas, aviso,
                 f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})", trenza=TRENZA.get(mo.formato))
@@ -1105,7 +1128,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         if not lista or lista[0].quieto is not None or p.tipo == "practica":
             continue
         luz = _luz(modelo.spec, escenas, p, lista)
-        cual = (p.escena, _nombres(p), luz, _cielo(modelo.spec, escenas, p))
+        cual = (p.escena, _nombres(p), luz, _cielo(modelo.spec, escenas, p, mo))
         if corridas and corridas[-1][0] == cual:
             corridas[-1][1].append(p)
         else:
@@ -1296,6 +1319,8 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
         mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err, practica=pr) if vertical
               else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err, practica=pr))
         lado.poner(modelo, mo, mallas, aviso=aviso)       # la tarjeta de cada paso, del lado libre (los 33)
+        if vertical and mo.duracion > G.REEL_LARGO:
+            aviso(f"  OJO, reel largo: dura {mo.duracion:.0f} s, más de {G.REEL_LARGO:.0f}")
         salida = dest / NOMBRES[formato].format(slug=slug)
         inf = armar(modelo, mo, salida, mallas, aviso)
         p = pista(modelo, mo, mallas, aviso)

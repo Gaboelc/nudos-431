@@ -314,3 +314,45 @@ Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_par
 - **Al final, después del pasto:** `claude/prusik-cumbrera` (la sube su sesión). Cambia `nudos/utileria.py` y dos tomas de `nudos/planos.py`.
 
 **Junta el 23 dic (10:30) en `claude/junta-segunda`,** en este orden: `main` (f2fb5a43), las telas (95e4c8fc), el pasto (d0fd1c37), `viento33.py` y el prusik (f65db9b3). Contra `main`, no cambia nada de lo que firma el atado. Cambian `video.codigo_33` y, por `nudos/utileria.py`, los cuadros de «En la práctica» de los tres pilotos, cuyos videos no se vuelven a correr.
+
+## Revisión de las escenas de «En la práctica» (23 dic, rama `claude/revision-ocho`)
+
+Siete escenas a 1080 con la luz C, la cinta y las 24 muestras. Lámina parcial: `D:/nudos/aspecto-videos/trabajo/ocho/lamina-parcial.png`.
+
+- **Bien:** diagonal, saco, roldana y puño (la copia quieta no sale; la segunda cuerda es la suya, del otro lado de la rama).
+- **Corregido, el asa de la taza** (`b71be8c5`): se quedaba en el pasto cuando la taza bajaba a la mesa.
+- **Corregido, las matas delante de los amarres acostados** (`54077fb1`): 25 en el asta y 39 en el fogón, según la cuenta de la prueba; ahora, 0. De cerca crece además el césped fino. La tabla (`luz_practica.ACOSTADAS_33`) es por lugar y no por lote, para que el pasto sea el mismo en todos los pedazos de un video. Si cambia una cámara de esas tomas, se actualiza ahí. Falta verlo dibujado.
+- **Falta:** el segundo cuadro de la leña (se cortó con 9,0 GB; espera 14 libres), los dos cuadros con el pasto nuevo y el 4K de la leña.
+- **Sin ver:** la cinta azul marino de las cuerdas claras; en estos cuadros sus puntas quedan fuera.
+
+| Escena | Por cuadro | Blender entero | Pico de memoria | Lo menos libre en la tarjeta |
+|---|---|---|---|---|
+| Diagonal | 0,75 a 0,97 s | 48 s | 8,1 GB | 5,6 GB |
+| Saco | 0,75 a 0,93 s | 48 s | 8,1 GB | 5,5 GB |
+| Roldana | 0,39 a 1,28 s | 41 s | 8,2 GB | 7,0 GB |
+| Trípode | 0,65 a 1,12 s | 35 s | 6,2 GB | 6,3 GB |
+| Puño | 0,80 a 1,84 s | 53 s | 8,9 GB | 5,1 GB |
+| Redondo | 0,53 a 5,42 s | 42 s | 8,9 GB | 6,1 GB |
+
+El primer cuadro de cada corrida tarda más (1,3 a 2 s) y no está en la tabla.
+
+## El asa de la taza en el video del amarre cuadrado (23 dic; Gabriel: «Rehacer el tramo»)
+
+- **El comando, que corre Gabriel:** `D:\nudos\aspecto-videos\4k-amarre-cuadrado.ps1` (`-Revisar`: solo comprueba). No dibuja hasta que exista `asa-amarre/sal/prueba-bien`, que se pone después de mirar los cuadros de prueba.
+- **Los tramos:** en el 4K, los cuadros 12039 a 12933 (3:20,65 a 3:35,57), 895; en el vertical, 2635 a 2973 (0:43,92 a 0:49,57), 339. La taza entra en 12063 y en 2660. Los bordes son cuadros clave.
+- **Con qué se dibuja:** el código de `88a189d9`, el de esa corrida, y otra copia igual salvo el asa (el arreglo de `b71be8c5`). Todo está en `D:/nudos/aspecto-videos/asa-amarre/`; lo del amarre en `D:/nudos/cuadros` solo se leyó.
+- **Los tiempos:** la voz del paso 2 que hoy está en el caché dura 1,12 s menos que la de ese video. Con las duraciones guardadas en el montaje, los 20 planos y los 14 821 cuadros caen iguales. Las tarjetas y los subtítulos caen en su cuadro exacto.
+- **El ensayo, con un Blender de mentira:** solo cambian los cuadros del tramo; los demás, el audio y los tiempos quedan iguales.
+- **La comprobación de los tiempos** se hace en el orden de verlos: en el de decodificar, el trozo nuevo puede repartir distinto los cuadros B y dar una falla que no es. El `verifica.py` del prusik todavía la hace en el de decodificar.
+- **La prueba salió bien** (23 dic, 22:51; `asa-amarre/sal/lamina-bordes.png` y `cerca.png`): con el código de ese día, los 8 cuadros son los del video (lo más que cambia un cuadrito de 16 px, 2,45 de 255; el límite, 2,5). Con el asa puesta, el primer cuadro de cada tramo es idéntico y en los demás solo cambian el asa y su sombra. Memoria: lo menos libre, 7,4 GB; la tarjeta, 9,1 GB de pico. **El comando queda listo:** cerca de una hora, calculado con 2,2 a 2,4 s por cuadro en el 4K y 1 a 1,3 en el vertical.
+
+## La fila de los 4K (23 dic)
+
+- `D:\nudos\4k\fila.ps1` (`-Revisar`: sin la tarjeta) corre uno tras otro los nudos de `D:/nudos/4k/fila.txt`, que llena la gestora. Anota el que falla y sigue; al relanzarla, salta los terminados. El resumen, en `fila-resumen.txt`. Probada con órdenes falsas (`D:/nudos/4k/prueba`).
+- **Antes de lanzarla:** la copia `render-4k` al día con `main`, 14 GB libres, y nada de código a `main` mientras corre: `render-4k-nudo.ps1` se niega si la copia y `main` son distintas.
+- **Lo que tarda un nudo con su reel:** la eslinga, 5 h 15 (medido el 3 dic, con dos Blender). Uno de los 33, de 3 h 40 a 4 h 20, calculado con sus ajustes. En 9 horas caben dos.
+
+## Después del reinicio
+
+- Los guiones de la sesión, con copia en `D:/nudos/aspecto-videos/guiones-sesion/`.
+- Falta de la revisión de las siete escenas: `ocho.sh redondo-pasto tripode-pasto lena lena-4k` (en pausa; la quita la gestora), mirarlos y completar la lámina.

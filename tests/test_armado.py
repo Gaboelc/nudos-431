@@ -4,6 +4,7 @@ import datetime
 import importlib.util
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -1395,6 +1396,25 @@ def test_el_guion_de_los_tres_ajustes_los_pone_sobre_los_de_la_28(monkeypatch):
                 ee.shadow_step_count, o.trace_max_roughness, ee.use_fast_gi) == ("2", True, False, "4", 1, 6, 0.6, True)
 
 
+def test_la_mesa_grande_es_de_todos_en_el_estudio_menos_de_los_pilotos():
+    """Se veía el canto de la mesa (24 dic): en los 33 llega más lejos, con el fondo por fuera. La de los tres pilotos, y la luz de
+    todos, quedan como las arma `aspecto.escenario_video`; en el campamento la mesa no se dibuja."""
+    from nudos.aspecto import escenario_video
+    X = np.column_stack([np.linspace(0, 12, 61), np.zeros(61), np.zeros(61)])
+    cam = V.toma(X, 0.7, 0.0, 16 / 9)
+
+    def info(slug, escena):
+        mo = SimpleNamespace(formato="horizontal", cuadros=[V.Cuadro(X, 1, "pasar", None, camara=cam, escena=escena)])
+        return A.info_escena(SimpleNamespace(spec=SimpleNamespace(slug=slug, cuerdas=[])), mo, escena, [])
+    hoy = escenario_video([X], [], 0.0)
+    for escena in ("estudio", "campamento"):
+        grande = {**hoy["mesa"], "semi": [A.MESA_ESTUDIO] * 2} if escena == "estudio" else hoy["mesa"]
+        for slug in ("ocho", "eslinga-de-barril", *A.PILOTOS_HECHOS):
+            i = info(slug, escena)
+            assert i["mesa"] == (hoy["mesa"] if slug in A.PILOTOS_HECHOS else grande), (slug, escena)
+            assert i["luz"] == hoy["luz"] and i["fondo"]["radio"] >= np.hypot(*i["mesa"]["semi"]) + 25 - 1e-9
+
+
 def test_los_tres_ajustes_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los_pilotos(monkeypatch):
     """Los tres pilotos ya están hechos y no se rehacen: la base de sus cuadros es la de antes, y así su sello sigue valiendo.
     La de los 33 en 4K y en el reel lleva los ajustes, y en todos los formatos el código de video_ajustes.py, que también pone
@@ -1730,6 +1750,12 @@ def test_el_fondo_no_cuenta_la_camara_del_final_que_se_mueve(monkeypatch):
     # Contándola, sí cambiaba; y el fondo sigue encerrando las demás cámaras de la escena.
     assert A.info_escena(modelo, montaje(sigue, "quieto"), "campamento", [])["fondo"]["radio"] > a["fondo"]["radio"]
     assert A.info_escena(modelo, montaje(sigue, "final", otra=cam(300.0)), "campamento", [])["fondo"]["radio"] > a["fondo"]["radio"]
+    # El refuerzo de cabo se abre desde otro lado (Gabriel, 23 dic) y el sol se queda donde lo ponía la primera cámara de antes.
+    otra = montaje([cam(109.0, 40.0)] * 30, "quieto")
+    otra.cuadros[0].camara = {**cam(90.0), "pos": np.array([40.0, -83.0, 54.0])}
+    assert A.info_escena(modelo, otra, "campamento", [])["base"] != a["base"]
+    otra.sol_de = cam(90.0)
+    assert A.info_escena(modelo, otra, "campamento", [])["base"] == a["base"]
 
 
 def test_el_motor_no_cambia_de_huella():
@@ -1741,10 +1767,8 @@ def test_el_motor_no_cambia_de_huella():
     assert all("render" not in Path(r).parts for r in cierre)
 
 
-def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, monkeypatch):
-    """`python -m nudos video` (armado.hacer) arma la imagen, que se salta si ya está, y en cada corrida vuelve a hacer la
-    pista con el código de hoy (nudos/mezcla.py, foley.py, musica.py, ambiente.py y rafagas.py) y la pega: un cambio de la
-    mezcla llega al video sin dibujar nada. No hay firma del audio que lo salte (la de `video_pasos` es de los videos de T18)."""
+def _hacer_de_mentira(tmp_path, monkeypatch, duracion: float = 50.0, veces: int = 1):
+    """`armado.hacer` con la previa y el reel, sin atar, montar ni dibujar: las pistas, lo pegado y los avisos."""
     from nudos import guion as G
     from nudos import mezcla as MZ
     from nudos import montaje as MO
@@ -1759,14 +1783,15 @@ def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, mo
     monkeypatch.setattr(G, "revisado", lambda spec: [])
     monkeypatch.setattr(G, "reel", lambda spec, por_que=False: [])
     monkeypatch.setattr(MO, "voces", lambda partes, aviso=None: {})
-    mo = SimpleNamespace(capitulos=[("apertura", 0.0, 1.0)], pasos=[], golpe=None, dichos=[], planos=[])
+    mo = SimpleNamespace(capitulos=[("apertura", 0.0, 1.0)], pasos=[], golpe=None, dichos=[], planos=[],
+                         duracion=duracion)
     monkeypatch.setattr(MO, "montar", lambda *a, **k: mo)
     monkeypatch.setattr(MO, "montar_reel", lambda *a, **k: mo)
     monkeypatch.setattr(MO, "camara_por_plano", lambda mo: {})
     monkeypatch.setattr(MO, "srt", lambda dichos: "")
     monkeypatch.setattr(MO, "youtube", lambda mo, spec: "")
     monkeypatch.setattr(prueba_atar, "mallas_anfitrion", lambda m: [])
-    dibujos, pistas, pegados = [], [], []
+    dibujos, pistas, pegados, avisos = [], [], [], []
     monkeypatch.setattr(A, "armar", lambda modelo, mo, salida, mallas, aviso: (dibujos.append(salida), {"segundos": 1.0})[1])
     monkeypatch.setattr(A, "pista", lambda modelo, mo, mallas, aviso: (pistas.append(1), SimpleNamespace(
         lufs=-14.0, pico=-1.5, ambiente="", viento=""))[1])
@@ -1776,10 +1801,29 @@ def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, mo
         Path(salida).write_bytes(b"video")
     monkeypatch.setattr(MZ, "pegar", pegar)
     modelo = SimpleNamespace(spec=SimpleNamespace(slug="as-de-guia"), fallas=[])
-    for _ in range(2):
-        A.hacer(modelo, previa=True, aviso=lambda *_: None)
+    for _ in range(veces):
+        A.hacer(modelo, previa=True, aviso=lambda *a: avisos.append(str(a[0]) if a else ""))
+    return pistas, pegados, avisos
+
+
+def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, monkeypatch):
+    """`python -m nudos video` (armado.hacer) arma la imagen, que se salta si ya está, y en cada corrida vuelve a hacer la
+    pista con el código de hoy (nudos/mezcla.py, foley.py, musica.py, ambiente.py y rafagas.py) y la pega: un cambio de la
+    mezcla llega al video sin dibujar nada. No hay firma del audio que lo salte (la de `video_pasos` es de los videos de T18)."""
+    pistas, pegados, _ = _hacer_de_mentira(tmp_path, monkeypatch, veces=2)
     assert len(pistas) == len(pegados) == 4 and len(set(pegados)) == 2
 
+
+def test_un_reel_de_mas_de_90_s_se_avisa(tmp_path, monkeypatch):
+    """Los reels duran lo que necesita el nudo (Gabriel, 23 dic: «Más largos»), y el más largo de los 33 dura 77 s: con más de
+    90, `python -m nudos video` lo avisa y lo hace igual. El video no lleva aviso, dure lo que dure."""
+    from nudos import guion as G
+    assert G.REEL_LARGO == 90.0
+    for duracion, cuantos in ((77.0, 0), (90.0, 0), (96.4, 1)):
+        _, pegados, avisos = _hacer_de_mentira(tmp_path, monkeypatch, duracion)
+        largos = [a for a in avisos if "reel largo" in a]
+        assert len(pegados) == 2 and len(largos) == cuantos, duracion
+        assert all("dura 96 s" in a and "más de 90" in a for a in largos)
 
 
 # --------------------------------------------------------------------------
@@ -2165,8 +2209,23 @@ def test_el_sol_de_la_apertura_queda_a_55_grados_de_la_camara(az, monkeypatch):
     assert {k for k in hoy if hoy[k] != lado[k]} == {"hdri_giro"}
 
 
-def test_solo_la_apertura_del_ballestrinque_lleva_el_sol_de_lado(monkeypatch):
-    m, mo, infos, n = _con_apertura("ballestrinque", monkeypatch)
+def test_el_sol_del_refuerzo_va_a_la_izquierda_de_la_mitad_de_su_apertura(monkeypatch):
+    # Abre desde el otro lado, y el sol de la escena se cuenta desde la cámara de antes (`Montaje.sol_de`).
+    from nudos import aspecto as AS
+    from nudos.spec import cargar
+    monkeypatch.setattr("nudos.recursos.recurso", lambda nombre: nombre)
+    cam = lambda az: {"pos": [math.sin(az), -math.cos(az), 1.0], "target": [0.0, 0.0, 0.0]}       # noqa: E731
+    mo = SimpleNamespace(sol_de=cam(0.3), cuadros=[SimpleNamespace(camara=cam(2.9 + 0.01 * i)) for i in range(20)])
+    escenas = {"campamento": {"aspecto": AS.ajustes_aspecto(AS.VIDEO["campamento"], 0.3)}}
+    giro = A._cielo(cargar("refuerzo-de-cabo"), escenas, SimpleNamespace(capitulo="apertura", escena="campamento", desde=0, hasta=20), mo)
+    monkeypatch.setattr(AS, "SOL_CAMPAMENTO", -55.0)
+    lado = AS.ajustes_aspecto(AS.VIDEO["campamento"], 3.0)["hdri_giro"]
+    assert abs(np.angle(np.exp(1j * (giro - lado)))) < 1e-9
+
+
+@pytest.mark.parametrize("slug", ["ballestrinque", "ocho"])
+def test_solo_la_apertura_lleva_el_sol_de_lado(slug, monkeypatch):
+    m, mo, infos, n = _con_apertura(slug, monkeypatch)
     con, quietos, escenas = A.rutas(m, mo, [], Path("x"))
     dados = []
     monkeypatch.setattr(A, "cuantos_blender", lambda *a: 1)
@@ -2178,19 +2237,21 @@ def test_solo_la_apertura_del_ballestrinque_lleva_el_sol_de_lado(monkeypatch):
     assert dados == [({quietos["seguridad"]["ruta"]}, hoy), (set(con[:n]), lado), (set(con[n:2 * n]), None), (set(con[2 * n:]), hoy)]
     assert escenas["campamento"]["aspecto"]["hdri_giro"] == hoy         # no toca el de la escena
     # Sin él, la apertura y el cierre, que aquí son iguales, comparten sus renders. Lo demás guarda su nombre.
-    monkeypatch.setattr(A, "SOL_APERTURA", {})
+    monkeypatch.setattr(A, "_cielo", lambda *a: None)
     sin, q, _ = A.rutas(m, mo, [], Path("x"))
     assert sin[:n] == sin[2 * n:] == con[2 * n:] and not set(con[:n]) & set(sin)
     assert con[n:] == sin[n:] and q["seguridad"]["ruta"] == quietos["seguridad"]["ruta"]
 
 
-def test_la_apertura_de_los_demas_nudos_no_cambia(monkeypatch):
+def test_la_apertura_de_los_pilotos_no_cambia(monkeypatch):
     from nudos.spec import cargar
     slugs = sorted(r.stem for r in (RAIZ / "specs").glob("*.yaml"))
     assert len(slugs) == 36
     p = SimpleNamespace(capitulo="apertura", escena="campamento")
-    assert [s for s in slugs if A._cielo(cargar(s), {"campamento": {"aspecto": {"hdri_giro": 0.0}}}, p) is not None] == ["ballestrinque"]
-    m, mo, _, _ = _con_apertura("ballestrinque-doble", monkeypatch)
+    giros = {s: A._cielo(cargar(s), {"campamento": {"aspecto": {"hdri_giro": 0.0}}}, p) for s in slugs}
+    assert {s for s, g in giros.items() if g is None} == set(A.PILOTOS_HECHOS)
+    assert {g for g in giros.values() if g is not None} == {math.radians(-70.0)}      # el del ballestrinque, que ya se eligió
+    m, mo, _, _ = _con_apertura("as-de-guia", monkeypatch)
     con = A.rutas(m, mo, [], Path("x"))
-    monkeypatch.setattr(A, "SOL_APERTURA", {})
+    monkeypatch.setattr(A, "_cielo", lambda *a: None)
     assert A.rutas(m, mo, [], Path("x"))[:2] == con[:2]

@@ -275,10 +275,10 @@ error:
     encima.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con el seno entrando por encima, y sale un nudo simple con la cuerda
-    doble, más chico que el ocho. Se carga la gaza, y el nudo se aprieta tanto que, sin la
-    carga, queda trabado y no se afloja. Después, el ocho bien hecho aguanta la misma carga y,
-    sin ella, se afloja doblándolo.
+    El último paso, quieto, con el seno entrando a la vuelta por encima y saliendo por
+    debajo: es un nudo simple con la cuerda doble. Después, el mismo paso bien hecho, con el
+    seno entrando por debajo y saliendo por encima.
+  uso: ninguno
   encuadre:
     x: [-10.0, 5.0]
     y: [-10.0, 6.0]

@@ -287,9 +287,10 @@ error:
     deshazla y vuelve a hacerla, con la cuerda que viene de los tres tramos por encima.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    La margarita se termina con la vuelta de la izquierda al revés, y se tira de los dos firmes:
-    la vuelta no aprieta el seno, el seno se escapa y ese lado se deshace al primer tirón.
-    Después, la margarita bien hecha aguanta el mismo tirón.
+    El tercer paso, quieto, con la vuelta de la izquierda al revés: la cuerda que va al
+    firme pasa por encima. Después, el mismo paso bien hecho, con la cuerda que viene de los
+    tres tramos por encima.
+  uso: ninguno
   encuadre:
     x: [-7.8, -0.3]
     y: [-6.0, 0.5]

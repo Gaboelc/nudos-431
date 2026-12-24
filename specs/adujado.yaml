@@ -175,9 +175,9 @@ error:
     y se enreda. Ciérralos uno por encima, y otro por debajo.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    La aduja se hace con los senos cerrados todos por encima, y se suelta: la cuerda sale
-    torcida, se forman cocas y se enreda. Después, la aduja bien hecha se suelta limpia, sin
-    enredarse.
+    El primer paso, quieto, con los dos senos cerrados por encima del extremo. Después, el
+    mismo paso bien hecho, con el primero por encima y el segundo por debajo.
+  uso: ninguno
   otros:
     - titulo: El seno sin pasar por la punta
       texto: >-

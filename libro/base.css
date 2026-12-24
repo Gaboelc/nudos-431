@@ -20,6 +20,10 @@
   --celda: 58mm;
   --alto: 64mm;
   --hueco: 5.5mm;
+  /* Lo que pide la imprenta (config/libro.yaml): el libro lo escribe encima. Del lado del resorte
+     va --resorte y del otro, lo que falta para 31 mm: la rejilla de las fichas no cambia. */
+  --resorte: 19mm;
+  --sangre: 0mm;
   --mono: "IBM Plex Mono", monospace;
   --display: "Big Shoulders Display", sans-serif;
 }

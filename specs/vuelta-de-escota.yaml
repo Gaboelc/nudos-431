@@ -215,9 +215,9 @@ error:
     Sácalo y vuelve a pasarlo por debajo de ese tramo.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    La vuelta se termina con el chicote por encima de la delgada y se tira de los dos firmes:
-    el chicote no queda trabado, la delgada se sale del seno y las cuerdas se separan.
-    Después, la vuelta bien hecha se aprieta y aguanta el mismo tirón.
+    El último paso, quieto, con el chicote por encima del tramo de la delgada que salió del
+    seno. Después, el mismo paso bien hecho, con el chicote por debajo de ese tramo.
+  uso: ninguno
   encuadre:
     x: [-3.0, 7.5]
     y: [-3.0, 8.5]

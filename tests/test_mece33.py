@@ -169,7 +169,8 @@ def test_el_pasto_no_entra_en_las_huellas_de_hoy():
 def test_el_viento_del_pasto_es_el_de_su_cuerda(nombre):
     m = M3.movimiento(nombre, escena())
     assert (m.fuerza, m.cerca, m.lejos) == (M.FUERZAS["un-poco-mas"], M3.CERCA, M3.LEJOS) and m.tope > 0
-    D = np.array([m.desde([0.0, 0.0, 50.0]).doblez([0.0], [0.0], t)[0] for t in np.arange(0.25, 6.0, 0.25)])
+    # Hasta los 9,5 s: la ráfaga de la lona de la leña llega después de los 6.
+    D = np.array([m.desde([0.0, 0.0, 50.0]).doblez([0.0], [0.0], t)[0] for t in np.arange(0.25, 9.5, 0.25)])
     # Se mece con ganas en alguna ráfaga, sin pasarse mucho de la fuerza.
     assert 0.25 * m.fuerza < np.hypot(*D.T).max() < 1.6 * m.fuerza
 
@@ -191,9 +192,10 @@ def test_los_estorbos_son_los_de_cerca_y_a_la_altura_del_pasto(tmp_path):
     malla = tmp_path / "tienda.npz"
     np.savez(malla, vertices=np.array([[100.0, -127, 0], [170, -127, 0], [170, -127, 80], [100, -127, 80]]), caras=np.array([[0, 1, 2, 3]]))
     d = datos([c], [DESDE + 10])
-    d["objetos"] += [{"tipo": "tienda", "nombre": "tienda", "malla": str(malla)}, {"tipo": "arbol", "nombre": "arbol", "en": [200.0, -200.0], "r": 12.5}]
+    d["objetos"] += [{"tipo": "tienda", "nombre": "tienda", "malla": str(malla)}, {"tipo": "arbol", "nombre": "arbol", "en": [200.0, -200.0], "r": 12.5},
+                      {"tipo": "tronco", "nombre": "tronco", "a": [120.0, -120.0, 6.0], "b": [140.0, -120.0, 6.0], "r": [6.0, 4.0]}]
     por = {r: P for P, r in M3.estorbos(d, e, [DESDE + 10, DESDE + 11], [c["pos"]])}
-    assert set(por) == {0.55, 1.5, 0.05, 12.5 * 1.35}
+    assert set(por) == {0.55, 1.5, 0.05, 12.5 * 1.35, 6.0}                 # el tronco, con su punta más gruesa
     for P in por.values():
         assert P[:, 2].max() < M3.ALTO and P[:, 2].min() > -1.0
     assert por[1.5][:, 0].max() < 1000                                   # la otra estaca queda lejos

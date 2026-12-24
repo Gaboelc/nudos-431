@@ -7,6 +7,8 @@ en docs/formato-spec.md, «Las formas de los otros errores».
 
 Una forma no se guarda: se arma al montar el video, y la huella de la imagen de un cuadro quieto (`armado.rutas`) es
 la de su cuerda. Por eso cambiar una vuelve a dibujar solo ese error. Unidades: diámetros (8 mm).
+
+El archivo también puede llevar `error`: desde dónde se mira el error principal si se ve quieto (`vista_del_error`).
 """
 from __future__ import annotations
 
@@ -16,13 +18,16 @@ import numpy as np
 import yaml
 
 from . import SPECS
+from .cruces import SecuenciaError, leer_secuencias
 from .spec import CLAVE_SOBRE, SpecError, _anfitrion, _encuadre, _paso, _segmentos
 
 CARPETA = SPECS / "otros"
+CUERDAS = CARPETA / "cuerdas"
 CAMPOS = {"titulo", "paso", "bien", "como", "corta", "trazado", "secuencia", "segmentos", "resaltar", "anfitrion",
-          "metodo", "encuadre"}
-MANERAS = ("como", "corta", "trazado", "metodo")
+          "metodo", "cuerda", "encuadre"}
+MANERAS = ("como", "corta", "trazado", "metodo", "cuerda")
 MISMO_LUGAR = 0.5            # d
+CERCA, SE_JUNTAN = 1.6, 8.0  # d: si terminan a menos de CERCA, las dos colas se juntan en los primeros SE_JUNTAN d
 TERMINADO = "terminado"      # `bien`: se compara con el nudo ya apretado, y no con el paso
 
 
@@ -39,6 +44,7 @@ class Forma:
     metodo: tuple | None = None            # en un nudo de plantilla: la plantilla, hasta dónde llega y qué va mal
     anfitrion: object | None = None        # el de `trazado`, si no es el del nudo: una tabla en vez del palo
     encuadre: object | None = None         # lo que se ve, si no es el nudo entero
+    cuerda: tuple | None = None            # la que calculó el motor (nudos/otros_tirados.py): su nombre y su secuencia
 
 
 @dataclass(frozen=True)
@@ -51,6 +57,40 @@ class Quieta:
     bien: str | None = None
     mallas: list | None = None      # lo que se dibuja en lugar del anfitrión
     encuadre: object | None = None  # lo que se ve, si no es el nudo entero
+    giro: float = 0.0               # grados que gira la cámara alrededor del nudo, desde donde lo mira el video
+    giro_vertical: float | None = None      # y en el reel, si es otro
+
+
+def _datos(spec) -> dict:
+    """Lo que trae `specs/otros/<slug>.yaml`; vacío si no hay archivo."""
+    ruta = CARPETA / f"{spec.slug}.yaml"
+    if not ruta.exists():
+        return {}
+    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
+    if (not isinstance(datos, dict) or not datos or not set(datos) <= {"formas", "error"}
+            or not isinstance(datos.get("formas", []), list)):
+        raise SpecError(f"specs/otros/{ruta.name}: lleva «formas», una lista, y, si quiere, «error»")
+    return datos
+
+
+def vista_del_error(spec) -> tuple[object | None, float, float | None]:
+    """Lo que se ve y cuánto gira la cámara en el error principal que va quieto (`uso: ninguno`), si no alcanza con el
+    encuadre de la ficha: en la vuelta de cornamusa, la diagonal tapaba el cruce que cambia (Gabriel, 23 dic). Al final, el
+    giro del reel, o None si es el mismo: en el del tensor ajustable, la estaca tapaba la punta del chicote solo en el malo."""
+    d = _datos(spec).get("error")
+    falla = lambda msg: SpecError(f"specs/otros/{spec.slug}.yaml: «error»: {msg}")   # noqa: E731
+    if d is None:
+        return None, 0.0, None
+    if not isinstance(d, dict) or not d or not set(d) <= {"encuadre", "giro", "giro_vertical"}:
+        raise falla("lleva «encuadre», «giro» o «giro_vertical»")
+    for k in {"giro", "giro_vertical"} & set(d):
+        if isinstance(d[k], bool) or not isinstance(d[k], (int, float)) or not -180 <= d[k] <= 180:
+            raise falla(f"«{k}» son grados, de -180 a 180")
+    if spec.error is None or spec.error.uso != "ninguno":
+        raise falla("es de un error que se ve quieto (`uso: ninguno`)")
+    vertical = d.get("giro_vertical")
+    return (None if d.get("encuadre") is None else _encuadre(d["encuadre"], falla), float(d.get("giro", 0.0)),
+            None if vertical is None else float(vertical))
 
 
 def formas(spec) -> dict[str, Forma]:
@@ -63,12 +103,9 @@ def formas(spec) -> dict[str, Forma]:
     def falla(msg: str) -> SpecError:
         return SpecError(f"specs/otros/{ruta.name}: {msg}")
 
-    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
-    if not isinstance(datos, dict) or set(datos) != {"formas"} or not isinstance(datos["formas"], list):
-        raise falla("lleva solo «formas», una lista")
     titulos = [o.titulo for o in spec.error.otros] if spec.error is not None else []
     out: dict[str, Forma] = {}
-    for d in datos["formas"]:
+    for d in _datos(spec).get("formas", []):
         titulo = d.get("titulo") if isinstance(d, dict) else None
         if titulo not in titulos:
             raise falla(f"«{titulo}» no es el título de un error de «otros» en specs/{spec.slug}.yaml, que tiene: "
@@ -97,6 +134,8 @@ def _manera(spec, d: dict, falla) -> Forma:
         raise falla(f"«bien» solo puede ser «{TERMINADO}»")
     if d.get("metodo") is not None:
         return Forma(d["titulo"], n, bien, metodo=_metodo(spec, n, d["metodo"], falla))
+    if d.get("cuerda") is not None:
+        return Forma(d["titulo"], n, bien, cuerda=_cuerda(d, falla))
     if como is not None:
         if not isinstance(como, dict) or not {"paso"} <= set(como) <= {"nudo", "paso"}:
             raise falla("«como» lleva «paso» y, si es de otro nudo, «nudo»")
@@ -114,6 +153,20 @@ def _manera(spec, d: dict, falla) -> Forma:
         raise falla("por ahora, el «anfitrion» de una forma solo puede ser un tablón")
     return Forma(d["titulo"], n, bien, None, None, _trazado(spec, n, d, anfitrion or spec.anfitrion, falla),
                  None, anfitrion)
+
+
+def _cuerda(d: dict, falla) -> tuple[str, tuple[str, ...] | None]:
+    """La cuerda guardada en CUERDAS y, si se busca desde arriba, los cruces con que se ve."""
+    if {"segmentos", "resaltar", "anfitrion"} & set(d):
+        raise falla("«segmentos», «resaltar» y «anfitrion» van con «trazado»")
+    if not (CUERDAS / f"{d['cuerda']}.txt").exists():
+        raise falla(f"falta la cuerda specs/otros/cuerdas/{d['cuerda']}.txt: la calcula `python -m nudos.otros_tirados`")
+    if d.get("secuencia") is None:
+        return d["cuerda"], None
+    try:
+        return d["cuerda"], leer_secuencias({"": str(d["secuencia"])})[""]
+    except SecuenciaError as e:
+        raise falla(str(e)) from None
 
 
 def _metodo(spec, n: int, d, falla) -> tuple:
@@ -191,6 +244,8 @@ def _pose(modelo, f: Forma, otro_modelo=_otro_modelo, terminado=None) -> Quieta:
         de = modelo if slug == modelo.spec.slug else otro_modelo(slug)
         p = poses_atado(de)[n - 1]
         return Quieta(f.paso, np.asarray(p.puntos, float), p.resaltado, getattr(p, "visible", None), f.bien)
+    if f.cuerda is not None:
+        return Quieta(f.paso, construida(modelo.spec, f).puntos, bien=f.bien)
     p = poses_atado(modelo)[f.paso - 1]
     if f.corta is not None:
         if f.bien is not None:
@@ -221,7 +276,9 @@ def construida(spec, f: Forma):
     """El resultado de construir el trazado o el método de una forma, como cualquier paso. TrazadoError si tiene
     fallas."""
     from .libre import TrazadoError, construir_paso
-    if f.metodo is not None:
+    if f.cuerda is not None:
+        r = _guardada(f)
+    elif f.metodo is not None:
         from .plantillas import pasos
         from .puno_desigual import CuerdaDesigual, PunoDesigual
         plantilla, hasta, mal = f.metodo
@@ -240,6 +297,25 @@ def construida(spec, f: Forma):
     if r.fallas:
         raise TrazadoError(f"{spec.slug}, «{f.titulo}»: " + "; ".join(r.fallas))
     return r
+
+
+def _guardada(f: Forma):
+    """La cuerda de CUERDAS, a paso parejo, medida como la de un paso del motor. La secuencia se compara si la forma la trae:
+    los cruces del puño y del anillo no se buscan desde arriba."""
+    from scipy.interpolate import CubicSpline
+    from .cruces import encontrar_cruces, secuencia_obtenida
+    from .libre import H, LIMITES_MOTOR, _resultado
+    nombre, secuencia = f.cuerda
+    C = np.loadtxt(CUERDAS / f"{nombre}.txt", encoding="utf-8")
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+    fina = CubicSpline(s, C)(np.linspace(0.0, s[-1], 20 * len(C)))
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(fina, axis=0), axis=1))])
+    u = np.linspace(0.0, s[-1], int(round(s[-1] / H)) + 1)
+    X = np.column_stack([np.interp(u, s, fina[:, i]) for i in range(3)])
+    h = float(u[1])
+    if secuencia is None:
+        secuencia = secuencia_obtenida(X, h, encontrar_cruces(X, h))
+    return _resultado(f.paso, X, h, secuencia, None, limites=LIMITES_MOTOR)
 
 
 def _trazada(p, r, f: Forma) -> tuple[np.ndarray, tuple | None]:
@@ -286,6 +362,26 @@ def _trazadas(p, r) -> tuple[np.ndarray, tuple | None, np.ndarray | None]:
             resaltado = tuple(a * h + antes + x for x in sub.resaltado)
         partes.append(X)
     return np.vstack(partes), resaltado, visible
+
+
+def con_su_cola(p, q) -> np.ndarray:
+    """La cuerda de la pose p, un paso con el error, con la cola de q, el mismo paso bien hecho, si las dos terminan en el
+    mismo lugar: solo se distingue lo que el error cambia. Acostada derecho después de la punta, la de p puede atravesar
+    otra cuerda: en el pescador, la de la azul pasaba por dentro de la vuelta de la crema (23 dic).
+    Si terminan cerca, pero no en el mismo lugar, se junta con ella de a poco, sin bajar más que las dos (la mesa): en el
+    ballestrinque doble, el error acaba 1,5 d más abajo, y su cola salía derecho mientras la del bien hecho se doblaba."""
+    X, fin = np.array(p.puntos, float), q.tramo_ficha()[1]
+    corre = X[fin] - q.puntos[fin]
+    lejos = np.linalg.norm(corre)
+    if q.bolsa is None and len(X) == len(q.puntos) and lejos < CERCA:
+        cola = np.array(q.puntos[fin + 1:], float)
+        if lejos < MISMO_LUGAR or not len(cola):
+            X[fin + 1:] = cola + corre
+        else:
+            s = np.arange(1, len(cola) + 1) * p.h / SE_JUNTAN
+            X[fin + 1:] = cola + (0.5 + 0.5 * np.cos(np.pi * np.minimum(s, 1.0)))[:, None] * corre
+            X[fin + 1:, 2] = np.maximum(X[fin + 1:, 2], min(X[fin, 2], cola[:, 2].min()))
+    return X
 
 
 def cortada(p, queda: float, X=None) -> np.ndarray:

@@ -113,8 +113,21 @@ def texto_visible(documento: str) -> str:
 # --------------------------------------------------------------------------
 # HTML
 # --------------------------------------------------------------------------
-def html_ficha(modelo: Modelo, imagenes: str = "impresion") -> str:
-    """La ficha en HTML. «imagenes» es la carpeta de las imágenes, relativa al HTML."""
+def _pies(nombre: str, url: str, logo: str, folio: int | None) -> tuple[str, str]:
+    """Lo que va en el pie de las dos páginas. En el libro («folio», la página izquierda), el número de
+    página va en la esquina de afuera, lejos del resorte; en la ficha suelta, «1 de 2» y «2 de 2»."""
+    def grupo(texto: str) -> str:
+        return f'<span class="grupo"><img class="logo" src="{logo}" alt=""><span>{texto}</span></span>'
+    izq, der = grupo("Grupo Guías y Scouts Huetares 431 · Libro de nudos"), grupo("Grupo Guías y Scouts Huetares 431")
+    if folio is None:
+        return f"{izq}<span>{nombre} · 1 de 2</span>", f"{der}<span>{url} · 2 de 2</span>"
+    return (f'<span><span class="folio">{folio}</span>{nombre}</span>{izq}',
+            f'{der}<span>{url}<span class="folio">{folio + 1}</span></span>')
+
+
+def html_ficha(modelo: Modelo, imagenes: str = "impresion", folio: int | None = None) -> str:
+    """La ficha en HTML. «imagenes» es la carpeta de las imágenes, relativa al HTML, y «folio», el
+    número de su página izquierda en el libro; sin él, es la ficha suelta."""
     s = modelo.spec
     esc = html.escape
     img = lambda nombre: f'{imagenes}/{nombre}.png'
@@ -164,7 +177,11 @@ def html_ficha(modelo: Modelo, imagenes: str = "impresion") -> str:
     logo = "data:image/svg+xml;base64," + base64.b64encode((LIBRO / "logo-431.svg").read_bytes()).decode("ascii")
     css = "\n".join((LIBRO / n).read_text(encoding="utf-8") for n in ("base.css", "ficha.css"))
     plantilla = (LIBRO / "ficha.html").read_text(encoding="utf-8").replace("{{css}}", css)
+    url_corta = esc(url.removeprefix("https://").rstrip("/"))
+    pie_izq, pie_der = _pies(esc(s.nombre), url_corta, logo, folio)
     return rellenar(plantilla, {
+        "pie_izq": pie_izq,
+        "pie_der": pie_der,
         "fuentes": (SITIO / "vendor" / "fuentes").as_uri(),
         "logo": logo,
         "nombre": esc(s.nombre),
@@ -176,7 +193,7 @@ def html_ficha(modelo: Modelo, imagenes: str = "impresion") -> str:
         "numeros": numeros,
         "clase_intro": " con-numeros" if numeros else "",
         "qr": "      " + qr_svg(url),
-        "url_corta": esc(url.removeprefix("https://").rstrip("/")),
+        "url_corta": url_corta,
         "pasos_izq": "\n".join(paso(p) for p in s.pasos[:PASOS_IZQUIERDA]),
         "pasos_der": "\n".join(paso(p) for p in s.pasos[PASOS_IZQUIERDA:]),
         "error": error,
@@ -190,20 +207,27 @@ def html_ficha(modelo: Modelo, imagenes: str = "impresion") -> str:
 # --------------------------------------------------------------------------
 # PDF
 # --------------------------------------------------------------------------
-def ficha(modelo: Modelo, carpeta: Path) -> Path:
-    """Escribe carpeta/ficha.pdf (y ficha.html, para revisarla). Las imágenes tienen que
-    estar ya en carpeta/impresion: las genera nudos.imprimir."""
+def html_comprobado(modelo: Modelo, imagenes: str = "impresion", folio: int | None = None) -> str:
+    """html_ficha, si a la especificación no le falta nada, el nudo no tiene fallas y el texto no usa
+    términos propios de una sección."""
     faltan = faltantes(modelo)
     if faltan:
         raise FichaError(f"{modelo.spec.slug}: a la especificación le falta {', '.join(faltan)}.")
     if modelo.fallas:
         raise FichaError("El nudo tiene fallas; no se genera la ficha:\n"
                          + "\n".join(f"  - {f}" for f in modelo.fallas))
-    documento = html_ficha(modelo)
+    documento = html_ficha(modelo, imagenes, folio)
     encontrados = terminos_encontrados(texto_visible(documento))
     if encontrados:
         raise FichaError("La ficha usa términos propios de una sección, que solo van en los anexos: "
                          + ", ".join(encontrados))
+    return documento
+
+
+def ficha(modelo: Modelo, carpeta: Path) -> Path:
+    """Escribe carpeta/ficha.pdf (y ficha.html, para revisarla). Las imágenes tienen que
+    estar ya en carpeta/impresion: las genera nudos.imprimir."""
+    documento = html_comprobado(modelo)
     origen = carpeta / "ficha.html"
     origen.write_text(documento, encoding="utf-8")
     destino = carpeta / "ficha.pdf"

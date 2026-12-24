@@ -60,6 +60,11 @@ def _del_redondo(e):
     return campo()
 
 
+def _del_roto(e):
+    from .escenas33.tensor import campo
+    return campo()
+
+
 def _del_toldo(e):
     from .toldo import viento
     return viento()
@@ -70,10 +75,35 @@ def _del_arbol(e):
     return campo()
 
 
+def _de_la_cornamusa(e):
+    from .escenas33.cornamusa import campo
+    return campo()
+
+
+def _de_la_aguja(e):
+    from .escenas33.aguja import campo
+    return campo()
+
+
+def _del_fugitivo(e):
+    from .escenas33.fugitivo import campo
+    return campo()
+
+
+def _de_las_argollas(e):
+    from .escenas33.argollas import campo
+    return campo()
+
+
 # El campo de cada escena con viento. Una escena nueva que lo tenga se agrega aquí: lo cuida
 # `test_mece33.test_toda_escena_con_viento_mece_su_pasto`.
 VIENTOS = {"viento-a-la-estaca": _del_tensor, "viento-a-la-anilla": _de_la_anilla, "viento-al-arbol": _del_arbol,
-           "asta-de-dos-palos": _del_redondo, "ojal-del-toldo": _del_toldo}
+           "asta-de-dos-palos": _del_redondo, "ojal-del-toldo": _del_toldo, "cumbrera-tensa": _del_toldo,
+           "viento-roto": _del_roto, "cuerda-del-toldo": _del_toldo,
+           "esquina-en-la-cumbrera": _del_toldo,
+           "driza-en-la-cornamusa": _de_la_cornamusa, "destorcedor-de-la-bandera": _de_la_aguja,
+           "lona-de-la-lena": _del_fugitivo,
+           "tendedero-de-argollas": _de_las_argollas, "anillo-del-prusik": _del_toldo}
 
 
 def movimiento(escena: str, e) -> M.Mece | None:
@@ -176,7 +206,7 @@ def estorbos(datos: dict, e, ks, desde) -> list:
             sueltos.append((z["vertices"].astype(float), 0.05))
     for o in datos["objetos"]:
         if "a" in o and "b" in o and "r" in o:
-            sueltos.append((_recta(o["a"], o["b"]), float(o["r"])))
+            sueltos.append((_recta(o["a"], o["b"]), float(np.max(o["r"]))))        # los troncos y las ramas traen dos
         elif o["tipo"] in ("arbol", "poste"):
             sueltos.append((_recta([*o["en"], 0.0], [*o["en"], ALTO]), float(o["r"]) * (1.35 if o["tipo"] == "arbol" else 1.0)))
         elif o["tipo"] in ("tienda", "lona-pila") and "malla" in o:

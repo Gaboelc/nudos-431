@@ -568,7 +568,7 @@ def vineta_y_grano(im: Image.Image, semilla: int = 0) -> Image.Image:
 # La prueba entera, el costo y la página
 # --------------------------------------------------------------------------
 CUADROS_VIDEO = 7200        # cuadros en 4K del video largo de un nudo (unos 2 min a 60 fps)
-CUADROS_REEL = 3000         # cuadros en 1080 × 1920 del reel (de 45 a 60 s)
+CUADROS_REEL = 3000         # cuadros en 1080 × 1920 del reel (50 s a 60 cuadros)
 NUDOS = 36
 META_DIAS = 14.0            # la meta de Gabriel: unas 2 semanas para los 36 nudos
 TOMAS_VIDEO = ("paso4", "amarre")    # las que se parecen a un cuadro del video: su promedio
@@ -937,6 +937,32 @@ def escenario_video(Xs, mallas, az: float) -> dict:
     for m in mallas or []:
         pts.append(np.asarray(m["pos"], float).reshape(-1, 3)[::7])
     return _escenario(np.vstack(pts), np.asarray(Xs[-1], float), az)
+
+
+def agrandar_mesa(esc: dict, semi: float) -> None:
+    """Lleva la mesa de `esc` (`escenario_video`) a media mesa de `semi` d, como poco, y el fondo con ella: así el canto
+    queda fuera del cuadro. La luz no cambia."""
+    antes = esc["mesa"]["semi"]
+    esc["mesa"]["semi"] = [max(s, semi) for s in antes]
+    esc["fondo"]["radio"] += float(math.hypot(*esc["mesa"]["semi"]) - math.hypot(*antes))
+
+
+def borde_en_la_mesa(camara, formato: float) -> np.ndarray:
+    """Dónde cae en el plano de la mesa (z = 0), en d, el borde del cuadro de `camara`, de proporción `formato` (ancho entre alto):
+    21 puntos por lado, y en inf los que miran al horizonte o por encima."""
+    pos, mira = (np.asarray(camara[k], float) for k in ("pos", "target"))
+    atras = (pos - mira) / np.linalg.norm(pos - mira)
+    der = np.cross([0.0, 0.0, 1.0], atras)
+    der = der / np.linalg.norm(der)
+    arriba = np.cross(atras, der)
+    alto = math.tan(math.radians(camara["fov"]) / 2)
+    s, uno = np.linspace(-1.0, 1.0, 21), np.ones(21)
+    u = np.vstack([np.column_stack(q) for q in ((s, uno), (s, -uno), (uno, s), (-uno, s))])
+    D = u[:, :1] * alto * formato * der + u[:, 1:] * alto * arriba - atras
+    baja = D[:, 2] < -1e-6
+    P = np.full((len(D), 2), np.inf)
+    P[baja] = (pos - pos[2] / D[baja, 2:] * D[baja])[:, :2]
+    return P
 
 
 def focos(cuadros, fps: int) -> list[float]:

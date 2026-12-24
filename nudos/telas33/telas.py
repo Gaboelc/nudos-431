@@ -542,9 +542,9 @@ class Vuelve:
         return E, [(i, self.k[:, None] * u - self.quita)], [(i, i, self.k[:, None, None] * np.eye(3))]
 
 
-def lona_de_la_lena(d: dict, campo: Campo, segundos: float, aviso=print, guarda=None) -> Tela:
+def lona_de_la_lena(d: dict, campo: Campo, segundos: float, aviso=print, guarda=None, esquina=None) -> Tela:
     """La lona café (los datos de su objeto en `lugares.lena`) en el viento `campo`, desde la aprobada; choca consigo misma.
-    La cuerda del fugitivo no se mueve."""
+    `esquina(t)` dice dónde está en cada tiempo la esquina que sostiene la cuerda del fugitivo: sin ella, quieta."""
     m = L.lona_sobre_la_pila(d["pila"], d["esquina"])
     nx, ny = 41, 31
     lona = LonaCosida([Pano(m["V"].reshape(nx, ny, 3), afuera=Z)], **LONA)
@@ -552,7 +552,8 @@ def lona_de_la_lena(d: dict, campo: Campo, segundos: float, aviso=print, guarda=
     fijo = np.zeros(lona.n, bool)
     for p in m["piedras"]:
         fijo |= np.linalg.norm(lona.X0 - p, axis=1) < PIEDRA_R
-    fijo[donde[-1]] = True
+    un = [] if esquina is None else [Union(int(donde[-1]), -1, k=K_OJAL, ancla=esquina(0.0))]
+    fijo[donde[-1]] = esquina is None
     Lp, A, H = d["pila"]["medidas"]
     cx, cy = d["pila"]["centro"]
     pila = caja([cx, cy, H / 2], np.array([Lp / 2, A / 2, H / 2]) + 0.5, L.CANTO)       # la aprobada va a 0,6
@@ -560,12 +561,16 @@ def lona_de_la_lena(d: dict, campo: Campo, segundos: float, aviso=print, guarda=
     # Con el peso de lo de arriba, la tela no se corre: el roce.
     choca = [Contacto(MallaPropia(lona.X0, donde[triangulos(m["F"])], mu=LONA_ROCE,
                                   **{q: LONA_PROPIO[q] for q in ("dmin", "dhat")}), todos, kappa=LONA_PROPIO["kappa"])]
-    c = ConApoyos([(PiezaCerrada(lona), lona.X0)], fijos=np.flatnonzero(fijo), apoyos=[Apoyo(todos, pila, mu=LONA_ROCE)],
+    c = ConApoyos([(PiezaCerrada(lona), lona.X0)], un, fijos=np.flatnonzero(fijo), apoyos=[Apoyo(todos, pila, mu=LONA_ROCE)],
                   suelos=[Suelo(todos, 0.4, k=40.0)], contactos=choca)
     quita = c._propia(lona.X0.ravel(), 1, False)[1].reshape(-1, 3)
     cuelga = np.maximum(lona.X0[:, 2].max() - lona.X0[:, 2], LONA_CUELGA)
     c.apoyos.append(Vuelve(lona.X0, quita, lona.peso / cuelga))
-    X, med = mover(c, campo, segundos, 0.0, None, aviso, 0.0, "lona de la leña", guarda=guarda)
+
+    def antes(t):
+        for u in un:
+            u.ancla = esquina(t)
+    X, med = mover(c, campo, segundos, 0.0, antes, aviso, 0.0, "lona de la leña", guarda=guarda)
     return Tela("lona-pila", np.asarray(X)[:, donde], m["F"], med)
 
 

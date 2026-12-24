@@ -1,0 +1,9 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/mariposa-alpina.yaml.
+formas:
+  # El motor tiró solo del firme de la derecha: ese lado se cerró, el otro quedó suelto y la gaza se corrió. El firme se salió de
+  # la vuelta de la izquierda por donde había entrado (los cruces 1 y 6), y ningún otro cruce cambia.
+  - titulo: Apretarlo de un solo lado
+    paso: 7
+    bien: terminado       # contra el nudo apretado
+    cuerda: mariposa-de-un-lado
+    secuencia: "4U 7O 2U 9O 11U 12U 3O 4O 7U 8U 12O 13O 14O 11O 9U 10U 5O 14U 13U 3U 8O 2O 10O 5U"

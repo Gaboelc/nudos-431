@@ -245,9 +245,10 @@ error:
     del borde de abajo del primer lazo, y por debajo del de arriba.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El tensor se arma con el segundo lazo debajo del primero, sin meterlo, y se tira del
-    chicote: el primer lazo no lo aprieta, el nudo de arriba se desarma y la cuerda no se tensa.
-    Después, el tensor bien hecho tensa la cuerda con el mismo tirón.
+    El cuarto paso, quieto, con el segundo lazo debajo del primero, sin meterlo. Después, el
+    mismo paso bien hecho, con la punta del segundo lazo por encima del borde de abajo del
+    primero y por debajo del de arriba.
+  uso: ninguno
   otros:
     - titulo: El nudo muy cerca del palo
       texto: >-

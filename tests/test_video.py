@@ -191,9 +191,48 @@ def test_los_nudos_y_pasos_con_la_camara_cerca():
     # abría la toma de los pasos 3 a 6. El 17 dic, «aplicale lo mismo a todos los que consideres»: la
     # liberación rápida en los pasos 1 a 3 y el fugitivo en el 1, el 2 y el 4, donde el nudo queda chico. El 19
     # dic, la liberación 4 también («Sí, acércala»), y el pescador doble entero, por los pasos del medio
-    # («Sí, los tres»). El 22 dic, la silla 3, para que la cuerda que entra por la derecha no la aleje.
+    # («Sí, los tres»). El 22 dic, la silla 3, para que la cuerda que entra por la derecha no la aleje. El 23, el ocho
+    # doble 2 a 4 («Más cerca»): el nudo se veía chico y asomaba el borde de la mesa; y los cuatro que se veían igual de
+    # chicos (silla, español, mariposa y tensor), con sus apretados. El 24, la cornamusa 4, para acercarse solo en parte,
+    # y la escota 3, que iba a 113 d.
     from nudos.video import ENCUADRE_CERCA
     assert ENCUADRE_CERCA == {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble",
                               ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
                               ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
-                              ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4), ("silla-de-bombero", 3)}
+                              ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4), ("silla-de-bombero", 3),
+                              ("silla-de-bombero", 4), ("silla-de-bombero", 7), ("silla-de-bombero", 8),
+                              ("as-de-guia-espanol", 4), ("as-de-guia-espanol", 6), ("as-de-guia-espanol", 7), ("as-de-guia-espanol", 8),
+                              ("mariposa-alpina", 8), ("tensor", 5), ("tensor", 6), ("tensor", 7),
+                              ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4),
+                              ("vuelta-de-cornamusa", 4), ("vuelta-de-escota", 3)}
+
+
+def test_el_firme_se_dibuja_mas_largo_sin_tocar_la_cuerda():
+    # El ocho doble 4 (la gestora, 23 dic): se veía dónde empieza el firme. El tramo de más sale recto y apoyado en la mesa.
+    from nudos.video import FIRME_EMPALME, dibujada, tramos_de, velocidad_vista, visto
+    h, n = 0.2, 101
+    x = np.arange(n) * h
+    X = np.c_[x, np.zeros(n), 0.5 + 0.7 * np.exp(-((x - 1.0) / 0.4) ** 2)]       # la cuerda empujada: se levanta en el arranque
+    cs = [Cuadro(X + [0.05 * k, 0, 0], 4, "enhebrar", (12.0, 16.0)) for k in range(3)]
+    assert np.array_equal(dibujada(cs[1], h)[0], visto(cs[1], h)[0])
+    antes, v = tramos_de(cs[1], n, h, False), velocidad_vista(cs, 1, 60, h)
+    for c in cs:
+        c.firme = np.array([-30.0, 0.0])
+    Y, s = dibujada(cs[1], h)
+    k, m = 150, int(round(FIRME_EMPALME / h))
+    assert len(Y) == n + k and np.array_equal(Y[k + m:], cs[1].X[m:])
+    assert np.allclose(np.diff(s), h) and s[k] == pytest.approx(0) and s[0] == pytest.approx(-30.0)
+    assert np.allclose(Y[:k + m, 1], 0) and np.allclose(np.diff(Y[:k + m, 0]), h)
+    assert np.allclose(Y[:k, 2], 0.5) and np.abs(np.diff(Y[:, 2], 2)).max() < 0.02
+    assert tramos_de(cs[1], len(Y), h, False) == [[0, k, 0]] + [[a + k, b + k, q] for a, b, q in antes]
+    w = velocidad_vista(cs, 1, 60, h)
+    assert len(w) == len(Y) and np.array_equal(w[k + m:], v[m:]) and np.allclose(w[:k + m], v[m], atol=0.01)
+    # Si el arranque gira, lo de lejos no se mueve: el firme llega al mismo punto con una curva suave.
+    g = np.radians(30)
+    cs[1].X = np.c_[x * np.cos(g), x * np.sin(g), np.full(n, 0.5)]
+    Z = dibujada(cs[1], h)[0]
+    giro = np.diff(Z[:-m, :2], axis=0) / h
+    assert np.linalg.norm(Z[0, :2] - (-30.0, 0.0)) < h and np.allclose(np.linalg.norm(giro, axis=1), 1, atol=1e-3)
+    assert np.degrees(np.arccos(np.clip((giro[1:] * giro[:-1]).sum(axis=1), -1, 1))).max() < h / 2 * 57.3   # radio de más de 2 d
+    # Con cinta en las dos puntas, la del firme se va con el tramo de más: en medio de la cuerda no queda ninguna.
+    assert [q for *_, q in tramos_de(cs[1], len(Z), h, True)].count(2) == 1

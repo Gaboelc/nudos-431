@@ -4,3 +4,8 @@ formas:
   - titulo: Contar mal las vueltas
     paso: 5
     metodo: {juegos: [3, 3, 4]}
+  # El motor tiró solo del firme, desde el puño suelto en los dedos: se cerraron unas vueltas y las demás quedaron sueltas.
+  - titulo: Apretar tirando solo del firme
+    paso: 6
+    bien: terminado       # contra el puño apretado
+    cuerda: puno-solo-del-firme

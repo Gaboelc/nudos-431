@@ -271,7 +271,7 @@ def test_las_cuatro_telas_y_sus_nueve_escenas():
         assert o.nombre == P.TELAS[escena][0] and F.max() < len(V), escena
 
 
-def test_las_escenas_armadas_dan_su_viento():
+def test_las_escenas_armadas_dan_su_viento(monkeypatch):
     """Si falla una nueva: ponle en `pieza.TELAS` el módulo donde está su `campo`."""
     linea = {"desde": 0, "pos": np.linspace([[0, 0, 0]], [[9.0, 0, 0]], 5).transpose(1, 0, 2)}
     e = SimpleNamespace(fases={"viento": (0, 60)}, cuerdas={"linea": linea})
@@ -279,8 +279,11 @@ def test_las_escenas_armadas_dan_su_viento():
     assert {"asta-de-dos-palos", "viento-a-la-estaca", "viento-a-la-anilla"} <= armadas
     for escena in armadas:
         assert P.viento(escena, e).velocidad(np.zeros((2, 3)), 1.0).shape == (2, 3), escena
+    # Las nueve ya están armadas: una que no lo esté lleva None, y se avisa.
+    assert armadas == set(P.TELAS)
+    monkeypatch.setitem(P.TELAS, "tendedero-de-argollas", ("toalla-1", None))
     with pytest.raises(ValueError, match="todavía no está armada"):
-        P.viento("lona-de-la-lena", e)
+        P.viento("tendedero-de-argollas", e)
 
 
 def _izada(baja: float, cuadros: int = 40):

@@ -187,9 +187,9 @@ error:
     sacarlo por encima.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    La presilla se termina con el chicote por debajo del tramo que sube, y se tira del firme y
-    del chicote: el chicote no queda atrapado, se sale, y la presilla se deshace. Después, la
-    bien hecha aprieta el poste con el mismo tirón.
+    El último paso, quieto, con el chicote por debajo del tramo que sube a la segunda
+    vuelta. Después, el mismo paso bien hecho, con el chicote por encima de ese tramo.
+  uso: ninguno
   encuadre:
     x: [-4.5, 3.0]
     y: [-7.5, 2.5]

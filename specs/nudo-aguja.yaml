@@ -231,9 +231,9 @@ error:
     pásalo por encima.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con el chicote por debajo del tramo que vuelve, y se tira del firme con
-    el destorcedor sujeto: las vueltas no rodean ese tramo, se corren y el sedal se suelta del
-    destorcedor. Después, el nudo bien hecho aprieta sus vueltas y aguanta el mismo tirón.
+    El cuarto paso, quieto, con el chicote por debajo del tramo que vuelve. Después, el
+    mismo paso bien hecho, con el chicote por encima.
+  uso: ninguno
   otros:
     - titulo: Las vueltas montadas
       texto: >-

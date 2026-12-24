@@ -263,6 +263,21 @@ def test_cada_error_lleva_su_falla():
     assert "lo que pasa" in G._tarjeta(parte.tarjeta) and "se deshace" in parte.tarjeta["falla"]
 
 
+@pytest.mark.parametrize("slug, termina", [("amarre-diagonal", "Después, el amarre bien hecho, quieto."),
+                                           ("amarre-tripode", "en el amarre bien hecho no resbala con el mismo empujón.")])
+def test_la_falla_no_sale_en_la_voz_ni_en_la_ficha(slug, termina):
+    """Es para el video y la hoja del guion: cambiarla, como en estos dos (24 dic), no pide grabar ni imprimir otra vez."""
+    from types import SimpleNamespace
+
+    from nudos.ficha import html_ficha
+    ahora = cargar(slug)
+    otra = replace(ahora, error=replace(ahora.error, falla="Otra cosa."))
+    voz = lambda s: [[p.voz for p in x] for x in (G.partes(s), G.reel(s), G.reel(s, por_que=True))]   # noqa: E731
+    ficha = lambda s: html_ficha(SimpleNamespace(spec=s, slug=s.slug, pasos=s.pasos, apretado=None))   # noqa: E731
+    assert ahora.error.falla.endswith(termina)
+    assert voz(ahora) == voz(otra) and ficha(ahora) == ficha(otra) and "Otra cosa" not in ficha(otra)
+
+
 def test_la_seguridad_de_la_ficha_tiene_que_ir_en_el_video():
     datos = _datos("as-de-guia")
     del datos["video"]["seguridad"]
@@ -377,7 +392,8 @@ def test_el_reel_dice_la_frase_de_la_aplicacion_que_nombra_el_nudo():
 def test_el_reel_de_los_33_cierra_mandando_al_video_completo():
     """Gabriel, «La 1, la revisión» (4 dic): en el reel, «Ya sabes hacer el <nudo>.» se cambia por la pregunta que el largo
     contesta al empezar (en los amarres, la de la prueba), dicha y en la tarjeta del cierre. El largo no cambia, ni el reel
-    de los tres pilotos, ya hecho. Ningún reel pasa de 60 s."""
+    de los tres pilotos, ya hecho. Con lo que estima el guion, ninguno pasa de 60 s; el montaje, con las voces y el atado de
+    verdad, puede pasar (Gabriel, 23 dic: «Más largos»)."""
     otros = sorted(f.stem for f in SPECS.glob("*.yaml") if f.stem not in PILOTOS)
     assert len(otros) == 33
     amarres = []
@@ -474,3 +490,22 @@ def test_la_hoja_dice_lo_que_falta(tmp_path, monkeypatch):
     monkeypatch.setattr("nudos.spec.cargar", lambda slug: spec)
     pagina = G.hoja("eslinga-de-andamio").read_text(encoding="utf-8")
     assert "Le falta para el video" in pagina and "falta «video.cierre»" in pagina
+
+
+def test_la_tarjeta_del_tripode_dice_menos_que_su_ficha_y_nada_mas_cambia(modelo_amarre_tripode):
+    """Gabriel, 24 dic: el paso 7 del trípode dice solo «Termina el ballestrinque» en el video y en el reel, con su voz; la
+    ficha, el visor y la voz del video siguen explicando cómo abrir las patas."""
+    import inspect
+    from nudos import exportar, ficha, montaje
+    from nudos import SPECS
+    largo, corto = "Termina el ballestrinque y abre las patas", "Termina el ballestrinque"
+    s = modelo_amarre_tripode.spec
+    assert s.pasos[6].titulo == largo and f">{largo}<" in ficha.html_ficha(modelo_amarre_tripode)
+    assert "titulo_en_video" not in inspect.getsource(ficha) + inspect.getsource(exportar)
+    video, rl = ({p.clave: p for p in f(s)} for f in (G.partes, G.reel))
+    assert video["paso-7"].tarjeta["titulo"] == rl["paso-7"].tarjeta["titulo"] == corto and rl["paso-7"].voz == corto + "."
+    assert video["paso-7"].voz == s.pasos[6].voz and "abre la del medio" in s.pasos[6].voz
+    # Las dos tarjetas de paso del montaje, la del video y la del reel, salen de ahí.
+    assert inspect.getsource(montaje).count('"total": total, "titulo": G.titulo_en_video(spec, p.n)') == 2
+    otros = [(t.slug, p.n) for t in map(cargar, sorted(SPECS.glob("*.yaml"))) for p in t.pasos if G.titulo_en_video(t, p.n) != p.titulo]
+    assert otros == [("amarre-tripode", 7)] == list(G.TITULO_EN_VIDEO)

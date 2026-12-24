@@ -238,9 +238,10 @@ error:
     deshazlo, y empieza otra vez por encima del firme, igual que el primero.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con el segundo cote al revés, y el firme tira hacia un lado y hacia el
-    otro: los cotes se aflojan y se corren por el firme. Después, la media llave y dos cotes
-    bien hecha aguanta los mismos tirones.
+    El último paso, quieto, con el segundo cote al revés: el chicote pasa primero por debajo
+    del firme. Después, el mismo paso bien hecho, con el segundo cote igual que el primero,
+    primero por encima del firme.
+  uso: ninguno
   otros:
     - titulo: Los cotes alrededor de las vueltas
       texto: >-

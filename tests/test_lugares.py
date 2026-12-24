@@ -288,6 +288,11 @@ def _apretado(slug, cuerdas=False, **kw):
     return (X, h, np.zeros(len(X), int)) if cuerdas else (X, h)
 
 
+# Una eslinga de la repisa sin el motor, en el marco de su ficha: rodea la tabla y sube hasta su palo.
+_ESLINGA = U.remuestrear(np.array([[-6.0, y, z] for y, z in ((0.0, 65.5), (-7.0, 20.0), (-6.6, 0.0), (6.6, 0.0), (7.0, 20.0),
+                                                            (0.0, 65.5))]), 0.2)
+
+
 @pytest.fixture
 def preparado(tmp_path, monkeypatch):
     """`lugares.preparar` sin el motor, sin Blender y sin escribir mallas: las cuerdas y las copias que arma, por nombre."""
@@ -311,10 +316,12 @@ def preparado(tmp_path, monkeypatch):
     monkeypatch.setattr(L, "_cordel", lambda nombre, P, carpeta, grosor, estilo, h=0.25: malla_cuerda(
         nombre, P, carpeta, grosor, estilo))
     monkeypatch.setattr(L, "lona_sobre_la_pila", _lona_una_vez)
+    monkeypatch.setattr(L, "eslinga_cargada", lambda **kw: (_ESLINGA, 0.2))
     monkeypatch.setattr(recursos, "registro", lambda: {})
 
     def preparar(clave):
-        l = L.lugar(clave)
+        l = L.lugar(clave) if isinstance(clave, str) else clave
+        clave = l.clave
         return l, L.preparar(l, tmp_path / clave, aviso=lambda *_: None), cuerdas, copias
     return preparar
 
@@ -586,7 +593,7 @@ def test_los_modelos_se_apoyan_donde_van_sin_tocar_nada(lugares):
 
 def test_las_copias_de_la_cocina_se_ponen_al_prepararla(preparado):
     l, datos, _, copias = preparado("cocina")
-    assert {"diagonal", "constrictor"} <= set(copias)
+    assert {"diagonal", "constrictor", "repisa"} <= set(copias)
     # El firme largo del constrictor se recorta; las vueltas, no.
     X, _ = _constrictor()
     c = copias["constrictor"].X
@@ -594,6 +601,81 @@ def test_las_copias_de_la_cocina_se_ponen_al_prepararla(preparado):
     assert np.allclose(copias["diagonal"].M, next(p for n, s, p in l.nudos if s == "amarre-diagonal")["matriz"])
     nombres = {o["nombre"] for o in datos["objetos"]}
     assert {"balde", "balde-asa", "saco", "diagonal-1", "diagonal-2", "tabla-de-picar", "bidon"} <= nombres
+    # Las dos eslingas de la repisa, cada una en su punta de la tabla y sin espejo.
+    assert [m[0, 3] > 0 for m in copias["repisa"].M] == [True, False]
+    for m in copias["repisa"].M:
+        _rigida(m)
+
+
+def _tubo(a, b, r) -> np.ndarray:
+    """Puntos cada 1 d en la superficie de un palo de a a b (r puede ir de un radio a otro)."""
+    a, b, r = np.asarray(a, float), np.asarray(b, float), np.ravel(r)
+    u = U._unitario(b - a)
+    p = U._unitario(np.cross(u, [1.0, 0.0, 0.0] if abs(u[0]) < 0.9 else [0.0, 1.0, 0.0]))
+    q, t, th = np.cross(u, p), np.linspace(0, 1, int(np.linalg.norm(b - a)) + 2), np.linspace(0, 2 * np.pi, 24)
+    R = np.interp(t, [0, 1], [r[0], r[-1]])[:, None, None]
+    return ((a + t[:, None] * (b - a))[:, None] + R * (np.cos(th)[:, None] * p + np.sin(th)[:, None] * q)).reshape(-1, 3)
+
+
+def _superficie(o) -> np.ndarray | None:
+    """Puntos de un objeto del lugar, para ver qué toca. None si no se le conoce la forma."""
+    d = o.datos
+    if {"a", "b", "r"} <= set(d):
+        return _tubo(d["a"], d["b"], d["r"])
+    if o.tipo in ("poste", "arbol"):
+        return _tubo([*d["en"][:2], 0.0], [*d["en"][:2], d.get("alto", 300.0)], d["r"])
+    if o.tipo == "tabla":
+        m = np.array([d["largo"], d["ancho"], d["grueso"]]) / 2
+        g = np.stack(np.meshgrid(*[np.linspace(-x, x, int(2 * x) + 2) for x in m], indexing="ij"), -1).reshape(-1, 3)
+        return np.asarray(d["centro"]) + g[(np.abs(g) >= m - 1e-9).any(axis=1)]
+    if o.tipo in ("balde", "saco"):
+        return np.asarray(d["en"], float) + np.vstack([_tubo([0, 0, z0], [0, 0, z1 + 1e-6], [r0, r1])
+                                                       for (r0, z0), (r1, z1) in zip(np.array(d["perfil"])[:-1, :2],
+                                                                                     np.array(d["perfil"])[1:, :2]) if z1 > z0])
+    if o.tipo == "olla-colgada":                    # con las orejas de donde sale su asa
+        return _tubo(d["en"], np.asarray(d["en"], float) + [0.0, 0.0, 13.0], 1.5 * d["r"])
+    if o.tipo == "cadena":
+        return np.vstack([np.asarray(e, float).reshape(-1, 3) for e in d["eslabones"]])
+    if "puntos" in d:
+        return np.asarray(d["puntos"], float).reshape(-1, 3)
+    if len(d.get("en", ())) == 3:
+        return _tubo(d["en"], np.asarray(d["en"], float) + [0.0, 0.0, d.get("alto", 1.0)], d.get("r", 1.0))
+    return next((np.asarray([d[k]], float) for k in ("centro", "base", "raiz", "pos") if np.size(d.get(k, ())) == 3), None)
+
+
+def _sueltas(l, cuerdas: dict, copias: dict, cerca: float = 1.6) -> tuple[list[str], list[str]]:
+    """Los objetos que no llegan a la tierra pasando por lo que tocan, y los que no se pudieron mirar porque no se les conoce
+    la forma. Las copias de estas pruebas son inventadas: sostienen, pero no se juzgan."""
+    from scipy.spatial import cKDTree
+    P = {o.nombre: _superficie(o) for o in l.objetos}
+    sin_forma = sorted(n for n, q in P.items() if q is None)
+    P = {n: q for n, q in P.items() if q is not None}
+    P.update({f"cuerda {n}": c.P for n, c in cuerdas.items()})
+    P.update({f"copia {n} {k}": c.X @ m[:3, :3].T + m[:3, 3] for n, c in copias.items()
+              for k, m in enumerate(c.M.reshape(-1, 4, 4))})
+    arboles = {n: cKDTree(q) for n, q in P.items()}
+    nuevas = sostenidas = {n for n, q in P.items() if q[:, 2].min() < 0.8}
+    while nuevas:
+        nuevas = {n for n in set(P) - sostenidas
+                  if any(arboles[n].count_neighbors(arboles[m], cerca) for m in nuevas)}
+        sostenidas = sostenidas | nuevas
+    return sorted({o.nombre for o in l.objetos} & set(P) - sostenidas), sin_forma
+
+
+@pytest.mark.parametrize("escena, sin_forma", [
+    ("balde-en-el-poste", []), ("diagonales-de-la-mesa", []), ("saco-de-arroz", []),
+    ("tripode-del-fogon", ["lena-fogon", "pila"]), ("cumbrera-tensa", ["farol"]), ("esquina-en-la-cumbrera", ["farol"])])
+def test_nada_del_lugar_flota_en_la_escena(preparado, escena, sin_forma):
+    """La tabla de la repisa, con su olla y sus dos tazas, flotaba: sus eslingas solo las traía el motor de la eslinga de
+    andamio (24 dic). No mira la leña y la pila del fogón ni el farol del comedor (`sin_forma`): se midieron a mano. La leña
+    apoya su punta de afuera en la tierra y la de adentro sube a las brasas; el farol cuelga de su asa, que toca el mosquetón;
+    y entre los pedazos de la pila queda aire, hasta 2,5 d."""
+    from nudos.escenas33 import dibujo as D
+    l, _, cuerdas, copias = preparado(D.lugar_sin_su_nudo(escena, ""))
+    assert _sueltas(l, cuerdas, copias) == ([], sin_forma)
+    if l.clave == "cocina":
+        assert _sueltas(l, cuerdas, {n: c for n, c in copias.items() if n != "repisa"})[0] == [
+            "olla-3", "tabla-repisa", "taza-2", "taza-3"]
 
 
 # --------------------------------------------------------------------------
@@ -2355,7 +2437,7 @@ def test_el_puente_del_arroyo(lugares):
     cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
     alto = L.BARANDA[0]
     (_, slug, _, matrices), = l.copias
-    assert slug == "amarre-cuadrado" and len(matrices) == 4
+    assert slug == "amarre-cuadrado" and len(matrices) == 4 + 2     # las dos últimas, las del palo del balde
     palos = []
     for k, s in enumerate((-1, 1)):
         pas = l.objeto(f"pasamanos-{k + 1}").datos
@@ -2368,7 +2450,7 @@ def test_el_puente_del_arroyo(lugares):
             assert abs(b["a"][1]) - cruz.radio > yd + rd and float(L.hondo_del_cauce(*b["a"][:2])) == 0.0
             assert abs(b["a"][0]) - abs(pas["a"][0]) == pytest.approx(cruz.zt - cruz.zb)
             assert pas["a"][1] < b["a"][1] < pas["b"][1]
-    for M in matrices:
+    for M in matrices[:4]:
         _rigida(M)
         M = np.asarray(M)
         assert np.allclose(np.abs(M[:3, :3] @ [0.0, 1.0, 0.0]), [0, 0, 1])     # el palo de la ficha, parado
@@ -2377,6 +2459,40 @@ def test_el_puente_del_arroyo(lugares):
         assert eje[2] == pytest.approx(alto) and sum(np.allclose(eje[:2], b["a"][:2]) for b in palos) == 1
         pas = M[:3, :3] @ [0.0, 0.0, cruz.zt] + M[:3, 3]
         assert any(pas[0] == pytest.approx(l.objeto(f"pasamanos-{k}").datos["a"][0]) for k in (1, 2))
+
+
+def test_el_palo_del_balde_va_atado_a_los_dos_pasamanos(lugares):
+    """Gabriel (23 dic): «Sí, ponlo»: el palo de donde cuelga la cuerda, para que el balde suba derecho."""
+    from scipy.spatial import cKDTree
+    from nudos.anfitrion import Cruz
+    from nudos.spec import cargar
+    l = lugares["arroyo"]
+    cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
+    d = l.objeto("palo-balde").datos
+    a, b = np.asarray(d["a"]), np.asarray(d["b"])
+    u = (b - a) / np.linalg.norm(b - a)
+    # Apoyado en los dos pasamanos, y su punta pasa del balde: la cuerda que cuelga por delante queda encima de su centro.
+    assert a[2] == b[2] == pytest.approx(L.BARANDA[0] + 2 * cruz.radio) and d["r"] == cruz.radio
+    c = np.array(L.BALDE_ARROYO)
+    assert a[0] < c[0] - 5.0 and b[0] > l.objeto("pasamanos-2").datos["a"][0] + 10.0
+    assert (a + (c[0] - a[0]) / u[0] * u)[1] - d["r"] - 0.55 == pytest.approx(c[1])
+    # Un amarre cuadrado en cada pasamanos, sin espejo; ninguno toca otro ni entra en la madera.
+    X, _ = _apretado("amarre-cuadrado")
+    Ms = np.asarray(l.copias[0][3])
+    C = [X @ M[:3, :3].T + M[:3, 3] for M in Ms]
+    for k, s in ((4, -1), (5, 1)):
+        _rigida(Ms[k])
+        cruce = Ms[k][:3, :3] @ [0.0, 0.0, cruz.zb] + Ms[k][:3, 3]
+        assert cruce[0] == pytest.approx(l.objeto("pasamanos-1" if s < 0 else "pasamanos-2").datos["a"][0])
+        assert np.linalg.norm(np.cross(cruce + [0, 0, 2 * cruz.radio] - a, u)) < 1e-6
+        assert min(cKDTree(C[j]).query(C[k])[0].min() for j in range(6) if j != k) > 0.93
+        assert np.linalg.norm(np.cross(C[k] - a, u), axis=1).min() > d["r"] + 0.3
+    # Las dos ramitas nacen en el palo, una a cada lado de la cuerda, y se abren hacia la punta.
+    for k, s in ((1, -1), (2, 1)):
+        r = l.objeto(f"ramita-{k}").datos
+        p, q = np.asarray(r["a"]), np.asarray(r["b"])
+        assert np.linalg.norm(np.cross(p - a, u)) < 1e-9 and q[2] > a[2] + d["r"] + 2.5
+        assert 1.0 < s * (p[0] - c[0]) - r["r"] + 0.5 < 2.0 and s * (q[0] - p[0]) > 0.5
 
 
 def test_el_amarre_del_piso_del_puente():
@@ -2493,10 +2609,9 @@ def test_la_cuerda_del_balde_sube_al_puente(preparado):
     boca = P[(P[:, 2] > L.BALDE_SOBRE + L.BALDE[5][1] + 0.5) & (rho < L.BALDE[5][0] + 1.5) & (rho > 12.0)]
     lados = np.arctan2(boca[:, 1] - c[1], boca[:, 0] - c[0])
     assert np.ptp(np.cos(lados)) > 0.5 or np.ptp(np.sin(lados)) > 1.5
-    # Pasa por encima del pasamanos de su lado y termina acostada en el piso del puente.
-    pas = l.objeto("pasamanos-1" if c[0] < 0 else "pasamanos-2").datos
-    sobre = P[np.abs(P[:, 0] - pas["a"][0]) < 0.3]
-    assert sobre[:, 2].max() == pytest.approx(pas["a"][2] + pas["r"] + 0.55, abs=0.1)
+    # Sube derecho, pasa por encima del palo atravesado, entre sus dos ramitas, y termina acostada en el piso del puente.
+    palo, alto = l.objeto("palo-balde").datos, P[P[:, 2].argmax()]
+    assert alto[2] == pytest.approx(palo["a"][2] + palo["r"] + 0.55, abs=0.1) and alto[0] == pytest.approx(c[0], abs=0.3)
     fin = P[0] if P[0, 2] < P[-1, 2] else P[-1]
     piso = L.palitos_del_piso()
     assert abs(fin[0]) < L.LARGUERO[2] + L.LARGUERO[0] and abs(fin[1]) < L.PISO[3]
@@ -2669,7 +2784,7 @@ def en_blender(monkeypatch):
 class _Cuentas:
     """Los nodos de matemáticas de un material, hechos con numpy: para saber qué alto da un relieve en cada punto."""
     OPS = {"ADD": np.add, "SUBTRACT": np.subtract, "MULTIPLY": np.multiply, "DIVIDE": np.divide, "MAXIMUM": np.maximum,
-           "MINIMUM": np.minimum, "ROUND": np.round, "SQRT": np.sqrt, "EXPONENT": np.exp, "SINE": np.sin, "COSINE": np.cos}
+           "MINIMUM": np.minimum, "ABSOLUTE": np.abs, "ROUND": np.round, "SQRT": np.sqrt, "EXPONENT": np.exp, "SINE": np.sin, "COSINE": np.cos}
 
     def math(self, op, a, b=None):
         return self.OPS[op](a) if b is None else self.OPS[op](a, b)
@@ -2681,6 +2796,46 @@ def _dobleces(m, monkeypatch, X, Y, cada, forma, gasta=1.0):
     monkeypatch.setattr(m.U, "ruido_n", lambda nn, v, *_: np.full(np.shape(v[0]), 0.5))
     monkeypatch.setattr(m.U, "suave", lambda nn, x, a, b: np.full(np.shape(x), gasta))
     return m.dobleces(_Cuentas(), X, Y, cada, forma)
+
+
+def test_la_panoleta_torcida_lleva_su_ribete_y_su_cuadro_donde_los_pone_su_escena(en_blender):
+    """El ribete, solo en los dos lados cortos y de su ancho, y el cuadro blanco, con los datos que manda `dibujo`: en cada punto
+    de la tela, el color que dice `panoleta.que_color`. La del tendedero sigue con el suyo en las tres orillas."""
+    from nudos.escenas33 import dibujo as DI, panoleta as PN
+    o = next(x for x in DI.la_panoleta() if x.nombre == "panoleta").datos
+    X, Y = (q.ravel() for q in np.meshgrid(np.linspace(0.0, o["ancho"], 551), np.linspace(0.0, o["alto"], 203)))
+    dentro = Y < PN.alto_en(X - o["ancho"] / 2)
+    X, Y = X[dentro], Y[dentro]
+    nn, u = _Cuentas(), X - o["ancho"] / 2
+    borde = en_blender._borde_panoleta(nn, X, Y, o["ancho"], o["alto"], False)
+    blanco = en_blender._en_el_cuadro(nn, u, Y, o["alto"], o["cuadro"])
+    es = np.where(borde < o["ribete_ancho"], 1, np.where(blanco > 0, 2, 0))
+    lejos = (np.abs(borde - o["ribete_ancho"]) > 1e-6) & (np.abs(blanco) > 1e-6)      # en la raya misma da igual
+    assert (es == PN.que_color(np.column_stack([X, Y])))[lejos].all() and set(es) == {0, 1, 2}
+    # El cuadro mide lo del escaneo, de esquina a esquina, y la orilla larga de la torcida no lleva ribete.
+    assert np.ptp(u[blanco > 0]) == pytest.approx(15.7, abs=0.3) and (es[(Y < 0.1) & (np.abs(u) < 40.0)] == 0).all()
+    assert en_blender._borde_panoleta(nn, X, Y, o["ancho"], o["alto"]) == pytest.approx(np.minimum(borde, Y))
+
+
+def test_la_percha_es_una_barra_con_las_puntas_redondas(en_blender, monkeypatch):
+    from nudos.escenas33 import dibujo as DI
+    o = next(x for x in DI.la_panoleta() if x.tipo == "percha")
+    assert L.TIPOS["percha"] and en_blender.U.CONSTRUYE["percha"] is en_blender.percha
+    hechas = []
+    monkeypatch.setattr(en_blender.U, "malla", lambda nombre, V, F, uv=None, **_: hechas.append(np.asarray(V)))
+    monkeypatch.setattr(en_blender.U, "mat", lambda clave, f: clave)
+    monkeypatch.setattr(en_blender.U, "objeto", lambda *_: None)
+    en_blender.percha({"nombre": o.nombre, **o.datos}, None)
+    P, r, anillos = np.asarray(o.datos["puntos"]), o.datos["r"], hechas[0].reshape(-1, 24, 3)
+    C = anillos.mean(axis=1)
+    grueso = np.linalg.norm(anillos - C[:, None], axis=2).max(axis=1)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    assert C[0] == pytest.approx(P[0], abs=1e-6) and C[-1] == pytest.approx(P[-1], abs=1e-6)
+    medio = (s > r) & (s < s[-1] - r)
+    assert grueso[medio] == pytest.approx(r, abs=1e-3)
+    for x, g in ((s, grueso), (s[-1] - s, grueso)):                                     # media esfera en cada punta
+        q = x < r
+        assert q.sum() >= 10 and g[q] == pytest.approx(np.sqrt(np.maximum(r * r - (r - x[q]) ** 2, 0.0)), abs=0.03)
 
 
 def test_los_dobleces_de_guardada_son_cantos_finos_que_alternan(en_blender, monkeypatch):
@@ -2762,3 +2917,39 @@ def test_blender_arma_los_lugares_de_t19(con_blender, tmp_path, monkeypatch):
     log = (tmp_path / "blender.log").read_text(encoding="utf-8")
     assert all(f"tierra y utilería de {clave}" in log for clave in L.CLAVES)
     assert U.RENDER_UTILERIA.name == "utileria.py"
+
+
+def test_la_colchoneta_enrollada_se_apoya_en_la_tierra_y_no_sale_de_su_radio():
+    o = L.colchoneta("colchoneta", (182.5, -75.0), (1.0, 1.0, 0.0), 75.0, 8.7)
+    assert o.tipo in L.TIPOS and o.choque is None
+    d, w = o.datos, np.asarray(o.datos["eje"])
+    y, r = np.asarray(d["perfil"]).T
+    hundida = r - 2.0 * np.exp(-(y / 7.0) ** 2)
+    for radio, alto in ((r, 8.7), (hundida, 9.8), (hundida + 1.1, 9.8)):
+        m = L.malla_colchoneta(d, radio, alto)
+        V, F = m["V"], m["F"]
+        q = V - [*d["en"], alto]
+        a = q @ w
+        lejos = np.linalg.norm(q - a[:, None] * w, axis=1)
+        # Va acostada: ni un punto afuera de su radio (ahí va la cuerda) ni más allá de sus dos bocas, y se apoya.
+        assert np.all(lejos <= np.interp(a, y, radio) + 1e-9) and np.abs(a).max() <= 37.5 + 1e-9
+        assert 0.0 <= V[:, 2].min() - (alto - radio.max()) < 0.1
+        # Donde la cuerda la hunde, queda pareja: la orilla no levanta la cuerda.
+        if np.ptp(radio) > 1:
+            medio = np.abs(a) < 0.3
+            medio &= lejos > 0.99 * np.interp(a, y, radio)
+            assert np.ptp(lejos[medio]) < 0.02
+        # Cerrada y con las caras hacia afuera: por la divergencia, lo que encierra es casi todo su cilindro.
+        T = np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]])
+        volumen = float(np.einsum("ij,ij->i", q[T[:, 0]], np.cross(q[T[:, 1]], q[T[:, 2]])).sum()) / 6
+        lleno = float(math.pi * np.trapezoid(radio ** 2, y))
+        assert 0.93 * lleno < volumen < lleno
+        assert set(np.unique(m["material"])) == {0, 1} and m["uv"].shape == (len(V), 2)
+    # Las mismas caras en todos los cuadros: Blender solo mueve los vértices.
+    assert np.array_equal(L.malla_colchoneta(d)["F"], m["F"])
+    # Las bocas llevan las vueltas del rollo, sin escalón donde la vuelta se cierra (a la mitad de su radio).
+    n, m = 161, L.malla_colchoneta(d)
+    q = (m["V"] - [*d["en"], 8.7]).reshape(n, -1, 3)
+    boca = q[:, :109] @ w
+    assert np.ptp(boca[:, 40:90]) > 0.5
+    assert np.abs(boca[0, 5:70] - boca[-1, 5:70]).max() < 0.12
