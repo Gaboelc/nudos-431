@@ -149,26 +149,47 @@ def test_con_viento_el_nudo_va_en_la_linea_del_anillo(anillo):
     assert np.ptp(medio[:, 1]) > 1.0                                    # la ráfaga lo lleva hacia las tomas
 
 
-@pytest.mark.parametrize("aspecto", [16 / 9, 9 / 16])
-def test_la_cara_del_nudo_mira_a_su_toma_y_cabe(anillo, aspecto):
-    """Apretado, mientras la voz dice por qué se traban. En vertical caben los dos nudos; las puntas de los chicotes, no."""
-    k = anillo.fases["apretar"][1]
-    Q = _cordino(anillo, k)
+def _nudo(e, k: int, aspecto: float) -> np.ndarray:
+    """El pescador doble en el cuadro `k`: los nodos de sus dos nudos (en vertical, sin las puntas de los chicotes)."""
+    Q = _cordino(e, k)
     n = int(29.5 / (_mide(Q) / (len(Q) - 1)))
     nudo = np.vstack([Q[:n], Q[-n:]])
     if aspecto < 1:
         medio = (nudo[:, 0].min() + nudo[:, 0].max()) / 2
         nudo = nudo[np.abs(nudo[:, 0] - medio) < 3.2]
-    T = PL.tomas(L.lugar("comedor"), None, aspecto, None if aspecto > 1 else (0.05, 0.22, 0.95, 0.62))["anillo-cerca"]
+    return nudo
+
+
+def _en_el_cuadro(toma: str, aspecto: float, Q) -> float:
+    """Lo más lejos del medio del cuadro que cae un punto de `Q` en esa toma: 1 es el borde."""
+    T = PL.tomas(L.lugar("comedor"), None, aspecto, None if aspecto > 1 else (0.05, 0.22, 0.95, 0.62))[toma]
     pos, mira = np.asarray(T["pos"], float), np.asarray(T["target"], float)
     fw = (mira - pos) / np.linalg.norm(mira - pos)
     r = np.cross(fw, [0.0, 0.0, 1.0])
     r /= np.linalg.norm(r)
-    v = nudo - pos
+    v = np.asarray(Q, float) - pos
     alto = (v @ fw) * math.tan(math.radians(PL.FOV) / 2)
-    assert np.abs((v @ r) / (alto * aspecto)).max() < 0.97 and np.abs((v @ np.cross(r, fw)) / alto).max() < 0.97
+    return float(max(np.abs((v @ r) / (alto * aspecto)).max(), np.abs((v @ np.cross(r, fw)) / alto).max()))
+
+
+@pytest.mark.parametrize("aspecto", [16 / 9, 9 / 16])
+def test_la_cara_del_nudo_mira_a_su_toma_y_cabe(anillo, aspecto):
+    """Apretado, mientras la voz dice por qué se traban. En vertical caben los dos nudos; las puntas de los chicotes, no."""
+    k = anillo.fases["apretar"][1]
+    nudo = _nudo(anillo, k, aspecto)
+    assert _en_el_cuadro("anillo-cerca", aspecto, nudo) < 0.97
     eje = np.interp(nudo[:, 0], *np.asarray(anillo.X[k], float)[np.argsort(anillo.X[k][:, 0])][:, :2].T)
     assert (nudo[:, 1] - eje).mean() > 0.8                              # delante de la cumbrera, del lado de las tomas
+
+
+@pytest.mark.parametrize("aspecto", [16 / 9, 9 / 16])
+def test_con_viento_el_nudo_no_se_sale_de_su_toma(anillo, aspecto):
+    """El viento baja la cumbrera: con «anillo-cerca», el nudo salía del cuadro por abajo. «anillo-viento» la aprobó Gabriel (24 dic)."""
+    a, b = anillo.fases["viento"]
+    assert max(_en_el_cuadro("anillo-viento", aspecto, _nudo(anillo, k, aspecto)) for k in range(a, b + 1, 15)) < 0.97
+    planos = PL.PLANOS[N.ESCENA] if aspecto > 1 else PL.REEL[N.ESCENA][1]
+    clave = "anillo-en-el-viento" if aspecto > 1 else "por-que"
+    assert next(p for p in planos if p.clave == clave).camara == ((0.0, "anillo-viento"),)
 
 
 def test_esta_en_las_piezas_comunes():

@@ -303,7 +303,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("empujar", (Voz("uso"),), (Motor("empujar", 1.0, espera=0.4),), ((0.0, "colchoneta"),), minimo=3.0,
               sigue=True),
         Plano("rizo-plano", (), (), ((0.0, "colchoneta-arriba"),), minimo=4.0, silencio=SILENCIO),
-        Plano("lejos", (), (), ((0.0, "colchoneta"), (1.0, "entrada")), minimo=6.5),
+        # Una décima más que antes: la cámara sale de más cerca, y en 6,5 s se alejaba con un tirón.
+        Plano("lejos", (), (), ((0.0, "colchoneta"), (1.0, "colchoneta-lejos")), minimo=6.6),
     ),
     # La cabeza de turco, que ya está hecha: la pañoleta en el gancho de la entrada, el anillo muy de cerca con la
     # cámara que le da la vuelta (no se mueve nada), el anillo que sube y se queda, y la entrada. Espera a T8.
@@ -434,7 +435,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0, espera=0.0),), ((0.0, "anillo-cerca"),), minimo=5.0,
               cola=0.4),
         Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "esquina-a"),), minimo=3.0, sigue=True, pide="viento"),
-        Plano("anillo-en-el-viento", (), (), ((0.0, "anillo-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+        Plano("anillo-en-el-viento", (), (), ((0.0, "anillo-viento"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-a"), (1.0, "toldo-a")), minimo=6.0, cola=FIN_CAPITULO,
               pide="viento"),
     ),
@@ -751,7 +752,7 @@ REEL.update({
     "viento-al-arbol": _reel_33(_VIENTO, "arbol-rafaga", "arbol-cerca", "arbol-lejos", "viento"),
     "linterna-en-la-entrada": _reel_33((Motor("colgar", 1.0, espera=0.1),), "linterna", "palo-cerca", "tienda-lejos"),
     "colchoneta-enrollada": _reel_33((Motor("empujar", 1.0, espera=0.1),), "colchoneta", "colchoneta-arriba",
-                                     "entrada"),
+                                     "colchoneta-lejos"),
     "anillo-de-panoleta": _reel_33((Motor("subir", 1.0, espera=0.1),), "panoleta", "anillo-b", "entrada"),
     "driza-en-la-roldana": _reel_33((Motor("correr", 1.0, espera=0.1),), "roldana", "roldana-cerca", "asta-entera"),
     "destorcedor-de-la-bandera": _reel_33((Motor("izar", 1.0, espera=0.1), *_VIENTO), "bandera-driza", "aguja-cerca",
@@ -765,7 +766,7 @@ REEL.update({
                                "poste-lejos", "viento"),
     "farol-del-comedor": _reel_33((Motor("colgar", 1.0, espera=0.1),), "mesa-farol", "farol-cerca", "comedor-mesa"),
     "cuerda-del-toldo": _reel_33(_VIENTO, "esquina-c", "escota-cerca", "arbol-c", "viento"),
-    "anillo-del-prusik": _reel_33(_VIENTO, "esquina-a", "anillo-cerca", "toldo-a", "viento"),
+    "anillo-del-prusik": _reel_33(_VIENTO, "esquina-a", "anillo-viento", "toldo-a", "viento"),
     "esquina-en-la-cumbrera": _reel_33(_VIENTO, "esquina-a", "prusik-cerca", "toldo-a", "viento"),
     "cumbrera-tensa": _reel_33((Motor("paso 6", 1.0, espera=0.1), *_VIENTO), "cumbrera-b", "tensor-b-cerca", "toldo-b",
                                "viento"),
@@ -1136,8 +1137,11 @@ TOMAS = {
         # pescador doble va en el medio y el prusik, entero, a un lado.
         "prusik": {"mira": (-276.0, 0.0, 237.0), "pos": (-306.8, 58.1, 260.9), "angosto": (-278.0, 0.0, 237.0), "alto": 1.55},
         "prusik-cerca": {"mira": (-289.0, 0.0, 234.5), "pos": (-305.0, 30.0, 245.5), "alto": 1.3},
-        "anillo": {"mira": (-278.0, 0.0, 236.0), "pos": (-298.0, 40.0, 250.0), "alto": 1.3},
+        # En el vertical, los dos nudos del anillo mientras se atan (Gabriel, 24 dic: «Apruebo»).
+        "anillo": {"mira": (-278.0, 0.0, 236.0), "pos": (-298.0, 40.0, 250.0), "angosto": (-275.5, 0.0, 236.0), "alto": 1.3},
         "anillo-cerca": {"mira": (-270.0, 0.0, 236.0), "pos": (-280.0, 22.0, 243.0), "alto": 1.3},
+        # Con el viento, que baja la cumbrera: en «anillo-cerca» el nudo salía del cuadro por abajo (Gabriel, 24 dic).
+        "anillo-viento": {"mira": (-270.5, 1.5, 229.0), "pos": (-280.5, 23.5, 236.0), "alto": 1.65},
         "esquina-a": {"mira": (-265.0, 0.0, 225.0), "pos": (-240.0, 230.0, 250.0), "alto": 1.5},
         # El toldo de lejos, desde cada lado de la cumbrera: más cerca que «toldo», para que la cámara no se aleje de
         # golpe desde una esquina.
@@ -1320,7 +1324,12 @@ TOMAS = {
         "linterna": {"mira": (143.8, 0.0, 119.5), "pos": (194.2, -67.1, 132.9), "alto": 1.4},
         "entrada": {"mira": (137.5, 0.0, 85.0), "pos": (470.0, -150.0, 120.0), "alto": 1.6},
         "tienda-lejos": {"mira": (-20.0, 0.0, 80.0), "pos": (600.0, -560.0, 210.0), "alto": 1.6},
-        "colchoneta": {"mira": (182.5, -75.0, 16.0), "pos": (150.0, -130.0, 50.0), "alto": 1.3},
+        # «colchoneta», más de cerca y más baja; y de lejos, la suya, con la tienda y la colchoneta enteras (Gabriel, 24 dic:
+        # «Apruebo»). «entrada» queda como estaba para la linterna y la pañoleta.
+        "colchoneta": {"mira": (183.0, -75.0, 18.0), "pos": (164.5, -106.3, 37.3), "angosto": (182.5, -75.0, 16.0),
+                       "alto": 2.28},
+        "colchoneta-lejos": {"mira": (137.5, -8.0, 74.0), "pos": (510.0, -165.0, 126.0), "angosto": (137.5, -30.0, 68.0),
+                             "alto": 1.45},
         "colchoneta-arriba": {"mira": (182.5, -75.0, 18.0), "pos": (172.0, -96.0, 64.0), "alto": 1.3},
         # La pañoleta, en el gancho del palo de la entrada, con el anillo abajo; la cámara le da la vuelta.
         "panoleta": {"mira": (140.0, 0.0, 120.0), "pos": (215.0, -70.0, 140.0), "alto": 1.4},
