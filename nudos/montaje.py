@@ -142,6 +142,12 @@ FIN_DIRECCION = 0.516   # del alto: hasta donde llega la dirección del visor en
 AREA_CIERRE_CRUZ = (0.08, 0.505, 0.92, 0.622)  # con los palos cruzados, uno viene hacia la cámara: así cabe sobre el subtítulo (1 dic)
 AREA_APERTURA_AMARRE = (0.05, 0.30, 0.95, 0.64)   # en el reel: su nombre va en dos renglones y llega al 28,6 % del alto
 SOL_AMARRE = math.radians(37)   # lo que se aparta el sol de la cámara en la seguridad y el cierre de un amarre: casi de frente
+# El cuidado de los nudos sobre un palo, del lado del sol: a contraluz se veían casi negros. Por nudo, cuánto se aparta la
+# cámara del sol (grados) y su altura (desde la vertical). El sol les da por detrás: en los tres primeros las vueltas se ven
+# igual desde ahí, con el palo de costado; en los demás el palo tapa el nudo, y van a 45° y desde más arriba.
+SOL_PALO = {**dict.fromkeys(("ballestrinque", "ballestrinque-doble", "constrictor"), (-40, POLAR_APERTURA)),
+            **dict.fromkeys(("fugitivo", "media-llave-y-dos-cotes", "nudo-de-liberacion-rapida", "presilla-de-alondra",
+                             "tensor", "vuelta-de-braza"), (45, 0.9))}
 GIRO_CIERRE = 0.1       # rad que gira la cámara alrededor del nudo en el cierre
 # Dos tomas del cierre a menos de esto de la misma distancia empatan, y gana la que tiene el sol más de frente (Gabriel, 2
 # dic: «Sí, arréglalo»). En el as de guía, las de punta, a 90° de cada lado, quedaban a 84,1 y 84,2, y una diferencia de
@@ -1491,8 +1497,12 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         lejos = 2.1 if clave == "seguridad" else 1.5
         sol = _sol(modelo.spec, az_base - GIRO_APERTURA / 2) if clave == "seguridad" else None
         az0 = az_base + (0.9 if clave == "seguridad" else -0.6) if sol is None else sol + SOL_AMARRE
+        palo = SOL_PALO.get(modelo.spec.slug) if clave == "seguridad" else None
+        if palo is not None:
+            az0 = _sol_campamento(az_base - GIRO_APERTURA / 2) + math.radians(palo[0])
         c0 = toma_nudo(X_f, POLAR_APERTURA, az0, area, 6.0, nudo_f)
         b, dd, po, az = _componentes(c0)
+        po = po if palo is None else palo[1]       # más alta, a la misma distancia: el nudo no se achica
         cam = {**c0, "pos": b + dd * lejos * K.direccion(po, az)}
         Z = float(sube[-1])
         return Quieto(X_f, _ancho(cam, 1.0), "campamento", None, vis_f, centro_f, Z), sube

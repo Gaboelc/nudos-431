@@ -422,6 +422,8 @@ def test_el_cierre_del_reel_de_los_demas_no_cambia(slug):
 # Los amarres (Gabriel, 30 nov): el contraluz, el título de la apertura del reel y la tarjeta «Correcto»
 # --------------------------------------------------------------------------
 AMARRES = ("amarre-cuadrado", "amarre-diagonal", "amarre-redondo", "amarre-tripode")
+SOBRE_UN_PALO = ("ballestrinque", "ballestrinque-doble", "constrictor", "fugitivo", "media-llave-y-dos-cotes",
+                 "nudo-de-liberacion-rapida", "presilla-de-alondra", "tensor", "vuelta-de-braza")
 LOS_DEMAS = ("as-de-guia", "eslinga-de-andamio", "ballestrinque", "adujado", "puno-de-mono", "refuerzo-de-cabo")
 
 
@@ -440,7 +442,7 @@ def _de_lado(camara: dict, sol: float) -> float:
     return abs(math.degrees(math.remainder(sol - K.angulos(camara)[2], 2 * math.pi)))
 
 
-@pytest.mark.parametrize("slug", AMARRES + LOS_DEMAS)
+@pytest.mark.parametrize("slug", AMARRES + SOBRE_UN_PALO + tuple(s for s in LOS_DEMAS if s not in SOBRE_UN_PALO))
 @pytest.mark.parametrize("az_base", [-1.97, -0.56, 0.0, 2.4])
 def test_la_seguridad_de_un_amarre_va_del_lado_del_sol(slug, az_base):
     from types import SimpleNamespace as S
@@ -454,6 +456,13 @@ def test_la_seguridad_de_un_amarre_va_del_lado_del_sol(slug, az_base):
         lado = _de_lado(q.camara, _sol_de(az_base))
         if slug in AMARRES and clave == "seguridad":
             assert lado == pytest.approx(37.0, abs=0.5)
+        elif slug in SOBRE_UN_PALO and clave == "seguridad":
+            giro, polar = MO.SOL_PALO[slug]
+            assert lado == pytest.approx(abs(giro), abs=0.5) and lado <= 45.5
+            assert K.angulos(q.camara)[1] == pytest.approx(polar)
+            # A la misma distancia que con la altura de siempre: el nudo no se achica por mirarlo desde más arriba.
+            c0 = toma(None, MO.POLAR_APERTURA, _sol_de(az_base) + math.radians(giro), (0.1, 0.1, 0.9, 0.9))
+            assert K.angulos(q.camara)[0] == pytest.approx(2.1 * K.angulos(c0)[0], rel=1e-6)
         else:                                     # los demás, como siempre
             assert K.angulos(q.camara)[2] == pytest.approx(math.remainder(az_base + (0.9 if clave == "seguridad" else -0.6), 2 * math.pi))
 
@@ -494,6 +503,14 @@ def test_el_sol_del_montaje_es_el_del_aspecto():
     for az_base in (-2.0, 0.0, 1.3):
         sol = MO._sol(cargar("amarre-cuadrado"), az_base - MO.GIRO_APERTURA / 2)
         assert math.remainder(sol - _sol_de(az_base), 2 * math.pi) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_el_cuidado_al_sol_es_de_todos_los_nudos_sobre_un_palo_y_de_nadie_mas():
+    from pathlib import Path
+
+    from nudos.spec import cargar
+    specs = [cargar(p.stem) for p in sorted((Path(__file__).parents[1] / "specs").glob("*.yaml"))]
+    assert {s.slug for s in specs if s.anfitrion is not None and s.anfitrion.tipo == "poste"} == set(SOBRE_UN_PALO) == set(MO.SOL_PALO)
 
 
 def test_solo_los_amarres_son_amarres():
