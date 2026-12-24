@@ -211,6 +211,7 @@ class Quieto:
     visible: float | None = None
     foco: np.ndarray | None = None
     zoom: float = 1.0       # lo más que se acerca la composición: el render va a esta escala
+    mallas: list | None = None      # lo que va en lugar del anfitrión (una forma sobre una tabla, nudos/otros.py)
 
 
 @dataclass
@@ -1146,7 +1147,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     def otros_errores(tt: float, ultima: float) -> tuple[float, float]:
         """Pone los «otros errores» desde tt (`_otros_errores`). Da cuándo terminan y cuándo calla la voz."""
         otros.update(_otros_errores(spec, errores, [k for k in por_clave if k.startswith("otro-")], voces,
-                                    lambda variante: _variante_quieta(modelo, variante), tt, ultima))
+                                    lambda o: _otro_quieto(modelo, o, X_f), tt, ultima))
         for desde_, tipo, kw in otros["planos"]:
             plano("errores", "estudio", tipo, desde_, **kw)
         dichos.extend(Dicho(round(t_, 4), clave, "errores", L) for t_, clave, L in otros["dichos"])
@@ -1515,13 +1516,24 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         return Quieto(X, c, "estudio", resaltado, visible, foco, float(sube[-1])), sube
     otro = (otros or {}).get(clave.removesuffix("-bien"))
     if otro is not None:
-        # «Otro error» que no lleva falla: su variante y, en el otro plano, el mismo paso bien hecho, con la
-        # misma toma para que se comparen.
-        region = np.vstack([_dentro(p.puntos, spec.error.encuadre or spec.encuadre) for p in (otro, P[otro.n])])
+        # «Otro error» que no lleva falla: su forma o su variante y, en el otro plano, el mismo paso bien hecho (o el
+        # nudo apretado, si la forma lo pide), con la misma toma para que se comparen.
+        # El encuadre del error es del principal: una forma va con el suyo o con el del nudo entero.
+        from .otros import Quieta
+        e, vistas = spec.error.encuadre or spec.encuadre, [otro.puntos, P[otro.n].puntos]
+        if isinstance(otro, Quieta):
+            # Y con lo que se ve: en una plantilla, la cuerda del paso lleva también lo que falta por atar.
+            from .animar import cuerda_visible
+            e = otro.encuadre or spec.encuadre
+            vistas = [cuerda_visible(np.asarray(p.puntos, float), P[otro.n].h, getattr(p, "visible", None))[0]
+                      for p in (otro, P[otro.n])]
+        region = np.vstack([_dentro(X, e) for X in vistas])
         c = toma_nudo(region, POLAR, az_base, area, 6.0, region)
+        if clave.endswith("-bien") and getattr(otro, "bien", None) is not None:
+            return Quieto(X_f, c, "estudio", None, vis_f, centro_f, float(sube[-1])), sube
         pose = P[otro.n] if clave.endswith("-bien") else otro
         return Quieto(np.asarray(pose.puntos, float), c, "estudio", pose.resaltado, getattr(pose, "visible", None),
-                      None, float(sube[-1])), sube
+                      None, float(sube[-1]), getattr(pose, "mallas", None)), sube
     if clave == "correcto" and spec.error is not None:
         pose = P[spec.error.paso]
         Xv = pose.puntos
@@ -1753,14 +1765,22 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
 # --------------------------------------------------------------------------
 def _modo_de_otro(spec, o, err) -> tuple[str, str | None]:
     """Cómo se muestra un «otro error»: con su «falla», si el motor la hizo (y su id en `Errores.otras`: el
-    `cambio` o, sin él, el `uso`); «quieta», la variante de la plantilla, si no lleva escena (`uso: ninguno`);
-    o con su «hueco»."""
+    `cambio` o, sin él, el `uso`); «quieta», con su forma de specs/otros (nudos/otros.py) o la variante de la
+    plantilla, si no lleva escena (`uso: ninguno`); o con su «hueco»."""
+    from . import otros
     que = o.cambio or o.uso
     if o.uso != "ninguno" and que in (getattr(err, "otras", None) or {}):
         return "falla", que
-    if o.uso == "ninguno" and o.variante is not None and _se_rehace(spec):
+    if o.uso == "ninguno" and o.variante is not None and _se_rehace(spec) or otros.tiene(spec, o):
         return "quieta", None
     return "hueco", None
+
+
+def _otro_quieto(modelo, o, X_f):
+    """La pose de un «otro error» que se ve quieto: su forma (nudos/otros.py), que puede salir del nudo apretado X_f, o su
+    variante."""
+    from . import otros
+    return otros.pose(modelo, o, X_f) if otros.tiene(modelo.spec, o) else _variante_quieta(modelo, o.variante)
 
 
 def _variante_quieta(modelo, variante: str):
@@ -1781,10 +1801,10 @@ def _despues_de_dos_puntos(L) -> float:
     return _clausula(L, 1)
 
 
-def _otros_errores(spec, err, claves: list, voces: dict, variante, tt: float, ultima: float) -> dict:
+def _otros_errores(spec, err, claves: list, voces: dict, quieto, tt: float, ultima: float) -> dict:
     """Los «otros errores», uno tras otro desde tt: con su falla si el motor la hizo, quietos (con la ✗ y el
-    paso correcto con la ✓) si no llevan escena, o con su hueco. `variante(nombre)` da la pose de una
-    variante. Da los planos (desde, tipo y con qué), las tarjetas, las locuciones (cuándo, la clave y cuál),
+    paso correcto con la ✓) si no llevan escena, o con su hueco. `quieto(o)` da la pose de uno que se ve
+    quieto. Da los planos (desde, tipo y con qué), las tarjetas, las locuciones (cuándo, la clave y cuál),
     el horario de cada uno con escena, la pose de cada uno que se ve quieto, cuándo terminan y cuándo calla
     la voz."""
     planos, tarjetas, dichos, horarios, poses = [], [], [], {}, {}
@@ -1809,7 +1829,7 @@ def _otros_errores(spec, err, claves: list, voces: dict, variante, tt: float, ul
             planos.append((tt, "anima", {"clave": clave, **_con_que_se_usa(spec, err, que),
                                          "suelta": _se_suelta(hz["reloj"], hz["tM"])}))
         else:
-            poses[clave] = variante(o.variante)
+            poses[clave] = quieto(o)
             hz = _horario_otra_quieta(o, spec.pasos[poses[clave].n - 1].titulo, voces[clave], tt)
             planos += [(tt, "quieto", {"clave": clave}), (hz["corte"], "quieto", {"clave": f"{clave}-bien"})]
         dichos += [(t_, clave, L) for t_, L in hz["frases"]]

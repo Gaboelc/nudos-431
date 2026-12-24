@@ -75,8 +75,8 @@ def cilindro(nombre: str, a, b, r: float, lados: int = 64) -> dict:
     return _malla(nombre, P, N, F)
 
 
-def tabla(nombre: str, tab, largo: float) -> list[dict]:
-    """La tabla entera: el perfil del tablón de la ficha, con los cantos redondos, de x = −largo a x = 0, y
+def tabla(nombre: str, tab, largo: float, x: float = 0.0) -> list[dict]:
+    """La tabla entera: el perfil del tablón de la ficha, con los cantos redondos, de `x` − largo a `x`, y
     sus dos testas."""
     from .anfitrion import CANTO
     # El perfil, en (y, z), dando la vuelta de y a z: cada canto, con su normal.
@@ -88,11 +88,11 @@ def tabla(nombre: str, tab, largo: float) -> list[dict]:
             NY.append(math.cos(t))
             NZ.append(math.sin(t))
     n = len(Y)
-    borde = np.column_stack([np.zeros(n), Y, np.asarray(Z) + tab.zc])
+    borde = np.column_stack([np.full(n, float(x)), Y, np.asarray(Z) + tab.zc])
     nor = np.column_stack([np.zeros(n), NY, NZ])
     atras = np.array([-float(largo), 0.0, 0.0])
     costado = _malla(nombre, np.vstack([atras + borde, borde]), np.vstack([nor, nor]), _faja(n))
-    ex, medio = np.array([1.0, 0.0, 0.0]), np.array([[0.0, 0.0, tab.zc]])
+    ex, medio = np.array([1.0, 0.0, 0.0]), np.array([[float(x), 0.0, tab.zc]])
     P = np.vstack([borde, medio, atras + borde, atras + medio])
     N = np.vstack([np.tile(ex, (n + 1, 1)), np.tile(-ex, (n + 1, 1))])
     F = []

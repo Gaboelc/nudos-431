@@ -1,0 +1,5 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/presilla-de-alondra.yaml.
+formas:
+  - titulo: Las dos vueltas en el mismo sentido
+    paso: 5
+    como: {nudo: ballestrinque, paso: 5}     # sale justo un ballestrinque
