@@ -14,7 +14,7 @@ Las cinco están armadas y sin fallas. Ninguna está en `EN_EL_VIDEO`: eso lo ha
 | `anillo-del-prusik` | `anillo_prusik.py` | `test_anillo_prusik33.py` | `anillo-del-prusik-propuesta-h/-v.mp4` | Una toma para el viento y dos en vertical («Tomas propuestas») |
 | `anillo-de-panoleta` | `panoleta.py` | `test_panoleta33.py` | `anillo-de-panoleta-h/-v.mp4` | La toma `panoleta` y tres nuevas para «por-que» («Tomas propuestas») |
 
-Todas llevan las tomas propuestas o aprobadas; en la del tendedero, el final vertical es el de antes, y el aprobado está en `tendedero-b-hoy-propuesta-v.png`. Las piezas armadas, en la misma carpeta: `rizo-3.pkl`, `argollas-4.pkl`, `aduja-final-2.pkl` y `anillo-final.pkl`; la pañoleta se arma en segundos.
+Todas llevan las tomas propuestas o aprobadas; en la del tendedero, el final vertical es el de antes, y el aprobado está en `tendedero-b-hoy-propuesta-v.png`. Las piezas armadas, en la misma carpeta: `rizo-3.pkl`, `argollas-5.pkl`, `aduja-final-2.pkl` y `anillo-final.pkl`; la pañoleta se arma en segundos.
 
 ## Tomas propuestas
 
@@ -39,6 +39,15 @@ Con la voz estimada (`planos.horario`; `D:/nudos/escenas-g4/guiones/tiempos.py <
 - **Adujado, 37,8 s,** con las velocidades aprobadas: «sacar el seno» a 1,5, «deshacer» a 2 y «caer» a velocidad real (`D:/nudos/escenas-g4/guiones/aduja_planos.py`). Todo a velocidad real duraba 41 s, y la mano terminaba 4,4 s después de la última palabra.
 - **Adujado, el sonido de la cuerda:** `Horario.real` solo hace sonar lo que va a velocidad real. «Sacar el seno» y «deshacer» quedan sin el suyo; suena «caer».
 - **Pañoleta, 34,8 s.**
+
+## Los saltos que encontró el grupo 2 (24 dic)
+
+Los midió la sesión de las telas con el horario y la cámara del video. Quitados en `planos.py` y en `argollas.py`:
+
+- **Mariposa, plano «argollas», y pescador doble, plano «por-que»:** la espera del motor mostraba el final de la fase anterior, y la cuerda cambiaba de golpe. Ahora van con `espera=0.0`, y el cambio cae en el corte.
+- **Los dos reels de la mariposa:** la taza y el farol aparecían de la nada, porque la toma `carga` aprobada ve más abajo en el vertical. La mano los trae desde el costado (`argollas.DE_LADO`): la taza, 30 d hacia A, y el farol, 50 hacia B. En el horizontal entran desde abajo, algo más inclinados. Los cuadros, antes y ahora: `cargas-entran-v.png` y `-h.png`.
+- `argollas-5.pkl` es `argollas-4.pkl` con esa entrada (`guiones/argollas_5.py`), sin volver a correr el motor. Las previas del tendedero son de antes de esto.
+- **Queda, y casi no se nota:** en «las otras argollas», la gaza de la argolla 3 da un tirón de 13 d en un cuadro del motor (3297 a 3299), a 4 veces la velocidad.
 
 ## El rizo nuevo (24 dic)
 

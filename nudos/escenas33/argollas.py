@@ -79,7 +79,10 @@ CADA = 1.1              # s: entre una y la siguiente
 ASIENTA = 0.35          # s: lo que tarda la mano en soltar el peso
 REPOSA = 1.2            # s: después de la última
 VIENTO_S = 20.0         # s
-SUBE = 110.0            # d: de dónde viene cada cosa: abajo del cuadro de la toma
+SUBE = 110.0            # d: de dónde viene cada cosa: abajo del cuadro de la toma, en el horizontal
+# d, a lo largo de la cuerda: en el vertical se ve más abajo, y la mano las trae desde los costados del cuadro. Con menos de
+# 21 d la taza, o de 41 el farol, aparecían de la nada en los reels.
+DE_LADO = {"taza": -30.0, "farol": 50.0, "bolsa": 0.0}
 LEJOS = -3000.0         # d: donde espera lo que todavía no se cuelga (bajo la tierra)
 # Lo que cuelga: su peso (N), su área para el viento (m²), y del centro de la mariposa a su centro de peso (d).
 COSAS = {"bolsa": (6.0, 0.040, 42.0), "taza": (1.8, 0.0075, 27.0), "farol": (8.8, 0.032, 41.0)}
@@ -728,6 +731,13 @@ def lugar_de_la_3(Xs: list, c, sale, i0: int, i1: int, h: float, entre: float, e
     return x3, x3 + np.array(va)
 
 
+def _lleva(t: float, frente, lado: float) -> np.ndarray:
+    """De su lugar en la gaza a donde la tiene la mano, con `t` de 0 (nace fuera del cuadro, abajo y a `lado`) a 1 (apoyada)."""
+    # Sube hasta un poco más arriba de lo más bajo de la gaza, entra y se apoya.
+    sube, entra, apoya = (float(P.suave(v)) for v in (t / 0.7, (t - 0.68) / 0.17, (t - 0.83) / 0.17))
+    return np.array([(1 - sube) * lado, 0.0, -(1 - sube) * SUBE + 2.5 * sube * (1 - apoya)]) - (6.0 * (1 - entra)) * np.asarray(frente, float)
+
+
 def _movimientos(cosas: dict, llegan: dict, gazas, bajan, F: int) -> dict:
     """Cada cosa con su gancho: espera lejos; la mano la sube por detrás de la cuerda, mete el gancho en la gaza y la suelta; después
     va con la gaza, y se inclina con lo que cuelga."""
@@ -741,10 +751,7 @@ def _movimientos(cosas: dict, llegan: dict, gazas, bajan, F: int) -> dict:
         for f in range(llega - trae + 1, F):
             lleva = np.zeros(3)
             if f < llega:
-                t = 1.0 - (llega - f) / trae
-                # Sube hasta un poco más arriba de lo más bajo de la gaza, entra y se apoya.
-                sube, entra, apoya = (float(P.suave(v)) for v in (t / 0.7, (t - 0.68) / 0.17, (t - 0.83) / 0.17))
-                lleva = (-(1 - sube) * SUBE + 2.5 * sube * (1 - apoya)) * Z - (6.0 * (1 - entra)) * frente
+                lleva = _lleva(1.0 - (llega - f) / trae, frente, DE_LADO[que])
             g = float(P.suave((f - llega) / _q(ASIENTA)))
             R = _hacia(_u((1 - g) * -Z + g * bajan[f, k]))
             M[f, :3, :3] = R

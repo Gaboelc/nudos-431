@@ -174,7 +174,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         # Los dos firmes se tensan a velocidad real, y la gaza queda entre ellos.
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "mariposa-cerca"),), minimo=5.0, cola=0.4),
         Plano("argollas", (Voz("arma"),),
-              (Motor("las otras argollas", 4.0, rampa=True, espera=0.2), Motor("tensar el tendedero", 2.0, espera=0.0)),
+              # Sin espera: entre el apretado y esta fase cambia la cuerda entera, y la espera mostraba el cambio de golpe.
+              (Motor("las otras argollas", 4.0, rampa=True, espera=0.0), Motor("tensar el tendedero", 2.0, espera=0.0)),
               ((0.0, "argollas"),), minimo=5.5, aleja=ALEJA_PLANO),
         # Se cuelgan la bolsa, la taza y el farol, la cuerda baja con el peso, y sopla (su ficha: aguanta un tirón
         # hacia cualquiera de los firmes).
@@ -428,7 +429,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     "anillo-del-prusik": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 6", rampa=True),), ((0.0, "anillo"),),
               minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "anillo-cerca"),), minimo=5.0, cola=0.4),
+        # Sin espera: el apretado empieza con los nudos ya acomodados, y ese cambio cae en el corte.
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0, espera=0.0),), ((0.0, "anillo-cerca"),), minimo=5.0,
+              cola=0.4),
         Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "esquina-a"),), minimo=3.0, sigue=True, pide="viento"),
         Plano("anillo-en-el-viento", (), (), ((0.0, "anillo-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-a"), (1.0, "toldo-a")), minimo=6.0, cola=FIN_CAPITULO,
