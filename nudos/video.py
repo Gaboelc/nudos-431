@@ -85,7 +85,8 @@ ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-do
                   ("silla-de-bombero", 4), ("silla-de-bombero", 7), ("silla-de-bombero", 8),
                   ("as-de-guia-espanol", 4), ("as-de-guia-espanol", 6), ("as-de-guia-espanol", 7), ("as-de-guia-espanol", 8),
                   ("mariposa-alpina", 8), ("tensor", 5), ("tensor", 6), ("tensor", 7),
-                  ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4)}
+                  ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4),
+                  ("vuelta-de-cornamusa", 4)}      # para su `ENCUADRE_PARTE`: el nudo entero ya va cerca
 ENCUADRE_MARGEN = 3.0      # d
 # Los nudos de una cuerda en que el firme se dibuja más largo de lo que se ató, sobre la mesa: al atar, el firme entra al nudo
 # y su comienzo quedaba a la vista en medio de la mesa (el ocho doble 4, 9 s del video y 6 del reel; la gestora, 23 dic). Es
@@ -104,8 +105,11 @@ FIRME_EMPALME = 3.0        # d desde el nodo 0: dan hacia dónde sigue, y en ell
 FIRME_BAJA = 4.0           # d, el radio con que baja el que sale alto: en la vuelta de braza, a 6 d, sobre el tronco
 # Cuánto se acerca la toma al empezar y al terminar el paso, cuando entera (1) no se puede; 0 es la de antes. En la silla 7 y el
 # tensor 5 y 6, más cerca, la punta se salía mientras se mueve (y en la silla, la tarjeta tapaba el firme todo el paso); la
-# mariposa crecía de golpe al apretarla. Con el formato, solo en ese.
+# mariposa crecía de golpe al apretarla. En la cornamusa 4, que se cierra sin enroscarse (24 dic), la toma se arrimaba al lazo,
+# que sube menos, y lo dejaba fuera la mitad del paso: con 0,6 queda a los 58 a 55 d de antes, y el lazo cabe entero. Con el
+# formato, solo en ese.
 ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (0.5, 1.0),
+                  ("vuelta-de-cornamusa", 4): (0.6, 0.6),
                   ("tensor", 5): (0.0, 0.5), ("tensor", 6): (0.5, 1.0),
                   ("tensor", 5, "vertical"): (0.0, 0.0), ("tensor", 6, "vertical"): (0.25, 1.0)}
 # En las pausas, la punta de la cuerda se ve entera (Gabriel, 24 dic: «Sí, en todos»). Por nudo, paso y formato, cuánto se corre la

@@ -6,6 +6,7 @@ firme detrás y la cuerda de más acostada delante de la punta o, si ahí no cab
 queda suelto, o se achica guiado si es una bolsa (`_Cinta`). Con el gancho de test_atar.py, que es
 corto, y con las poses del as de guía.
 """
+import dataclasses
 import math
 import types
 
@@ -985,6 +986,10 @@ def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch, 
     pedidos.clear()
     an.animar_largo(B, B, solido=None)
     assert pedidos == [None]
+    # Sin un palo, solo si el paso está en RECOGER_SIN_PALO.
+    pedidos.clear()
+    an.animar_largo(B, dataclasses.replace(B, recoge_sin_palo=True), solido=None)
+    assert pedidos[0] is None and [p[0] for p in pedidos[1:]] == [2]
 
 
 @pytest.fixture(scope="module")
@@ -1910,6 +1915,51 @@ def test_en_el_fugitivo_2_la_cuerda_suelta_se_guia_desde_el_enhebrar():
         assert poste.penetracion(G[suelto]) <= 0.1
 
 
+def test_en_la_cornamusa_4_el_lazo_se_cierra_guiado_sin_cruzarse(monkeypatch):
+    # Gabriel, 24 dic, de la cornamusa 4: «Sí, cámbialo», por el que no se enrosca. Al tirar, el motor levantaba el lazo
+    # suelto a 7,2 d y en el aire se cruzaba consigo mismo. Guiado, se achica cerca de la mesa, por fuera de la
+    # cornamusa, sin cruzarse, y termina en la pose del paso, la de antes.
+    import json
+    from nudos import animar, video
+    from nudos.animar import _animar_largo_paso
+    from nudos.construir import construir
+    from nudos.cruces import encontrar_cruces
+    from nudos.spec import cargar
+    slug = "vuelta-de-cornamusa"
+    d = video.carpeta_cuadros(slug)
+    if not (d / "atado.npz").exists():
+        pytest.skip(f"no hay atado guardado de {slug} en {d}")
+    assert animar.RECOGER_SIN_PALO == {(slug, 4)}
+    monkeypatch.setenv("NUDOS_MOTOR", "1")       # las poses con que se ató lo guardado
+    m = construir(cargar(slug))
+    PV = {p.n: p for p in animar.poses_atado(m)}
+    pide = {}
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(animar, "animar_largo", lambda A, B, solido=None, *a, **k: pide.setdefault(B.n, (A, B, solido)))
+        for n in range(2, 7):
+            _animar_largo_paso(m.spec, PV[n - 1], PV[n])
+    assert {n for n, (_, B, _) in pide.items() if B.recoge_sin_palo} == {4}
+    A, B, cornamusa = pide[4]
+    sin = animar._tramo_largo_enhebrar(A, B, cornamusa, suave=True)
+    i0, i1 = sin.fases["tirar"]
+    # El lazo, donde lo deja el motor al empezar a tirar: hasta ahí, la pieza de antes y la de ahora son la misma.
+    tramos = json.loads((d / "atado.json").read_text(encoding="utf-8"))["tramos"]
+    with np.load(d / "atado.npz") as z:
+        X = z[f"t{next(k for k, t in enumerate(tramos) if t['n'] == 4)}c{i0}"].astype(float)
+    con = animar._tramo_largo_enhebrar(A, B, cornamusa, suave=True, recoger=(i0, X))
+    assert con.fases == sin.fases and np.allclose(con.guia[-1].G, sin.guia[-1].G)
+    alto = 0.0
+    for f in range(i0, i1, 6):
+        suelto = np.flatnonzero(np.asarray(sin.guia[f].k) <= 0.0)      # lo que sin guiar llevaba solo el motor
+        if len(suelto) < 3:
+            continue
+        G = np.asarray(con.guia[f].G)[suelto[0]:suelto[-1] + 1]
+        assert not encontrar_cruces(G, B.h), f
+        assert cornamusa.penetracion(G) <= 0.3, f
+        alto = max(alto, float(G[:, 2].max()))
+    assert 0.5 < alto < 3.0
+
+
 def test_en_la_liberacion_4_el_lazo_se_toma_cuando_ya_subio_desde_el_valle():
     # Gabriel, 19 dic, de la liberación rápida 4: «Sí, con el B». El lazo empieza a subir antes de enhebrar;
     # tomado desde lo más bajo, pasaba por debajo de la cuerda del cruce 3. Se toma cuando ya subió
@@ -2014,3 +2064,48 @@ def test_el_aro_de_la_margarita_se_forma_sin_encogerse():
 def test_el_aro_en_espiral_va_solo_en_la_margarita():
     from nudos import animar as an
     assert an.ARO_ESPIRAL == {("margarita", 3), ("margarita", 5)}
+
+
+def test_en_el_fugitivo_2_la_punta_vuelve_en_una_curva_abierta_y_sin_aro(fugitivo_atado):
+    # La gestora, 24 dic: «que la punta vaya en una curva abierta hasta el palo, sin aro ni gancho». La punta viene de 88 d
+    # y la cuerda que arrastraba empujaba a la que descansa en la mesa, que se arrugaba detrás de ella. Ahora la que descansa se
+    # queda donde estaba hasta que le llega la vuelta. La entrada al nudo y la pose del final son las de antes.
+    from nudos import animar
+    from nudos.animar import _animar_largo_paso
+    from nudos.fisica.atar import SALTO
+    m = fugitivo_atado
+    PV = {p.n: p for p in animar.poses_video(m)}
+    assert animar.AIRE_ABIERTO == {("fugitivo", 2): -5.0}
+    pide = {}
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(animar, "animar_largo", lambda A, B, solido=None, *a, **k: pide.setdefault(B.n, (A, B, solido)))
+        for n in range(2, len(PV) + 1):
+            _animar_largo_paso(m.spec, PV[n - 1], PV[n])
+    assert {n: B.abierto for n, (_, B, _) in pide.items() if B.abierto} == {2: -5.0}
+    A, B, palo = pide[2]
+    con = animar._tramo_largo_enhebrar(A, B, palo)
+    sin = animar._tramo_largo_enhebrar(A, dataclasses.replace(B, abierto=0.0), palo)
+    ent = con.fases["enhebrar"][0]
+    assert con.fases["aire"] == (0, ent)
+    llega = con.guia[ent].G[-1] - sin.guia[sin.fases["enhebrar"][0]].G[-1]
+    assert np.linalg.norm(llega) < SALTO                        # el mismo punto, salvo lo que anda la mano en un cuadro
+    assert np.allclose(con.guia[-1].G, sin.guia[-1].G)
+    # Sale, desde arriba, en un arco de 5 d hacia su derecha, hasta mirar al palo.
+    p0, t0, K = np.array([-15.7, 87.9, 0.55]), np.array([-0.26, 0.97, 0.0]), np.array([9.0, 16.0, 3.55])
+    S = animar._sale_abierta(p0, t0, K, -5.0)
+    paso = np.diff(S[:, :2], axis=0)
+    giro = np.diff(np.unwrap(np.arctan2(paso[:, 1], paso[:, 0])))
+    assert np.allclose(S[0], p0) and S[-1, 2] == pytest.approx(K[2])
+    assert np.allclose(np.linalg.norm(paso[1:], axis=1) / -giro, 5.0, atol=0.01)
+    assert np.dot(paso[-1], K[:2] - S[-1, :2]) / np.linalg.norm(paso[-1]) / np.linalg.norm(K[:2] - S[-1, :2]) > 0.999
+    # La cuerda sujeta es la que descansa, en su lugar; de ahí a la mano alcanza la que hay, y se va soltando.
+    nudo, antes = int(round(B.en_video((B.r1 - 1) * B.h_ficha) / B.h)) + 1, len(A.X)
+    for f in range(0, ent, 6):
+        g = con.guia[f]
+        k = np.asarray(g.k)
+        fin = int(np.flatnonzero(k[:-int(4 / B.h)] > 0)[-1])
+        assert np.allclose(g.G[nudo:fin], A.X[nudo:fin]), f
+        assert (len(A.X) - 1 - fin) * B.h > np.linalg.norm(g.G[-1] - A.X[fin]) - 0.3, f
+        assert fin <= antes + 1, f
+        antes = fin
+    assert antes * B.h < 0.75 * (len(A.X) - 1) * B.h

@@ -193,7 +193,7 @@ def test_los_nudos_y_pasos_con_la_camara_cerca():
     # dic, la liberación 4 también («Sí, acércala»), y el pescador doble entero, por los pasos del medio
     # («Sí, los tres»). El 22 dic, la silla 3, para que la cuerda que entra por la derecha no la aleje. El 23, el ocho
     # doble 2 a 4 («Más cerca»): el nudo se veía chico y asomaba el borde de la mesa; y los cuatro que se veían igual de
-    # chicos (silla, español, mariposa y tensor), con sus apretados.
+    # chicos (silla, español, mariposa y tensor), con sus apretados. El 24, la cornamusa 4, para acercarse solo en parte.
     from nudos.video import ENCUADRE_CERCA
     assert ENCUADRE_CERCA == {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble",
                               ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
@@ -202,7 +202,8 @@ def test_los_nudos_y_pasos_con_la_camara_cerca():
                               ("silla-de-bombero", 4), ("silla-de-bombero", 7), ("silla-de-bombero", 8),
                               ("as-de-guia-espanol", 4), ("as-de-guia-espanol", 6), ("as-de-guia-espanol", 7), ("as-de-guia-espanol", 8),
                               ("mariposa-alpina", 8), ("tensor", 5), ("tensor", 6), ("tensor", 7),
-                              ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4)}
+                              ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4),
+                              ("vuelta-de-cornamusa", 4)}
 
 
 def test_el_firme_se_dibuja_mas_largo_sin_tocar_la_cuerda():

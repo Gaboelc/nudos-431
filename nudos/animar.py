@@ -1602,6 +1602,11 @@ RECOGER_ENHEBRAR = {("fugitivo", 2), ("nudo-de-liberacion-rapida", 4)}
 # cuerda del cruce 3 y terminaba encima de ella, a 1,3 d de la pose; desde 4,9 s, bien.
 RECOGER_AIRE = {("nudo-de-liberacion-rapida", 4)}
 RECOGER_SUBIDO = 1.5   # d
+# Los pasos en que el lazo también se guía al tirar aunque el anfitrión no sea un palo acostado. Cornamusa 4 (Gabriel, 24 dic:
+# «Sí, cámbialo», por el que no se enrosca): el motor levantaba el lazo a 7,2 d, y en el aire se doblaba sobre sí mismo 1,9 s y
+# se deshacía de golpe. Los demás pasos en que la cuerda sube sin un palo (los 2 y 3 de la cornamusa, el 3 del nudo aguja) están
+# aprobados como están.
+RECOGER_SIN_PALO = {("vuelta-de-cornamusa", 4)}
 LIMITE_FIN = 0.3       # d: lo más lejos de la pose que puede quedar antes de acercarla
 ASENTAR_FIRME_HASTA = 1.0  # d: el asentado firme se prueba solo si la cuerda queda a esto o menos (`animar_largo`)
 ASENTAR_MAS = (0.6, 1.4, 3.0)   # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose (la
@@ -1663,6 +1668,7 @@ class PoseVideo:
     recoge_antes: bool = False         # si la cuerda suelta se guía ya desde el enhebrar, y no solo al
                                        # tirar (`RECOGER_ENHEBRAR`)
     recoge_aire: bool = False          # y si ya desde el aire (`RECOGER_AIRE`)
+    recoge_sin_palo: bool = False      # si se guía al tirar aunque el anfitrión no sea un palo (`RECOGER_SIN_PALO`)
     dobla_u: bool = False              # si la vuelta de la cola en U se forma quieta (`COLA_U_DOBLA`)
     sin_u: np.ndarray | None = None    # en COLA_U_AL_FINAL, la pose antes de acostar la cola en U
     acomoda: float = 0.0               # s: lo que tarda la cuerda en ir a su lugar antes de asentarse (`ACOMODA`)
@@ -1674,6 +1680,7 @@ class PoseVideo:
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
     barre: float | None = None         # si la cola gira entera, aunque sea más de media vuelta: su radio (`BARRER`)
+    abierto: float = 0.0               # el radio de la curva con que sale la punta por lo bajo (`AIRE_ABIERTO`); 0, la de siempre
     gaza_arco: bool = False            # si la gaza por el chicote cambia también el arco hasta la cola (`GAZA_CON_ARCO`)
     saca: bool = False                 # si salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`)
     lazo: tuple | None = None          # si un lazo entero da media vuelta: cómo, y su medida (`LAZOS`, nudos/lazos.py)
@@ -2841,6 +2848,17 @@ def _radio_min(Q, paso: float = 0.2) -> float:
     return float(np.min(((l[1:] + l[:-1]) / 2) / np.maximum(giro, 1e-12)))
 
 
+# Los pasos en que la punta sale por lo bajo en una curva abierta de este radio (d; negativo, hacia su
+# derecha) y la cuerda que descansa en la mesa no se mueve hasta que le llega la vuelta (`_en_reposo`). En el
+# fugitivo 2, la punta vuelve al palo desde 88 d: en el motor, la cuerda que arrastra empujaba a la que
+# descansa, que se arrugaba detrás de la punta y hacía un aro que viajaba con ella hasta el palo (24 dic: «la punta en una curva abierta hasta el palo, sin aro ni gancho»). La curva abierta
+# sola no lo quitaba: salía hacia el otro lado.
+AIRE_ABIERTO = {("fugitivo", 2): -5.0}
+REPOSO_ANTES = 6.0      # d: la cuerda en reposo queda suelta desde esto antes de la vuelta. Con 3, al arrancar
+                        # la punta la estiraba un 0,6 %
+REPOSO_BORDE = 4.0      # d: y en esto pasa de sujeta a suelta
+
+
 # Los pasos en que la punta que viene de lejos va por el arco de siempre, aunque quepa por lo bajo.
 # Liberación rápida 4 (11 dic): con lo bajo, el motor llegó al enhebrado con la cola que la punta
 # arrastra corrida 9 d de lado sobre la mesa; el firme del cruce 3, que la guía levanta a 2,9 d para que
@@ -2901,9 +2919,25 @@ def _alto_pegado(p0, t0, p1, t1, alto: float, quieta, solido) -> float:
     return alto
 
 
-def _aire_bajo_juntar(p0, t0, p1, arco, sube: float):
+def _sale_abierta(p0, t0, K, radio: float) -> np.ndarray:
+    """La salida de la punta con `AIRE_ABIERTO`: un arco de |`radio`| desde p0 y su dirección t0, hacia la
+    izquierda (la derecha, si es negativo), hasta mirar a K, y subiendo a su altura en AIRE_SALE."""
+    r, lado = abs(radio), math.copysign(1.0, radio)
+    th = math.atan2(t0[1], t0[0]) + lado * np.linspace(0.0, 2 * math.pi, 1441)
+    c = p0[:2] + lado * r * np.array([-math.sin(th[0]), math.cos(th[0])])
+    xy = c + lado * r * np.column_stack([np.sin(th), -np.cos(th)])
+    v = K[:2] - xy
+    falta = np.abs((np.arctan2(v[:, 1], v[:, 0]) - th + math.pi) % (2 * math.pi) - math.pi)
+    n = int(np.argmax(falta < math.radians(0.5))) + 1
+    s = r * np.abs(th[:n] - th[0])
+    z = p0[2] + (K[2] - p0[2]) * _suave5(np.clip(s / AIRE_SALE, 0.0, 1.0))
+    return np.column_stack([xy[:n], z])
+
+
+def _aire_bajo_juntar(p0, t0, p1, arco, sube: float, abierto: float = 0.0):
     """El camino de `_aire_bajo` que se junta con `arco` a `sube` de la entrada: (camino, lo bajo,
-    joroba), con la joroba lo que sube desde que deja lo bajo sobre lo bajo y la entrada; o None."""
+    joroba), con la joroba lo que sube desde que deja lo bajo sobre lo bajo y la entrada; o None. Con
+    `abierto`, sale en una curva de ese radio (`_sale_abierta`)."""
     lejos = np.linalg.norm(arco[:, :2] - p1[:2], axis=1)
     j = int(np.argmax(lejos <= sube))
     if j < 2 or j > len(arco) - 2:
@@ -2917,18 +2951,22 @@ def _aire_bajo_juntar(p0, t0, p1, arco, sube: float):
     txy = txy / max(float(np.linalg.norm(txy)), 1e-12)
     K = np.r_[A[:2] - AIRE_TREPA * txy[:2], float(p0[2]) + AIRE_BAJO]
     R = np.r_[p0[:2] + AIRE_SALE * d, float(p0[2]) + AIRE_BAJO]
+    if abierto:
+        sale = _sale_abierta(p0, t0, K, abierto)
+        R = np.r_[sale[-1, :2], K[2]]
     hacia = np.r_[(K - R)[:2], 0.0]
     hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
     m0 = np.r_[0.5 * np.asarray(t0, float)[:2], 1.0]
     m0 = m0 / np.linalg.norm(m0)
     l0, l1, l2 = (float(np.linalg.norm(q)) for q in (R - p0, K - R, A - K))
-    bajo = np.vstack([_hermite(p0, R, m0 * 1.2 * l0, hacia * 1.2 * l0),
-                      _hermite(R, K, hacia * 0.5 * l1, txy * 0.5 * l1, n=max(60, int(l1 / 0.5)))[1:]])
+    if not abierto:
+        sale = _hermite(p0, R, m0 * 1.2 * l0, hacia * 1.2 * l0)
+    bajo = np.vstack([sale, _hermite(R, K, hacia * 0.5 * l1, txy * 0.5 * l1, n=max(60, int(l1 / 0.5)))[1:]])
     llega = np.vstack([_hermite(K, A, txy * 0.8 * l2, tA * 0.8 * l2)[1:], arco[j + 1:]])
     return np.vstack([bajo, llega]), bajo, float(llega[:, 2].max()) - max(float(K[2]), float(p1[2]))
 
 
-def _aire_bajo(p0, t0, p1, t1, alto: float, quieta, solido=None) -> np.ndarray | None:
+def _aire_bajo(p0, t0, p1, t1, alto: float, quieta, solido=None, abierto: float = 0.0) -> np.ndarray | None:
     """El camino de la punta por el aire cuando viene de lejos (Gabriel, 10 dic: «Después del corte»).
     Con el arco de `_aire`, la punta subía a mitad de camino, lejos del nudo, y salía de cuadro (en el
     fugitivo 4, 5,4 s). Ahora sale dando la vuelta hacia arriba, como el arco (la punta casi siempre
@@ -2947,7 +2985,7 @@ def _aire_bajo(p0, t0, p1, t1, alto: float, quieta, solido=None) -> np.ndarray |
     arco = _aire(p0, t0, p1, t1, alto)
     radio = min(AIRE_RADIO, _radio_min(arco))
     for sube in np.arange(AIRE_SUBE, AIRE_SUBE_MIN - 1e-9, -1.0):
-        c = _aire_bajo_juntar(p0, t0, p1, arco, float(sube))
+        c = _aire_bajo_juntar(p0, t0, p1, arco, float(sube), abierto)
         if c is not None and c[2] <= AIRE_JOROBA and _radio_min(c[0]) >= radio:
             break
     else:
@@ -3578,7 +3616,8 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
             bajo = None
             Q, lq = _por_largo(_aire_derecho(A.X[-1], E, t_ent, alto))
         else:
-            bajo = None if B.arco or A.sin_u is not None else _aire_bajo(A.X[-1], t_ini, E, t_ent, alto, nudo, solido)
+            bajo = None if B.arco or A.sin_u is not None else _aire_bajo(
+                A.X[-1], t_ini, E, t_ent, alto, nudo, solido, B.abierto)
             Q, lq = _por_largo(_aire_desde_u(A.X[-1], t_ini, E, t_ent) if A.sin_u is not None
                                else _aire(A.X[-1], t_ini, E, t_ent, alto) if bajo is None else bajo)
         Q2 = _alejar_aire(Q, nudo, solido)
@@ -3782,6 +3821,8 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         elif pierna.any():
             k[pierna] = RESORTE * _rampa((FLOJO - (u_fin - ut)) / FLOJO)
             G[pierna] = [_en(Vf, h, s - o) for s in sig[pierna]]
+        if B.abierto and ut < s_ent:
+            _en_reposo(G, k, A.X, libre, G[-1], h)
         guia.append(_cuadro_largo(G, h, k, manos, largos=_largos_de(A, B, w_f)))
     _dar_holgura(guia, h, solido)
     # Guiado desde el enhebrar (`recoge_antes`), la holgura corría el lazo hasta 0,5 d dentro del palo
@@ -3896,6 +3937,21 @@ def _aire_derecho(p0, p1, t1, alto: float) -> np.ndarray:
     a = np.column_stack([p0[:2] + s0[:, None] * (pa - p0[:2]), p0[2] + (alto - p0[2]) * _suave5(s0)])
     b = np.column_stack([pa + s1[:, None] * (p1[:2] - pa), alto + (p1[2] - alto) * _suave5(s1)])
     return np.vstack([a, b[1:]])
+
+
+def _en_reposo(G, k, X, suelta, punta, h: float) -> None:
+    """Con `AIRE_ABIERTO`, mientras la punta va por el aire: de la cuerda `suelta`, la que todavía descansa en la
+    mesa se queda donde estaba, en X, como con el roce de una mesa. Es la que va hasta REPOSO_ANTES de la vuelta en
+    U que la une a `punta`: la cuerda que hay de ahí a la punta baja, da media vuelta y sigue hasta ella."""
+    i0, s = int(np.flatnonzero(suelta)[0]), np.arange(len(X)) * h
+    lejos = np.linalg.norm(X[i0:] - punta, axis=1)
+    j = int(np.argmin(lejos))
+    frente = float(s[i0 + j])                    # lo que descansa justo al lado de la punta
+    vuelta = frente + (float(s[-1]) - frente - math.pi / 2 * float(lejos[j])) / 2
+    w = _suave(np.clip((vuelta - REPOSO_ANTES - s) / REPOSO_BORDE, 0.0, 1.0))
+    quieta = suelta & (w > 0)
+    G[quieta] = X[quieta]
+    k[quieta] = RESORTE * w[quieta]
 
 
 def _rumbo_girando(X, h, t_ent, largo: float):
@@ -6474,9 +6530,10 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     # repite con ella guiada desde que va más baja (`recoger`): en el paso 2 del ballestrinque doble, el
     # lazo saltaba encima del palo y volvía a caer (Gabriel, 9 dic). Hasta ahí, la guía y el motor son
     # los mismos del intento anterior. Solo entonces, y solo con el palo: los pasos que no la lanzan no
-    # cambian, ni el paso 3 del nudo aguja (sobre el destorcedor, aprobado, la cola sube 3,2 d).
+    # cambian, ni el paso 3 del nudo aguja (sobre el destorcedor, aprobado, la cola sube 3,2 d). Sin palo, solo
+    # en RECOGER_SIN_PALO.
     from .anfitrion import Poste
-    if tira and tr.modo == "punta" and isinstance(solido, Poste) and lanza(tr, c) > LANZA:
+    if tira and tr.modo == "punta" and (isinstance(solido, Poste) or B.recoge_sin_palo) and lanza(tr, c) > LANZA:
         tr5 = _tramo_largo_enhebrar(A, B, solido, recoger=recoge(tr, c), **usado)
         c5, fases5 = reintentar(tr5)
         # Y solo si llega a la pose: en el paso 3 del tensor, el lazo guiado terminaba a 1,1 d de ella,
@@ -6571,11 +6628,15 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
     mapa = _mapa_pose(spec, B)
     if (spec.slug, B.n) in AIRE_ARCO:
         B = dataclasses.replace(B, arco=True)
+    if (spec.slug, B.n) in AIRE_ABIERTO and B.apretar is None:      # el apretado lleva el número del último paso
+        B = dataclasses.replace(B, abierto=AIRE_ABIERTO[spec.slug, B.n])
     if (spec.slug, B.n) in AIRE_PEGADO:
         import dataclasses
         B = dataclasses.replace(B, pegado=True)
     if (spec.slug, B.n) in RECOGER_ENHEBRAR:
         B = dataclasses.replace(B, recoge_antes=True, recoge_aire=(spec.slug, B.n) in RECOGER_AIRE)
+    if (spec.slug, B.n) in RECOGER_SIN_PALO and B.apretar is None:      # el apretado lleva el número del último paso
+        B = dataclasses.replace(B, recoge_sin_palo=True)
     if (spec.slug, B.n) in COLA_U_DOBLA:
         B = dataclasses.replace(B, dobla_u=True)
     if (spec.slug, B.n) in ACOMODA:
@@ -6834,13 +6895,14 @@ def _recoge(modelo, tabla: dict | None = None) -> set:
     return {r.n for r in modelo.pasos if pasos[r.n - 1].hasta in hitos}
 
 
-# Las plantillas cuyo último paso corta las puntas, y el hito de ese paso: el video termina en el paso
-# de antes, y el corte va solo en la ficha impresa, con su imagen (Gabriel, 9 dic: «Sí, en el 6»).
+# Las plantillas cuyo último paso corta las puntas, y el hito de ese paso: el atado termina en el paso
+# de antes (Gabriel, 9 dic: «Sí, en el 6»). El video lo muestra con un corte de toma, quieto y ya cortado
+# (nudos/cortado.py).
 CORTA = {"refuerzo-de-cabo": "cortar"}
 
 
 def _sin_corte(modelo) -> list:
-    """Los pasos de `modelo` que anima el video: todos, salvo el último si corta las puntas (`CORTA`).
+    """Los pasos de `modelo` que se atan: todos, salvo el último si corta las puntas (`CORTA`).
     Con la cuerda de largo fijo, el video no sabe cortar: en el refuerzo de cabo, la del paso 7 es
     24,7 d más corta que lo que ya se vio en el 5."""
     pl = getattr(modelo.spec, "plantilla", None)
