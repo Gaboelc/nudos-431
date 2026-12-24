@@ -1342,6 +1342,9 @@ def test_la_ropa_espera_lejos_y_termina_en_su_lugar(tendedero):
     # La media se cuelga después de la toalla.
     llega = {n: int(np.argmax(e.movimientos[n][:, 2, 3] > ETe.LEJOS)) for n in ("toalla-1", "media-4")}
     assert llega["media-4"] > llega["toalla-1"]
+    # Cada una entra por afuera del nudo, que está en el medio: en el reel, derecho desde abajo, aparecía dentro del cuadro.
+    entra = {n: e.movimientos[n][llega[n]][0, 3] for n in llega}
+    assert entra["toalla-1"] == pytest.approx(-ETe.DE_LADO, abs=0.5) and entra["media-4"] == pytest.approx(ETe.DE_LADO, abs=0.5)
 
 
 # --------------------------------------------------------------------------
