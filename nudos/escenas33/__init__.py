@@ -23,7 +23,7 @@ pide al motor»), con piezas comunes:
 - `colchoneta`: el rizo alrededor de la colchoneta enrollada, que lo aprieta cuando empuja, con el motor;
 - `anillo_prusik`: el pescador doble que cierra el anillo del prusik en la cumbrera, con el toldo del as de guía (`comedor`);
 - `aduja`: la cuerda adujada del almacén, que la mano descuelga, deshace y suelta en la tierra, con el motor;
-- `panoleta`: el anillo de la cabeza de turco, que sube por las dos puntas de la pañoleta colgada en la entrada de la tienda;
+- `panoleta`: el anillo de la cabeza de turco, que sube por los dos brazos de la pañoleta torcida, en la entrada de la tienda;
 - `arbol`: la media llave y dos cotes en el árbol de atrás de la tienda, con el viento que cambia de lado;
 - `al_dia`: si los cruces del atado guardado son los de la especificación de hoy; una escena no se arma si no lo son;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
