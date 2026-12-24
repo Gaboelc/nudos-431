@@ -1626,14 +1626,14 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         # El encuadre del error es del principal: una forma va con el suyo o con el del nudo entero.
         from .otros import Quieta
         e, vistas = spec.error.encuadre or spec.encuadre, [otro.puntos, P[otro.n].puntos]
+        giro, vertical = 0.0, None          # el paso de una plantilla también lleva `giro`, y es otra cosa
         if isinstance(otro, Quieta):
             # Y con lo que se ve: en una plantilla, la cuerda del paso lleva también lo que falta por atar.
             from .animar import cuerda_visible
-            e = otro.encuadre or spec.encuadre
+            e, giro, vertical = otro.encuadre or spec.encuadre, otro.giro, otro.giro_vertical
             vistas = [cuerda_visible(np.asarray(p.puntos, float), P[otro.n].h, getattr(p, "visible", None))[0]
                       for p in (otro, P[otro.n])]
         region = np.vstack([_dentro(X, e) for X in vistas])
-        giro, vertical = getattr(otro, "giro", 0.0), getattr(otro, "giro_vertical", None)
         c = toma_nudo(region, POLAR, az_base + math.radians(vertical if asp < 1 and vertical is not None else giro), area, 6.0, region)
         if clave.endswith("-bien") and getattr(otro, "bien", None) is not None:
             return Quieto(X_f, c, "estudio", None, vis_f, centro_f, float(sube[-1])), sube
