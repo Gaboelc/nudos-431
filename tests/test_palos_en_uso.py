@@ -24,9 +24,62 @@ def _lejos():
     return np.column_stack([np.linspace(60, 70, 41), np.zeros(41), np.full(41, 30.0)])
 
 
-def test_solo_los_palos_paralelos_van_aqui(redondo, tripode):
-    assert P.va_aqui(redondo) and P.va_aqui(tripode)
-    assert not any(P.va_aqui(cargar(s)) for s in ("amarre-cuadrado", "amarre-diagonal", "eslinga-de-andamio", "simple"))
+def test_solo_los_palos_paralelos_y_el_diagonal_van_aqui(redondo, tripode):
+    """El cuadrado no: si fuera de aquí, su error guardado se vencería con este archivo."""
+    assert P.va_aqui(redondo) and P.va_aqui(tripode) and P.va_aqui(cargar("amarre-diagonal"))
+    assert not any(P.va_aqui(cargar(s)) for s in ("amarre-cuadrado", "eslinga-de-andamio", "simple"))
+    assert [s for s in ("amarre-cuadrado", "amarre-diagonal", "amarre-redondo", "amarre-tripode") if P.bien_quieto(cargar(s))] == ["amarre-diagonal"]
+
+
+def test_el_flojo_se_asienta_antes_del_empujon(monkeypatch):
+    """Lo que se asienta no se ve ni se cuenta. Con el motor sustituido: el palo gira 5° al asentarse, y con el empujón, lo que diga `gira`."""
+    from nudos.fisica.cuerpos import Movido
+    palos, X, visto, gira = cargar("amarre-diagonal").anfitrion, _lejos(), [], 14.0
+
+    def mover(x, cuerpos, cuadros, **k):
+        e, = cuerpos[0].empujes
+        visto.append((e.desde, e.hasta, cuadros))
+        M = np.tile(np.eye(4), (cuadros + 1, 1, 1))
+        for i in range(cuadros + 1):
+            s = i / P.FPS
+            u, a = np.clip((s - e.desde) / (e.hasta - e.desde), 0, 1), min(s / 1.0, 1.0) * 5.0
+            c, z = np.cos(np.radians(a + gira * u)), np.sin(np.radians(a + gira * u))
+            M[i, :2, :2], M[i, 1, 3] = [[c, -z], [z, c]], 1.1 * u
+        return Movido([x + [0, 0, 1e-3 * i] for i in range(cuadros + 1)], [list(M)], [[i] for i in range(cuadros + 1)])
+    monkeypatch.setattr(F, "mover", mover)
+    monkeypatch.setattr(F, "comprobar", lambda *a, **k: [])
+    siempre = F.empujar(X, palos)
+    u = P.empujar_asentado(X, palos, 2.0)
+    assert visto == [(0.3, 2.0, 156), (2.0, pytest.approx(3.7), 258)] and F.EMPUJA == (0.3, 2.0)
+    # Los cuadros y las fases quedan como los de siempre; empiezan 0,3 s antes del empujón, con el palo ya asentado.
+    assert u.fases == siempre.fases == {"quieto": (0, 18), "empujar": (18, 120), "soltar": (120, 156)}
+    assert len(u.X) == len(u.manos) == len(u.movimientos["palo-arriba"]) == len(siempre.X) == 157
+    assert u.X[0][0, 2] == pytest.approx(30 + 0.102) and u.manos[0] == [102]
+    assert (u.medidas["cuadros"], u.medidas["segundos"], u.medidas["espera"]) == (157, 2.6, 2.0)
+    assert np.allclose(u.movimientos["palo-arriba"][0], u.movimientos["palo-arriba"][18])
+    assert (u.medidas["gira_max"], u.medidas["corre_max"], u.fallas) == (14.0, 1.1, [])
+    # Con menos de los topes del cuadrado, no se ve; y si el motor se cae, los tiempos del cuadrado quedan como estaban.
+    gira = 11.0
+    assert "la falla no se ve" in P.empujar_asentado(X, palos, 2.0).fallas[0]
+    monkeypatch.setattr(F, "empujar", lambda *a, **k: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        P.empujar_asentado(X, palos, 2.0)
+    assert F.EMPUJA == (0.3, 2.0)
+
+
+def test_el_diagonal_bien_hecho_va_quieto_y_con_el_chicote_del_flojo(monkeypatch):
+    """El bien hecho es la última pose del video, y no el apretado, que saca el chicote hacia la mano: el del flojo sale del mismo paso."""
+    from types import SimpleNamespace
+
+    from nudos import animar
+    spec, X = cargar("amarre-diagonal"), _lejos()
+    empujado, dicho = Usado([X] * 157, [[]] * 157, None, {}, [], {"gira_max": 13.0, "corre_max": 1.01}, [], {"palo-arriba": np.ones((157, 4, 4))}), []
+    monkeypatch.setattr(P, "empujar_asentado", lambda x, a, espera: dicho.append((len(x), espera)) or empujado)
+    monkeypatch.setattr(animar, "poses_atado", lambda m: [SimpleNamespace(X=X + 9, h=0.25), SimpleNamespace(X=X, h=0.25)])
+    bien, mal = P.falla(spec, SimpleNamespace(spec=spec, apretado=SimpleNamespace(puntos=X + 5)), X)
+    assert mal is empujado and dicho == [(len(X), 2.0)] and bien.fallas == []
+    assert len(bien.X) == len(bien.manos) == 61 and all(np.array_equal(x, X) for x in bien.X)
+    assert list(bien.movimientos) == ["palo-arriba"] and np.array_equal(bien.movimientos["palo-arriba"], np.tile(np.eye(4), (61, 1, 1)))
 
 
 def test_tirar_de_un_palo_sin_amarre(redondo, monkeypatch):
@@ -116,7 +169,7 @@ def test_la_falla_del_tripode_tiene_que_verse(tripode, monkeypatch):
 def test_los_palos_para_dibujar(redondo, tripode):
     from nudos import cuerpos_video as C
     assert [c["nombre"] for c in C.cuerpos_de(redondo)] == ["palo-1", "palo-2"] and len(C.cuerpos_de(tripode)) == 3
-    assert [c["nombre"] for c in C.cuerpos_de(cargar("amarre-cuadrado"))] == ["palo-abajo", "palo-arriba"]
+    assert all([c["nombre"] for c in C.cuerpos_de(cargar(s))] == ["palo-abajo", "palo-arriba"] for s in ("amarre-cuadrado", "amarre-diagonal"))
     M = np.eye(4)
     M[0, 3] = 3.0
     assert C.esquinas(redondo, M, "palo-2")[:, 0].max() == pytest.approx(18.0)

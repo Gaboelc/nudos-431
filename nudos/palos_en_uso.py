@@ -5,6 +5,9 @@ la misma cuerda, las mismas dos puntas sostenidas y la misma tensión en lo atad
   ballestrinque del comienzo y el del cierre, queda quieto.
 - **El trípode** (`abrir_las_patas`): una mano empuja el pie de la pata del medio, como la olla empuja las patas hacia afuera. Se mueve acostado, desde
   las dos patas de afuera, y se muestra `parado`: en cada cuadro, las patas apoyadas en la mesa y el amarre arriba, que baja cuando se abren.
+- **El diagonal** (BIEN_QUIETO), que va en palos cruzados: solo el flojo se usa, con `fallas.empujar`, después de dejarlo asentarse; el bien hecho se ve
+  quieto. En el motor también cede un poco (con 20 N, 3,7°; con 10 N, 2,4°), y atado con cuerda queda firme (Gabriel, 23 dic). Que se mueva el flojo y no
+  el bien hecho no se presenta como la misma prueba: por eso no se le hace nada (Gabriel, 24 dic).
 
 Unidades: diámetros (8 mm), newtons y segundos.
 """
@@ -27,6 +30,10 @@ FLOJO_SE_CORRE, BIEN_SE_CORRE = 2.0, 0.2    # d: lo menos que se corre el palo c
 RESBALA, NO_RESBALA = 0.5, 0.2      # d
 AGUANTA, SE_DETIENE = 0.5, 1.0      # los últimos s del bien hecho, y los grados que se abre como mucho en ellos
 BAJA = 1.0                          # d: lo menos que baja el amarre flojo, comparado con el bien hecho
+# Los amarres en que solo el flojo se mueve y el bien hecho va quieto, con los s que el flojo se asienta antes del empujón: con los 0,3 de `fallas.EMPUJA`
+# su cuerda todavía se acomodaba y el palo giraba 10,9°; asentado gira 13,0° y se corre 1,01 d, y cumple los topes del cuadrado.
+BIEN_QUIETO = {"amarre-diagonal": 2.0}
+DURA_QUIETO = 1.0                   # s del bien hecho quieto; el video le suma su pausa del final
 
 
 def _palos(anfitrion):
@@ -123,8 +130,41 @@ def parado(u, anfitrion):
 # Lo que piden el video y prueba-falla, como en `fallas`
 # --------------------------------------------------------------------------
 def va_aqui(spec) -> bool:
-    """Si el uso del error de la especificación es de este módulo: un amarre sobre palos paralelos."""
-    return spec.anfitrion is not None and spec.anfitrion.tipo == "palos"
+    """Si el uso del error de la especificación es de este módulo: un amarre sobre palos paralelos, o con el bien hecho quieto."""
+    return bien_quieto(spec) or spec.anfitrion is not None and spec.anfitrion.tipo == "palos"
+
+
+def bien_quieto(spec) -> bool:
+    """Si en el error de la especificación solo el nudo flojo se usa, y el bien hecho se ve quieto."""
+    return spec.slug in BIEN_QUIETO
+
+
+def empujar_asentado(X, anfitrion, espera: float):
+    """`fallas.empujar` con el amarre flojo X, `espera` s después de soltarlo y no a los 0,3 de `fallas.EMPUJA`. Los cuadros empiezan lo mismo de antes del
+    empujón que los del cuadrado: lo que se acomoda no se ve. No es un argumento de `empujar` porque cambiar `fallas.py` vence el error del cuadrado."""
+    antes, mas = F.EMPUJA, espera - F.EMPUJA[0]
+    F.EMPUJA = (espera, antes[1] + mas)
+    try:
+        u = F.empujar(X, anfitrion, maximo=F.TOTAL_EMPUJE + mas)
+    finally:
+        F.EMPUJA = antes
+    k = round(mas * FPS)
+    if u.medidas["gira_max"] < F.FLOJO_GIRA or u.medidas["corre_max"] < F.FLOJO_CORRE:
+        u.fallas.append(f"flojo, el palo no gira o no se corre ({u.medidas}): la falla no se ve")
+    return replace(u, X=u.X[k:], manos=u.manos[k:], movimientos={n: M[k:] for n, M in u.movimientos.items()},
+                   fases={n: (max(a - k, 0), b - k) for n, (a, b) in u.fases.items()},
+                   medidas={**u.medidas, "espera": espera, "cuadros": len(u.X) - k, "segundos": round((len(u.X) - k - 1) / FPS, 2)})
+
+
+def quieto(modelo, mal):
+    """El nudo bien hecho sin usarlo, DURA_QUIETO s: la última pose del video, antes de apretar. El flojo sale del mismo paso, así que los dos llevan el
+    chicote igual. Los cuerpos que mueve `mal` van en su lugar."""
+    from .animar import cuerda_visible, poses_atado
+    from .fisica.usar import Usado
+    pose = poses_atado(modelo)[-1]
+    X, n = cuerda_visible(pose.X, pose.h, getattr(pose, "visible", None))[0], round(DURA_QUIETO * FPS) + 1
+    return Usado([X] * n, [[]] * n, None, {"quieto": (0, n - 1)}, [], {"termina": "quieto", "cuadros": n, "segundos": DURA_QUIETO}, [],
+                 {nombre: np.tile(np.eye(4), (n, 1, 1)) for nombre in mal.movimientos})
 
 
 def falla_del_redondo(bien, flojo, anfitrion):
@@ -153,10 +193,15 @@ def falla(spec, modelo, terminado, visible=None):
     mal = np.asarray(terminado, float)
     if visible is not None:
         mal = cuerda_visible(mal, float(np.linalg.norm(np.diff(mal, axis=0), axis=1).mean()), visible)[0]
+    if bien_quieto(spec):
+        um = empujar_asentado(mal, spec.anfitrion, BIEN_QUIETO[spec.slug])
+        return quieto(modelo, um), um
     return {2: falla_del_redondo, 3: falla_del_tripode}[spec.anfitrion.cantidad](F.bien_hecho(spec, modelo), mal, spec.anfitrion)
 
 
 def cuerpos_de(spec) -> list[dict]:
-    """Los palos, para dibujarlos en el uso, como `fallas.cuerpos_de`: «palo-1» es el de delante."""
+    """Los palos, para dibujarlos en el uso, como `fallas.cuerpos_de`: «palo-1» es el de delante. Los cruzados son los de allá."""
+    if spec.anfitrion.tipo != "palos":
+        return F.cuerpos_de(spec)
     p = _palos(spec.anfitrion)
     return [{"nombre": f"palo-{i + 1}", "a": [-p.largo / 2, y, p.zc], "b": [p.largo / 2, y, p.zc], "r": p.radio} for i, y in enumerate(p.ys)]

@@ -1765,11 +1765,13 @@ def _se_rehace(spec) -> bool:
 def _rehacer(spec, tramos) -> list:
     """Los tramos con que se rehace el nudo de una plantilla, con cuánto pesa cada uno en su cámara rápida:
     desde la primera serie (las vueltas) hasta el apretado. Los que terminan una serie, en los que se tira
-    fuerte en cada vuelta, van PESO_SERIE veces más despacio."""
+    fuerte en cada vuelta, van PESO_SERIE veces más despacio. Si después se ve quieto (`palos_en_uso.bien_quieto`), termina
+    en su último paso, como el flojo: al apretarlo, el chicote sale hacia la mano, y al quedar quieto brincaría a su lugar."""
+    from .palos_en_uso import bien_quieto
     series = [p.n for p in spec.pasos if p.hasta.isalpha() and p.hasta.endswith("s")]
     desde = min([n for n in series if n <= spec.error.paso] or [spec.error.paso])
     return [(x, PESO_SERIE if x.modo != "apretar" and x.n in series else 1.0)
-            for x in tramos if x.n >= desde or x.modo == "apretar"]
+            for x in tramos if (x.n >= desde if x.modo != "apretar" else not bien_quieto(spec))]
 
 
 def _tiempo_rehacer(partes: list) -> list[float]:

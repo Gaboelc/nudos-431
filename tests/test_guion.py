@@ -263,6 +263,19 @@ def test_cada_error_lleva_su_falla():
     assert "lo que pasa" in G._tarjeta(parte.tarjeta) and "se deshace" in parte.tarjeta["falla"]
 
 
+def test_la_falla_no_sale_en_la_voz_ni_en_la_ficha():
+    """Es para el video y la hoja del guion: cambiarla, como en el diagonal (24 dic), no pide grabar ni imprimir otra vez."""
+    from types import SimpleNamespace
+
+    from nudos.ficha import html_ficha
+    ahora = cargar("amarre-diagonal")
+    otra = replace(ahora, error=replace(ahora.error, falla="Otra cosa."))
+    voz = lambda s: [[p.voz for p in x] for x in (G.partes(s), G.reel(s), G.reel(s, por_que=True))]   # noqa: E731
+    ficha = lambda s: html_ficha(SimpleNamespace(spec=s, slug=s.slug, pasos=s.pasos, apretado=None))   # noqa: E731
+    assert ahora.error.falla.endswith("Después, el amarre bien hecho, quieto.")
+    assert voz(ahora) == voz(otra) and ficha(ahora) == ficha(otra) and "Otra cosa" not in ficha(otra)
+
+
 def test_la_seguridad_de_la_ficha_tiene_que_ir_en_el_video():
     datos = _datos("as-de-guia")
     del datos["video"]["seguridad"]
