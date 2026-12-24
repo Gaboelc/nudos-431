@@ -73,10 +73,11 @@ class Motor:
 @dataclass(frozen=True)
 class Voz:
     """Una idea de la voz que empieza en el plano: entera o, con `frase`, solo esa. Con `con`, no empieza
-    antes de que el motor llegue a esa fase."""
+    antes de que el motor llegue a esa fase o, si es (fase, segundos), antes de que lleve esos segundos de ella,
+    contados a velocidad real como en `Plano.empieza` (una fase más corta, hasta su final)."""
     idea: str
     frase: int | None = None
-    con: str | None = None
+    con: str | tuple | None = None
 
 
 @dataclass(frozen=True)
@@ -1013,6 +1014,12 @@ def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, p
         ini, f = dichas[(idea, k)]
         return ini + _clausula(f, c)
 
+    def llega(con) -> float | None:
+        """Cuándo llega el motor a lo que espera una voz (`Voz.con`), o None si la escena no tiene esa fase."""
+        nombre, s = con if isinstance(con, tuple) else (con, 0.0)
+        f = fase(ap, nombre)
+        return cuando(segs, min(f[0] + int(round(s * FPS_MOTOR)), f[1])) if f is not None else None
+
     def corte(p: Plano | None) -> float | None:
         """Cuándo llega el motor a donde empieza el plano (`Plano.empieza`), si lo dice y la escena tiene esa fase."""
         f = fase(ap, p.empieza[0]) if p is not None and p.empieza is not None and ap is not None else None
@@ -1038,9 +1045,8 @@ def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, p
             espera_a = max(espera_a, cur)
         for v in voces_p:
             if v.con is not None and ap is not None:
-                f = fase(ap, v.con)
-                llega = cuando(segs, f[0]) if f is not None else None
-                decir(v.idea, v.frase, max(fin_voz + ENTRE_IDEAS, a + VOZ_PLANO, llega if llega is not None else a))
+                x = llega(v.con)
+                decir(v.idea, v.frase, max(fin_voz + ENTRE_IDEAS, a + VOZ_PLANO, x if x is not None else a))
         fin = max(a + p.minimo, espera_a + (0.1 if espera_a > a else 0.0))
         if voces_p and not p.sigue:
             fin = max(fin, fin_voz + p.cola)

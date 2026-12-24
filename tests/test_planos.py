@@ -285,6 +285,51 @@ def test_sin_los_cuadros_del_motor_los_tiempos_son_casi_los_mismos(slug):
     assert sin.fin == pytest.approx(con.fin, abs=1.5) and sin.real == []
 
 
+# Las voces que esperan al motor (`Voz.con`): lo que dicen, y en qué fase y a qué segundos de ella se ve, medido en la escena
+# armada. La cuerda del árbol cambia de lado con el viento (`arbol.CAMBIA`).
+SE_VE = {"tensor": ("Sopla el viento,", "viento", 0.0), "amarre-cuadrado": ("tablero.", "tablero", 0.0),
+         "ocho": ("llega a la roldana,", "correr", 7.5), "mariposa-alpina": ("mueve lo que cuelga,", "viento", 0.5),
+         "nudo-aguja": ("girar,", "viento", 0.5), "amarre-tripode": ("La olla se llena,", "llenar", 0.0),
+         "vuelta-de-braza": ("se afloja y la vuelta se deshace.", "deshacer", 0.0),
+         "media-llave-y-dos-cotes": ("cambia de dirección,", "viento", 4.5)}
+
+
+def _planos_de(slug: str) -> tuple:
+    return PL.PLANOS[cargar(slug).video.aplicacion.escena]
+
+
+@pytest.mark.parametrize("slug", [s for s in CON_PLANOS if any(v.con for p in _planos_de(s) for v in p.voces)])
+def test_la_voz_que_espera_no_nombra_nada_antes_de_que_se_vea(slug):
+    texto, fase, s = SE_VE[slug]
+    ap = AP[slug]()
+    sin = tuple(replace(p, voces=tuple(replace(v, con=None) for v in p.voces)) for p in _planos_de(slug))
+
+    def adelanto(planos) -> float:
+        hp = PL.horario(cargar(slug).video.aplicacion.escena, ap, _ideas(slug), CORTE, planos=planos,
+                        primera=T0 + MO.VOZ_CAPITULO + 0.3)
+        return PL.cuando(hp.segmentos, ap["fases"][fase][0] + round(s * 60)) - _palabra(hp, texto)
+    # Ni antes de que se vea ni mucho después; sin la espera, se adelantaba.
+    assert -1.5 <= adelanto(None) <= PL.CON_LA_VOZ
+    assert adelanto(sin) > 1.0
+
+
+def test_una_voz_espera_a_los_segundos_que_lleva_una_fase():
+    ap = _fases({"subir": [0, 120], "viento": [120, 420]})
+    mueve = (PL.Motor("subir", 2.0, espera=0.0), PL.Motor("viento", 1.0, espera=0.0))
+
+    def empieza(con) -> float:
+        hp = PL.horario("x", ap, {"uso": _ideas("tensor")["uso"]}, 10.0, planos=(PL.Plano("a", (PL.Voz("uso", 0, con=con),), mueve),))
+        return hp.frases[0][0]
+    # «subir» va al doble: dura 1 s, y sus segundos son los del motor.
+    assert empieza(None) == empieza("subir") == pytest.approx(10.0 + PL.VOZ_PLANO)
+    assert empieza(("subir", 1.0)) == pytest.approx(10.5)
+    assert empieza("viento") == empieza(("viento", 0.0)) == pytest.approx(11.0)
+    assert empieza(("viento", 2.5)) == pytest.approx(13.5)
+    # Una fase más corta, hasta su final; y una que la escena no tiene no se espera.
+    assert empieza(("viento", 9.0)) == pytest.approx(16.0)
+    assert empieza(("caer", 1.0)) == empieza(None)
+
+
 def test_un_nudo_sin_sus_ideas_lleva_toda_su_voz_en_un_solo_plano():
     # Un nudo con un solo texto, de los que esperan su tanda: va entero, y su escena no tiene planos.
     spec = cargar("ballestrinque")
