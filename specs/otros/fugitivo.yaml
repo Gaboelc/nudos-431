@@ -1,0 +1,15 @@
+# Las formas de los otros errores, para verlos quietos en el video. Sus textos, en specs/fugitivo.yaml.
+formas:
+  # El mismo trazado, con el seno del chicote encima de la punta del segundo: se invierten los cruces 4 y 5. La punta
+  # del segundo seno va un poco más abajo que en la ficha, porque ya no sube por encima de nada.
+  - titulo: El tercer seno por encima
+    paso: 4
+    trazado: [firme, firme-3, rama-a, arco-2, rama-b, vuelta-d, seno-1, vuelta-i, rama-c, seno-3, rama-e, chicote-4]
+    secuencia: "7U 1U 5U 4U 2U 2O 3U 6U 1O 3O 4O 5O 6O 7O"
+    resaltar: {desde: "vuelta-i[0]", hasta: fin}
+    segmentos:
+      arco-2:
+        poste: [[0.26, 20.7], [0.95, 12.7], [1.9, 9.8], [2.85, 12.7], [3.54, 20.7], [3.8, 31.5]]
+      rama-e:
+        poste: [[1.25, 34.4], [1.25, 45.8], [1.2, 57], [1, 68], [0.6, 79], [0.1, 88], [-0.6, 95],
+                [-1.3, 100]]

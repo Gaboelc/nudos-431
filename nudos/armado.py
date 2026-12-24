@@ -294,7 +294,8 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         h = _huella(np.round(dibujada(q, mo.h)[0] if getattr(q, "firme", None) is not None else np.asarray(q.X, float), 5), q.resaltado, q.visible,
                     np.round(np.asarray(q.camara["pos"], float), 6).tolist(),
                     np.round(np.asarray(q.camara["target"], float), 6).tolist(), round(q.camara["fov"], 6),
-                    round(foco, 3), escala, escenas[q.escena]["base"], mo.formato, *cinta)
+                    round(foco, 3), escala, escenas[q.escena]["base"], mo.formato, *cinta,
+                    *([] if q.mallas is None else [q.mallas]))
         quietos[clave] = {"ruta": carpeta / f"q-{h}{EXT}", "escala": escala, "foco": foco, "quieto": q}
     for i, c in enumerate(mo.cuadros):
         if c.quieto is not None:
@@ -1073,15 +1074,16 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
     grupos: dict = {}
     for clave, q in quietos.items():
         if q["ruta"] in falta:
-            grupos.setdefault((q["quieto"].escena, q["escala"]), []).append(q)
-    for (escena, escala), lista in sorted(grupos.items()):
+            grupos.setdefault((q["quieto"].escena, q["escala"], "" if q["quieto"].mallas is None else clave), []).append(q)
+    for (escena, escala, propias), lista in sorted(grupos.items()):
         tam = (int(round(F["tam"][0] * escala / 2) * 2), int(round(F["tam"][1] * escala / 2) * 2))
         from .video import Cuadro
         pend = [(q["ruta"], Cuadro(q["quieto"].X, 0, "pausa", q["quieto"].resaltado, camara=q["quieto"].camara,
                                    visible=q["quieto"].visible, cinta=getattr(q["quieto"], "cinta", True),
                                    firme=getattr(q["quieto"], "firme", None)),
                  None, 0, q["foco"]) for q in lista]
-        blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos, mallas, aviso,
+        blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos,
+                lista[0]["quieto"].mallas if propias else mallas, aviso,
                 f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})", trenza=TRENZA.get(mo.formato))
     # Los que se mueven, por tramos seguidos de la misma escena, la misma utilería y la misma luz.
     from .aspecto import focos

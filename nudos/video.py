@@ -279,7 +279,7 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     None si el nudo no tiene error con imagen o si el motor todavía no lo arma (un `uso` que no está en
     USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
     `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
-    from . import en_su_poste
+    from . import en_su_poste, firme_acostado
     from . import fallas as con_cuerpos
     from .animar import animar_error, falla, pasos_con_error, terminar_con_error
     spec = modelo.spec
@@ -307,9 +307,10 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
         return None
     t = time.time()
     aviso(f"  {spec.slug}: atando el error con el motor (unos 20 min)")
-    e = animar_error(spec, modelo)
-    pasos = pasos_con_error(spec)
-    tramos = terminar_con_error(spec, modelo, pasos)
+    with firme_acostado.atando(spec):
+        e = animar_error(spec, modelo)
+        pasos = pasos_con_error(spec)
+        tramos = terminar_con_error(spec, modelo, pasos)
     # Con el error en el último paso no queda nada por atar: el nudo ya está terminado con el error.
     T = [np.asarray(tramos[0].X[0] if tramos else e.X[-1], float)] + [np.asarray(x, float) for tr in tramos for x in tr.X[1:]]
     visible, otras = {}, {}
@@ -320,7 +321,8 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
         bien, mal = con_cuerpos.falla(spec, modelo, T[-1], visible["terminar"][-1] if visible else None)
         otras = con_cuerpos.otros(spec, modelo)
     else:
-        arma = en_su_poste.falla if en_su_poste.va_en_un_poste(spec) else falla
+        arma = (firme_acostado.falla if firme_acostado.va_acostado(spec)
+                else en_su_poste.falla if en_su_poste.va_en_un_poste(spec) else falla)
         bien, mal = arma(spec, modelo, pasos, terminado=T[-1])
     fallas = ([f"error: {f}" for f in e.fallas] + [f"terminado con el error: {f}" for tr in tramos for f in tr.fallas]
               + [f"uso con el error: {f}" for f in mal.fallas] + [f"uso bien hecho: {f}" for f in bien.fallas]
@@ -347,7 +349,7 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
 def huella_errores(modelo) -> tuple[str, list | None] | None:
     """La huella del error atado de `errores` y el resaltado de su pose: la de las poses, la del error (`pose_error`), su
     texto y el código del atado. None si el error no se puede trazar."""
-    from . import en_su_poste
+    from . import en_su_poste, firme_acostado
     from . import fallas as con_cuerpos
     from .animar import poses_atado
     pe = pose_error_guardada(modelo)
@@ -359,7 +361,8 @@ def huella_errores(modelo) -> tuple[str, list | None] | None:
     if spec.error.uso in con_cuerpos.USOS:
         huella = _huella(huella, _codigo(*CODIGO_FALLAS))
     elif en_su_poste.va_en_un_poste(spec):
-        huella = _huella(huella, _codigo("nudos/en_su_poste.py"))
+        acostado = ["nudos/firme_acostado.py"] if firme_acostado.va_acostado(spec) else []
+        huella = _huella(huella, _codigo("nudos/en_su_poste.py", *acostado))
     return huella, resaltado
 
 

@@ -490,7 +490,7 @@ def test_cada_escena_pide_los_suyos(monkeypatch):
     monkeypatch.setattr(A, "_dibujar_practica", lambda *a: None)
     monkeypatch.setattr("nudos.aspecto.focos", lambda lista, fps: [1.0] * len(lista))
     c = V.Cuadro(np.zeros((4, 3)), 1, "pausa", None, camara={})
-    q = SimpleNamespace(escena="estudio", X=c.X, resaltado=None, camara={}, visible=None)
+    q = SimpleNamespace(escena="estudio", X=c.X, resaltado=None, camara={}, visible=None, mallas=None)
     plano = SimpleNamespace(tipo="pasos", escena="estudio", capitulo="pasos", desde=0, hasta=3, utileria=None, cuerpos=False)
     mo = SimpleNamespace(formato="previa", planos=[plano], cuadros=[c] * 3, h=0.2)
     rr = [Path(f"{i}.tif") for i in range(3)]
@@ -2132,7 +2132,7 @@ def test_los_quietos_y_los_que_se_mueven_piden_la_trenza_de_su_formato(formato, 
     plano = SimpleNamespace(tipo="pasos", desde=0, hasta=2, escena="estudio", utileria=None, cuerpos=False, clave="",
                             capitulo="pasos")
     mo = SimpleNamespace(formato=formato, planos=[plano], cuadros=cuadros, h=0.2)
-    quieto = SimpleNamespace(escena="estudio", X=X, resaltado=None, camara=cam, visible=None)
+    quieto = SimpleNamespace(escena="estudio", X=X, resaltado=None, camara=cam, visible=None, mallas=None)
     quietos = {"q": {"ruta": Path("q.tif"), "quieto": quieto, "escala": 1.0, "foco": 1.0}}
     rr = [Path("a.tif"), Path("b.tif")]
     escenas = {"estudio": {"base": "b", "luz": {}}}
