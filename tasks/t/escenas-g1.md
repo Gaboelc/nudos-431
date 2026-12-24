@@ -31,15 +31,22 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
 
 **La tela de la tienda:** esta rama agrega `viento-roto` a `telas33/pieza.TELAS`. La huella de cada tela incluye ese archivo, así que al integrarla vencen las tres guardadas (el asta, la anilla y la estaca), aunque su movimiento sea el mismo. Se mueven una sola vez, al final, cuando estén agregadas todas. `cuerda-del-toldo` no toca las telas.
 
-## Falta para dibujarlas con luz
+La pieza `cumbrera-tensa.pkl` se volvió a armar por el camino del video (24 dic): 3485 cuadros, 0 fallas, igual que la de desarrollo con que se hizo la previa.
 
-`escenas33/dibujo.py` y `practica33.py` todavía no están listos para las escenas del comedor. Faltan tres cosas:
+## El dibujo con luz
 
-- **El grosor de cada cuerda** (`datos["grosores"]`): `dibujo.malla` hace todas de 1 d. El cordino del prusik es de 2/3 d, y la gruesa de la escota y la cuerda del árbol C, de 1,5 d. El estilo de cada una (`datos["estilos"]`) sí se lee.
-- **La lona que se mueve** (`deformables["toldo"]`, el formato de `practica.Practica`): el lugar la dibuja quieta. En el as de guía la mueve `utileria.preparar_cuadros`.
-- **Lo que saldría doble:** `utileria.preparar`, con el lugar quieto, también dibuja la lona, la cumbrera con su tensor, las cuerdas de los lados y los dos prusiks, que las escenas del comedor ya traen. Con `dinamico=True`, que es como lo piden los pilotos, los deja fuera; `lugares.preparar` no lo pasa.
+Está en la rama `claude/dibujo-grosor-y-lona`, que sale de `claude/escenas-33-sigue` y se junta con esta sin choques. Solo cambia `escenas33/dibujo.py` y `practica33.py`, con sus pruebas en `test_dibujo33.py`. Cambia la huella de «En la práctica» de los 33: espera a que empiece el 4K del ballestrinque.
 
-Leído en el código, sin dibujar: ninguna de estas escenas se ha visto con luz. Son archivos compartidos con la sesión de las escenas: se le preguntó a la gestora quién lo hace.
+- **El grosor** de cada cuerda sale de `datos["grosores"]`; la que no está ahí es de 1 d.
+- **El toldo que se mueve** (`dibujo.Toldo`), si la escena trae `deformables`: el lugar va sin la lona quieta y sin las cuerdas que se mueven con ella, y en cada cuadro van la lona, sus ojales, la cumbrera hasta el tensor del árbol B, los dos prusiks y la cuerda del poste con su vuelta. El farol, la vuelta de escota y el algodón siguen a sus ojales (Gabriel, 21 dic).
+- **El cordel del farol va más corto**, de 18 a 21 cm: la cumbrera del toldo puesto queda más abajo que la del lugar y con el viento baja más, y el farol llegaba a la mesa.
+- **Una escena que ate sus propios prusiks** va en `dibujo.CON_SUS_PRUSIKS`. Hoy solo está `esquina-en-la-cumbrera`.
+- **Lo que se usa del as de guía** se reconoce por su nombre (`comedor.cuerda`): «cumbrera» (obligatoria con la lona), «nudo-a», «lado-poste» y «lado-arbol». La del poste lleva el estilo del lugar, claro, aunque la escena diga otro.
+- Un cuadro del viento pesa unos 150 MB en mallas y se arma en 1,5 a 2 s por proceso.
+
+Ninguna de estas escenas se ha visto con luz. Los cuatro lotes de prueba están armados en `D:/nudos/escenas-33/g1/luz/`, desde el worktree `dibujo-prueba`, que junta las dos ramas. **Dentro del candado**, y solo con el turno de la gestora: `bash D:/nudos/escenas-33/g1/cuadros_luz.sh` los dibuja todos (5 cuadros), o con sus nombres, de a uno: `cordino-5mm`, `cuerda-12mm`, `lona` (dos momentos) y `viento-roto-9s` (las dos partes crema en el segundo 9).
+
+`"$P" $S/compara_dibujo.py` compara el dibujo nuevo con el de `a32b5e5b` en 13 escenas ya hechas: las mallas salen iguales, byte por byte.
 
 ## Cómo están hechas
 
