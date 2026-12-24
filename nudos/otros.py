@@ -24,12 +24,13 @@ from .spec import CLAVE_SOBRE, SpecError, _anfitrion, _encuadre, _paso, _segment
 CARPETA = SPECS / "otros"
 CUERDAS = CARPETA / "cuerdas"
 CAMPOS = {"titulo", "paso", "bien", "como", "corta", "trazado", "secuencia", "segmentos", "resaltar", "anfitrion",
-          "cola", "metodo", "cuerda", "encuadre"}
+          "cola", "metodo", "cuerda", "encuadre", "letreros"}
 MANERAS = ("como", "corta", "trazado", "metodo", "cuerda")
 MISMO_LUGAR = 0.5            # d
 CERCA, SE_JUNTAN = 1.6, 8.0  # d: si terminan a menos de CERCA, las dos colas se juntan en los primeros SE_JUNTAN d
 ANTES = 1.2                  # d: `cola`, desde dónde se dobla como la del paso
 TERMINADO = "terminado"      # `bien`: se compara con el nudo ya apretado, y no con el paso
+USADO = "usado"              # `bien`: con el bien hecho después de usarlo como en el error principal, que va animado
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,7 @@ class Forma:
     """La forma de un otro error, por una de MANERAS."""
     titulo: str
     paso: int                              # el paso bien hecho con el que se compara
-    bien: str | None = None                # TERMINADO, si se compara con el nudo apretado
+    bien: str | None = None                # TERMINADO o USADO, si no se compara con el paso
     como: tuple[str, int] | None = None    # el paso de otro nudo, o uno del mismo
     corta: float | None = None             # d que le quedan a cada chicote después de su último cruce, en el paso o,
                                            # con `bien`, en el nudo apretado
@@ -47,6 +48,7 @@ class Forma:
     encuadre: object | None = None         # lo que se ve, si no es el nudo entero
     cuerda: tuple | None = None            # la que calculó el motor (nudos/otros_tirados.py): su nombre y su secuencia
     cola: bool = False                     # con `trazado`: el chicote suelto se dobla como en el paso, y no va derecho
+    letreros: tuple[str, str] | None = None    # lo que dicen la tarjeta de la ✗ y la de la ✓, además de su título
 
 
 @dataclass(frozen=True)
@@ -61,6 +63,8 @@ class Quieta:
     encuadre: object | None = None  # lo que se ve, si no es el nudo entero
     giro: float = 0.0               # grados que gira la cámara alrededor del nudo, desde donde lo mira el video
     giro_vertical: float | None = None      # y en el reel, si es otro
+    usado: object | None = None     # con `bien: usado`, la Quieta del bien hecho después de usarlo (nudos/montaje.py)
+    letreros: tuple[str, str] | None = None
 
 
 def _datos(spec) -> dict:
@@ -119,7 +123,10 @@ def formas(spec) -> dict[str, Forma]:
 
 
 def _forma(spec, d: dict, falla) -> Forma:
-    f = _manera(spec, d, falla)
+    f, dicen = _manera(spec, d, falla), d.get("letreros")
+    if dicen is not None and not (isinstance(dicen, list) and len(dicen) == 2 and all(isinstance(x, str) and x for x in dicen)):
+        raise falla("«letreros» son dos textos: el de la ✗ y el de la ✓")
+    f = replace(f, letreros=None if dicen is None else tuple(dicen))
     return f if d.get("encuadre") is None else replace(f, encuadre=_encuadre(d["encuadre"], falla))
 
 
@@ -132,8 +139,10 @@ def _manera(spec, d: dict, falla) -> Forma:
         raise falla(f"«paso» es el paso bien hecho con el que se compara, de 1 a {len(spec.pasos)}")
     if sum(d.get(k) is not None for k in MANERAS) != 1:
         raise falla(f"lleva una sola de estas: {', '.join(MANERAS)}")
-    if bien not in (None, TERMINADO):
-        raise falla(f"«bien» solo puede ser «{TERMINADO}»")
+    if bien not in (None, TERMINADO, USADO):
+        raise falla(f"«bien» solo puede ser «{TERMINADO}» o «{USADO}»")
+    if bien == USADO and (como is None or spec.error.uso == "ninguno"):
+        raise falla(f"«{USADO}» va con «como», y en un nudo cuyo error principal va animado")
     if d.get("metodo") is not None:
         return Forma(d["titulo"], n, bien, metodo=_metodo(spec, n, d["metodo"], falla))
     if d.get("cuerda") is not None:
@@ -232,7 +241,7 @@ def pose(modelo, o, terminado=None) -> Quieta:
     hechas = modelo.__dict__.setdefault("_otros_quietos", {})
     if o.titulo not in hechas:
         f = formas(modelo.spec)[o.titulo]
-        hechas[o.titulo] = replace(_pose(modelo, f, terminado=terminado), encuadre=f.encuadre)
+        hechas[o.titulo] = replace(_pose(modelo, f, terminado=terminado), encuadre=f.encuadre, letreros=f.letreros)
     return hechas[o.titulo]
 
 
@@ -247,7 +256,8 @@ def _pose(modelo, f: Forma, otro_modelo=_otro_modelo, terminado=None) -> Quieta:
         slug, n = f.como
         de = modelo if slug == modelo.spec.slug else otro_modelo(slug)
         p = poses_atado(de)[n - 1]
-        return Quieta(f.paso, np.asarray(p.puntos, float), p.resaltado, getattr(p, "visible", None), f.bien)
+        # Si se compara cómo queda al usarlo, lo que hace el paso no se resalta.
+        return Quieta(f.paso, np.asarray(p.puntos, float), None if f.bien == USADO else p.resaltado, getattr(p, "visible", None), f.bien)
     if f.cuerda is not None:
         return Quieta(f.paso, construida(modelo.spec, f).puntos, bien=f.bien)
     p = poses_atado(modelo)[f.paso - 1]

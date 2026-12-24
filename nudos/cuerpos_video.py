@@ -178,6 +178,13 @@ def matrices(movimientos: dict | None, q: float) -> dict | None:
     return out
 
 
+def movida(malla: dict, M) -> dict:
+    """La malla de un cuerpo donde lo deja la matriz M, para un cuadro quieto."""
+    M = np.asarray(M, float)
+    P, N = (np.reshape(malla[k], (-1, 3)) @ M[:3, :3].T for k in ("pos", "nor"))
+    return {**malla, "pos": (P + M[:3, 3]).ravel().tolist(), "nor": N.ravel().tolist()}
+
+
 def al_zafarse(spec, X, M, cae: int, toca: int) -> np.ndarray:
     """Las matrices M de una tabla que se zafa, como se ven: desde que la cuerda X ya no la abraza
     (`fallas.ZAFADA`, a partir del cuadro `cae`) baja SIN_CUERDA, de a poco hasta el golpe (`toca`), y se queda

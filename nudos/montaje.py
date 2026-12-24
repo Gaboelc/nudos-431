@@ -1266,7 +1266,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     def otros_errores(tt: float, ultima: float) -> tuple[float, float]:
         """Pone los «otros errores» desde tt (`_otros_errores`). Da cuándo terminan y cuándo calla la voz."""
         otros.update(_otros_errores(spec, errores, [k for k in por_clave if k.startswith("otro-")], voces,
-                                    lambda o: _otro_quieto(modelo, o, X_f), tt, ultima))
+                                    lambda o: _otro_quieto(modelo, o, X_f, errores), tt, ultima))
         for desde_, tipo, kw in otros["planos"]:
             plano("errores", "estudio", tipo, desde_, **kw)
         dichos.extend(Dicho(round(t_, 4), clave, "errores", L) for t_, clave, L in otros["dichos"])
@@ -1670,10 +1670,14 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
             vistas = [cuerda_visible(np.asarray(p.puntos, float), P[otro.n].h, getattr(p, "visible", None))[0]
                       for p in (otro, P[otro.n])]
         region = np.vstack([_dentro(X, e) for X in vistas])
+        usado = getattr(otro, "usado", None)
+        if usado is not None:       # los palos, enteros: lo que se compara es cómo quedan
+            from .cuerpos_video import mallas
+            region = np.vstack([region, usado.puntos, *(np.reshape(m["pos"], (-1, 3)) for m in (*mallas(modelo.spec), *usado.mallas))])
         c = toma_nudo(region, POLAR, az_base + math.radians(vertical if asp < 1 and vertical is not None else giro), area, 6.0, region)
-        if clave.endswith("-bien") and getattr(otro, "bien", None) is not None:
+        if clave.endswith("-bien") and getattr(otro, "bien", None) is not None and usado is None:
             return Quieto(X_f, c, "estudio", None, vis_f, centro_f, float(sube[-1])), sube
-        pose = P[otro.n] if clave.endswith("-bien") else otro
+        pose = (usado or P[otro.n]) if clave.endswith("-bien") else otro
         return Quieto(np.asarray(pose.puntos, float), c, "estudio", pose.resaltado, getattr(pose, "visible", None),
                       None, float(sube[-1]), mallas=getattr(pose, "mallas", None)), sube
     if clave == "correcto" and spec.error is not None:
@@ -1920,15 +1924,30 @@ def _modo_de_otro(spec, o, err) -> tuple[str, str | None]:
     if o.uso != "ninguno" and que in (getattr(err, "otras", None) or {}):
         return "falla", que
     if o.uso == "ninguno" and o.variante is not None and _se_rehace(spec) or otros.tiene(spec, o):
-        return "quieta", None
+        # El que se compara con el bien hecho ya usado necesita el error principal atado.
+        falta = otros.tiene(spec, o) and otros.formas(spec)[o.titulo].bien == otros.USADO and not getattr(err, "bien", None)
+        return "hueco" if falta else "quieta", None
     return "hueco", None
 
 
-def _otro_quieto(modelo, o, X_f):
+def _otro_quieto(modelo, o, X_f, err=None):
     """La pose de un «otro error» que se ve quieto: su forma (nudos/otros.py), que puede salir del nudo apretado X_f, o su
-    variante."""
+    variante. Con `bien: usado`, trae también el bien hecho como queda al final del uso del error principal, `err`."""
+    from dataclasses import replace
+
     from . import otros
-    return otros.pose(modelo, o, X_f) if otros.tiene(modelo.spec, o) else _variante_quieta(modelo, o.variante)
+    if not otros.tiene(modelo.spec, o):
+        return _variante_quieta(modelo, o.variante)
+    p = otros.pose(modelo, o, X_f)
+    return replace(p, usado=_ya_usado(modelo.spec, err, p.n)) if p.bien == otros.USADO else p
+
+
+def _ya_usado(spec, err, n: int):
+    """El nudo bien hecho en el último cuadro del uso del error principal, con los palos donde quedaron."""
+    from .cuerpos_video import mallas, movida
+    from .otros import Quieta
+    M = {nombre: m[-1] for nombre, m in err.movimientos["bien"].items()}
+    return Quieta(n, np.asarray(err.bien[-1], float), mallas=[movida(m, M.get(m["cuerpo"], np.eye(4))) for m in mallas(spec, M)])
 
 
 def _variante_quieta(modelo, variante: str):
@@ -1979,6 +1998,9 @@ def _otros_errores(spec, err, claves: list, voces: dict, quieto, tt: float, ulti
         else:
             poses[clave] = quieto(o)
             hz = _horario_otra_quieta(o, spec.pasos[poses[clave].n - 1].titulo, voces[clave], tt)
+            if dicen := getattr(poses[clave], "letreros", None):
+                for x, letrero in zip(hz["tarjetas"], (f"Otro error: {dicen[0].lower()}", dicen[1])):
+                    x["mono"] = letrero
             planos += [(tt, "quieto", {"clave": clave}), (hz["corte"], "quieto", {"clave": f"{clave}-bien"})]
         dichos += [(t_, clave, L) for t_, L in hz["frases"]]
         tarjetas += hz["tarjetas"]

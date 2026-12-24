@@ -39,8 +39,9 @@ def test_cada_archivo_es_de_un_nudo_y_de_sus_errores(slug):
     spec = cargar(slug)
     formas = O.formas(spec)
     assert formas and set(formas) <= {o.titulo for o in spec.error.otros}
+    quietas = {t for t, f in formas.items() if f.bien != O.USADO}      # la que se compara con el uso pide el error atado
     for o in spec.error.otros:
-        assert MO._modo_de_otro(spec, o, None)[0] == ("quieta" if o.titulo in formas or o.uso == "ninguno" else "hueco")
+        assert MO._modo_de_otro(spec, o, None)[0] == ("quieta" if o.titulo in quietas or o.uso == "ninguno" else "hueco")
 
 
 def _escribe(monkeypatch, tmp_path, slug, **cambios):
@@ -57,6 +58,8 @@ def _escribe(monkeypatch, tmp_path, slug, **cambios):
     ({"como": {"paso": 2}}, "una sola de estas"),
     ({"corta": None, "como": {"paso": 3}}, "no se vería ningún error"),
     ({"bien": "paso"}, "«terminado»"),
+    ({"bien": "usado"}, "«usado» va con «como»"),
+    ({"letreros": ["No abre"]}, "«letreros» son dos textos"),
     ({"segmentos": {"a": [[0, 0], [1, 1]]}}, "van con «trazado»"),
     ({"corta": None, "metodo": {"juegos": [3, 3, 4]}}, "nudo de plantilla"),
 ])
@@ -188,6 +191,46 @@ def test_la_camara_gira_en_el_video_y_en_el_reel_por_su_cuenta(vista, video, ree
         for clave in ("error", "error-bien"):
             c, _ = MO._quieto(clave, m, P, X, None, X, X[0], {}, 10, 30, asp, None, 1.0, 0.5, toma, {"error": O.Quieta(2, X, **vista)})
             assert c.camara["az"] == pytest.approx(0.5 + np.radians(giro))
+
+
+def test_el_tripode_cerrado_se_compara_con_el_que_ya_se_abrio(modelos):
+    """Las vueltas demasiado apretadas: en la ✗, el amarre cerrado; en la ✓, el bien hecho al final del uso del error
+    principal, con sus palos donde quedaron. Se ven enteros, con la misma cámara, y las tarjetas dicen «No abre» y «Abre»."""
+    from nudos import cuerpos_video, guion, lado, palos_en_uso, video
+    m = modelos("amarre-tripode")
+    s, P = m.spec, {p.n: p for p in poses_atado(m)}
+    o, n = _otro(s, "Las vueltas demasiado apretadas"), len(s.pasos)
+    X, p = palos_en_uso.bien_hecho(m), palos_en_uso._palos(s.anfitrion)
+    a = np.radians(10.0)
+    M = np.eye(4)
+    M[:3, :3] = [[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]
+    M[:3, 3] = np.array([0, p.ys[1], p.zc]) - M[:3, :3] @ (0, p.ys[1], p.zc)
+    T = palos_en_uso.apoyado(p, M)
+    abierto = {"palo-1": np.array([np.eye(4), T]), "palo-2": np.array([np.eye(4), T @ M]), "palo-3": np.array([np.eye(4), T])}
+    usada = X @ T[:3, :3].T + T[:3, 3]
+    err = video.Errores([X] * 60, None, [X] * 60, [X, usada], [X, usada], [], None, {}, {}, {"mal": abierto, "bien": abierto})
+    assert MO._modo_de_otro(s, o, None) == ("hueco", None) and MO._modo_de_otro(s, o, err) == ("quieta", None)
+    tramos = [video.Tramo(k, "mano", [np.asarray(P[k].puntos, float)] * 40, {"mano": (0, 39)}, [], {}) for k in P if k > 1]
+    partes = guion.partes(s)
+    for formato in ("horizontal", "vertical"):
+        mo = MO.montar(m, tramos, formato, MO.voces_estimadas(partes), partes, errores=err)
+        mal, bien = mo.quietos["otro-2"], mo.quietos["otro-2-bien"]
+        assert np.array_equal(mal.X, P[n].puntos) and mal.mallas is None and mal.resaltado is None
+        assert np.array_equal(bien.X, usada) and [x["cuerpo"] for x in bien.mallas] == ["palo-1", "palo-2", "palo-3"]
+        assert np.array_equal(mal.camara["pos"], bien.camara["pos"]) and np.array_equal(mal.camara["target"], bien.camara["target"])
+        ancho, alto = 1000.0, 1000.0 / bien.camara["aspecto"]
+        for malla in (*cuerpos_video.mallas(s), *bien.mallas):
+            q = lado.proyectar(bien.camara, np.reshape(malla["pos"], (-1, 3)), (ancho, alto))
+            assert q.min() > 0 and q[:, 0].max() < ancho and q[:, 1].max() < alto
+        # Las patas quedan abiertas lo que se abrió la del medio, y ningún palo atraviesa la mesa.
+        eje = [np.subtract(*np.reshape(x["pos"], (-1, 3))[[-1, -2]]) for x in bien.mallas]
+        assert np.degrees(np.arccos(eje[0] @ eje[1] / np.linalg.norm(eje[0]) / np.linalg.norm(eje[1]))) == pytest.approx(10.0, abs=0.01)
+        bajo = [min(np.reshape(x["pos"], (-1, 3))[:, 2].min() for x in ms) for ms in (cuerpos_video.mallas(s), bien.mallas)]
+        assert bajo[1] > bajo[0] - 0.05
+        suyas = [(t.get("si", False), t.get("mono"), t["titulo"]) for t in mo.tarjetas if t["tipo"] == "error"][-2:]
+        assert suyas == [(False, "Otro error: no abre", o.titulo), (True, "Abre", s.pasos[-1].titulo)]
+        # Los demás conservan sus tarjetas de siempre.
+        assert [t.get("mono") for t in mo.tarjetas if t["tipo"] == "error"][-4:-2] == ["Otro error", None]
 
 
 def test_su_forma_va_antes_que_el_hueco_y_despues_de_la_falla():

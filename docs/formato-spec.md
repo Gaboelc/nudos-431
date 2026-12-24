@@ -560,7 +560,8 @@ formas:
 |---|---|
 | `titulo` | El título del error en `otros`, igual. |
 | `paso` | El paso bien hecho con el que se compara. Su título es el de la tarjeta con la ✓. |
-| `bien` | Opcional. `terminado`, si se compara con el nudo ya apretado y no con ese paso. |
+| `bien` | Opcional. `terminado`, si se compara con el nudo ya apretado y no con ese paso. `usado`, si se compara con el nudo bien hecho como queda al final del uso del error principal, con sus palos donde quedaron: va con `como`, y el error principal tiene que ir animado. Es la del trípode con las vueltas demasiado apretadas. |
+| `letreros` | Opcional. Dos textos cortos, el de la tarjeta de la ✗ y el de la ✓, encima de su título: `[No abre, Abre]`. |
 | `como` | La forma es la de otro paso: `paso` y, si es de otro nudo, `nudo`. La presilla de alondra con las dos vueltas en el mismo sentido es el ballestrinque terminado. |
 | `corta` | La forma es la del paso, con cada chicote cortado a esos diámetros de su último cruce. Con `bien: terminado`, lo que se corta es el nudo ya apretado, y los dos se ven apretados: es la del pescador doble. |
 | `trazado` | La forma tiene su trazado, con su `secuencia` y, si quiere, `resaltar`, como un paso. `segmentos` trae los que no están en la especificación. |
