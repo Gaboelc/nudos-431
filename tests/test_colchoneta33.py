@@ -172,6 +172,62 @@ def test_el_dibujo_pone_la_colchoneta_con_el_radio_de_cada_cuadro(escena, tmp_pa
         assert L.malla_colchoneta(o.datos, z["r"], float(z["alto"]))["V"][:, 2].min() > -1e-6
 
 
+def _con_sol(P, S, V, F) -> np.ndarray:
+    """Qué puntos P ven el sol (hacia S) sin que los tape ninguna cara de la malla (V, F de cuatro lados)."""
+    F = np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]])
+    A, e1, e2 = V[F[:, 0]], V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]
+    h = np.cross(S, e2)
+    det = np.einsum("ij,ij->i", e1, h)
+    m = np.abs(det) > 1e-9
+    A, e1, e2, h, det = A[m], e1[m], e2[m], h[m], det[m]
+    libre = []
+    for p in P:
+        s = p - A
+        q = np.cross(s, e1)
+        u, v, t = np.einsum("ij,ij->i", s, h) / det, q @ S / det, np.einsum("ij,ij->i", e2, q) / det
+        libre.append(not ((u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0.05)).any())
+    return np.array(libre)
+
+
+def test_al_rizo_le_da_el_sol_y_no_la_sombra_de_la_tienda():
+    """Con el sol del lugar, la colchoneta entera queda a la sombra de la tienda, y de cerca la cuerda negra se pierde en la espuma
+    (24 dic). En su escena el sol viene del lado de la cámara, como en los amarres: casi de frente."""
+    from nudos import lugares as L, montaje as MO, utileria as U
+    from nudos.escenas33 import dibujo as D
+    m = L.malla_tienda()
+    V, F = np.asarray(m["V"], float), np.asarray(m["F"])
+    nudo = np.add([*C.EN, 18.0], [(a, b, c) for a in (-6, 0, 6) for b in (-6, 0, 6) for c in (0, 3)])
+    da = {}
+    for nombre, l in (("lugar", L.lugar("tienda")), ("escena", D.lugar_sin_su_nudo(C.ESCENA, "rizo"))):
+        s, alto = U.sol_en_planta(l), math.radians(U.aspecto_de(l)["sol_elev"])
+        da[nombre] = _con_sol(nudo, np.array([*(s * math.cos(alto)), math.sin(alto)]), V, F)
+    assert not da["lugar"].any() and da["escena"].all()
+    c = PL.tomas(l, None, 16 / 9)["colchoneta"]
+    d = np.subtract(c["pos"], c["target"])[:2]
+    assert math.degrees(math.acos(d @ s / np.linalg.norm(d))) == pytest.approx(math.degrees(MO.SOL_AMARRE), abs=2.0)
+
+
+def test_el_sol_solo_se_gira_en_la_escena_de_la_colchoneta():
+    """La luz y el suelo pintado de las demás escenas, de la tienda y de los otros lugares, son los que aprobó Gabriel."""
+    from nudos import lugares as L, utileria as U
+    from nudos.escenas33 import dibujo as D
+    assert set(D.SOL) == {C.ESCENA}
+    otras = [e for e in PL.LUGAR if e in ESCENAS and e != C.ESCENA]
+    assert len([e for e in otras if PL.LUGAR[e] == "tienda"]) >= 6
+    for e in otras:
+        l, suyo = L.lugar(PL.LUGAR[e]), D.lugar_sin_su_nudo(e, "")
+        assert U.aspecto_de(suyo) == U.aspecto_de(l) and np.array_equal(U.sol_en_planta(suyo), U.sol_en_planta(l)), e
+    # En la suya giran juntos el sol y el suelo pintado, y nada más: ni la altura del sol, ni la tienda.
+    l, suyo = L.lugar("tienda"), D.lugar_sin_su_nudo(C.ESCENA, "")
+    a, b = U.aspecto_de(l), U.aspecto_de(suyo)
+    assert {k for k in a if a[k] != b[k]} == {"hdri_giro"}
+    gira = lambda x: math.degrees(math.remainder(x, 2 * math.pi))   # noqa: E731
+    s, t = U.sol_en_planta(l), U.sol_en_planta(suyo)
+    assert gira(math.atan2(t[1], t[0]) - math.atan2(s[1], s[0])) == pytest.approx(D.SOL[C.ESCENA])
+    assert gira(a["hdri_giro"] - b["hdri_giro"]) == pytest.approx(D.SOL[C.ESCENA])
+    assert [o.nombre for o in suyo.objetos] == [*(o.nombre for o in l.objetos), "colchoneta"]
+
+
 def test_blender_sabe_dibujar_la_colchoneta():
     """Lo que lee render/blender/lugares.py, sin abrir Blender: su constructor y sus vértices de cada cuadro."""
     import ast
