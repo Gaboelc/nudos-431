@@ -629,7 +629,7 @@ video:
 | `aplicacion` | El nudo en uso: `escena`, una de las que arma el video (`guion.ESCENAS`: `toldo`, `mesa-de-campamento`, `repisa-colgante`…), `titulo`, el de su tarjeta, y `voz`, la lista de lo que dice, idea por idea (ver «La voz de «En la práctica»»). Sigue la postura de seguridad (D1): solo los amarres sostienen personas. |
 | `seguridad` | Lo que dice sobre seguridad. Si la ficha tiene `seguridad`, va y dice todo lo que dice ella. Un nudo sin `seguridad` lo puede llevar igual, sacado de sus precauciones, como el amarre cuadrado. |
 | `cierre` | Lo último que dice. Termina con el nudo que sigue, sacado de las alternativas, para la pantalla final de YouTube. |
-| `reel` | Opcional. `gancho` y `cierre` del reel vertical, si no son la primera frase de la apertura (hasta los dos puntos) y la primera del cierre. |
+| `reel` | Opcional. `gancho` y `cierre` del reel vertical, si no son la primera frase de la apertura (hasta los dos puntos) y la primera del cierre. El reel dura lo que necesita el nudo, desde 45 s; con más de 90, `video` lo avisa. |
 | `intermedias` | Opcional (v2.1). Las posiciones por las que pasa la cuerda del video entre un paso y el siguiente. Ver «Las posiciones intermedias». |
 
 ### Las posiciones intermedias

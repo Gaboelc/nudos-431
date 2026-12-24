@@ -1279,6 +1279,8 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
         mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err, practica=pr) if vertical
               else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err, practica=pr))
         lado.poner(modelo, mo, mallas, aviso=aviso)       # la tarjeta de cada paso, del lado libre (los 33)
+        if vertical and mo.duracion > G.REEL_LARGO:
+            aviso(f"  OJO, reel largo: dura {mo.duracion:.0f} s, más de {G.REEL_LARGO:.0f}")
         salida = dest / NOMBRES[formato].format(slug=slug)
         inf = armar(modelo, mo, salida, mallas, aviso)
         p = pista(modelo, mo, mallas, aviso)

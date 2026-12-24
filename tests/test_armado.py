@@ -1741,10 +1741,8 @@ def test_el_motor_no_cambia_de_huella():
     assert all("render" not in Path(r).parts for r in cierre)
 
 
-def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, monkeypatch):
-    """`python -m nudos video` (armado.hacer) arma la imagen, que se salta si ya está, y en cada corrida vuelve a hacer la
-    pista con el código de hoy (nudos/mezcla.py, foley.py, musica.py, ambiente.py y rafagas.py) y la pega: un cambio de la
-    mezcla llega al video sin dibujar nada. No hay firma del audio que lo salte (la de `video_pasos` es de los videos de T18)."""
+def _hacer_de_mentira(tmp_path, monkeypatch, duracion: float = 50.0, veces: int = 1):
+    """`armado.hacer` con la previa y el reel, sin atar, montar ni dibujar: las pistas, lo pegado y los avisos."""
     from nudos import guion as G
     from nudos import mezcla as MZ
     from nudos import montaje as MO
@@ -1759,14 +1757,15 @@ def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, mo
     monkeypatch.setattr(G, "revisado", lambda spec: [])
     monkeypatch.setattr(G, "reel", lambda spec, por_que=False: [])
     monkeypatch.setattr(MO, "voces", lambda partes, aviso=None: {})
-    mo = SimpleNamespace(capitulos=[("apertura", 0.0, 1.0)], pasos=[], golpe=None, dichos=[], planos=[])
+    mo = SimpleNamespace(capitulos=[("apertura", 0.0, 1.0)], pasos=[], golpe=None, dichos=[], planos=[],
+                         duracion=duracion)
     monkeypatch.setattr(MO, "montar", lambda *a, **k: mo)
     monkeypatch.setattr(MO, "montar_reel", lambda *a, **k: mo)
     monkeypatch.setattr(MO, "camara_por_plano", lambda mo: {})
     monkeypatch.setattr(MO, "srt", lambda dichos: "")
     monkeypatch.setattr(MO, "youtube", lambda mo, spec: "")
     monkeypatch.setattr(prueba_atar, "mallas_anfitrion", lambda m: [])
-    dibujos, pistas, pegados = [], [], []
+    dibujos, pistas, pegados, avisos = [], [], [], []
     monkeypatch.setattr(A, "armar", lambda modelo, mo, salida, mallas, aviso: (dibujos.append(salida), {"segundos": 1.0})[1])
     monkeypatch.setattr(A, "pista", lambda modelo, mo, mallas, aviso: (pistas.append(1), SimpleNamespace(
         lufs=-14.0, pico=-1.5, ambiente="", viento=""))[1])
@@ -1776,10 +1775,29 @@ def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, mo
         Path(salida).write_bytes(b"video")
     monkeypatch.setattr(MZ, "pegar", pegar)
     modelo = SimpleNamespace(spec=SimpleNamespace(slug="as-de-guia"), fallas=[])
-    for _ in range(2):
-        A.hacer(modelo, previa=True, aviso=lambda *_: None)
+    for _ in range(veces):
+        A.hacer(modelo, previa=True, aviso=lambda *a: avisos.append(str(a[0]) if a else ""))
+    return pistas, pegados, avisos
+
+
+def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, monkeypatch):
+    """`python -m nudos video` (armado.hacer) arma la imagen, que se salta si ya está, y en cada corrida vuelve a hacer la
+    pista con el código de hoy (nudos/mezcla.py, foley.py, musica.py, ambiente.py y rafagas.py) y la pega: un cambio de la
+    mezcla llega al video sin dibujar nada. No hay firma del audio que lo salte (la de `video_pasos` es de los videos de T18)."""
+    pistas, pegados, _ = _hacer_de_mentira(tmp_path, monkeypatch, veces=2)
     assert len(pistas) == len(pegados) == 4 and len(set(pegados)) == 2
 
+
+def test_un_reel_de_mas_de_90_s_se_avisa(tmp_path, monkeypatch):
+    """Los reels duran lo que necesita el nudo (Gabriel, 23 dic: «Más largos»), y el más largo de los 33 dura 77 s: con más de
+    90, `python -m nudos video` lo avisa y lo hace igual. El video no lleva aviso, dure lo que dure."""
+    from nudos import guion as G
+    assert G.REEL_LARGO == 90.0
+    for duracion, cuantos in ((77.0, 0), (90.0, 0), (96.4, 1)):
+        _, pegados, avisos = _hacer_de_mentira(tmp_path, monkeypatch, duracion)
+        largos = [a for a in avisos if "reel largo" in a]
+        assert len(pegados) == 2 and len(largos) == cuantos, duracion
+        assert all("dura 96 s" in a and "más de 90" in a for a in largos)
 
 
 # --------------------------------------------------------------------------

@@ -2480,7 +2480,7 @@ def _tarjeta_cierre_reel(spec, cierre, t0: float, golpe: float, hasta: float) ->
 
 
 def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practica=None) -> Montaje:
-    """El reel vertical (45 a 60 s): el gancho sobre el nudo girando en el campamento, el título de
+    """El reel vertical (desde 45 s, y lo que necesite el nudo): el gancho sobre el nudo girando en el campamento, el título de
     cada paso dicho mientras se ata a unas dos veces la velocidad, el error con la ✗ y la ✓ (con
     `errores`, el error atado y el paso correcto; sin él, un hueco), la aplicación (la primera frase
     sobre la prueba y de lejos, con `practica`, o un hueco) y el cierre, con los subtítulos palabra por
