@@ -152,6 +152,33 @@ def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
         assert {n: c for n, c in a_medias.items() if n != 5} == {n: c for n, c in entera.items() if n != 5}
 
 
+def test_en_la_pausa_de_la_mariposa_se_ve_la_punta(modelos, monkeypatch):
+    """La gestora, 23 dic: en las pausas del 3 y del 4 la punta se salía del cuadro, y en la del 5 quedaba en el borde. La cámara
+    se aleja un poco en esos tres pasos, solo en el video; las demás tomas y las del reel quedan igual."""
+    from nudos.lado import proyectar
+    from nudos.video import FORMATOS
+    m, h = modelos["mariposa-alpina"], modelos["mariposa-alpina"].pasos[-1].h
+    tramos, pasos = _tramos_atados("mariposa-alpina"), {n for _, n in V.ENCUADRE_PUNTA}
+    sim, css = V.simulacion(m, tramos)[0], FORMATOS["horizontal"]["css"]
+    hoy = {f: V.tomas(m, sim, f)[0] for f in ("horizontal", "vertical")}
+    partes = G.partes(m.spec)
+    mo = M.montar(m, tramos, "horizontal", M.voces_estimadas(partes), partes)
+    pausas = [c for c in mo.cuadros if c.capitulo == "pasos" and c.paso in pasos and c.fase == "pausa"]
+    assert {c.paso for c in pausas} == pasos == {3, 4, 5}
+    for c in pausas:
+        (x, y), = proyectar(c.camara, V.visto(c, h)[0][-1:], css)
+        assert 40 < x < css[0] - 40 and 40 < y < css[1] - 40, (c.paso, x, y)
+    monkeypatch.setattr(V, "ENCUADRE_PUNTA", set())
+    antes = {f: V.tomas(m, sim, f)[0] for f in hoy}
+    iguales = lambda f, n, i: np.allclose(hoy[f][n][i]["pos"], antes[f][n][i]["pos"])   # noqa: E731
+    lejos = lambda c: float(np.linalg.norm(np.subtract(c["pos"], c["target"])))         # noqa: E731
+    for n in hoy["horizontal"]:
+        assert iguales("horizontal", n, 0) == (n - 1 not in pasos) and iguales("horizontal", n, 1) == (n not in pasos), n
+        assert iguales("vertical", n, 0) and iguales("vertical", n, 1), n
+        if n in pasos:
+            assert 1.0 < lejos(hoy["horizontal"][n][1]) / lejos(antes["horizontal"][n][1]) < 1.35, n
+
+
 @pytest.mark.parametrize("slug", sorted(V.FIRME_SIGUE))
 def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, modelos):
     """La gestora, 23 dic: en el ocho doble 4 se veía dónde empieza el firme, en medio de la mesa. Se alarga solo el dibujo, y no

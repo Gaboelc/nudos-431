@@ -100,6 +100,11 @@ FIRME_EMPALME = 3.0        # d desde el nodo 0: dan hacia dónde sigue, y en ell
 ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (0.5, 1.0),
                   ("tensor", 5): (0.0, 0.5), ("tensor", 6): (0.5, 1.0),
                   ("tensor", 5, "vertical"): (0.0, 0.0), ("tensor", 6, "vertical"): (0.25, 1.0)}
+# Los pasos del video en que la toma de llegada va a medio camino (PUNTA_PARTE) de la que encuadra también la punta de la cuerda,
+# y no solo la de la ficha: en la pausa se salía del cuadro (la mariposa 3 y 4) o quedaba a 12 px del borde (la 5). El paso que
+# sigue sale de ahí mismo. En el reel no se salía.
+ENCUADRE_PUNTA = {("mariposa-alpina", 3), ("mariposa-alpina", 4), ("mariposa-alpina", 5)}
+PUNTA_PARTE = 0.5
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
 RAMPA_VEL = 0.5            # s: lo que tarda un cambio de velocidad
@@ -979,6 +984,11 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
         if parte is not None and n in enteros:
             lejos = (toma(enteros[n], POLAR, az + g, asp, area, justa=justa) for g in (-GIRO / 2, GIRO / 2))
             out[n] = (*(_mezclar(a, c, u) for a, c, u in zip(lejos, out[n], parte)), az)
+        for i, k in enumerate((n - 1, n)):      # la partida, con la punta donde la dejó el paso de antes; la llegada, con la suya
+            if formato != "vertical" and (spec.slug, k) in ENCUADRE_PUNTA:
+                c = toma(np.vstack([pts, P[k].puntos[-1:]]), POLAR, az + (i - 0.5) * GIRO, asp, area)
+                c = _mezclar(out[n][i], c, PUNTA_PARTE)
+                out[n] = (c, *out[n][1:]) if i == 0 else (out[n][0], c, az)
         if justa and n not in P and n - 1 in out:       # el apretado de un anillo sale de la toma del último paso
             out[n] = (out[n - 1][1], *out[n][1:])
     for n, e in (elegidas or {}).items():
