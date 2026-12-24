@@ -8,7 +8,8 @@ Lo que la gestora elige con la opción recomendada desde las 05:40 («mismo prot
 
 - **El fugitivo, paso 2, sin el aro de la punta** (la tomó la gestora): se ata otra vez con una curva abierta. Lo ves en su previa.
 - **La repisa de la cocina, colgada de sus dos cuerdas** (la tomó la gestora): salía flotando en tres escenas, el balde del ballestrinque doble, el amarre diagonal y el saco de arroz del constrictor. Lleva las dos eslingas, como termina en la eslinga de andamio. El palo de arriba sigue sin amarre en los postes, igual que en ese video. **Falta que lo veas con luz.**
-- **Para ver: la cuerda del toldo, en el nudo simple.** Se tensa de a poco, en 20 cuadros, en vez de cambiar de golpe. Las escenas preparan el antes y el después.
+- **La cuerda del toldo, en el nudo simple** (la tomó la gestora): la de abajo cambia de forma en un tercio de segundo, y ya no de golpe. El nudo queda igual y no sale en los reels. `D:/nudos/escenas-33/saltos/simple-firme-antes-despues.png`.
+- **La ropa del tendedero, en la margarita** (la tomó la gestora): en el reel, la pañoleta y las medias aparecían en el aire; ahora la ropa entra por el costado, y de lejos ya está toda colgada. En el video casi no se nota. Va en un commit aparte, para poder quitarla. `D:/nudos/escenas-33/ropa/reel-antes-despues.png` y `video-antes-despues.png`.
 
 ## Decidido mientras no estabas (23 dic)
 
