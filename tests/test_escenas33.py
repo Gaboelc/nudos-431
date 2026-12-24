@@ -3341,7 +3341,7 @@ def test_el_firme_baja_del_mismo_lado_de_la_rama_aunque_la_lena_se_meza(corre):
     C, _, u = L.en_la_rama(rama, L.CUELGA["braza"])
     h = np.cross([0.0, 0.0, 1.0], u) / np.linalg.norm(np.cross([0.0, 0.0, 1.0], u))
     mano = C * [1.0, 1.0, 0.0] + [0.0, 0.0, 40.0]
-    F = [EB.a_la_rama(mano + x * h, np.array([0.0, 0.0, 1.0]), rama, L.CUELGA["braza"], 1500, lado=mano + corre * h)
+    F = [EB.a_la_rama(mano + x * h, np.array([0.0, 0.0, 1.0]), rama, L.CUELGA["braza"], 1500, lado=-corre * h)
          for x in (-1.0, -0.1, 0.1, 1.0)]
     assert all((f[-1] - C) @ h * corre < 0 for f in F)          # baja del lado contrario al primer cuadro
     assert max(np.linalg.norm(b - a, axis=1).max() for a, b in zip(F, F[1:])) < 4.0

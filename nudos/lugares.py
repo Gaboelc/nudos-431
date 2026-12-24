@@ -1683,12 +1683,11 @@ def lona_sobre_la_pila(pila_: dict, esquina, pasos: int = 650, n: tuple = (41, 3
 def sobre_la_rama(d: dict, s: float, P0, t0, cola: float = 45.0, lejos: float = TIRA_LEJOS, lado=None) -> np.ndarray:
     """Una cuerda que sube de P0 (saliendo hacia t0), pasa por encima de la rama `d` a `s` d de la corteza del árbol y
     baja del otro lado, tensa y en diagonal, hasta la tierra a `lejos` d de debajo de la rama (así no cae sobre lo que
-    está atado), donde sigue `cola` d. Va de P0 a la punta que queda en la tierra. Baja del lado contrario a P0 o, si P0 se
-    mueve y puede pasar por debajo de la rama, al punto `lado`."""
+    está atado), donde sigue `cola` d. Va de P0 a la punta que queda en la tierra. Baja del lado contrario a P0, o de `lado`."""
     C, r, u = en_la_rama(d, s)
     P0 = np.asarray(P0, float)
     h = U._unitario(np.cross(Z, u))
-    h = -h if ((P0 if lado is None else np.asarray(lado, float)) - C) @ h > 0 else h    # P0 queda del lado de -h
+    h = -h if ((P0 - C) @ h > 0 if lado is None else np.asarray(lado, float) @ h < 0) else h    # P0 queda del lado de -h
     n = U._unitario(np.cross(u, h))
     n = -n if n[2] < 0 else n
     f = np.linspace(0.0, math.pi, 31)[:, None]
