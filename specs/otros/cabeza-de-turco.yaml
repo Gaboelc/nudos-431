@@ -1,0 +1,22 @@
+# Las formas de los otros errores, para verlos quietos en el video. Sus textos, en specs/cabeza-de-turco.yaml.
+formas:
+  # El mismo trazado, tejido al revés desde el principio: se invierten los cuatro cruces del tejido, del 5 al 8.
+  - titulo: Empezar a tejer por encima
+    paso: 3
+    trazado: [firme, pasada-0, pasada-1, teje, sale]
+    secuencia: "4U 1O 6O 3O 8O 2O 1U 5U 3U 7U 2U 4O 5O 6U 7O 8U"
+    resaltar: {desde: "teje[13]", hasta: fin}
+  # El chicote sigue la primera pasada por dentro y, al final, la cruza por encima y sale del otro lado (cruce 33).
+  - titulo: Cruzar la primera pasada
+    paso: 4
+    trazado: [firme, pasada-0, pasada-1, teje, vuelve, sigue-1, cruza-la-pasada]
+    secuencia: "4U 1O 16O 6U 3O 8U 2O 10U 1U 33U 5O 3U 12U 7O 14U 2U 9O 4O 5U 6O 11O 7U 13O 8O 9U 10O 15O 11U 12O 13U 14O 15U 16U 33O"
+    resaltar: {desde: "vuelve[0]", hasta: fin}
+    segmentos:
+      sigue-1: [[-2.54, -4.6], [-1.71, -4.74], [-0.87, -4.67], [-0.08, -4.37], [0.6, -3.87], [1.13, -3.21],
+                [1.45, -2.44], [1.55, -1.6], [1.47, -0.76], [1.4, 0.09], [1.5, 0.93], [1.55, 1.77],
+                [1.4, 2.6], [1.03, 3.36], [0.47, 3.99], [-0.24, 4.45], [-1.04, 4.7], [-1.88, 4.73],
+                [-2.71, 4.54], [-3.45, 4.14], [-4.06, 3.55], [-4.49, 2.83], [-4.72, 2.02], [-4.72, 1.17],
+                [-4.5, 0.36], [-4.07, -0.37], [-3.47, -0.96], [-2.73, -1.36], [-1.9, -1.54],
+                [-1.06, -1.52], [-0.22, -1.41], [0.62, -1.45], [1.46, -1.55]]
+      cruza-la-pasada: [[2.25, -1.55], [2.8, -1.75], [3.25, -2.2], [3.5, -2.8], [3.6, -3.4], [3.6, -4]]

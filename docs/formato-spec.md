@@ -545,6 +545,33 @@ En un nudo de plantilla, el error no son cruces al revés sino una variante del 
 
 Las dos imágenes usan el `resaltar` de ese paso. Para que el error se vea, el resaltado debe empezar o terminar fuera del cruce invertido: así un tramo llega azul y el otro resaltado, y se ve cuál va encima.
 
+### Las formas de los otros errores
+
+Un error de `otros` sin animación se ve quieto en el video, con la ✗ mientras la voz lo cuenta y, con su última frase, el paso correcto con la ✓. Su forma va en un archivo aparte, `specs/otros/<slug>.yaml`, que lee `nudos/otros.py`. La especificación manda: el título, el texto y la voz siguen en `otros`, y el archivo solo lleva la forma. Sin forma ni animación, el video deja su tarjeta de «Pendiente».
+
+```yaml
+formas:
+  - titulo: El chicote muy corto   # el mismo de `otros`; si no existe, es un error
+    paso: 3
+    corta: 0.6
+```
+
+| Campo | Qué es |
+|---|---|
+| `titulo` | El título del error en `otros`, igual. |
+| `paso` | El paso bien hecho con el que se compara. Su título es el de la tarjeta con la ✓. |
+| `bien` | Opcional. `terminado`, si se compara con el nudo ya apretado y no con ese paso. |
+| `como` | La forma es la de otro paso: `paso` y, si es de otro nudo, `nudo`. La presilla de alondra con las dos vueltas en el mismo sentido es el ballestrinque terminado. |
+| `corta` | La forma es la del paso, con cada chicote cortado a esos diámetros de su último cruce. |
+| `trazado` | La forma tiene su trazado, con su `secuencia` y, si quiere, `resaltar`, como un paso. `segmentos` trae los que no están en la especificación. |
+| `anfitrion` | Con `trazado`, si no va sobre el del nudo: por ahora, un `tablon` en vez del poste, para el constrictor apretado sobre algo plano. Los segmentos conservan sus `[x, ángulo]`, con x = 0 en la mitad de la tabla. |
+| `metodo` | En un nudo de plantilla, una sola de estas, y `hasta`, que por omisión es el del paso: `plantilla`, con otra plantilla sobre el mismo anfitrión (el diagonal que empieza con un ballestrinque es el `inicio` del amarre cuadrado); `juegos`, con las vueltas de cada juego del puño de mono; o `mal`, la misma plantilla con una sola cosa mal hecha, de las de `nudos/plantillas_mal.py`: `vueltas-separadas` y `seno-afuera` en el refuerzo de cabo, y `extremo-adentro` en el adujado. |
+| `encuadre` | Opcional. La zona que se ve en las dos tarjetas, la de la ✗ y la de la ✓, si con el nudo entero el error queda muy chico. |
+
+Lleva una sola de `como`, `corta`, `trazado` y `metodo`. Sin `encuadre`, se ve el nudo entero, con el `encuadre` del nudo y no con el del error principal. Con `trazado`, el video le pone a la cuerda lo que no está en él: el firme sigue como en el paso, y el chicote lleva la misma cola, así que solo se distingue lo que el error cambia. Con varias cuerdas es igual en cada una, y el anillo del prusik entra en su pescador doble.
+
+Los cruces de cada `trazado` llevan las etiquetas del paso con el que se compara, y los de más, etiquetas nuevas. Los que van al revés, los de más y los que faltan son los que dice el texto del error: están escritos uno por uno en `CRUCES_MAL`, en `tests/test_otros.py`, y una forma nueva no pasa las pruebas si no está ahí. Una forma no entra al sello del atado ni al `modelo.json`: cambiarla solo vuelve a dibujar la imagen de ese error.
+
 ## Nudo terminado
 
 El último paso se muestra por delante y por detrás, apretado (ver «El nudo apretado», abajo). Sin anfitrión, la vista de detrás se obtiene volteando la cuerda sobre el eje y, como una página, y dejándola asentarse otra vez en la mesa. Al voltear, todos los cruces quedan al revés. Con el destorcedor es igual: se voltea con el nudo y, como está en x = 0, queda en el mismo lugar. Con la estaca también, como si la sacaras, voltearas el nudo y la volvieras a clavar. Sobre un poste el nudo no se voltea: se mira desde el otro lado de la mesa.
@@ -766,6 +793,7 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v2.1** (21 de diciembre de 2026; Gabriel la aprobó para el ocho doble): `video.intermedias`, las posiciones por las que pasa la cuerda del video entre dos pasos. Es un cambio compatible: es un campo opcional que no entra al `modelo.json` ni a la ficha, y sin él, el video se ata igual que antes.
 - **v2.2** (21 de diciembre de 2026; Gabriel aprobó la ficha del prusik que los usa): `giro`, y `numeros` y `flecha` en cada paso. Es un cambio compatible: son campos opcionales que no entran al `modelo.json`, y sin ellos las imágenes son las mismas.
 - **v2.3** (22 de diciembre de 2026; Gabriel la aprobó con la ficha corregida del prusik: «Apruebo la ficha»): `resaltar` puede ser una lista de dos tramos. Es un cambio compatible: con un tramo, todo sigue igual, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
+- **Las formas de los otros errores** (23 de diciembre de 2026): los archivos de `specs/otros/`, aparte de la especificación, que no cambia de versión.
 - **El borrado de lo provisional** (30 de noviembre de 2026): salen la plantilla `cabeza-de-turco`, con su variante `empieza-por-encima`, y el anfitrión `tubo`, que nunca entraron a v1 y que ninguna especificación usa: la cabeza de turco se ata plana y termina en un anillo (v1.17). No lleva migración.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.
