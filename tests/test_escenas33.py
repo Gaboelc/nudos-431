@@ -1645,6 +1645,25 @@ def test_un_atado_con_un_cruce_al_reves_detiene_la_escena(modelo_tensor_ajustabl
         aplicacion(modelo_tensor_ajustable.spec, modelo_tensor_ajustable, tr, lambda *a: None)
 
 
+FUGITIVO = "1U 2U 3O 4O 5U 5O 6U 7U 2O 6O 4U 3U 7O 1O"
+
+
+@pytest.mark.parametrize("guardada, cruce", [
+    ("1U 2U 3O 4O 5U 5O 6U 2O 6O 4U 3U 1O", "7"),               # el del fugitivo: la punta deja la vuelta de al lado
+    ("1U 2O 3U 4U 4O 5U 1O 5O 3O 2U 6U 6O", None),              # le falta el 1, y los demás cambian
+    ("1U 2U 3O 4O 5U 5O 6U 7O 2O 6O 4U 3U 7U 1O", None),        # el 7, al revés en la punta
+    ("1O 2U 3O 4O 5U 5O 6U 7U 2O 6O 4U 3U 7O 1U", None),        # el 1, al revés en la punta
+    ("1U 2U 3O 4O 5U 5O 6O 2O 6U 4U 3U 1O", None),              # falta el 7, y además el 6 va al revés
+    ("1U 2U 3O 4U 5U 2O 5O 3U 6O 1O", None),                    # faltan dos
+    ("1U 2U 3O 4O 5U 6U 2O 5O 4U 3U 6O 1O", None),              # falta el 5, que no es de la punta
+])
+def test_solo_la_punta_del_chicote_puede_perder_un_cruce_al_apretar(guardada, cruce):
+    """24 dic: el fugitivo, bien atado, no dejaba armar su escena."""
+    from nudos.escenas33 import al_dia as AD
+    assert AD._corre_la_punta(guardada.split(), FUGITIVO.split()) == cruce
+    assert AD._corre_la_punta(FUGITIVO.split(), guardada.split()) == cruce       # y si es el guardado el que lo tiene
+
+
 def test_un_atado_que_solo_se_mueve_distinto_se_avisa(modelo_tensor_ajustable):
     from nudos.escenas33 import al_dia as AD
     tr = _tramos_de_las_poses(modelo_tensor_ajustable)
