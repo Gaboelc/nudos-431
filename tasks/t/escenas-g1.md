@@ -15,15 +15,15 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
 
 ## La unión de los cuatro grupos (24 dic)
 
-En la rama `claude/escenas-juntas`, desde `claude/escenas-33-sigue` (`ca92983c`): el grupo 1 (`e2e99554`), el 2 (`1476311a`), el 3 (`98b92ee2`), el 4 (`1a23e5d5`) y el dibujo con el grosor y la lona. No está en `main`.
+En la rama `claude/escenas-juntas`, desde `claude/escenas-33-sigue` (`ca92983c`): el grupo 1 (`e2e99554`), el 2 (`1476311a`), el 3 (`bcc658cc`), el 4 (`1a23e5d5`) y el dibujo con el grosor y la lona. No está en `main`.
 
 - **Los choques cayeron en las listas de escenas,** y quedó lo de todos. Dos no eran listas: `cumbrera.py`, donde va la del grupo 1 (la del 4 era una copia vieja), y la prueba de los planos seguidos, que junta las dos reglas (`CORTADAS`, del 2, y `Plano.empieza`, del 4).
-- **Las tomas aprobadas que seguían en un json ya están en `planos.TOMAS`:** `pescador`, `pescador-cerca`, `esquina-c`, `prusik`, `toldo-a`, `tensor-b`, `tensor-b-cerca`, `cumbrera-b`, `balde-aire` y `espanol-cerca`. Las del disparejo, el arnés, el adujado y el tendedero las pasaron los grupos 3 y 4. `toldo-a` la usan también el pescador doble y el refuerzo de cabo.
+- **Las tomas aprobadas que seguían en un json ya están en `planos.TOMAS`:** `pescador`, `pescador-cerca`, `esquina-c`, `prusik`, `toldo-a`, `tensor-b`, `tensor-b-cerca`, `cumbrera-b`, `balde-aire` y `espanol-cerca`. Las del disparejo, el arnés, el farol, el adujado y el tendedero las pasaron los grupos 3 y 4. `toldo-a` la usan también el pescador doble y el refuerzo de cabo.
 - **Los lugares,** comparados dato por dato con `ca92983c`: ocho de nueve son iguales. En el arroyo cambian el palo del balde, sus dos ramitas, sus dos amarres y la cuerda que pasa por él. La colchoneta solo sale en su escena.
 - **Las nueve escenas encendidas** tienen los mismos planos, reels y tomas. `EN_EL_VIDEO` no cambió.
 - **`anillo-del-prusik` está en `dibujo.CON_SUS_PRUSIKS`:** ata sus dos prusiks, y el toldo no le pone los del lugar.
-- **Los saltos después de un corte** (los buscó el grupo 2): el prusik en la cumbrera se tensa desde el corte (`espera=0.0` en «tensar»). El grupo 4 corrigió los del tendedero y el anillo del prusik; en el tendedero, la mano trae ahora la taza y el farol desde el costado, y no desde abajo como en la previa aprobada.
-- **Esperan a Gabriel,** y sus tomas no están en `planos.py`: `tronco-sube` en horizontal, la colchoneta, el anillo del prusik, la pañoleta y el farol del comedor.
+- **Los saltos después de un corte** (los buscó el grupo 2): el prusik en la cumbrera se tensa desde el corte (`espera=0.0` en «tensar»). El grupo 4 corrigió los del tendedero y el anillo del prusik; en el tendedero, la mano ya no trae la taza y el farol derecho desde abajo, como en la previa aprobada: vienen también desde el costado (`argollas.DE_LADO`).
+- **Esperan a Gabriel,** y sus tomas no están en `planos.py`: `tronco-sube` en horizontal, la colchoneta, el anillo del prusik y la pañoleta.
 - **Al integrar** vencen las telas guardadas y los cuadros de «En la práctica»: cambian `telas33/pieza.py`, `lugares.py` y `render/blender/lugares.py`.
 
 **La tela de la tienda:** esta rama agrega `viento-roto` a `telas33/pieza.TELAS`. La huella de cada tela incluye ese archivo, así que al integrarla vencen las tres guardadas (el asta, la anilla y la estaca), aunque su movimiento sea el mismo. Se mueven una sola vez, al final, cuando estén agregadas todas. `cuerda-del-toldo` no toca las telas.
