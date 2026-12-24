@@ -12,7 +12,8 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **¿Los errores principales de 26 nudos van quietos,** mal y bien lado a lado, para llegar al 25? (23 dic; `D:/nudos/prusik/usos/constrictor-quieto.png` es el ejemplo). Recomendación: sí. Los que se vean mal quietos van con movimiento.
+- **¿Se cierran las 12 copias del buscador de manuales (PDF2MD)?** (23 dic): cada sesión de Claude abre la suya, de unos 630 MB; juntas ocupan 7,6 GB. Recomendación: sí. No borra nada; las sesiones abiertas se quedan sin buscar en los manuales hasta volver a abrirlas.
+- **¿Los errores principales de 26 nudos van quietos,** mal y bien lado a lado, para llegar al 25? (23 dic; `D:/nudos/prusik/usos/constrictor-quieto.png` es el ejemplo). Recomendación: sí. Los que se vean mal quietos van con movimiento. La primera lámina, con ocho que se entienden bien: `D:/nudos/prusik/principales/principales-1.png`.
 - **La previa de la silla de bombero, con el firme largo** (23 dic, revisada por la gestora): `D:/nudos/atar-33/sesion/sello-23dic/previas/silla-de-bombero-firme-largo-previa-corta.mp4`. Recomendación: aprobarla.
 - **Correr el 4K del as de guía con el prusik corregido** (23 dic, listo; lo lanzó a las 21:04 y no dibujó nada: pedía 12 GB libres y había 11,6; lo corre luego, mejor antes de dormir y con Brave y Spotify cerrados. Nada depende de él, salvo borrar `ensayo-corte`): `powershell -ExecutionPolicy Bypass -File D:\nudos\prusik\4k-as-de-guia.ps1`. Unos 25 minutos; se corta con Ctrl+C y sigue donde quedó. Cambia solo de 2:41 a 2:47. La prueba de 8 cuadros salió bien (el prusik viejo, igual al 4K aprobado). El video nuevo queda en `D:/nudos/prusik/4k-cumbrera/as-de-guia-4k-prusik-corregido.mp4`; el aprobado no se toca. Al terminar, preguntarle si el de antes ya está en YouTube.
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
