@@ -246,13 +246,13 @@ PIEZA = {"perimetro-de-estacas": "ballestrinque-perimetro", "viento-al-arbol": "
 # Las que ya entran al video (`video.practica`): las aprobadas por Gabriel que ya se probaron en él, de a una (23 dic). Las
 # dibuja nudos/practica33.py en su lugar de nudos/lugares.py. Las demás dejan el hueco.
 EN_EL_VIDEO: frozenset = frozenset({"anillo-de-panoleta", "anillo-del-prusik", "asta-de-dos-palos", "atado-de-lena",
-                                    "balde-del-arroyo", "balde-en-el-poste", "cuerda-en-el-gancho",
-                                    "destorcedor-de-la-bandera", "diagonales-de-la-mesa", "driza-en-la-roldana",
-                                    "esquina-en-la-cumbrera", "farol-del-comedor", "linterna-en-la-entrada",
-                                    "lona-de-la-lena", "ojal-del-toldo", "perimetro-de-estacas", "punta-por-el-ojal",
-                                    "rama-alta", "saco-de-arroz", "tendedero-de-argollas", "tendedero-largo",
-                                    "tripode-del-fogon", "tronco-entre-varios", "tronco-levantado", "viento-a-la-anilla",
-                                    "viento-al-arbol", "viento-roto"})
+                                    "balde-del-arroyo", "balde-en-el-poste", "colchoneta-enrollada",
+                                    "cuerda-en-el-gancho", "destorcedor-de-la-bandera", "diagonales-de-la-mesa",
+                                    "driza-en-la-roldana", "esquina-en-la-cumbrera", "farol-del-comedor",
+                                    "linterna-en-la-entrada", "lona-de-la-lena", "ojal-del-toldo", "perimetro-de-estacas",
+                                    "punta-por-el-ojal", "rama-alta", "saco-de-arroz", "tendedero-de-argollas",
+                                    "tendedero-largo", "tripode-del-fogon", "tronco-entre-varios", "tronco-levantado",
+                                    "viento-a-la-anilla", "viento-al-arbol", "viento-roto"})
 
 
 def tiene(spec) -> bool:

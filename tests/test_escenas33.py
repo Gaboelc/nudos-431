@@ -3259,7 +3259,7 @@ def test_que_escenas_de_los_33_entran_al_video():
     from nudos import escenas33 as E33
     from nudos.spec import cargar
     assert E33.EN_EL_VIDEO == {"anillo-de-panoleta", "anillo-del-prusik", "asta-de-dos-palos", "atado-de-lena",
-                               "balde-del-arroyo", "balde-en-el-poste", "cuerda-en-el-gancho",
+                               "balde-del-arroyo", "balde-en-el-poste", "colchoneta-enrollada", "cuerda-en-el-gancho",
                                "destorcedor-de-la-bandera", "diagonales-de-la-mesa", "driza-en-la-roldana",
                                "esquina-en-la-cumbrera", "farol-del-comedor", "linterna-en-la-entrada", "lona-de-la-lena",
                                "ojal-del-toldo", "perimetro-de-estacas", "punta-por-el-ojal", "rama-alta",
@@ -3287,7 +3287,7 @@ def test_que_escenas_de_los_33_entran_al_video():
                                                                                               "pescador-doble",
                                                                                               "presilla-de-alondra",
                                                                                               "prusik", "puno-de-mono",
-                                                                                              "refuerzo-de-cabo",
+                                                                                              "refuerzo-de-cabo", "rizo",
                                                                                               "simple", "vuelta-de-braza"}
 
 
