@@ -288,6 +288,17 @@ def _trazadas(p, r) -> tuple[np.ndarray, tuple | None, np.ndarray | None]:
     return np.vstack(partes), resaltado, visible
 
 
+def con_su_cola(p, q) -> np.ndarray:
+    """La cuerda de la pose p, un paso con el error, con la cola de q, el mismo paso bien hecho, si las dos terminan en el
+    mismo lugar: solo se distingue lo que el error cambia. Acostada derecho después de la punta, la de p puede atravesar
+    otra cuerda: en el pescador, la de la azul pasaba por dentro de la vuelta de la crema (23 dic)."""
+    X, fin = np.array(p.puntos, float), q.tramo_ficha()[1]
+    corre = X[fin] - q.puntos[fin]
+    if q.bolsa is None and len(X) == len(q.puntos) and np.linalg.norm(corre) < MISMO_LUGAR:
+        X[fin + 1:] = q.puntos[fin + 1:] + corre
+    return X
+
+
 def cortada(p, queda: float, X=None) -> np.ndarray:
     """La cuerda de la pose p, o la de X, que tiene sus mismos nodos, con cada chicote cortado a `queda` d de su último
     cruce. Una sola cuerda pierde los nodos de más. Con varias, cada una conserva los suyos, un poco más juntos, porque el

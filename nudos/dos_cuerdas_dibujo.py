@@ -202,11 +202,14 @@ def pose_error_cuerdas(modelo, P) -> tuple[np.ndarray, tuple | None, np.ndarray 
     """La pose del error en el video de un nudo de varias cuerdas, para su cuadro quieto (`montaje._quieto`): la
     del paso del error (P, de `poses_cuerdas`) con la ficha de cada cuerda cambiada por la del error, como
     `animar.pose_error` en un nudo de una cuerda (`animar.pose_con_ficha`: los mismos nodos, el mismo depósito y
-    la cuerda de más acostada después de la punta). La cuerda cuya ficha no cambia queda como en P. Da los puntos,
+    la cuerda de más después de la punta). La cuerda cuya ficha no cambia queda como en P, y la que termina donde termina
+    en P conserva también su cola: derecha después de la punta, la de la azul del pescador pasaba por dentro de la vuelta
+    de la crema (23 dic). Da los puntos,
     con los nodos del video, el resaltado, en σ de X, y hasta dónde se ve un anillo (`PoseCuerdas.visible`). TrazadoError si
     la ficha del error de una cuerda no mide lo mismo que la del paso."""
     from .animar import pose_con_ficha
     from .dos_cuerdas import _de_la_cuerda
+    from .otros import con_su_cola
     r, h = modelo.error, P.h
     partes, resaltado = [], None
     for k, q in enumerate(P.cuerdas):
@@ -216,7 +219,7 @@ def pose_error_cuerdas(modelo, P) -> tuple[np.ndarray, tuple | None, np.ndarray 
             rk = None if sub.resaltado is None else (q.en_video(sub.resaltado[0]), q.en_video(sub.resaltado[1]))
         else:
             p = pose_con_ficha(q, sub)
-            Xk, rk = p.X, p.resaltado
+            Xk, rk = con_su_cola(p, q), p.resaltado
         if rk is not None and resaltado is None:
             o = float(P.cortes[k]) * h
             resaltado = (o + rk[0], o + rk[1])

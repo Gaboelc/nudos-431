@@ -1181,7 +1181,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         plano("errores", "estudio", "quieto", t0 + CORTE, clave="error")
         plano("errores", "estudio", "quieto", hz["corte"], clave="error-bien")
         t, ultima_voz = otros_errores(hz["fin"], hz["ultima_voz"])
-        otros["poses"]["error"] = _error_quieto(modelo)
+        otros["poses"]["error"] = _error_quieto(modelo, P)
     elif spec.error is not None and "error" in por_clave:
         t0 = capitulo("errores", t, ultima_voz)
         d = decir("error", t0 + VOZ_CAPITULO)
@@ -1893,13 +1893,27 @@ def _horario_otra_quieta(o, correcto: str, L, t0: float) -> dict:
     return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz, "corte": corte}
 
 
-def _error_quieto(modelo):
+def _error_quieto(modelo, P):
     """La pose del error con imagen que se ve quieto (`uso: ninguno`): la cuerda del video en su paso, con el error. Se
-    compara con el paso bien hecho como los otros errores, con la misma cámara y el encuadre del error."""
-    from .animar import pose_error
-    from .otros import Quieta
-    p, e = pose_error(modelo)[1], modelo.spec.error
-    return Quieta(e.paso, np.asarray(p.X, float), p.resaltado, encuadre=e.encuadre)
+    compara con el paso bien hecho como los otros errores, con la misma cámara y el encuadre del error. En una plantilla
+    es su variante; con varias cuerdas, la de cada una (`dos_cuerdas_dibujo.pose_error_cuerdas`). `P`: las poses del
+    video, por paso."""
+    from .animar import _paso_de_variante, pose_error
+    from .dos_cuerdas import es_de_varias
+    from .otros import Quieta, con_su_cola
+    spec = modelo.spec
+    e = spec.error
+    if spec.plantilla is not None:
+        p, bien = _paso_de_variante(spec, e.variante, e.paso), P[e.paso]
+        # La cuerda sale de la mano tan cerca de lo atado como en el paso bien hecho (como `otros._pose`).
+        sale = getattr(bien, "visible", None)
+        visible = float(p.resaltado[1] + sale - bien.resaltado[1]) if sale is not None and p.resaltado else None
+        return Quieta(e.paso, np.asarray(p.puntos, float), p.resaltado, visible, encuadre=e.encuadre)
+    if es_de_varias(modelo):
+        from .dos_cuerdas_dibujo import pose_error_cuerdas
+        return Quieta(e.paso, *pose_error_cuerdas(modelo, P[e.paso]), encuadre=e.encuadre)
+    p = pose_error(modelo)[1]
+    return Quieta(e.paso, con_su_cola(p, P[e.paso]), p.resaltado, encuadre=e.encuadre)
 
 
 def _horario_quieto(spec, L, t0: float) -> dict:
@@ -2556,7 +2570,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         t, ultima = hz_reel["fin"], d.fin
     elif spec.error is not None and "error" in rl:
         falta = {} if spec.error.uso == "ninguno" else {"pendiente": PENDIENTE["errores"]}
-        error_quieto = None if falta else {"error": _error_quieto(modelo)}
+        error_quieto = None if falta else {"error": _error_quieto(modelo, P)}
         t0 = _pulso(t, pulso, ultima + 0.2)
         caps.append(["errores", t0])
         d = decir("error", t0 + 0.3)
