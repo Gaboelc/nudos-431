@@ -709,18 +709,23 @@ REEL: dict[str, tuple[tuple[Plano, ...], tuple[Plano, ...]]] = {
 }
 
 
+# Con una prueba más larga que su voz, el tensor se quedaba sin ella (24 dic). El cierre puede empezar hasta medio pulso antes:
+# con 2,4 quedan 2 s o más.
+LEJOS_REEL = 2.4        # s de la toma de lejos en los reels de los 33, por lo menos
+
+
 def _reel_33(motor: tuple, prueba: str, cerca: str, lejos: str, pide: str | None = None):
     """Los dos reels de uno de los 33: la prueba con «para» (lo que mueve el motor en ella, con la toma `prueba`) y de
-    lejos, callado hasta USO_REEL s después de la voz; con «por-que», el nudo de cerca, que ya carga, en medio. El
-    viento sigue en los planos de después; lo demás termina en la prueba."""
+    lejos, callado hasta USO_REEL s después de la voz y LEJOS_REEL s por lo menos; con «por-que», el nudo de cerca, que ya
+    carga, en medio. El viento sigue en los planos de después; lo demás termina en la prueba."""
     from dataclasses import replace
     sigue = tuple(replace(m, sigue=True) if k == len(motor) - 1 else m for k, m in enumerate(motor))
     return (
         (Plano("prueba", (Voz("para"),), sigue, ((0.0, prueba),), minimo=3.0, sigue=True, pide=pide),
-         Plano("lejos", (), (), ((0.0, lejos),), silencio=_USO_REEL, aleja=ALEJA_PLANO, pide=pide)),
+         Plano("lejos", (), (), ((0.0, lejos),), minimo=LEJOS_REEL, silencio=_USO_REEL, aleja=ALEJA_PLANO, pide=pide)),
         (Plano("prueba", (Voz("para"),), motor, ((0.0, prueba),), minimo=3.0, pide=pide),
          Plano("por-que", (Voz("por-que"),), (), ((0.0, cerca),), minimo=5.0, pide=pide),
-         Plano("lejos", (), (), ((0.0, lejos),), silencio=_USO_REEL, aleja=ALEJA_PLANO, pide=pide)),
+         Plano("lejos", (), (), ((0.0, lejos),), minimo=LEJOS_REEL, silencio=_USO_REEL, aleja=ALEJA_PLANO, pide=pide)),
     )
 
 

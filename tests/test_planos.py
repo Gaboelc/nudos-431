@@ -2,7 +2,10 @@
 motor y cada toma, en el video y en el reel. Sin motor, sin Blender y sin la voz: con las fases de los
 cuadros guardados y voces estimadas."""
 from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
 
+import json
 import math
 import numpy as np
 import pytest
@@ -819,13 +822,13 @@ def test_el_reel_lleva_el_porque_solo_si_sin_el_no_llega_a_45_s(slug):
     claves = lambda hp: [c for _, c, _ in hp.frases]   # noqa: E731
     ap = AP[slug]()
     # Corto: lo lleva. Con 45 s o más, no. Y si con él se pasa de 60, tampoco.
-    corto = _reel(slug, ap, 5.0, t0=25.0)
+    corto = _reel(slug, ap, 5.0, t0=20.0)
     assert corto.fin + 5.0 < G.REEL[1] and claves(corto) == ["aplicacion", "aplicacion-por-que"]
     assert corto.frases[1][2].texto == G.idea(cargar(slug), "por-que")
     sin = _reel(slug, ap, 20.0)
     assert claves(_reel(slug, ap, G.REEL[0] - sin.fin + 0.1)) == ["aplicacion"]
     assert claves(_reel(slug, ap, G.REEL[0] - sin.fin - 0.1)) in (
-        [["aplicacion", "aplicacion-por-que"]] if corto.fin - 25.0 + 35.0 + G.REEL[0] - sin.fin <= G.REEL[1] - 1 else
+        [["aplicacion", "aplicacion-por-que"]] if corto.fin - 20.0 + 35.0 + G.REEL[0] - sin.fin <= G.REEL[1] - 1 else
         [["aplicacion"], ["aplicacion", "aplicacion-por-que"]])
 
 
@@ -853,6 +856,44 @@ def test_si_ni_con_el_porque_llega_a_45_s_el_uso_se_alarga(slug, cuadros, pulso,
     # El que ya llega a 45 s no se toca.
     llega = natural(0.0).fin
     assert _reel(slug, ap, 45.0 - llega + 2.0, t0=0.0, pulso=pulso).fin <= llega
+
+
+# Las fases de las 33 escenas con lo que duran de verdad (las del 24 dic): las de AP son más cortas y parejas.
+FASES_33 = json.loads((Path(__file__).parent / "datos" / "fases-33.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("slug", LOS_33)
+def test_ningun_plano_de_los_33_queda_en_cero_ni_se_encima_con_el_cierre(slug):
+    """En el video y en el reel, con las voces que haya (las que falten, estimadas) y las fases de verdad. El reel del tensor se
+    quedaba sin su toma de lejos, y el cierre le pisaba 12 cuadros a la prueba, que salían sin escena (24 dic)."""
+    spec, fps = cargar(slug), 60
+    ap = _fases(FASES_33[slug], "viento" if slug in VIENTO else None)
+
+    def revisar(hp, fin):
+        desde = [int(round(e.desde * fps)) for e in hp.planos] + [int(round(fin * fps))]
+        assert all(b - a >= fps for a, b in zip(desde, desde[1:])), [(e.clave, round(e.hasta - e.desde, 2)) for e in hp.planos]
+        assert desde[-1] - desde[-2] >= 2.0 * fps
+
+    hp = PL.horario(spec.video.aplicacion.escena, ap, PL.ideas_de(MO.voces_disponibles(G.partes(spec))), CORTE,
+                    primera=T0 + MO.VOZ_CAPITULO + 0.3)
+    revisar(hp, hp.fin)
+    rl = G.reel(spec, por_que=True)
+    voces, partes = MO.voces_disponibles(rl), {p.clave: p for p in rl}
+    for pulso in (0.6, 0.723):                          # el cierre empieza en el pulso más cercano: antes o después del fin
+        for t0 in (25.0, *np.arange(48.0, 48.0 + pulso, 0.1)):              # con «por-que» y sin ella
+            hp = MO._aplicacion_reel(spec, ap, voces, partes, float(t0), 6.0, pulso)
+            revisar(hp, MO._pulso(hp.fin, pulso, hp.ultima_voz + 0.2))
+
+
+def test_el_montaje_se_para_si_un_plano_se_queda_sin_su_escena():
+    plano = lambda a, b, tipo="practica": SimpleNamespace(clave="prueba", tipo=tipo, desde=a, hasta=b)   # noqa: E731
+    cuadros = [SimpleNamespace(practica=k) for k in (0, 1, None)]
+    spec = cargar("tensor")
+    MO._sin_huecos(spec, [plano(0, 2), plano(2, 3, "cierre")], cuadros, {})
+    MO._sin_huecos(spec, [plano(0, 3)], cuadros, None)                      # sin la escena, el plano es un hueco avisado
+    for malos in ([plano(0, 3)], [plano(1, 1)]):
+        with pytest.raises(MO.MontajeError, match="prueba"):
+            MO._sin_huecos(spec, malos, cuadros, {})
 
 
 def test_en_el_reel_de_la_mesa_la_olla_grande_se_apoya_y_todo_queda_quieto():

@@ -192,9 +192,10 @@ def test_los_estorbos_son_los_de_cerca_y_a_la_altura_del_pasto(tmp_path):
     malla = tmp_path / "tienda.npz"
     np.savez(malla, vertices=np.array([[100.0, -127, 0], [170, -127, 0], [170, -127, 80], [100, -127, 80]]), caras=np.array([[0, 1, 2, 3]]))
     d = datos([c], [DESDE + 10])
-    d["objetos"] += [{"tipo": "tienda", "nombre": "tienda", "malla": str(malla)}, {"tipo": "arbol", "nombre": "arbol", "en": [200.0, -200.0], "r": 12.5}]
+    d["objetos"] += [{"tipo": "tienda", "nombre": "tienda", "malla": str(malla)}, {"tipo": "arbol", "nombre": "arbol", "en": [200.0, -200.0], "r": 12.5},
+                      {"tipo": "tronco", "nombre": "tronco", "a": [120.0, -120.0, 6.0], "b": [140.0, -120.0, 6.0], "r": [6.0, 4.0]}]
     por = {r: P for P, r in M3.estorbos(d, e, [DESDE + 10, DESDE + 11], [c["pos"]])}
-    assert set(por) == {0.55, 1.5, 0.05, 12.5 * 1.35}
+    assert set(por) == {0.55, 1.5, 0.05, 12.5 * 1.35, 6.0}                 # el tronco, con su punta más gruesa
     for P in por.values():
         assert P[:, 2].max() < M3.ALTO and P[:, 2].min() > -1.0
     assert por[1.5][:, 0].max() < 1000                                   # la otra estaca queda lejos
