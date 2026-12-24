@@ -288,6 +288,11 @@ def _apretado(slug, cuerdas=False, **kw):
     return (X, h, np.zeros(len(X), int)) if cuerdas else (X, h)
 
 
+# Una eslinga de la repisa sin el motor, en el marco de su ficha: rodea la tabla y sube hasta su palo.
+_ESLINGA = U.remuestrear(np.array([[-6.0, y, z] for y, z in ((0.0, 65.5), (-7.0, 20.0), (-6.6, 0.0), (6.6, 0.0), (7.0, 20.0),
+                                                            (0.0, 65.5))]), 0.2)
+
+
 @pytest.fixture
 def preparado(tmp_path, monkeypatch):
     """`lugares.preparar` sin el motor, sin Blender y sin escribir mallas: las cuerdas y las copias que arma, por nombre."""
@@ -311,10 +316,12 @@ def preparado(tmp_path, monkeypatch):
     monkeypatch.setattr(L, "_cordel", lambda nombre, P, carpeta, grosor, estilo, h=0.25: malla_cuerda(
         nombre, P, carpeta, grosor, estilo))
     monkeypatch.setattr(L, "lona_sobre_la_pila", _lona_una_vez)
+    monkeypatch.setattr(L, "eslinga_cargada", lambda **kw: (_ESLINGA, 0.2))
     monkeypatch.setattr(recursos, "registro", lambda: {})
 
     def preparar(clave):
-        l = L.lugar(clave)
+        l = L.lugar(clave) if isinstance(clave, str) else clave
+        clave = l.clave
         return l, L.preparar(l, tmp_path / clave, aviso=lambda *_: None), cuerdas, copias
     return preparar
 
@@ -586,7 +593,7 @@ def test_los_modelos_se_apoyan_donde_van_sin_tocar_nada(lugares):
 
 def test_las_copias_de_la_cocina_se_ponen_al_prepararla(preparado):
     l, datos, _, copias = preparado("cocina")
-    assert {"diagonal", "constrictor"} <= set(copias)
+    assert {"diagonal", "constrictor", "repisa"} <= set(copias)
     # El firme largo del constrictor se recorta; las vueltas, no.
     X, _ = _constrictor()
     c = copias["constrictor"].X
@@ -594,6 +601,79 @@ def test_las_copias_de_la_cocina_se_ponen_al_prepararla(preparado):
     assert np.allclose(copias["diagonal"].M, next(p for n, s, p in l.nudos if s == "amarre-diagonal")["matriz"])
     nombres = {o["nombre"] for o in datos["objetos"]}
     assert {"balde", "balde-asa", "saco", "diagonal-1", "diagonal-2", "tabla-de-picar", "bidon"} <= nombres
+    # Las dos eslingas de la repisa, cada una en su punta de la tabla y sin espejo.
+    assert [m[0, 3] > 0 for m in copias["repisa"].M] == [True, False]
+    for m in copias["repisa"].M:
+        _rigida(m)
+
+
+def _tubo(a, b, r) -> np.ndarray:
+    """Puntos cada 1 d en la superficie de un palo de a a b (r puede ir de un radio a otro)."""
+    a, b, r = np.asarray(a, float), np.asarray(b, float), np.ravel(r)
+    u = U._unitario(b - a)
+    p = U._unitario(np.cross(u, [1.0, 0.0, 0.0] if abs(u[0]) < 0.9 else [0.0, 1.0, 0.0]))
+    q, t, th = np.cross(u, p), np.linspace(0, 1, int(np.linalg.norm(b - a)) + 2), np.linspace(0, 2 * np.pi, 24)
+    R = np.interp(t, [0, 1], [r[0], r[-1]])[:, None, None]
+    return ((a + t[:, None] * (b - a))[:, None] + R * (np.cos(th)[:, None] * p + np.sin(th)[:, None] * q)).reshape(-1, 3)
+
+
+def _superficie(o) -> np.ndarray | None:
+    """Puntos de un objeto del lugar, para ver qué toca. None si no se le conoce la forma."""
+    d = o.datos
+    if {"a", "b", "r"} <= set(d):
+        return _tubo(d["a"], d["b"], d["r"])
+    if o.tipo in ("poste", "arbol"):
+        return _tubo([*d["en"][:2], 0.0], [*d["en"][:2], d.get("alto", 300.0)], d["r"])
+    if o.tipo == "tabla":
+        m = np.array([d["largo"], d["ancho"], d["grueso"]]) / 2
+        g = np.stack(np.meshgrid(*[np.linspace(-x, x, int(2 * x) + 2) for x in m], indexing="ij"), -1).reshape(-1, 3)
+        return np.asarray(d["centro"]) + g[(np.abs(g) >= m - 1e-9).any(axis=1)]
+    if o.tipo in ("balde", "saco"):
+        return np.asarray(d["en"], float) + np.vstack([_tubo([0, 0, z0], [0, 0, z1 + 1e-6], [r0, r1])
+                                                       for (r0, z0), (r1, z1) in zip(np.array(d["perfil"])[:-1, :2],
+                                                                                     np.array(d["perfil"])[1:, :2]) if z1 > z0])
+    if o.tipo == "olla-colgada":                    # con las orejas de donde sale su asa
+        return _tubo(d["en"], np.asarray(d["en"], float) + [0.0, 0.0, 13.0], 1.5 * d["r"])
+    if o.tipo == "cadena":
+        return np.vstack([np.asarray(e, float).reshape(-1, 3) for e in d["eslabones"]])
+    if "puntos" in d:
+        return np.asarray(d["puntos"], float).reshape(-1, 3)
+    if len(d.get("en", ())) == 3:
+        return _tubo(d["en"], np.asarray(d["en"], float) + [0.0, 0.0, d.get("alto", 1.0)], d.get("r", 1.0))
+    return next((np.asarray([d[k]], float) for k in ("centro", "base", "raiz", "pos") if np.size(d.get(k, ())) == 3), None)
+
+
+def _sueltas(l, cuerdas: dict, copias: dict, cerca: float = 1.6) -> tuple[list[str], list[str]]:
+    """Los objetos que no llegan a la tierra pasando por lo que tocan, y los que no se pudieron mirar porque no se les conoce
+    la forma. Las copias de estas pruebas son inventadas: sostienen, pero no se juzgan."""
+    from scipy.spatial import cKDTree
+    P = {o.nombre: _superficie(o) for o in l.objetos}
+    sin_forma = sorted(n for n, q in P.items() if q is None)
+    P = {n: q for n, q in P.items() if q is not None}
+    P.update({f"cuerda {n}": c.P for n, c in cuerdas.items()})
+    P.update({f"copia {n} {k}": c.X @ m[:3, :3].T + m[:3, 3] for n, c in copias.items()
+              for k, m in enumerate(c.M.reshape(-1, 4, 4))})
+    arboles = {n: cKDTree(q) for n, q in P.items()}
+    nuevas = sostenidas = {n for n, q in P.items() if q[:, 2].min() < 0.8}
+    while nuevas:
+        nuevas = {n for n in set(P) - sostenidas
+                  if any(arboles[n].count_neighbors(arboles[m], cerca) for m in nuevas)}
+        sostenidas = sostenidas | nuevas
+    return sorted({o.nombre for o in l.objetos} & set(P) - sostenidas), sin_forma
+
+
+@pytest.mark.parametrize("escena, sin_forma", [
+    ("balde-en-el-poste", []), ("diagonales-de-la-mesa", []), ("saco-de-arroz", []),
+    ("tripode-del-fogon", ["lena-fogon", "pila"]), ("cumbrera-tensa", ["farol"]), ("esquina-en-la-cumbrera", ["farol"])])
+def test_nada_del_lugar_flota_en_la_escena(preparado, escena, sin_forma):
+    """La tabla de la repisa, con su olla y sus dos tazas, flotaba: sus eslingas solo las traía el motor de la eslinga de
+    andamio (24 dic)."""
+    from nudos.escenas33 import dibujo as D
+    l, _, cuerdas, copias = preparado(D.lugar_sin_su_nudo(escena, ""))
+    assert _sueltas(l, cuerdas, copias) == ([], sin_forma)
+    if l.clave == "cocina":
+        assert _sueltas(l, cuerdas, {n: c for n, c in copias.items() if n != "repisa"})[0] == [
+            "olla-3", "tabla-repisa", "taza-2", "taza-3"]
 
 
 # --------------------------------------------------------------------------
