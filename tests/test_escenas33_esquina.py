@@ -97,6 +97,14 @@ def test_tiene_las_fases_que_piden_sus_planos(esquina):
     assert v[-1][1] == len(esquina.X) - 1 == len(esquina.deformables["toldo"]["pos"]) - 1
 
 
+def test_el_corte_a_tensar_no_queda_a_la_vista(esquina):
+    """Entre «correr» y «tensar» el prusik pasa de colgar a estar tenso: el plano que los corta no puede esperar en lo de antes."""
+    cuelga, tenso = (_anillo(esquina, k)[:, 2].min() for k in (esquina.fases["correr"][1], esquina.fases["tensar"][0]))
+    assert cuelga < tenso - 10.0
+    p = next(p for p in PL.PLANOS[S.ESCENA] if p.clave == "por-que")
+    assert [(m.de, m.espera) for m in p.motor] == [("tensar", 0.0)]
+
+
 def test_no_tiene_fallas(esquina):
     assert not esquina.fallas, esquina.fallas
 

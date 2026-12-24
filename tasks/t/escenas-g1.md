@@ -13,25 +13,17 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
 | `cuerda-del-toldo` | `escota.py` | `test_escenas33_escota.py` | `cuerda-del-toldo-h/-v.mp4` | Nada: aprobada con su toma vertical (Gabriel, 24 dic) |
 | `esquina-en-la-cumbrera` | `esquina.py` | `test_escenas33_esquina.py` | `esquina-en-la-cumbrera-h/-v.mp4` | Nada: aprobada con sus dos tomas verticales (Gabriel, 24 dic) |
 
-## Las tomas aprobadas, para pasar a `planos.TOMAS`
+## La unión de los cuatro grupos (24 dic)
 
-`planos.py` no se tocó en esta rama: las previas las llevan con `--tomas`. Cada línea reemplaza a la de su nombre.
+En la rama `claude/escenas-juntas`, desde `claude/escenas-33-sigue` (`ca92983c`): el grupo 1 (`e2e99554`), el 2 (`1476311a`), el 3 (`98b92ee2`), el 4 (`620c0a3b`) y el dibujo con el grosor y la lona. No está en `main`.
 
-```python
-    # "tienda" (Gabriel, 23 dic)
-        "pescador": {"mira": (-1.0, -195.0, 15.0), "pos": (-52.0, -217.0, 33.0), "angosto": (-1.0, -192.5, 15.5), "alto": 1.9},
-        "pescador-cerca": {"mira": (-1.0, -196.5, 14.5), "pos": (-33.0, -205.5, 24.5), "angosto": (-1.0, -195.5, 14.5), "alto": 2.6},
-    # "comedor" (Gabriel, 24 dic): solo cambia el vertical
-        "esquina-c": {"mira": (30.0, 300.0, 120.0), "pos": (-160.0, 420.0, 170.0), "angosto": (22.0, 297.0, 121.0), "alto": 2.5},
-        "prusik": {"mira": (-276.0, 0.0, 237.0), "pos": (-306.8, 58.1, 260.9), "angosto": (-278.0, 0.0, 237.0), "alto": 1.55},
-        "toldo-a": {"mira": (-80.0, 20.0, 170.0), "pos": (-360.0, 520.0, 215.0), "angosto": (-190.0, 20.0, 180.0), "alto": 1.6},
-    # "comedor" (Gabriel, 24 dic): las tres del tensor, `tomas-tensor.json`
-        "tensor-b": {"mira": (341.0, 0.0, 226.0), "pos": (301.0, 146.0, 248.0), "angosto": (322.0, 0.0, 222.0)},
-        "tensor-b-cerca": {"mira": (355.0, 0.0, 226.0), "pos": (319.0, 118.0, 243.0), "angosto": (347.0, 0.0, 224.0), "alto": 2.3, "lado": (-0.72, 0.66, 0.2)},
-        "cumbrera-b": {"mira": (300.0, 0.0, 225.0), "pos": (150.0, 330.0, 240.0), "angosto": (322.0, 0.0, 225.0), "alto": 1.8, "lado": (-0.1, 1.0, 0.05)},
-```
-
-`toldo-a` la usan también el pescador doble y el refuerzo de cabo.
+- **Los choques cayeron en las listas de escenas,** y quedó lo de todos. Dos no eran listas: `cumbrera.py`, donde va la del grupo 1 (la del 4 era una copia vieja), y la prueba de los planos seguidos, que junta las dos reglas (`CORTADAS`, del 2, y `Plano.empieza`, del 4).
+- **Las tomas aprobadas que seguían en un json ya están en `planos.TOMAS`:** `pescador`, `pescador-cerca`, `esquina-c`, `prusik`, `toldo-a`, `tensor-b`, `tensor-b-cerca`, `cumbrera-b`, `balde-aire` y `espanol-cerca`. Las del disparejo, el arnés, el adujado y el tendedero las pasaron los grupos 3 y 4. `toldo-a` la usan también el pescador doble y el refuerzo de cabo.
+- **Los lugares,** comparados dato por dato con `ca92983c`: ocho de nueve son iguales. En el arroyo cambian el palo del balde, sus dos ramitas, sus dos amarres y la cuerda que pasa por él. La colchoneta solo sale en su escena.
+- **Las nueve escenas encendidas** tienen los mismos planos, reels y tomas. `EN_EL_VIDEO` no cambió.
+- **`anillo-del-prusik` está en `dibujo.CON_SUS_PRUSIKS`:** ata sus dos prusiks, y el toldo no le pone los del lugar.
+- **Esperan a Gabriel,** y sus tomas no están en `planos.py`: `tronco-sube` en horizontal, la colchoneta, el anillo del prusik, la pañoleta y el farol del comedor.
+- **Al integrar** vencen las telas guardadas y los cuadros de «En la práctica»: cambian `telas33/pieza.py`, `lugares.py` y `render/blender/lugares.py`.
 
 **La tela de la tienda:** esta rama agrega `viento-roto` a `telas33/pieza.TELAS`. La huella de cada tela incluye ese archivo, así que al integrarla vencen las tres guardadas (el asta, la anilla y la estaca), aunque su movimiento sea el mismo. Se mueven una sola vez, al final, cuando estén agregadas todas. `cuerda-del-toldo` no toca las telas.
 
@@ -52,7 +44,7 @@ Está en la rama `claude/dibujo-grosor-y-lona`, que sale de `claude/escenas-33-s
 - **El grosor** de cada cuerda sale de `datos["grosores"]`; la que no está ahí es de 1 d.
 - **El toldo que se mueve** (`dibujo.Toldo`), si la escena trae `deformables`: el lugar va sin la lona quieta y sin las cuerdas que se mueven con ella, y en cada cuadro van la lona, sus ojales, la cumbrera hasta el tensor del árbol B, los dos prusiks y la cuerda del poste con su vuelta. El farol, la vuelta de escota y el algodón siguen a sus ojales (Gabriel, 21 dic).
 - **El cordel del farol va 18 cm más corto** (`dibujo.CORDEL_CORTO`; Gabriel, 24 dic: «Sí, acórtalo», solo en las escenas con viento): con el del lugar, en la ráfaga más fuerte el farol se metía 15 cm en la mesa, y así quedan 3,5 cm libres. Mide lo mismo en todas las escenas; el nudo y el lugar quieto no cambian (32d39abe).
-- **Una escena que ate sus propios prusiks** va en `dibujo.CON_SUS_PRUSIKS`. Hoy solo está `esquina-en-la-cumbrera`.
+- **Una escena que ate sus propios prusiks** va en `dibujo.CON_SUS_PRUSIKS`. Hoy están `esquina-en-la-cumbrera` y `anillo-del-prusik`.
 - **Lo que se usa del as de guía** se reconoce por su nombre (`comedor.cuerda`): «cumbrera» (obligatoria con la lona), «nudo-a», «lado-poste» y «lado-arbol». La del poste lleva el estilo del lugar, claro, aunque la escena diga otro.
 - Un cuadro del viento pesa unos 150 MB en mallas y se arma en 1,5 a 2 s por proceso.
 

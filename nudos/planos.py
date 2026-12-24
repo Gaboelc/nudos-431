@@ -440,7 +440,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")),
               (Motor("paso 1", 4.0, a="paso 4", rampa=True), Motor("correr", 2.0, espera=0.0)), ((0.0, "prusik"),),
               minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (Motor("tensar", 1.0),), ((0.0, "prusik-cerca"),), minimo=5.0, cola=0.4),
+        # Empieza en el corte, donde aparece el toldo puesto: si esperara, el prusik saltaría de colgar a estar tenso a la vista.
+        Plano("por-que", (Voz("por-que"),), (Motor("tensar", 1.0, espera=0.0),), ((0.0, "prusik-cerca"),), minimo=5.0,
+              cola=0.4),
         Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "esquina-a"),), minimo=3.0, sigue=True, pide="viento"),
         Plano("prusik-en-el-viento", (), (), ((0.0, "prusik-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-a"), (1.0, "toldo-a")), minimo=6.0, cola=FIN_CAPITULO,
