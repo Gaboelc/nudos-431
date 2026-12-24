@@ -1495,6 +1495,18 @@ def test_el_cruce_no_se_mueve_y_es_la_copia_del_lugar(diagonal):
     assert all(np.allclose(e.X[f], copia) for f in range(a, b + 1))
 
 
+def test_las_ollas_del_diagonal_aparecen_fuera_del_cuadro(diagonal):
+    """Con 150 d, el fondo de la olla grande aparecía de golpe en el borde del reel (24 dic)."""
+    from nudos import montaje as MO, planos as PL
+    _, _, _, cosas, l = diagonal
+    cam = PL.tomas(l, None, 9 / 16, (0.05, 0.22, 0.95, 0.62))["mesa-lejos"]
+    for nombre in cosas:
+        d = l.objeto(nombre).datos
+        for a in np.linspace(0.0, 2 * np.pi, 24):
+            q = np.asarray(d["en"], float) + [d["r"] * np.cos(a), d["r"] * np.sin(a), EDi.OLLAS_ARRIBA]
+            assert MO._proyectar(cam, q, (1080, 1920))[1] < 0, nombre
+
+
 def test_las_ollas_bajan_una_tras_otra_sin_atravesarse(diagonal):
     from nudos.practica import OLLAS_ESPERAN, choques_de_mesa
     e, _, _, cosas, l = diagonal
