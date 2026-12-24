@@ -73,6 +73,9 @@ ACOSTADAS_33 = {
         (((51.0, 150.0), (47.0, 172.0)), (51.4, 150.3), ((-12.1, 110.2, 47.4), (-8.2, 104.6, 47.4), (20.0, 130.0, 25.0),
                                                          (21.1, 128.4, 25.0), (-18.5, 129.4, 43.2), (-17.6, 127.9, 43.2))),
     ),
+    # El tensor ajustable, que se ata bajo junto a la estaca de adelante: el pasto tapaba un tercio de la cuerda al empezar (24 dic).
+    "tienda": ((((137.5, -270.0), (138.0, -247.0)), (137.5, -272.0), ((94.9, -305.9, 28.0), (97.7, -309.1, 28.0), (111.2, -279.8, 16.8),
+                                                                      (112.0, -269.5, 19.2), (110.9, -268.2, 19.2))),),
 }
 ANCHO = 29.0                  # grados: la mitad de lo que ve una cámara a lo ancho, como en nudos/escenas.MIRAN
 

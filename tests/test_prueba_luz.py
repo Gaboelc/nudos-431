@@ -72,7 +72,8 @@ def test_los_siete_son_los_lugares_que_faltaban():
 # De lo que se ata en la tierra, en planta: las esquinas de la cuerda en todos sus pasos, medidas en las escenas (23 y 24 dic),
 # en el orden de ACOSTADAS_33. De la vuelta de braza, la que toca la tierra al atarla y al deshacerla.
 CUERDA = {("asta", 0): ((147.3, 164.3), (-285.3, -265.7)), ("fogon", 0): ((-74.8, -50.2), (320.6, 343.6)),
-          ("lena", 0): ((122.7, 137.1), (-290.7, -265.7)), ("lena", 1): ((44.6, 56.5), (135.0, 177.5))}
+          ("lena", 0): ((122.7, 137.1), (-290.7, -265.7)), ("lena", 1): ((44.6, 56.5), (135.0, 177.5)),
+          ("tienda", 0): ((127.5, 141.7), (-276.9, -244.1))}
 ALTO, ALCANCE = 14.0, 7.0            # d: una mata con espiga
 
 
@@ -107,7 +108,8 @@ def test_cada_nudo_acostado_tiene_su_cuerda_medida():
 
 @pytest.mark.parametrize("clave, cual", sorted(CUERDA))
 def test_ninguna_mata_tapa_el_nudo_acostado(clave, cual, monkeypatch):
-    """El amarre redondo salía con tres espigas por delante (23 dic), y la vuelta de braza, con una brizna borrosa (24 dic)."""
+    """El amarre redondo salía con tres espigas por delante (23 dic), la vuelta de braza, con una
+    brizna borrosa, y el tensor ajustable, con pasto en un tercio de la cuerda (24 dic)."""
     pasto, _ = _tablas(monkeypatch, False)
     assert _delante(pasto, clave, cual) > 0
     pasto, _ = _tablas(monkeypatch, True)
@@ -155,6 +157,15 @@ def test_las_camaras_de_la_lena_son_las_de_sus_tomas():
     _, mira, camaras = L.ACOSTADAS_33["lena"][1]
     assert np.allclose(camaras[::2], [t["pos"] for t in tomas], atol=0.5)
     assert np.allclose([mira] * 2, [t["target"][:2] for t in tomas[:2]], atol=0.5)
+
+
+def test_las_camaras_de_la_tienda_son_las_de_sus_tomas():
+    from nudos import lugares, planos
+    _, mira, camaras = L.ACOSTADAS_33["tienda"][0]
+    t = planos.tomas(lugares.lugar("tienda"), None, 16 / 9)["tensor"]
+    # Las de «tensor-cerca» no se comparan: esa toma sigue al nudo, que se corre por la cuerda.
+    assert np.linalg.norm(np.array(camaras) - t["pos"], axis=1).min() < 2.5
+    assert np.allclose(mira, t["target"][:2], atol=0.5)
 
 
 def test_los_pilotos_no_llevan_nada_nuevo():
