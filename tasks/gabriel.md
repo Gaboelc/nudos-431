@@ -12,7 +12,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **La previa del as de guía español** (23 dic; `D:/nudos/atar-33/sesion/sello-23dic/previas/as-de-guia-espanol-firme-largo-previa-corta.mp4`, 37 s, revisada). Recomendación: aprobarla. En el paso 6 la tarjeta tapa un tramo recto del firme.
 - **La previa de la mariposa alpina** (23 dic; `D:/nudos/atar-33/sesion/sello-23dic/previas/mariposa-alpina-firme-largo-previa-corta.mp4`, 25 s, revisada). En las pausas de los pasos 3 y 4 la punta se sale del cuadro unos 2 s, y en la del 5 queda en el borde (`mariposa-borde.png`). Recomendación: aprobarla con la cámara un poco menos cerca en esas tres pausas.
 - **La previa del tensor** (23 dic; `D:/nudos/atar-33/sesion/sello-23dic/previas/tensor-cerca-previa-corta.mp4`, 34 s, revisada en ocho cuadros). En los pasos 5 y 6 se ve la punta cortada del firme, arriba del nudo; quitarla pide atarlo otra vez con el firme más largo. Recomendación: aprobarla como está.
 - **La previa del refuerzo de cabo, con las puntas cortadas** (23 dic; `D:/nudos/atar-33/sesion/sello-23dic/previas/refuerzo-de-cabo-puntas-cortadas-previa-corta.mp4`, 44 s, revisada en ocho cuadros). Recomendación: aprobarla.
