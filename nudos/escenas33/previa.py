@@ -52,6 +52,12 @@ LINEAS["tendedero-de-argollas"] = {
                           (13.0, "tendedero-b"))},      # los de sus planos
     "final": [],
 }
+LINEAS["cuerda-en-el-gancho"] = {
+    "lugar": "almacen",
+    "fases": [(("paso 1", "paso 2"), 4.0, "aduja-suelo"), ("colgar", 1.0, "aduja-cae"), ("sacar el seno", 1.0, "aduja-cae"),
+              ("deshacer", 1.0, "aduja-cae"), ("caer", 1.0, "aduja-cae")],
+    "final": ["cuerda-suelo", "almacen-lejos"],
+}
 LINEAS["colchoneta-enrollada"] = {
     "lugar": "tienda",
     "fases": [(("paso 1", "paso 5"), 4.0, "colchoneta"), ("apretar", 1.0, "colchoneta-arriba"),
@@ -496,6 +502,8 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
     if escena == "colchoneta-enrollada":
         out += _colchoneta(e, cuadros, quieto)
+    if escena == "cuerda-en-el-gancho":
+        out += _almacen(quieto)
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")
@@ -552,6 +560,30 @@ def _argollas(e, cuadros: list[int], quieto) -> list[dict]:
             A = asa + np.column_stack([L.FAROL_ASA * np.cos(f), 0 * f, L.FAROL_ASA * (np.sin(f) - 1)])
             for a, b in zip(A[:-1], A[1:]):
                 barra("farol", a, b, 0.25, METAL)
+    return out
+
+
+def _almacen(quieto) -> list[dict]:
+    """El perchero con su viga y sus ganchos, y las otras adujas, como bultos de su tamaño: la del medio es la de la escena."""
+    from .. import lugares as L
+    l = L.lugar("almacen")
+    METAL = (0.30, 0.31, 0.33)
+    out = []
+
+    def barra(a, b, r, color):
+        out.append({"tipo": "cilindro", "a": list(map(float, a)), "b": list(map(float, b)), "r": float(r), "color": color,
+                    "matriz": quieto})
+    for o in l.objetos:
+        if o.nombre.startswith("perchero") or o.nombre == "viga":
+            barra(o.datos["a"], o.datos["b"], o.datos["r"], MADERA)
+        elif o.nombre.startswith("gancho"):
+            Q = np.asarray(o.datos["puntos"], float)[::5]
+            for a, b in zip(Q[:-1], Q[1:]):
+                barra(a, b, o.datos["r"], METAL)
+    p = next(q for nombre, _, q in l.nudos if nombre == "aduja")
+    for k, (W, g) in enumerate(zip(np.asarray(p["ganchos"], float), p["gruesos"])):
+        if k != L.ADUJA_FOCO:
+            barra(W + [0, 0, -40 * g], W + [0, 0, -1.5 * g], 5.0 * g, ESPUMA)
     return out
 
 

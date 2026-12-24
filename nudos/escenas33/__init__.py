@@ -21,6 +21,7 @@ pide al motor»), con piezas comunes:
 - `braza`: la vuelta de braza en el atado de leña, que sube desde la rama, cuelga con su peso y baja, con el motor;
 - `argollas`: las tres mariposas alpinas del tendedero de argollas, que se tensa y mueve el viento con lo que cuelga, con el motor;
 - `colchoneta`: el rizo alrededor de la colchoneta enrollada, que lo aprieta cuando empuja, con el motor;
+- `aduja`: la cuerda adujada del almacén, que la mano descuelga, deshace y suelta en la tierra, con el motor;
 - `arbol`: la media llave y dos cotes en el árbol de atrás de la tienda, con el viento que cambia de lado;
 - `al_dia`: si los cruces del atado guardado son los de la especificación de hoy; una escena no se arma si no lo son;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
@@ -119,6 +120,11 @@ def _argollas(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
+def _aduja(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .aduja import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
 ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
            "viento-a-la-estaca": _tensor, "viento-a-la-anilla": _anilla,
            "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero,
@@ -126,7 +132,8 @@ ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linter
            "ojal-del-toldo": _ojal, "asta-de-dos-palos": _redondo,
            "rama-alta": _rama, "balde-en-el-poste": _balde,
            "atado-de-lena": _braza, "viento-al-arbol": _arbol,
-           "colchoneta-enrollada": _colchoneta, "tendedero-de-argollas": _argollas}
+           "colchoneta-enrollada": _colchoneta, "tendedero-de-argollas": _argollas,
+           "cuerda-en-el-gancho": _aduja}
 # La pieza de una escena que no se arma con el atado de su video: su carpeta de `video.carpeta_cuadros`. El video del
 # ballestrinque va con la cola en U (Gabriel, 16 dic: «Sí, apruebo»), y el perímetro que aprobó es el de antes, con la cola
 # que cuelga: se quedan las dos (22 dic). La media llave va en el árbol de la tienda, de 20 cm, con la pieza de

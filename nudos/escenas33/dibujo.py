@@ -45,7 +45,8 @@ CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
             "asta-de-dos-palos": (*_DOS, *((c, i) for c in ("amarre-2", "viento-1", "viento-2", "viento-3", "driza")
                                            for i in (0, -1))),
             "rama-alta": (("X", -1), ("larga", -1)), "balde-en-el-poste": (("X", -1), ("firme", -1)),
-            "atado-de-lena": (("X", -1), ("firme", -1)), "tendedero-de-argollas": (("nudo-a", 0), ("nudo-b", 0))}
+            "atado-de-lena": (("X", -1), ("firme", -1)), "tendedero-de-argollas": (("nudo-a", 0), ("nudo-b", 0)),
+            "cuerda-en-el-gancho": _DOS}
 
 
 def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
@@ -79,7 +80,11 @@ def malla(nombre: str, P, antes: float, carpeta: Path, estilo: str, cintas=(Fals
 SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "destorcedor", "destorcedor-abajo",
                                                                 "ojal-bandera-arriba", "ojal-bandera-abajo")},
        "asta-de-dos-palos": {"nudos": ("driza", "vientos")},
-       **dict.fromkeys(("viento-a-la-estaca", "viento-a-la-anilla"), {"vientos": ("viento-alero-1",)})}
+       **dict.fromkeys(("viento-a-la-estaca", "viento-a-la-anilla"), {"vientos": ("viento-alero-1",)}),
+       "cuerda-en-el-gancho": {"adujas": (3,)}}       # la del medio (`lugares.ADUJA_FOCO`); las otras seis siguen en sus ganchos
+
+
+POR_ADUJA = ("ganchos", "radios", "estilos", "gruesos")        # lo que el lugar dice de cada aduja
 
 
 def _sin_nan(P) -> np.ndarray:
@@ -97,6 +102,9 @@ def lugar_sin_su_nudo(escena: str, slug: str):
     if "vientos" in sin:
         l.nudos = [(n, s, {**p, "vientos": [v for v in p["vientos"] if v["nombre"] not in sin["vientos"]]})
                    if n == "vientos" else (n, s, p) for n, s, p in l.nudos]
+    elif "adujas" in sin:
+        l.nudos = [(n, s, {c: [x for k, x in enumerate(v) if k not in sin["adujas"]] if c in POR_ADUJA else v for c, v in p.items()})
+                   if n == "aduja" else (n, s, p) for n, s, p in l.nudos]
     else:
         l.nudos = [n for n in l.nudos if n[1] != slug and n[0] not in sin.get("nudos", ())]
     l.objetos = [o for o in l.objetos if o.nombre not in sin.get("objetos", ())]
