@@ -345,3 +345,15 @@ El primer cuadro de cada corrida tarda más (1,3 a 2 s) y no está en la tabla.
 - **El ensayo, con un Blender de mentira:** solo cambian los cuadros del tramo; los demás, el audio y los tiempos quedan iguales.
 - **La comprobación de los tiempos** se hace en el orden de verlos: en el de decodificar, el trozo nuevo puede repartir distinto los cuadros B y dar una falla que no es. El `verifica.py` del prusik todavía la hace en el de decodificar.
 - **Falta:** los cuadros de prueba con la tarjeta (`asa-amarre/prueba-fila.sh`), en la ventana que dé la gestora.
+- **Los cuadros de prueba no se han dibujado** (23 dic, 22:10): pedían 14 GB libres y había 5. Van primero después del reinicio, con el aviso de la gestora: `bash D:/nudos/aspecto-videos/asa-amarre/prueba-fila.sh`, desde la sesión y en segundo plano. Si salen bien, se miran de cerca contra el video de hoy, se crea `asa-amarre/sal/prueba-bien` y el comando queda listo.
+
+## La fila de los 4K (23 dic)
+
+- `D:\nudos\4k\fila.ps1` (`-Revisar`: sin la tarjeta) corre uno tras otro los nudos de `D:/nudos/4k/fila.txt`, que llena la gestora. Anota el que falla y sigue; al relanzarla, salta los terminados. El resumen, en `fila-resumen.txt`. Probada con órdenes falsas (`D:/nudos/4k/prueba`).
+- **Antes de lanzarla:** la copia `render-4k` al día con `main`, 14 GB libres, y nada de código a `main` mientras corre: `render-4k-nudo.ps1` se niega si la copia y `main` son distintas.
+- **Lo que tarda un nudo con su reel:** la eslinga, 5 h 15 (medido el 3 dic, con dos Blender). Uno de los 33, de 3 h 40 a 4 h 20, calculado con sus ajustes. En 9 horas caben dos.
+
+## Después del reinicio
+
+- Los guiones de la sesión, con copia en `D:/nudos/aspecto-videos/guiones-sesion/`.
+- Falta de la revisión de las siete escenas: `ocho.sh redondo-pasto tripode-pasto lena lena-4k` (en pausa; la quita la gestora), mirarlos y completar la lámina.
