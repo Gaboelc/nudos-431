@@ -203,7 +203,10 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
     reel = formato == "vertical"
     partes = G.reel(m.spec, por_que=True) if reel else G.partes(m.spec)
     voces = M.voces_estimadas(partes)
-    mo = M.montar_reel(m, tramos, formato, voces) if reel else M.montar(m, tramos, formato, voces, partes)
+
+    def montaje():
+        return M.montar_reel(m, tramos, formato, voces) if reel else M.montar(m, tramos, formato, voces, partes)
+    mo = montaje()
     lado.poner(m, mo, mallas_anfitrion(m), tmp_path / "cajas.json")
     cajas = json.loads((tmp_path / "cajas.json").read_text(encoding="utf-8"))[formato]["cajas"]["justa"]
     tarjetas = [(t["desde"], t["hasta"], _donde(t, caja, css)) for t, caja in
@@ -224,7 +227,11 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
     for n in hoy:
         for i, k in enumerate((n - 1, n)):
             assert np.allclose(hoy[n][i]["pos"], antes[n][i]["pos"]) == (k not in pasos), (n, i)
-            assert 0.99 < lejos(hoy[n][i]) / lejos(antes[n][i]) < 1.31, (n, i)
+            assert lejos(hoy[n][i]) / lejos(antes[n][i]) > 0.99, (n, i)
+    # Lo que se aleja se mide en la pausa del montaje, que es lo que se ve: la cámara de la toma solo entra en parte.
+    for c, d in zip(mo.cuadros, montaje().cuadros, strict=True):
+        if c.capitulo == "pasos" and c.paso in pasos and c.fase == "pausa":
+            assert (d.paso, d.fase) == (c.paso, c.fase) and lejos(c.camara) / lejos(d.camara) < 1.31, c.paso
 
 
 def test_la_regla_de_la_punta_no_toca_los_pilotos():
