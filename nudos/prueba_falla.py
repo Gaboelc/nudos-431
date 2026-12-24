@@ -52,7 +52,7 @@ def _pieza(X, fases, fallas, medidas, resaltado=None, solido=None, manos=None, e
 
 def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     """El error, el nudo terminado con el error y el uso con el error y bien hecho."""
-    from . import en_su_poste
+    from . import en_su_poste, firme_acostado
     from . import fallas as con_cuerpos
     from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_con_error,
                          terminar_con_error)
@@ -62,14 +62,16 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     out = {}
     t = time.time()
     A, B = pose_error(modelo)
-    e = animar_error(spec, modelo)
+    with firme_acostado.atando(spec):
+        e = animar_error(spec, modelo)
     out["error"] = _pieza(e.X, e.fases, e.fallas, e.medidas, B.resaltado,
                           extra={"desde": A.n, "tramo": [list(A.tramo_ficha()), list(B.tramo_ficha())]})
     aviso(f"  {spec.slug}, error: {len(e.X)} cuadros, {len(e.fallas)} fallas, {time.time() - t:.0f} s")
     t = time.time()
     pasos = pasos_con_error(spec)
     PE = poses_con_error(modelo, pasos)
-    tramos = terminar_con_error(spec, modelo, pasos)
+    with firme_acostado.atando(spec):
+        tramos = terminar_con_error(spec, modelo, pasos)
     X, fases, fallas = [tramos[0].X[0] if tramos else e.X[-1]], {}, []
     for tr, P in zip(tramos, PE[1:]):
         f0 = len(X) - 1
@@ -83,7 +85,8 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
         out |= _fallas_con_cuerpos(modelo, X[-1], None, aviso)
         return out
     t = time.time()
-    arma = en_su_poste.falla if en_su_poste.va_en_un_poste(spec) else falla
+    arma = (firme_acostado.falla if firme_acostado.va_acostado(spec)
+            else en_su_poste.falla if en_su_poste.va_en_un_poste(spec) else falla)
     bien, mal = arma(spec, modelo, terminado=X[-1])
     for nombre, u in (("falla-bien", bien), ("falla-mal", mal)):
         out[nombre] = _pieza(u.X, u.fases, u.fallas, u.medidas, solido=u.solido, manos=u.manos,

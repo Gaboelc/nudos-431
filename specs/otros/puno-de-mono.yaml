@@ -1,0 +1,6 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/puno-de-mono.yaml.
+formas:
+  # El tercer juego con cuatro vueltas en vez de tres, en los dedos.
+  - titulo: Contar mal las vueltas
+    paso: 5
+    metodo: {juegos: [3, 3, 4]}

@@ -1,0 +1,6 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/silla-de-bombero.yaml.
+formas:
+  - titulo: Los cotes flojos
+    paso: 7
+    como: {paso: 7}       # los cotes ya puestos, sin apretar
+    bien: terminado       # contra el nudo apretado

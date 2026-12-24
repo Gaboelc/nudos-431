@@ -1,0 +1,19 @@
+# Las formas de los otros errores, para verlos quietos en el video. Sus textos, en specs/nudo-aguja.yaml.
+formas:
+  # La segunda vuelta vuelve hacia atrás y pisa la primera, en vez de ir a su lado: hay un cruce de más, el 9.
+  - titulo: Las vueltas montadas
+    paso: 3
+    trazado: [firme-largo, firme-llega, vuelta, vuelve, vuelve-recto, baja-antes, montadas, fin-3]
+    secuencia: "3U 1U 2O 4O 9U 1O 2U 9O 3O 4U"
+    resaltar: {desde: "montadas[0]", hasta: fin}
+    segmentos:
+      firme-largo: [[-24, -2.6], [-21, -2.6], [-19, -2.6], [-17.5, -2.6], [-16, -2.6], [-14.6, -2.6],
+                    [-12.8, -2.6], [-11, -2.6], [-8.5, -2.6], [-6, -2.6]]
+      baja-antes: [[-14.95, 2.55], [-15.37, 2.4], [-15.75, 2.16], [-16.06, 1.85], [-16.3, 1.47],
+                   [-16.45, 1.04], [-16.5, 0.6]]
+      montadas: [[-16.5, -0.4], [-16.25, -1.1], [-15.6, -1.85], [-14.6, -2.6], [-13.7, -3.3], [-13, -3.85],
+                 [-12.2, -4.15], [-11.5, -4], [-11.1, -3.4], [-11, -2.6], [-11.05, -1.8], [-11.35, -1.1],
+                 [-11.95, -0.65], [-12.8, -0.5], [-14, -0.62], [-15.2, -0.95], [-16.3, -1.45], [-17.1, -2],
+                 [-17.5, -2.6], [-17.55, -3.4], [-17.2, -4.2], [-16.4, -4.85], [-15.2, -5.2],
+                 [-13.6, -5.35], [-11.8, -5.35], [-10, -5.2], [-8.4, -4.8], [-7.2, -4.2], [-6.4, -3.5],
+                 [-6, -2.6]]

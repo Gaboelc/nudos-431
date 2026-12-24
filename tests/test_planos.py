@@ -260,7 +260,7 @@ def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cu
     assert hp.planos[-1].hasta == pytest.approx(hp.fin)
     # Cada fase termina en su plano; solo el viento y la carga de la repisa siguen en el plano siguiente.
     for t, s in hp.segmentos:
-        e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta - 1e-6)
+        e = next(e for e in hp.planos if e.desde - 1e-4 <= t < e.hasta - 1e-4)      # los planos van redondeados a 0,1 ms
         assert s[0] in ("viento", "taza-2") or t + PL.dura(s) <= e.hasta + 1e-6, s
 
 
@@ -302,7 +302,7 @@ def test_el_as_de_guia_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real():
     assert apoyo[1:3] == (2638, 2638) and t == pytest.approx(_plano(hp, "toldo").desde)
     # El viento empieza con su plano y sigue en los dos que vienen, sin volver a empezar.
     assert s["viento"][0] == pytest.approx(_plano(hp, "lona").desde)
-    k = [PL.motor_en(hp.segmentos, e.desde + 0.5)[0] for e in hp.planos[3:]]
+    k = [PL.motor_en(hp.segmentos, e.desde + 0.5)[0] for e in hp.planos[4:]]
     assert k == sorted(k) and k[0] > 3508
     # El nudo, en el viento, sigue varios segundos después de que calla la voz.
     uso = next(t + MO._fin_palabras(L) for t, c, L in hp.frases if c == "aplicacion-uso")
@@ -310,6 +310,31 @@ def test_el_as_de_guia_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real():
     # Solo lo que va a velocidad real suena.
     reales = sum(b - a for a, b in hp.real)
     assert reales == pytest.approx(244 / 60 + 15.0, abs=0.1)
+
+
+def test_las_cuerdas_de_los_lados_del_toldo_salen_en_un_corte():
+    """El motor las tiene desde que empieza «tensar el toldo»: sin el corte, aparecían de golpe en el plano de lejos (24 dic).
+    La toma nueva sigue en «lona» sin que la cámara brinque."""
+    ap = AP["as-de-guia"]()
+    hp = _horario("as-de-guia", ap)
+    toldo, tensa, lona = (_plano(hp, c) for c in ("toldo", "lona-tensa", "lona"))
+    s = {x[0]: (t, x) for t, x in hp.segmentos}
+    salen = ap["fases"]["tensar el toldo"][0]
+    assert s["tensar el toldo"][0] == pytest.approx(tensa.desde, abs=1e-3)
+    # El plano de antes dura lo que tarda la lona en colocarse, si su voz no dura más: el corte no la interrumpe ni la espera.
+    colocada = s["colocar el toldo"][0] + PL.dura(s["colocar el toldo"][1])
+    assert colocada - toldo.desde == pytest.approx(next(p for p in PL.PLANOS["toldo"] if p.clave == "toldo").minimo, abs=1e-3)
+    assert colocada <= toldo.hasta + 1e-3
+    # En el cuadro `salen`, que es también el último de «colocar el toldo», todavía no están: se ven desde el siguiente.
+    assert PL.motor_en(hp.segmentos, tensa.desde - 1e-3)[0] == salen and PL.motor_en(hp.segmentos, tensa.desde + 1e-4)[0] == salen + 1
+    assert PL.motor_en(hp.segmentos, lona.desde - 1e-3)[0] == ap["fases"]["tensar el toldo"][1]
+    assert lona.desde - tensa.desde == pytest.approx(2.1, abs=1e-3) and not any(tensa.desde < x < lona.desde for x, _, _ in hp.frases)
+    # Un cuadro después de otro, a los dos lados de la unión: la cámara se mueve lo mismo que dentro de cada plano.
+    cams = PL.tomas(U.lugar("comedor"), None, 16 / 9)
+    ruta = [K.ruta(PL.metas(e, cams, np.arange(e.desde, e.hasta - 1e-6, 1 / 60), 60, 16 / 9), 60).camaras() for e in (tensa, lona)]
+    pos = [np.array([[*c["pos"], *c["target"]] for c in r]) for r in ruta]
+    dentro = max(np.linalg.norm(np.diff(p, axis=0), axis=1).max() for p in pos)
+    assert np.linalg.norm(pos[1][0] - pos[0][-1]) <= 1.5 * dentro < 0.5
 
 
 def test_los_tres_planos_del_viento_calzan_con_sus_rafagas():
@@ -1123,7 +1148,8 @@ CERCA = {
     "arboles": {"mariposa-alpina": ("mariposa", "mariposa-cerca", "argollas", "carga"),
                 "margarita": ("margarita", "margarita-punta", "margarita-tensa", "ropa", "largo-lejos"),
                 "puno-de-mono": ("puno", "puno-cerca", "puno-colgado")},
-    "tienda": {"ballestrinque": ("estaca", "estaca-cerca", "perimetro", "perimetro-tenso"),
+    "tienda": {"ballestrinque": ("estaca", "estaca-gira", "estaca-cerca", "estaca-diagonal", "estaca-diagonal-cerca",
+                                 "perimetro", "perimetro-tenso"),
                "tensor-ajustable": ("tensor", "tensor-cerca", "anilla-tensa"),
                "nudo-de-liberacion-rapida": ("anilla", "anilla-cerca", "anilla-tensa", "viento-tela"),
                "pescador": ("pescador", "pescador-cerca", "viento-roto"),
