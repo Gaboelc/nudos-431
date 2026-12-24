@@ -136,6 +136,35 @@ def test_la_falla_del_redondo_tiene_que_verse(redondo, monkeypatch):
     assert "se corre con el tirón" in bien.fallas[0] and "la falla no se ve" in mal.fallas[0]
 
 
+@pytest.mark.parametrize("cual, usa, falla", [("redondo", "tirar_a_lo_largo", "falla_del_redondo"), ("tripode", "abrir_las_patas", "falla_del_tripode")])
+def test_en_el_uso_la_cuerda_conserva_su_forma(cual, usa, falla, redondo, tripode, monkeypatch):
+    """El flojo y el bien hecho, con la misma regla; y después, los demás nudos con la de siempre, aunque el uso falle."""
+    from nudos.fisica import atar, cuerpos
+    a, regla = {"redondo": redondo, "tripode": tripode}[cual].anfitrion, []
+
+    def uso(X, a, tension=0.0):
+        regla.append((tension, cuerpos.ENDEREZAR))
+        return Usado([X], [[]], None, {}, [], {"corre_max": 0.0, "resbala_max": 0.0, "sigue": 0.0}, [], {"palo-2": np.eye(4)[None]})
+    monkeypatch.setattr(P, usa, uso)
+    getattr(P, falla)(_lejos(), _lejos(), a)
+    assert regla == [(F.TENSION_AMARRE, np.inf), (0.0, np.inf)] and cuerpos.ENDEREZAR == atar.ENDEREZAR
+    monkeypatch.setattr(P, usa, lambda *a, **k: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        getattr(P, falla)(_lejos(), _lejos(), a)
+    assert cuerpos.ENDEREZAR == atar.ENDEREZAR
+
+
+def test_una_vuelta_doblada_se_endereza_si_no_conserva_su_forma(redondo):
+    """Lo que arqueaba las vueltas de arriba: un arco de cuerda, sostenido de las dos puntas, se abre con la regla del motor y casi no con la otra."""
+    a = np.linspace(0, np.pi, 41)
+    X = np.column_stack([60 + 4 * np.cos(a), 4 * np.sin(a), np.full(41, 0.6)])
+    mueve = lambda: float(np.linalg.norm(P.tirar_a_lo_largo(X, redondo.anfitrion, maximo=0.5).X[-1] - X, axis=1).max())   # noqa: E731
+    suelta = mueve()
+    with P.con_su_forma():
+        firme = mueve()
+    assert firme < 0.05 and suelta > 3 * firme, (suelta, firme)
+
+
 def _abierta(p, grados, x=0.0):
     """La matriz de la pata del medio abierta esos grados alrededor del amarre y corrida x a lo largo."""
     a = np.radians(grados)
