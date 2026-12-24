@@ -30,17 +30,17 @@ def _poses_una_vez(monkeypatch):
     monkeypatch.setattr(animar, "poses_atado", poses_atado)
 
 
-def _tramos_atados(slug: str) -> list:
-    """Los tramos que guardó `video.atar`, con uno de cada CADA cuadros y el último."""
+def _tramos_atados(slug: str, cada: int = CADA) -> list:
+    """Los tramos que guardó `video.atar`, con uno de cada `cada` cuadros y el último."""
     d = V.carpeta_cuadros(slug)
     if not (d / "atado.json").exists() or not (d / "atado.npz").exists():
         pytest.skip(f"no hay atado guardado de {slug} en {d}")
     out = []
     with np.load(d / "atado.npz") as z:
         for k, t in enumerate(json.loads((d / "atado.json").read_text(encoding="utf-8"))["tramos"]):
-            ks = sorted({*range(0, t["cuadros"], CADA), t["cuadros"] - 1})
+            ks = sorted({*range(0, t["cuadros"], cada), t["cuadros"] - 1})
             vis = z[f"t{k}v"] if t.get("visible") else None
-            fases = {f: (a // CADA, min(b // CADA, len(ks) - 1)) for f, (a, b) in t["fases"].items()}
+            fases = {f: (a // cada, min(b // cada, len(ks) - 1)) for f, (a, b) in t["fases"].items()}
             out.append(V.Tramo(t["n"], t["modo"], [z[f"t{k}c{i}"].astype(float) for i in ks], fases, [], {},
                                None if vis is None else [vis[i].tolist() if vis.ndim == 1 else vis[i] for i in ks]))
     return out
@@ -152,13 +152,18 @@ def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
         assert {n: c for n, c in a_medias.items() if n != 5} == {n: c for n, c in entera.items() if n != 5}
 
 
-def test_en_la_pausa_de_la_mariposa_se_ve_la_punta(modelos, monkeypatch):
+def test_en_la_pausa_de_la_mariposa_se_ve_la_punta(monkeypatch):
     """La gestora, 23 dic: en las pausas del 3 y del 4 la punta se salía del cuadro, y en la del 5 quedaba en el borde. La cámara
     se aleja un poco en esos tres pasos, solo en el video; las demás tomas y las del reel quedan igual."""
+    from nudos.construir import construir
     from nudos.lado import proyectar
+    from nudos.spec import cargar
     from nudos.video import FORMATOS
-    m, h = modelos["mariposa-alpina"], modelos["mariposa-alpina"].pasos[-1].h
-    tramos, pasos = _tramos_atados("mariposa-alpina"), {n for _, n in V.ENCUADRE_PUNTA}
+    # Con todos los cuadros: con uno de cada diez, la cámara llega a la pausa cuando todavía va en camino.
+    tramos, pasos = _tramos_atados("mariposa-alpina", cada=1), {n for _, n in V.ENCUADRE_PUNTA}
+    monkeypatch.setenv("NUDOS_MOTOR", "1")       # como la orden `video`: sin las poses del motor, la cámara es otra
+    m = construir(cargar("mariposa-alpina"))
+    h = m.pasos[-1].h
     sim, css = V.simulacion(m, tramos)[0], FORMATOS["horizontal"]["css"]
     hoy = {f: V.tomas(m, sim, f)[0] for f in ("horizontal", "vertical")}
     partes = G.partes(m.spec)
@@ -173,7 +178,9 @@ def test_en_la_pausa_de_la_mariposa_se_ve_la_punta(modelos, monkeypatch):
     iguales = lambda f, n, i: np.allclose(hoy[f][n][i]["pos"], antes[f][n][i]["pos"])   # noqa: E731
     lejos = lambda c: float(np.linalg.norm(np.subtract(c["pos"], c["target"])))         # noqa: E731
     for n in hoy["horizontal"]:
-        assert iguales("horizontal", n, 0) == (n - 1 not in pasos) and iguales("horizontal", n, 1) == (n not in pasos), n
+        # La partida del 6 ya encuadraba la punta que dejó el 5.
+        assert iguales("horizontal", n, 0) or n - 1 in pasos, n
+        assert iguales("horizontal", n, 1) == (n not in pasos), n
         assert iguales("vertical", n, 0) and iguales("vertical", n, 1), n
         if n in pasos:
             assert 1.0 < lejos(hoy["horizontal"][n][1]) / lejos(antes["horizontal"][n][1]) < 1.35, n
