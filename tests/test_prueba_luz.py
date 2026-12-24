@@ -1,7 +1,12 @@
-"""La cuenta del relleno (nudos/luz_practica.py) y la medida de su prueba (nudos/prueba_luz.py), sin Blender."""
-import numpy as np
+"""La cuenta del relleno (nudos/luz_practica.py) y la medida de su prueba (nudos/prueba_luz.py), sin Blender; y, con él, desde dónde
+se mueven los objetos (render/blender/luz_practica.py)."""
+import json
+import subprocess
 
-from nudos import luz_practica as L, prueba_luz as P
+import numpy as np
+import pytest
+
+from nudos import RAIZ, blender, luz_practica as L, prueba_luz as P
 
 
 def foto():
@@ -59,3 +64,99 @@ def test_los_siete_son_los_lugares_que_faltaban():
     assert set(P.SIETE) == set(lugares.LUGARES) - {"comedor", "asta"}
     for clave, (_, de_cerca) in P.SIETE.items():
         assert de_cerca in {t.nombre for t in lugares.lugar(clave).tomas[1:]}
+
+
+# --------------------------------------------------------------------------
+# El pasto delante de los nudos que se atan acostados
+# --------------------------------------------------------------------------
+# De lo que se ata en la tierra, en planta: las esquinas de la cuerda en todos sus pasos, medidas en las escenas (23 dic).
+CUERDA = {"asta": ((147.3, 164.3), (-285.3, -265.7)), "fogon": ((-74.8, -50.2), (320.6, 343.6))}
+ALTO, ALCANCE = 14.0, 7.0            # d: una mata con espiga
+
+
+def _tablas(monkeypatch, despejado: bool):
+    from nudos import escenas, pasto
+    monkeypatch.setattr(pasto, "ACOSTADAS", dict(pasto.ACOSTADAS))
+    monkeypatch.setattr(escenas, "MIRAN", {**escenas.MIRAN, **{c: [(-800.0, -950.0, 275.0, 50.0, 30.0)] for c in L.ACOSTADAS_33}})
+    if despejado:
+        for clave in L.ACOSTADAS_33:
+            L.despejar(clave, pasto.ACOSTADAS, escenas.MIRAN)
+    return pasto, escenas
+
+
+def _delante(pasto, clave: str) -> int:
+    """Cuántas matas pasan por delante de la cuerda, desde alguna de sus cámaras."""
+    sitios, mira, camaras = L.ACOSTADAS_33[clave]
+    m = pasto.pasto(clave, [mira], 420.0, [], [1.0], [(ALTO, ALCANCE)])
+    pie, tam = np.asarray(m["pos"], float)[:, :2], np.asarray(m["tam"], float)
+    (x0, x1), (y0, y1) = CUERDA[clave]
+    tapan = np.zeros(len(pie), bool)
+    for c in np.array(camaras):
+        for q in ((x, y, 3.0) for x in np.linspace(x0, x1, 5) for y in np.linspace(y0, y1, 5)):
+            a = np.linspace(0.05, 1.0, 60)[:, None] * (c - np.array(q)) + np.array(q)       # del nudo a la cámara
+            lejos = np.hypot(pie[:, None, 0] - a[None, :, 0], pie[:, None, 1] - a[None, :, 1])
+            tapan |= ((lejos < 0.5 * ALCANCE * tam[:, None]) & (a[None, :, 2] < 0.8 * ALTO * tam[:, None])).any(axis=1)
+    return int(tapan.sum())
+
+
+@pytest.mark.parametrize("clave", sorted(L.ACOSTADAS_33))
+def test_ninguna_mata_tapa_el_nudo_acostado(clave, monkeypatch):
+    """El amarre redondo salía con tres espigas por delante (23 dic)."""
+    pasto, _ = _tablas(monkeypatch, False)
+    assert _delante(pasto, clave) > 0
+    pasto, _ = _tablas(monkeypatch, True)
+    assert _delante(pasto, clave) == 0
+
+
+@pytest.mark.parametrize("clave", sorted(L.ACOSTADAS_33))
+def test_el_suelo_de_cerca_lleva_cesped_fino(clave, monkeypatch):
+    _, (mx, my), _ = L.ACOSTADAS_33[clave]
+
+    def finas(escenas):
+        return sum(int((np.hypot(x - mx, y - my) < 60.0).sum()) for nivel, x, y, *_ in escenas.matas(clave, escenas.MIRAN[clave], []) if nivel == 0)
+    antes, ahora = finas(_tablas(monkeypatch, False)[1]), finas(_tablas(monkeypatch, True)[1])
+    assert antes == 0 and ahora > 300
+
+
+def test_los_pilotos_no_llevan_nada_nuevo():
+    from nudos import escenas, pasto
+    acostadas, miran = dict(pasto.ACOSTADAS), dict(escenas.MIRAN)
+    for clave in ("cocina", "comedor"):
+        L.despejar(clave, acostadas, miran)
+    assert acostadas == pasto.ACOSTADAS and miran == escenas.MIRAN
+
+
+# La taza en la mesa, armada con el `armar` de verdad y sin nada más: ni tierra, ni pasto, ni luz.
+_LA_TAZA = """
+import json, sys
+sys.path.insert(0, sys.argv[-1])
+import bpy, luz_practica as lp
+U = lp.U
+U.asp.mundo_campamento = lambda *_: None
+for x in ("tierra", "matas", "cesped", "relleno", "plantas", "hojas"):
+    setattr(U, x, lambda *_: None)
+U.armar(bpy.context.scene, {"hdri": ""}, {"clave": "mesa", "recursos": "", "cuerdas": [],
+        "objetos": [{"nombre": "taza-1", "tipo": "taza", "en": [44.0, -24.0, 93.75], "r": 5.0}]}, "")
+bases = {ob.name: base for ob, base in U.S.objetos["taza-1"]}
+bpy.context.view_layer.update()
+print("BASES " + json.dumps({n: [[list(f) for f in b], [list(f) for f in bpy.data.objects[n].matrix_world]] for n, b in bases.items()}))
+"""
+
+
+def test_blender_mueve_el_asa_con_su_taza(tmp_path):
+    """El asa se pone con `location`, y `utileria.armar` la guardaba sin moverla: al bajar la taza a la mesa, el asa quedaba en el
+    suelo (la mesa del amarre diagonal, 23 dic)."""
+    try:
+        exe = blender.ejecutable()
+    except blender.BlenderError as e:
+        pytest.skip(str(e))
+    guion = tmp_path / "taza.py"
+    guion.write_text(_LA_TAZA, encoding="utf-8")
+    r = subprocess.run([exe, "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(guion), "--",
+                        str(RAIZ / "render" / "blender")], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    bases = json.loads(next(x for x in r.stdout.splitlines() if x.startswith("BASES "))[6:])
+    assert set(bases) == {"taza-1", "taza-1-asa"}
+    for guardada, de_verdad in bases.values():
+        assert np.allclose(guardada, de_verdad, atol=1e-4)
+    assert np.allclose(np.array(bases["taza-1-asa"][0])[:3, 3], [50.6, -24.0, 93.75 + 2.1 * 5.0 * 0.55], atol=1e-3)

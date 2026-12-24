@@ -75,8 +75,8 @@ def cilindro(nombre: str, a, b, r: float, lados: int = 64) -> dict:
     return _malla(nombre, P, N, F)
 
 
-def tabla(nombre: str, tab, largo: float) -> list[dict]:
-    """La tabla entera: el perfil del tablón de la ficha, con los cantos redondos, de x = −largo a x = 0, y
+def tabla(nombre: str, tab, largo: float, x: float = 0.0) -> list[dict]:
+    """La tabla entera: el perfil del tablón de la ficha, con los cantos redondos, de `x` − largo a `x`, y
     sus dos testas."""
     from .anfitrion import CANTO
     # El perfil, en (y, z), dando la vuelta de y a z: cada canto, con su normal.
@@ -88,11 +88,11 @@ def tabla(nombre: str, tab, largo: float) -> list[dict]:
             NY.append(math.cos(t))
             NZ.append(math.sin(t))
     n = len(Y)
-    borde = np.column_stack([np.zeros(n), Y, np.asarray(Z) + tab.zc])
+    borde = np.column_stack([np.full(n, float(x)), Y, np.asarray(Z) + tab.zc])
     nor = np.column_stack([np.zeros(n), NY, NZ])
     atras = np.array([-float(largo), 0.0, 0.0])
     costado = _malla(nombre, np.vstack([atras + borde, borde]), np.vstack([nor, nor]), _faja(n))
-    ex, medio = np.array([1.0, 0.0, 0.0]), np.array([[0.0, 0.0, tab.zc]])
+    ex, medio = np.array([1.0, 0.0, 0.0]), np.array([[float(x), 0.0, tab.zc]])
     P = np.vstack([borde, medio, atras + borde, atras + medio])
     N = np.vstack([np.tile(ex, (n + 1, 1)), np.tile(-ex, (n + 1, 1))])
     F = []
@@ -102,12 +102,18 @@ def tabla(nombre: str, tab, largo: float) -> list[dict]:
     return [costado, _malla(nombre, P, N, F, "testa")]
 
 
+def cuerpos_de(spec) -> list[dict]:
+    """Los cuerpos de las fallas de una especificación: los palos paralelos, de `palos_en_uso`; los demás, de `fallas`."""
+    from . import fallas, palos_en_uso
+    return (palos_en_uso if palos_en_uso.va_aqui(spec) else fallas).cuerpos_de(spec)
+
+
 def mallas(spec) -> list[dict]:
     """Las mallas de los cuerpos de las fallas de una especificación, en el marco de la ficha: los de
-    `fallas.cuerpos_de`, cada una con el nombre del `cuerpo` que es."""
+    `cuerpos_de`, cada una con el nombre del `cuerpo` que es."""
     from . import fallas
     out = []
-    for c in fallas.cuerpos_de(spec):
+    for c in cuerpos_de(spec):
         if "r" in c:
             out.append(cilindro(c["nombre"], c["a"], c["b"], c["r"]))
         else:
@@ -164,8 +170,7 @@ def esquinas(spec, M: np.ndarray | None = None, nombre: str | None = None, cerca
              parte: float = 1.0) -> np.ndarray:
     """Lo que ocupa un cuerpo con la matriz M: las ocho esquinas de una tabla (con `cerca`, solo las de ese
     tramo de su punta) o las dos puntas de un palo, con su radio (con `parte`, las de esa parte de su largo)."""
-    from . import fallas
-    c = next(x for x in fallas.cuerpos_de(spec) if nombre in (None, x["nombre"]))
+    c = next(x for x in cuerpos_de(spec) if nombre in (None, x["nombre"]))
     if "r" in c:
         a, b = np.asarray(c["a"], float), np.asarray(c["b"], float)
         a, b = (a + b) / 2 + (a - b) / 2 * parte, (a + b) / 2 + (b - a) / 2 * parte

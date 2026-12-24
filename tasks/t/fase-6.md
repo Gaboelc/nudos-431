@@ -8,27 +8,30 @@ Gabriel (29 nov): «Sí, que espere toda la fase 5». Reabierto el 1 dic: T11 y 
 
 ## Estado
 
-Gabriel contestó las cinco preguntas el 1 dic (en `docs/decisiones.md`, «La fase 6»). **T11 está programada y espera su punto de control** (abajo, «T11: lo hecho»). Esperan también la hoja de la cursiva y, después de T11, T12.
+T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/libro-t13-2f427c`, sin integrar):** `python -m nudos libro` arma el libro entero en un solo PDF de 80 páginas. El borrador, `D:/nudos/libro/edicion-1-borrador.pdf`. Las cinco decisiones de la edición 1, contestadas (Gabriel, 24 dic: «Sí, las cinco»; abajo). Falta lo que no depende del código: volver a dibujar las imágenes, con el turno de la gestora, y la imprenta.
 
 ## Para la próxima sesión
 
-Si Gabriel aprueba el punto de control de T11, sigue T12 en esta misma sesión: `config/secciones.yaml` (no el campo `secciones` de la especificación: «Sí, archivo aparte», 2 dic), `nudos/anexos.py`, `libro/anexos.html` y `tests/test_anexos.py`, con la lectura de las Brújulas de `entradas/_brujulas-tropa/LEEME.md` y las listas de la Wak de `docs/decisiones.md`, sin los símbolos ✓, + ni ★ («Quitarlos»).
+1. Con las fichas ya sin cambios y el turno de la gestora, traer lo último de `main` y dibujar los 36 de una vez: `powershell -ExecutionPolicy Bypass -File D:\nudos\libro\dibujar-36.ps1`. Usa la tarjeta, de 25 a 35 minutos y unos 2,5 GB; de dónde salen las medidas, en `D:/nudos/libro/imagenes-por-dibujar.md`. Arma también el libro.
+2. Mirar las páginas que cambiaron, contra `D:/nudos/libro/edicion-1-borrador.pdf`.
+3. Con la respuesta de la imprenta, cambiar `config/libro.yaml` y volver a armarlo. Si piden CMYK o PDF/X, hay que programarlo.
+4. Al pedir el primer ejemplar, poner ese mes en `CHANGELOG.md` (hoy, diciembre de 2026) y volver a armarlo.
+5. Con el ejemplar de prueba aprobado y los 36 QR escaneados en el papel, la etiqueta `edicion-1` en git.
 
 ## Qué falta
 
-- [ ] T11 Material inicial: portada, "cómo leer una ficha", glosario, seguridad e índice (S, depende de D1 y la tanda 1) (1 dic: programado; espera el punto de control)
-- [ ] T12 Anexos de la Wak y de la Tropa (S, depende de D3 y T11) (1 dic: programado; espera su punto de control)
-- [ ] T13 Edición 1: PDF completo, colofón, registro de cambios, etiqueta en git e impresión (S, depende de la fase 4, la fase 5 (T19), T11 y T12)
+- [x] T11 Material inicial: portada, "cómo leer una ficha", glosario, seguridad e índice (S, depende de D1 y la tanda 1) (aprobado el 2 dic, en `main`)
+- [x] T12 Anexos de la Wak y de la Tropa (S, depende de D3 y T11) (aprobado el 2 dic, en `main`)
+- [ ] T13 Edición 1: PDF completo, colofón, registro de cambios, etiqueta en git e impresión (S, depende de la fase 4, la fase 5 (T19), T11 y T12) (23 dic: el PDF, el colofón y el registro de cambios, programados; faltan las imágenes, la imprenta y la etiqueta)
 - [ ] Punto de control final: edición 1 impresa y todos sus QR responden
 
 ## Qué espera a Gabriel
 
-- **El punto de control de T11** (abajo, «T11: lo hecho»).
-- **D8 Especificaciones de la imprenta:** sangrado, perfil de color y formato del archivo. Se resuelve antes de T13.
+- **D8:** mandarle el mensaje a la imprenta (`D:/nudos/imprenta/mensaje.txt`). Desde el 24 dic dice también: «Por fuera: una tapa transparente adelante y un cartón o plástico atrás».
 
 ## Archivos y órdenes
 
-Los de cada tarea, abajo. La orden: `python -m nudos libro` (hoy arma `build/libro/inicio.pdf`, el material inicial). Necesita Edge y el diccionario de partición que Edge baja solo a su perfil, y las imágenes del as de guía en `build/as-de-guia/impresion` (`python -m nudos imprimir as-de-guia`). Las pruebas: `tests/test_glosario.py` y `tests/test_libro.py`.
+Los de cada tarea, abajo. `python -m nudos libro` arma `build/libro/libro.pdf` (y su `.html`) en unos 30 s, sin Blender ni motor. Necesita Edge con su diccionario de español, las imágenes de los 36 nudos en `build/<slug>/impresion/` (`python -m nudos imprimir <slug>`) y la cuerda de la portada (`python -m nudos portada`); si falta algo, dice qué orden correr. Las pruebas: `tests/test_libro.py`, `tests/test_anexos.py`, `tests/test_glosario.py` y `tests/test_ficha.py`.
 
 ## Diseño
 
@@ -95,6 +98,32 @@ Los de cada tarea, abajo. La orden: `python -m nudos libro` (hoy arma `build/lib
 ## Lo medido
 
 Nada todavía.
+
+## T13: las decisiones de la edición 1 (24 dic)
+
+Gabriel: «Sí, las cinco», a «¿Dejo las cinco decisiones del libro como las recomiendo?», con `D:/nudos/libro/decisiones.md`.
+
+1. **Las imágenes:** se vuelven a dibujar las de los 36 nudos de una vez, cuando no quede ningún cambio por aprobar en las fichas.
+2. **El colofón** queda como está, sin nombres.
+3. **La fecha** de la edición 1 es el mes en que se pida el primer ejemplar.
+4. **La edición 2** empieza cuando cambie un texto o una imagen; con el mismo archivo sigue siendo la 1, aunque se pida varias veces.
+5. **Por fuera:** quedan las 80 páginas, con tapa transparente adelante y cartón o plástico atrás.
+
+## T13: lo hecho (23 dic)
+
+Sin Blender, sin tarjeta y sin motor.
+
+- **Un solo PDF, 80 páginas:** el material inicial (1 a 5), las 36 fichas (6 a 77), los anexos (78 y 79) y el colofón (80). Es par, para imprimirlo por los dos lados. Reemplaza a `inicio.pdf` y `anexos.pdf`.
+- **El número de página de las fichas** va en la esquina de afuera; la ficha suelta sigue con «1 de 2» y «2 de 2».
+- **`CHANGELOG.md`** es el registro de cambios: de ahí salen la edición y la fecha de la portada y del colofón (`libro/colofon.html`).
+- **`config/libro.yaml`** es el único lugar de D8: sangrado de 3 mm, resorte de 19 mm, sRGB y PDF común. Son valores de partida. El PDF se ve y se imprime en casa en carta, y lleva el sangrado por fuera (TrimBox y BleedBox). Con otro color o formato, no se arma y dice qué falta.
+- **«Cómo leer una ficha»:** los números de las llamadas tapaban letras, porque una limpieza del 22 dic (23bb6139) borró dos reglas de `libro/inicio.css` que parecían sin uso. Vuelven, con una prueba que las vigila.
+- **Antes de dar el PDF por bueno, comprueba** además que cada nudo está en `publicados.txt`, que están todas sus imágenes, que ninguna ficha usa términos de sección y que cada página lleva impreso su número.
+- **Revisado a mano:** las 80 páginas, rasterizadas: nada se corta ni se sale. Los 36 QR, leídos desde el PDF, dan la dirección exacta de su ficha, y las 36 direcciones responden (200).
+- **Las imágenes del borrador** son las que había: las del 18 dic, menos el as de guía (23 dic), el trípode, el prusik y la eslinga de barril (22 dic); las del prusik y la eslinga son de three.js. La cuerda de la portada sale del PDF aprobado el 2 dic.
+- **Cuáles quedaron viejas** se midió sin Blender: el `modelo.json` de cada imagen contra el modelo de hoy, los nombres con el código del 18 dic y con el de hoy, y el arreglo del canto de los palos (6357291f). Los guiones están en las notas de la gestora (`libro-t13/`).
+- **Pruebas:** `tests/test_libro.py` (13), `test_anexos.py`, `test_ficha.py` y `test_glosario.py` (44 entre las tres), en verde. La suite entera no se corrió: va antes de integrar.
+- **Para la gestora:** la línea de `python -m nudos libro` en `docs/comandos.md` todavía describe `inicio.pdf` y `anexos.pdf`.
 
 ## T11: lo hecho (1 dic)
 

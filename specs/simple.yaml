@@ -164,9 +164,10 @@ error:
     y vuelve a pasarlo, ahora entrando por debajo.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con el chicote entrando a la vuelta por encima, y se tira del firme y del
-    chicote: no queda ningún nudo y la cuerda se desarma. Después, el nudo bien hecho se aprieta
-    con el mismo tirón y no se deshace.
+    El último paso, quieto, con el chicote entrando a la vuelta por encima y saliendo por
+    debajo: no queda ningún nudo. Después, el mismo paso bien hecho, con el chicote entrando
+    por debajo y saliendo por encima.
+  uso: ninguno
   otros:
     - titulo: El chicote muy corto
       texto: >-

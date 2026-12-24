@@ -1,0 +1,25 @@
+# Las formas de los otros errores, para verlos quietos en el video. Sus textos, en specs/pescador-doble.yaml.
+formas:
+  # El chicote sale entre las dos vueltas: faltan los cruces 11 y 12, los de la primera.
+  - titulo: El chicote por una sola vuelta
+    paso: 4
+    trazado:
+      azul: [azul-firme, azul-vuelta1, azul-vuelta2, azul-por-una]
+      crema: [crema-firme, crema-recto, crema-u]
+    secuencia:
+      azul: "7O 8U 4U 3O 1O 2U 3U 4O 5O 10O 6U 7U 8O 9O 10U"
+      crema: "1U 2O 5U 9U 6O"
+    resaltar: {desde: "azul-por-una[0]", hasta: fin}
+    segmentos:
+      azul-por-una: [[0.81, -1.97], [0.99, -2.4], [1.28, -2.77], [1.65, -3.06], [2.08, -3.24], [2.55, -3.3],
+                     [3.02, -3.24], [3.45, -3.06], [3.82, -2.77], [4.11, -2.4], [4.29, -1.97], [4.35, -1.5],
+                     [4.35, -1.04], [4.35, -0.58], [4.35, -0.12], [4.35, 0.33], [4.35, 0.79], [4.35, 1.25],
+                     [4.41, 1.72], [4.59, 2.15], [4.88, 2.52], [5.25, 2.81], [5.68, 2.99], [6.15, 3.05],
+                     [6.63, 3.05], [7.11, 3.05], [7.7, 3.12], [8.2, 3.35], [8.6, 3.75], [8.8, 4.3], [8.85, 5],
+                     [8.85, 6], [8.85, 7], [8.85, 8]]
+  # Con el nudo ya apretado (Gabriel, 23 dic): en el último paso, los chicotes bien hechos también se ven cortos.
+  - titulo: Los chicotes muy cortos
+    paso: 6
+    corta: 0.6            # d después del último cruce: la punta apenas asoma
+    bien: terminado       # se corta el nudo apretado, y se compara con él
+    encuadre: {x: [-14, 14], y: [-5, 5]}   # más abierto que el del terminado, que corta las puntas del bien hecho

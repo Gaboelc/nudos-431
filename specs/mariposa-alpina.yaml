@@ -266,9 +266,9 @@ error:
     Si te pasa, saca la punta y vuelve a pasarla, ahora por debajo.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con la punta del ojo por encima del cruce de abajo, y se tira de los dos
-    firmes: no queda ningún nudo, la gaza desaparece y la cuerda queda recta. Después, la
-    mariposa bien hecha aguanta el mismo tirón.
+    El sexto paso, quieto, con la punta del ojo por encima del cruce de abajo. Después, el
+    mismo paso bien hecho, con la punta por debajo.
+  uso: ninguno
   encuadre:
     x: [-7.80, 7.80]
     y: [-6.60, 6.00]

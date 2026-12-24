@@ -52,24 +52,27 @@ def _pieza(X, fases, fallas, medidas, resaltado=None, solido=None, manos=None, e
 
 def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     """El error, el nudo terminado con el error y el uso con el error y bien hecho."""
-    from . import en_su_poste
     from . import fallas as con_cuerpos
+    from . import firme_acostado
     from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_con_error,
                          terminar_con_error)
+    from .video import falla_en_el_poste
     spec = modelo.spec
     if spec.plantilla is not None:
         return _piezas_de_variante(modelo, aviso)
     out = {}
     t = time.time()
     A, B = pose_error(modelo)
-    e = animar_error(spec, modelo)
+    with firme_acostado.atando(spec):
+        e = animar_error(spec, modelo)
     out["error"] = _pieza(e.X, e.fases, e.fallas, e.medidas, B.resaltado,
                           extra={"desde": A.n, "tramo": [list(A.tramo_ficha()), list(B.tramo_ficha())]})
     aviso(f"  {spec.slug}, error: {len(e.X)} cuadros, {len(e.fallas)} fallas, {time.time() - t:.0f} s")
     t = time.time()
     pasos = pasos_con_error(spec)
     PE = poses_con_error(modelo, pasos)
-    tramos = terminar_con_error(spec, modelo, pasos)
+    with firme_acostado.atando(spec):
+        tramos = terminar_con_error(spec, modelo, pasos)
     X, fases, fallas = [tramos[0].X[0] if tramos else e.X[-1]], {}, []
     for tr, P in zip(tramos, PE[1:]):
         f0 = len(X) - 1
@@ -83,9 +86,10 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
         out |= _fallas_con_cuerpos(modelo, X[-1], None, aviso)
         return out
     t = time.time()
-    arma = en_su_poste.falla if en_su_poste.va_en_un_poste(spec) else falla
-    bien, mal = arma(spec, modelo, terminado=X[-1])
-    for nombre, u in (("falla-bien", bien), ("falla-mal", mal)):
+    poste = falla_en_el_poste(spec)
+    bien, mal = (poste[0].falla if poste else falla)(spec, modelo, terminado=X[-1])
+    otras = poste[0].otros(spec, modelo) if poste and hasattr(poste[0], "otros") else {}
+    for nombre, u in (("falla-bien", bien), ("falla-mal", mal), *((f"falla-{k}", u) for k, u in otras.items())):
         out[nombre] = _pieza(u.X, u.fases, u.fallas, u.medidas, solido=u.solido, manos=u.manos,
                              utileria=u.utileria)
     aviso(f"  {spec.slug}, falla: bien {bien.medidas['termina']} ({bien.medidas['avance']} d), "
@@ -96,10 +100,11 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
 def _fallas_con_cuerpos(modelo, terminado, visible, aviso=print) -> dict[str, dict]:
     """Las fallas con cuerpos que se mueven (nudos/fallas.py): la del error, y las de los otros errores."""
     from . import fallas as F
+    from . import palos_en_uso
     spec = modelo.spec
     out = {}
     t = time.time()
-    bien, mal = F.falla(spec, modelo, terminado, visible)
+    bien, mal = (palos_en_uso if palos_en_uso.va_aqui(spec) else F).falla(spec, modelo, terminado, visible)
     for nombre, u in (("falla-bien", bien), ("falla-mal", mal),
                       *((f"falla-{k}", u) for k, u in F.otros(spec, modelo).items())):
         out[nombre] = _pieza(u.X, u.fases, u.fallas, u.medidas, manos=u.manos, extra={"movimientos": u.movimientos})

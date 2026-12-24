@@ -149,14 +149,13 @@ class Grupo(A._Grupo):
 
 def informacion(cuadros: list, mallas: list[dict], reparto: dict | None) -> dict:
     """La escena del paso a paso del video final, con la mesa y las cuerdas claras de la previa."""
-    from .aspecto import AJUSTES_CUERDA, ESCENA_VIDEO, escenario_video, lote_video
+    from .aspecto import AJUSTES_CUERDA, ESCENA_VIDEO, agrandar_mesa, escenario_video, lote_video
     from .video import _az_de
     az = _az_de(cuadros)
     esc = escenario_video([c.X for c in cuadros], mallas, az)
     # El fondo de papel encierra todas las cámaras, como en `armado.info_escena`: desde fuera, es negro.
-    f, semi = esc["fondo"], esc["mesa"]["semi"]
-    esc["mesa"]["semi"] = [max(s, MESA_SEMI) for s in semi]
-    f["radio"] += float(np.hypot(*esc["mesa"]["semi"]) - np.hypot(*semi))
+    f = esc["fondo"]
+    agrandar_mesa(esc, MESA_SEMI)
     pos = np.array([np.asarray(c.camara["pos"], float) for c in cuadros])
     lejos = float(np.hypot(pos[:, 0] - f["centro"][0], pos[:, 1] - f["centro"][1]).max())
     f["radio"] = float(max(f["radio"], lejos + 20.0 - f["curva"]))
@@ -190,8 +189,7 @@ def _dibujar(faltan: list, info: dict, tam, muestras: int, fps: int, h: float, d
 
     from . import blender as B
     from .dos_cuerdas_dibujo import lote as lote_cuerdas, piezas, preparar_mallas
-    from .prueba_atar import _tramos
-    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _preparar_malla, _procesos, visto
+    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _preparar_malla, _procesos, dibujada, tramos_de
     reparto, trenza = info.get("cuerdas"), _trenza(tam)
     estilos = ([{"estilo": info["estilo"], "resaltado": info["resaltado"]}] if reparto is None
                else lote_cuerdas(reparto, info["resaltado"]))
@@ -219,12 +217,12 @@ def _dibujar(faltan: list, info: dict, tam, muestras: int, fps: int, h: float, d
                     for k, (_, c) in enumerate(parte):
                         if not b.lugar(k, ADELANTE):
                             return
-                        X, s = visto(c, h)
+                        X, s = dibujada(c, h)
                         salen = [m["malla"] for m in trabajos[k]["cuerdas"]]
                         if reparto is None:
                             f = pool.submit(_preparar_malla, np.asarray(X, np.float32),
-                                            _tramos(len(X), h, c.resaltado, dos), salen[0], h, None, info["estilo"],
-                                            None if c.visible is None else s, None, trenza)
+                                            tramos_de(c, len(X), h, dos), salen[0], h, None, info["estilo"],
+                                            None if c.visible is None and s[0] == 0 else s, None, trenza)
                         else:
                             f = pool.submit(preparar_mallas, piezas(X, h, c.resaltado, dos, reparto), salen, h, None, trenza)
                         f.add_done_callback(grupo.al_terminar())

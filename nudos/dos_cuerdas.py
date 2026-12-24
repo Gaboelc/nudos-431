@@ -33,6 +33,10 @@ COLA_ENCIMA = 1.05   # la cola que pasa encima de la otra cuerda va a esto de la
 COLA_CAIDA = 0.15    # 1/d: donde la cruza, sube y baja en la parábola z = alto − COLA_CAIDA·u²
 COLA_EN_U = {"pescador-doble"}   # la cola larga, en U junto al nudo (`_cola_u_entre`; Gabriel, 17 dic: «aplicale lo
                                  # mismo a todos los que consideres», y la gestora puso el pescador doble)
+# Las cuerdas que esperan su primer paso con la cola en una curva abierta: su radio, y cuánto antes de la punta de la
+# ficha empieza, en d (`_empezar_antes`). El pescador, la azul en las pausas 1 a 3 (Gabriel, 23 dic: «Con curva suave»):
+# la cola doblaba 60° con COLA_RADIO donde termina la ficha, y en el video se veía una esquina.
+COLA_EN_CURVA = {("pescador", "azul"): (10.0, 4.5)}
 
 
 @dataclass
@@ -241,20 +245,31 @@ def _cruza(C, P) -> bool:
     return any((c.sa < (len(C) - 1)) != (c.sb < (len(C) - 1)) for c in encontrar_cruces(Y, 1.0, validos))
 
 
-def _cola_entre(q, otras):
+def _empezar_antes(q, antes: float) -> None:
+    """La cola de la pose q empieza `antes` d antes de la punta de la ficha: ese tramo, derecho en el papel, lo dobla la
+    cola en el video (la ficha impresa no cambia). En la punta no cabe una curva abierta: en el pescador, la vuelta de la
+    crema queda a 2,8 d de la punta de la azul, y con más de 3 d de radio la cola la roza."""
+    s, largo = np.arange(len(q.ficha)) * q.h_ficha, q.largo - antes
+    n = int(round(largo / q.h_ficha))
+    # En el punto exacto, el mismo en todas las pausas: cortada por nodos enteros, `_colas_quietas` le comía 0,2 d.
+    q.ficha = np.column_stack([np.interp(np.linspace(0.0, largo, n + 1), s, q.ficha[:, i]) for i in range(3)])
+    q.largo, q.cola, q.h_ficha = largo, q.cola + antes, largo / n
+
+
+def _cola_entre(q, otras, radio: float | None = None):
     """La cola de la pose q de una cuerda (`animar._cola`), acostada lejos también de `otras`
     (las otras cuerdas, con lo que ya tienen puesto): los puntos (M, 3) y su largo desde la punta,
     o None si no cabe. Junto a la punta, la otra cuerda puede estar pegada: en el paso 2 del
     pescador, la punta de la azul sale de la vuelta que la crema le da alrededor. Lo de las otras
     a menos de COLA_CERCA de la punta no cuenta, como lo de la misma cuerda en `animar._cola`,
-    mientras la cola no lo cruce; si lo cruza, cuenta cada vez más cerca."""
-    from .animar import _cola
+    mientras la cola no lo cruce; si lo cruza, cuenta cada vez más cerca. `radio` es el de su curva (COLA_EN_CURVA)."""
+    from .animar import COLA_RADIO, _cola
     sig = np.arange(len(q.X)) * q.h
     dep = q.X[sig < q.o - 1e-9]
     punta = q.ficha[-1, :2]
     for cerca in (COLA_CERCA, COLA_CERCA / 2, COLA_CERCA / 4, 0.0):
         otros = [dep] + [P[np.linalg.norm(P[:, :2] - punta, axis=1) > cerca] for P in otras]
-        C = _cola(q.ficha, q.h_ficha, q.cola + q.h, otros)
+        C = _cola(q.ficha, q.h_ficha, q.cola + q.h, otros, radio=radio or COLA_RADIO)
         if C is not None and not any(_cruza(C[0], P) for P in otras):
             return C
     return None
@@ -356,14 +371,14 @@ def _poner_cola(q, C) -> None:
         q.X[co, i] = np.interp(uu, l, C[:, i])
 
 
-def _acostar_colas(cuerdas, nombres, grosores, en_u=None) -> None:
+def _acostar_colas(cuerdas, nombres, grosores, en_u=None, radios=None) -> None:
     """Vuelve a acostar la cola de cada cuerda lejos también de las otras (`_cola_entre`): la
     pose de cada una la acostaba sin verlas, y en el paso 2 del pescador la cola de la azul pasaba
     sobre la crema, las dos sobre la mesa. Una por una, cada cola evita lo que las otras ya
     tienen puesto: la ficha, el depósito y las colas ya acostadas. Si en un orden alguna no cabe, se
     prueba en otro. Si en ninguno caben todas, la que no cabe pasa por encima de las otras
     (`_cola_encima`): en el paso 1 del rizo y en el 3 del pescador doble. Con `en_u` (cuerda → meta,
-    caja), esa cola prueba antes ir en U (`_cola_u_entre`)."""
+    caja), esa cola prueba antes ir en U (`_cola_u_entre`). `radios` (cuerda → radio), los de COLA_EN_CURVA."""
     import itertools
     con_cola = [k for k, q in enumerate(cuerdas) if q.cola > 1e-9 and q.bolsa is None
                 and q.fin < (len(q.X) - 1) * q.h - 1e-9]
@@ -380,7 +395,7 @@ def _acostar_colas(cuerdas, nombres, grosores, en_u=None) -> None:
                 if en_u and en_u.get(k) is not None:
                     C = _cola_u_entre(cuerdas[k], [puestas[j] for j in otras], *en_u[k])
                 if C is None:
-                    C = _cola_entre(cuerdas[k], [puestas[j] for j in otras])
+                    C = _cola_entre(cuerdas[k], [puestas[j] for j in otras], (radios or {}).get(k))
                 if C is None and encima:
                     C = _cola_encima(cuerdas[k], [puestas[j] for j in otras], grosores[k],
                                      [grosores[j] for j in otras])
@@ -472,8 +487,13 @@ def poses_cuerdas(modelo, deposito: float | None = None) -> list[PoseCuerdas]:
     out = []
     for i, r in enumerate(modelo.pasos):
         cuerdas = tuple(poses[i] for poses in por_cuerda)
+        radios = {}
+        for k, c in enumerate(spec.cuerdas):
+            if (spec.slug, c.nombre) in COLA_EN_CURVA and all(p.resaltado is None for p in por_cuerda[k][:i + 1]):
+                radios[k], antes = COLA_EN_CURVA[spec.slug, c.nombre]
+                _empezar_antes(cuerdas[k], antes)
         _acostar_colas(cuerdas, [c.nombre for c in spec.cuerdas], [float(c.grosor) for c in spec.cuerdas],
-                       en_u[i])
+                       en_u[i], radios)
         for p, c in zip(cuerdas, spec.cuerdas):
             _apoyar(p, float(c.grosor))
         mueve = next((k for k, p in enumerate(cuerdas) if p.resaltado is not None), None)
@@ -1368,5 +1388,9 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
 
 def animar_cuerdas_paso(spec, A: PoseCuerdas, B: PoseCuerdas) -> "Animado":
     """`animar_cuerdas` de un paso, para `animar.animar` (en un proceso, como `_animar_largo_paso`)."""
-    from .animar import VUELTA_NUDOS
+    import dataclasses
+
+    from .animar import BARRER, VUELTA_NUDOS
+    if radio := BARRER.get((spec.slug, B.n)):
+        B = dataclasses.replace(B, cuerdas=tuple(dataclasses.replace(p, barre=radio) for p in B.cuerdas))
     return animar_cuerdas(A, B, vuelta=spec.slug in VUELTA_NUDOS)

@@ -1,0 +1,22 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/constrictor.yaml.
+formas:
+  # El mismo nudo, con los mismos cruces, alrededor de una tabla de 72 × 16 mm, con las vueltas más separadas.
+  - titulo: Apretarlo sobre algo plano
+    paso: 5
+    anfitrion: {tipo: tablon, ancho: 9, grueso: 2, largo: 28}
+    trazado: [firme, vuelta-1, diagonal, vuelta-2, metido, atras-5]
+    secuencia: "1U 3O 1O 2O 2U 3U"
+    segmentos:
+      firme: [[16, -15.5], [10, -15.6], [5, -14.9], [2.4, -12.8], [0.6, -10.0], [0.1, -7.6], [0.0, -6.3]]
+      vuelta-1:
+        tablon: [[0, 100], [0, 75], [0, 50], [0, 25], [0, 0], [0, -30], [0, -60], [-0.1, -90],
+                 [-0.7, -135], [-1.5, -180], [-2.3, -225], [-2.9, -262]]
+      diagonal:
+        tablon: [[-2.7, -285], [-2.2, -302], [-1.1, -318], [0.0, -332], [1.1, -346], [2.0, -360],
+                 [2.7, -378]]
+      vuelta-2:
+        tablon: [[3.0, -400], [3.1, -450], [3.1, -500], [3.1, -540], [3.1, -585], [3.05, -620]]
+      metido:
+        tablon: [[3.0, -635], [2.8, -655], [2.3, -675], [1.7, -692], [1.1, -706], [0.5, -718],
+                 [0.0, -729], [-0.7, -743], [-1.4, -760], [-1.9, -780], [-2.2, -805]]
+      atras-5: [[-2.4, 6.3], [-2.6, 8.7]]

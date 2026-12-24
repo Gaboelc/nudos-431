@@ -159,9 +159,10 @@ error:
     desatar. Si te pasa, sácalo y vuelve a meterlo, ahora por encima.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con el chicote entrando por debajo, y sale un nudo simple. La cuerda pasa
-    por un ojal y se tira de ella: el nudo simple, más chico, se pasa por el ojal y la cuerda se
-    escapa. Después, el ocho bien hecho, más grueso, se traba en el mismo ojal.
+    El último paso, quieto, con el chicote entrando a la vuelta por debajo y saliendo por
+    encima: es un nudo simple. Después, el mismo paso bien hecho, con el chicote entrando
+    por encima y saliendo por debajo.
+  uso: ninguno
   encuadre:
     x: [-6.0, 9.0]
     y: [-5.5, 7.0]

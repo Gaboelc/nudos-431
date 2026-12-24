@@ -311,9 +311,10 @@ error:
     sácalos y vuelve a subirlos: por encima del borde de abajo, y por debajo del de arriba.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con los lados subidos por debajo del borde de abajo, y se tira de los dos
-    firmes sosteniendo las gazas: los lazos no los abrazan, las gazas se salen y el nudo se
-    deshace. Después, el bien hecho aguanta el mismo tirón, y las gazas no se cierran.
+    El sexto paso, quieto, con los lados por debajo del borde de abajo de los lazos y por
+    encima del de arriba. Después, el mismo paso bien hecho, con los lados por encima del
+    borde de abajo y por debajo del de arriba.
+  uso: ninguno
   encuadre:
     x: [-10.5, 10.5]
     y: [-4.5, 11.5]

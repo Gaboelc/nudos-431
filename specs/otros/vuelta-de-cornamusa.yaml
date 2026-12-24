@@ -1,0 +1,32 @@
+# Las formas de los otros errores, para verlos quietos en el video. Sus textos, en specs/vuelta-de-cornamusa.yaml.
+# El error principal se mira del otro lado: desde el de la ficha, la diagonal tapa el cruce que cambia. Y de cerca: con el
+# encuadre de la ficha, en el reel ese cruce casi no se notaba.
+error:
+  encuadre: {x: [-6, 5], y: [-4.5, 4.5]}
+  giro: 180
+formas:
+  # La primera pasada, bajo el cuerno que queda del lado del firme.
+  - titulo: Empezar por el cuerno cercano
+    paso: 2
+    trazado: [firme-cercano, sale-cercano]
+    secuencia: ""
+    resaltar: {desde: "firme-cercano[4]", hasta: fin}
+    segmentos:
+      firme-cercano: [[-18, -3.8], [-13, -3.75], [-9, -3.6], [-6.4, -3.1], [-4.9, -2.2], [-4.1, -1],
+                      [-3.85, 0.2]]
+      sale-cercano: [[-3.9, 1.3], [-4.1, 2.6], [-4.6, 4.2], [-5.2, 5.6]]
+  # Dos diagonales de más, por encima de las dos que bastan: cada una pisa todo lo que encuentra (cruces 11 a 20).
+  - titulo: Llenarla de vueltas
+    paso: 5
+    trazado: [firme, atras, bajo-izq, vuelta, diagonal-1, diagonal-2, diagonal-3, diagonal-4, lejos-lleno]
+    secuencia: "1U 2U 4U 15U 14U 3U 18U 6U 11U 1O 2O 12U 5U 17U 3O 19U 20U 4O 13U 5O 6O 11O 12O 13O 16U 14O 19O 20O 15O 16O 17O 18O"
+    resaltar: {desde: "diagonal-3[0]", hasta: fin}
+    segmentos:
+      diagonal-3:
+        cornamusa: [[-4.3, -470], [-4.9, -500], [-5.3, -540], [-5.3, -580], [-4.9, -615], [-4, -645],
+                    [-2.4, -663], [-0.6, -685], [1, -702], [2.4, -720], [3.8, -745], [5, -772], [5.9, -805],
+                    [6.5, -840], [6.7, -875], [6.8, -910]]
+      diagonal-4:
+        cornamusa: [[6.9, -945], [6.8, -975], [6.4, -1002], [5.6, -1028], [4.4, -1060], [2.9, -1090],
+                    [1.3, -1120], [0, -1145], [-1.2, -1170]]
+      lejos-lleno: [[-2.1, 3], [-3, 4.1], [-4, 5.6], [-5, 7.2]]

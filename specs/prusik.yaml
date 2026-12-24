@@ -279,9 +279,9 @@ error:
     gaza, de arriba hacia abajo.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El prusik se termina con los tramos por encima de la gaza, sin pasarlos por dentro en ninguna
-    vuelta, y se tira de los tramos: nada traba las vueltas, se abren, y el cordino se suelta de la
-    gruesa. Después, el prusik bien hecho agarra la gruesa con el mismo tirón y no se corre.
+    El segundo paso, quieto, con los tramos por encima de la gaza. Después, el mismo paso
+    bien hecho, con los tramos por dentro de la gaza.
+  uso: ninguno
   encuadre:
     x: [-8.0, 3.5]
     y: [-7.5, 7.5]

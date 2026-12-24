@@ -1,0 +1,6 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/vuelta-de-braza.yaml.
+formas:
+  # Con una sola vuelta sobre su propio tramo: el nudo se queda en el paso 4.
+  - titulo: Pocas vueltas
+    paso: 5
+    como: {paso: 4}

@@ -225,7 +225,9 @@ FPS = 60
 
 # El reel vertical: el gancho, el título de cada paso dicho con su movimiento a unas dos veces la
 # velocidad, el error, la aplicación y el cierre.
-REEL = (45.0, 60.0)
+# Dura lo que necesita el nudo (Gabriel, 23 dic: «Más largos»; antes, de 45 a 60 s): 14 de 35 pasan de 60 s, hasta 77.
+REEL = (45.0, 60.0)        # s: lo menos que dura, y hasta dónde puede llegar con «por-que»
+REEL_LARGO = 90.0          # s: con más, se avisa
 USO_REEL = 3.0             # s: lo que el reel sigue mostrando el uso después de la voz de la aplicación
 # Los pasos, con lo que midieron las previas del 29 nov: con 2,2 s, el reel estimado se pasaba de 0,8 a
 # 1,1 s por paso (53,3, 57,9 y 46,0 s los pilotos, y midieron 46,6, 52,3 y 41,5).
@@ -306,6 +308,17 @@ def _frase(texto: str, dos_puntos: bool = False) -> str:
     return frase if frase[-1:] in ".!?" else frase + "."
 
 
+# El título de un paso que en la ficha dice más de lo que cabe en el video (Gabriel, 24 dic: la tarjeta del trípode dice
+# solo «Termina el ballestrinque», y su ficha sigue igual). Va aquí y no en la especificación, como `montaje.CORRECTO`.
+TITULO_EN_VIDEO = {("amarre-tripode", 7): "Termina el ballestrinque"}
+
+
+def titulo_en_video(spec, n: int) -> str:
+    """El título del paso `n` en las tarjetas del video y del reel, y en la voz del reel: el de `TITULO_EN_VIDEO` o el
+    de su ficha."""
+    return TITULO_EN_VIDEO.get((spec.slug, n)) or spec.pasos[n - 1].titulo
+
+
 def _de_la_ficha(p, total: int) -> str:
     return f"Paso {p.n} de {total}. {p.titulo.rstrip('.')}. {' '.join(p.texto.split())}"
 
@@ -325,7 +338,7 @@ def partes(spec) -> list[Parte]:
                          {"tipo": "materiales", "texto": spec.materiales or ""}, MARGEN["materiales"]))
     for p in spec.pasos:
         out.append(Parte("pasos", f"paso-{p.n}", p.voz or _de_la_ficha(p, total),
-                         {"tipo": "paso", "n": p.n, "total": total, "titulo": p.titulo}, MARGEN["pasos"],
+                         {"tipo": "paso", "n": p.n, "total": total, "titulo": titulo_en_video(spec, p.n)}, MARGEN["pasos"],
                          falta=not p.voz))
     for i, r in enumerate(v.verificacion, 1):
         out.append(Parte("verificacion", f"revisa-{i}", r.voz,
@@ -390,8 +403,8 @@ def reel(spec, por_que: bool | None = None) -> list[Parte]:
     out.append(Parte("apertura", "gancho", gancho, {"tipo": "nombre", "nombre": spec.nombre},
                      MARGEN_REEL["apertura"]))
     for p in spec.pasos:
-        out.append(Parte("pasos", f"paso-{p.n}", p.titulo.rstrip(".") + ".",
-                         {"tipo": "paso", "n": p.n, "total": total, "titulo": p.titulo}, MARGEN_REEL["pasos"]))
+        out.append(Parte("pasos", f"paso-{p.n}", titulo_en_video(spec, p.n).rstrip(".") + ".",
+                         {"tipo": "paso", "n": p.n, "total": total, "titulo": titulo_en_video(spec, p.n)}, MARGEN_REEL["pasos"]))
     if spec.error is not None:
         t = spec.error.titulo.rstrip(".")
         out.append(Parte("errores", "error", f"El error más común: {t[:1].lower()}{t[1:]}.",
@@ -479,8 +492,8 @@ def problemas(spec) -> list[str]:
     for problema in estilo_del_guion(" ".join(textos)):
         out.append(problema)
     largo = sum(p.dura for p in reel_con_tiempos(spec))
-    if largo > REEL[1]:
-        out.append(f"el reel dura unos {largo:.0f} s, y no debe pasar de {REEL[1]:.0f}")
+    if largo > REEL_LARGO:
+        out.append(f"el reel dura unos {largo:.0f} s, y no debe pasar de {REEL_LARGO:.0f}")
     return out
 
 
@@ -730,7 +743,7 @@ def _html(spec, lista: list[Parte], total: float, rl: list[Parte], malos: list[s
     cuerpo = ['<div class="cifras">',
               f'<div class="cifra"><b>{reloj(total)}</b><span>el video, estimado</span></div>',
               f'<div class="cifra"><b>{reloj(voz)}</b><span>de voz ({medidas} de {len(lista)} medidas)</span></div>',
-              f'<div class="cifra"><b>{reloj(largo_reel)}</b><span>el reel (de {REEL[0]:.0f} a {REEL[1]:.0f} s)</span></div>',
+              f'<div class="cifra"><b>{reloj(largo_reel)}</b><span>el reel (desde {REEL[0]:.0f} s)</span></div>',
               f'<div class="cifra"><b>{horas} h</b><span>de render en 4K, a {por_cuadro} s por cuadro '
               f'(EEVEE)</span></div>', '</div>']
     barra = "".join(f'<div style="flex: {b - a:.2f}; background: {COLOR[c]}" title="{e(NOMBRES[c])}: '

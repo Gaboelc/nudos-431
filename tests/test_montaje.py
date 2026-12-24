@@ -422,6 +422,8 @@ def test_el_cierre_del_reel_de_los_demas_no_cambia(slug):
 # Los amarres (Gabriel, 30 nov): el contraluz, el título de la apertura del reel y la tarjeta «Correcto»
 # --------------------------------------------------------------------------
 AMARRES = ("amarre-cuadrado", "amarre-diagonal", "amarre-redondo", "amarre-tripode")
+SOBRE_UN_PALO = ("ballestrinque", "ballestrinque-doble", "constrictor", "fugitivo", "media-llave-y-dos-cotes",
+                 "nudo-de-liberacion-rapida", "presilla-de-alondra", "tensor", "vuelta-de-braza")
 LOS_DEMAS = ("as-de-guia", "eslinga-de-andamio", "ballestrinque", "adujado", "puno-de-mono", "refuerzo-de-cabo")
 
 
@@ -440,7 +442,7 @@ def _de_lado(camara: dict, sol: float) -> float:
     return abs(math.degrees(math.remainder(sol - K.angulos(camara)[2], 2 * math.pi)))
 
 
-@pytest.mark.parametrize("slug", AMARRES + LOS_DEMAS)
+@pytest.mark.parametrize("slug", AMARRES + SOBRE_UN_PALO + tuple(s for s in LOS_DEMAS if s not in SOBRE_UN_PALO))
 @pytest.mark.parametrize("az_base", [-1.97, -0.56, 0.0, 2.4])
 def test_la_seguridad_de_un_amarre_va_del_lado_del_sol(slug, az_base):
     from types import SimpleNamespace as S
@@ -454,6 +456,13 @@ def test_la_seguridad_de_un_amarre_va_del_lado_del_sol(slug, az_base):
         lado = _de_lado(q.camara, _sol_de(az_base))
         if slug in AMARRES and clave == "seguridad":
             assert lado == pytest.approx(37.0, abs=0.5)
+        elif slug in SOBRE_UN_PALO and clave == "seguridad":
+            giro, polar = MO.SOL_PALO[slug]
+            assert lado == pytest.approx(abs(giro), abs=0.5) and lado <= 45.5
+            assert K.angulos(q.camara)[1] == pytest.approx(polar)
+            # A la misma distancia que con la altura de siempre: el nudo no se achica por mirarlo desde más arriba.
+            c0 = toma(None, MO.POLAR_APERTURA, _sol_de(az_base) + math.radians(giro), (0.1, 0.1, 0.9, 0.9))
+            assert K.angulos(q.camara)[0] == pytest.approx(2.1 * K.angulos(c0)[0], rel=1e-6)
         else:                                     # los demás, como siempre
             assert K.angulos(q.camara)[2] == pytest.approx(math.remainder(az_base + (0.9 if clave == "seguridad" else -0.6), 2 * math.pi))
 
@@ -496,6 +505,14 @@ def test_el_sol_del_montaje_es_el_del_aspecto():
         assert math.remainder(sol - _sol_de(az_base), 2 * math.pi) == pytest.approx(0.0, abs=1e-9)
 
 
+def test_el_cuidado_al_sol_es_de_todos_los_nudos_sobre_un_palo_y_de_nadie_mas():
+    from pathlib import Path
+
+    from nudos.spec import cargar
+    specs = [cargar(p.stem) for p in sorted((Path(__file__).parents[1] / "specs").glob("*.yaml"))]
+    assert {s.slug for s in specs if s.anfitrion is not None and s.anfitrion.tipo == "poste"} == set(SOBRE_UN_PALO) == set(MO.SOL_PALO)
+
+
 def test_solo_los_amarres_son_amarres():
     from nudos.spec import cargar
     assert all(MO._amarre(cargar(s)) for s in AMARRES) and not any(MO._amarre(cargar(s)) for s in LOS_DEMAS)
@@ -519,7 +536,7 @@ def test_en_la_apertura_del_reel_el_amarre_queda_debajo_de_su_nombre():
 def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_del_formato():
     import inspect
     codigo = inspect.getsource(MO.montar_reel)
-    assert "AREA_APERTURA_AMARRE if _amarre(spec) else area" in codigo
+    assert "AREA_APERTURA_AMARRE if _amarre(spec) else area" in " ".join(codigo.split())
     assert "AREA_APERTURA_AMARRE" not in inspect.getsource(MO.montar)
     # Y en el video, el cierre mira dónde está el sol: en un amarre, para el lado; en los demás, para desempatar (2 dic).
     video = inspect.getsource(MO.montar)
@@ -528,8 +545,23 @@ def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_de
     # Y, como en el reel, nunca con la tabla de la eslinga delante del nudo.
     assert "sirve=lambda c: not _tabla_delante(spec, c, nudo_f)" in video
     # Y en el reel, que empieza la apertura 0,2 antes: el sol va con su primera cámara.
-    assert "toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_APERTURA_AMARRE" in codigo
+    assert "az_base - 0.2, 0.35, n, fov, asp, fps, reel=True)" in codigo
     assert "az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))" in codigo
+
+
+def test_solo_el_refuerzo_de_cabo_se_abre_desde_otro_lado():
+    """Gabriel, 23 dic: «Sí, del otro lado». Los demás se abren como siempre, y el sol del refuerzo se queda donde estaba: en la
+    primera cámara de la apertura de siempre."""
+    from nudos.spec import cargar
+    toma = lambda az: {"pos": 40.0 * K.direccion(1.2, az), "target": np.zeros(3), "fov": 30.0}     # noqa: E731
+    assert set(MO.APERTURA_LADO) == {"refuerzo-de-cabo"}
+    grados = lambda camaras: [math.degrees(K.angulos(c)[2]) for c in camaras]     # noqa: E731
+    for reel, medio in ((False, 13.0), (True, 4.0)):
+        siempre, sol = MO._apertura(cargar("pescador"), toma, -0.7, 0.3, 900, 30.0, 16 / 9, FPS, reel)
+        g = grados(siempre)
+        assert sol is None and min(g) == pytest.approx(math.degrees(-0.7), abs=1) and max(g) == pytest.approx(math.degrees(-0.4), abs=1)
+        otras, sol = MO._apertura(cargar("refuerzo-de-cabo"), toma, -0.7, 0.3, 900, 30.0, 16 / 9, FPS, reel)
+        assert np.array_equal(sol["pos"], siempre[0]["pos"]) and max(abs(x - medio) for x in grados(otras)) < math.degrees(0.05) + 0.5
 
 
 def _amarre_con_sus_palos():
@@ -1266,7 +1298,9 @@ def test_el_quieto_del_error_en_un_nudo_de_dos_cuerdas(slug):
         Y = q.X[a:b]
         tramos = np.linalg.norm(np.diff(Y, axis=0), axis=1) / B.h
         assert tramos.max() < 1.5 and abs(tramos.mean() - 1) < 0.005, (k, tramos.max(), tramos.mean())
-        F = _de_la_cuerda(modelo.error, k).puntos
+        E = _de_la_cuerda(modelo.error, k)
+        # La azul del pescador espera en una curva que empieza antes de la punta de su ficha (`COLA_EN_CURVA`).
+        F = E.puntos[:int(B.cuerdas[k].largo / E.h) + 1]
         if B.visible is not None and B.cortes[k] == B.visible[1]:
             # Los tramos de un anillo se abren al llegar a su pescador doble (`guia_tramos.junto_al_pescador`).
             from nudos.guia_tramos import ABRE, lugar_del_pescador
@@ -1280,3 +1314,45 @@ def test_el_quieto_del_error_en_un_nudo_de_dos_cuerdas(slug):
         s0, s1 = q.resaltado
         k = int(np.searchsorted(B.cortes, s0 / B.h, side="right")) - 1
         assert B.cortes[k] * B.h <= s0 < s1 <= (B.cortes[k + 1] - 1) * B.h + 1e-9
+
+
+# De cada clase: una cuerda, dos cuerdas y una plantilla.
+@pytest.mark.parametrize("slug", ["nudo-aguja", "pescador", "adujado"])
+def test_un_error_se_ve_quieto_en_el_video_y_en_el_reel(slug):
+    """Gabriel, 23 dic: «A, quieto», en el constrictor. Con `uso: ninguno`, el paso con el error y la ✗ y, con lo que hay
+    que hacer, el mismo paso bien hecho y la ✓, con la misma cámara y sin el aviso de que falta la animación. Sirve para
+    cualquier nudo: con varias cuerdas y en una plantilla también."""
+    from nudos import guion
+    from nudos import video as V
+    from nudos.animar import poses_atado
+    from nudos.construir import construir
+    from nudos.spec import cargar
+    spec = cargar(slug)
+    modelo = construir(spec)
+    assert spec.error.uso == "ninguno" and modelo.fallas == [] and V.errores(modelo) is None
+    n = spec.error.paso
+    P = {p.n: p for p in poses_atado(modelo)}
+    tramos = [V.Tramo(m, "mano", [np.asarray(P[m].puntos, float)] * 40, {"mano": (0, 39)}, [], {}) for m in P if m > 1]
+    partes, reel = guion.partes(spec), guion.reel(spec, por_que=True)
+    video = MO.montar(modelo, tramos, "horizontal", MO.voces_estimadas(partes), partes)
+    corto = MO.montar_reel(modelo, tramos, "vertical", MO.voces_estimadas(reel))
+    for mo in (video, corto):
+        suyos = [p for p in mo.planos if p.capitulo == "errores"]
+        mal, bien = suyos[:2]
+        assert [(p.tipo, p.clave) for p in (mal, bien)] == [("quieto", "error"), ("quieto", "error-bien")]
+        assert mal.hasta == bien.desde and not (mal.pendiente or bien.pendiente), mo.formato
+        assert MO.PENDIENTE["errores"] not in [x.get("texto") for x in mo.tarjetas], mo.formato
+        x, ok = [x for x in mo.tarjetas if x["tipo"] == "error"][:2]           # las demás son de los otros errores
+        assert not x.get("si") and x["titulo"] == spec.error.titulo and ok["si"] and ok["titulo"] == spec.pasos[n - 1].titulo
+        assert x["hasta"] < ok["desde"]
+        qx, qok = mo.quietos["error"], mo.quietos["error-bien"]
+        assert all(np.allclose(qx.camara[c], qok.camara[c]) for c in ("pos", "target", "fov"))
+        assert np.array_equal(qok.X, P[n].puntos)
+        assert qx.X.shape != qok.X.shape or np.abs(qx.X - qok.X).max() > 0.5, "el error no se ve"
+    # En el video, la ✓ llega con lo que hay que hacer, y la ✗ no tapa la tarjeta del capítulo.
+    ultima = [d for d in video.dichos if d.clave == "error"][-1]
+    corte = next(p.desde for p in video.planos if p.clave == "error-bien") / video.fps
+    assert corte < ultima.t < corte + 0.3
+    t0 = next(c[1] for c in video.capitulos if c[0] == "errores")
+    x = next(x for x in video.tarjetas if x["tipo"] == "error")
+    assert x["desde"] >= t0 + MO.DESPUES_CAPITULO - 1e-3

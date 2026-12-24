@@ -59,7 +59,8 @@ class Motor:
     veces su velocidad (con `rampa`, más lenta al empezar y al terminar). `con` (idea, frase, cláusula): no
     empieza antes de esas palabras; `espera`, ni antes de esos segundos del plano: mientras tanto se ve el último
     cuadro de la fase anterior, así que va en 0 si la escena cambia de golpe entre las dos. Con `sigue`, el plano no
-    lo espera y el siguiente lo continúa. Con `fin`, se queda en su último cuadro."""
+    lo espera y el siguiente lo continúa. Con `fin`, se queda en su último cuadro; con `segundo`, empieza en
+    el segundo: el primero es también el último de la fase de antes, sin lo que aparece en esta."""
     de: str
     vel: float
     a: str | None = None
@@ -68,15 +69,17 @@ class Motor:
     espera: float = MOVER_PLANO
     sigue: bool = False
     fin: bool = False
+    segundo: bool = False
 
 
 @dataclass(frozen=True)
 class Voz:
     """Una idea de la voz que empieza en el plano: entera o, con `frase`, solo esa. Con `con`, no empieza
-    antes de que el motor llegue a esa fase."""
+    antes de que el motor llegue a esa fase o, si es (fase, segundos), antes de que lleve esos segundos de ella,
+    contados a velocidad real como en `Plano.empieza` (una fase más corta, hasta su final)."""
     idea: str
     frase: int | None = None
-    con: str | None = None
+    con: str | tuple | None = None
 
 
 @dataclass(frozen=True)
@@ -120,9 +123,12 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "nudo-cerca"), (0.5, "nudo-cerca"), (0.95, "gaza")), minimo=4.8, cola=0.4),
         # «Quitar el apoyo» no se ve, pero el plano espera en su último cuadro, con el chicote ya colgando.
         Plano("toldo", (Voz("arma"),),
-              (Motor("quitar el apoyo", 1.0, fin=True, espera=0.0), Motor("colocar el toldo", 2.5, espera=0.2),
-               Motor("tensar el toldo", 2.0, espera=0.0)),
-              ((0.0, "toldo"),), minimo=6.4, aleja=ALEJA_PLANO),
+              (Motor("quitar el apoyo", 1.0, fin=True, espera=0.0), Motor("colocar el toldo", 2.5, espera=0.2, sigue=True)),
+              ((0.0, "toldo"),), minimo=4.4, aleja=ALEJA_PLANO),
+        # Las dos cuerdas de los lados salen ya puestas al empezar «tensar el toldo»: ahí va el corte. El mínimo del plano
+        # de antes es lo que tarda en colocarse la lona. El plano que sigue continúa la misma toma, sin otro corte.
+        Plano("lona-tensa", (), (Motor("tensar el toldo", 2.0, espera=0.0, segundo=True),), ((0.0, "lona-tensa"),),
+              minimo=2.1, aleja=ALEJA_PLANO),
         # El viento sopla 15 s, con una o dos ráfagas para cada plano (`toldo.RACHAS`).
         Plano("lona", (Voz("uso"),), _VIENTO, ((0.0, "lona"),), minimo=3.3, sigue=True, aleja=ALEJA_PLANO),
         Plano("nudo-en-el-viento", (), (), ((0.0, "esquina-viento"), (0.35, "esquina-viento"), (0.9, "nudo-viento")),
@@ -180,7 +186,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "argollas"),), minimo=5.5, aleja=ALEJA_PLANO),
         # Se cuelgan la bolsa, la taza y el farol, la cuerda baja con el peso, y sopla (su ficha: aguanta un tirón
         # hacia cualquiera de los firmes).
-        Plano("carga", (Voz("uso"),), (Motor("colgar", 1.0, espera=0.4), *_VIENTO), ((0.0, "carga"),), minimo=6.5,
+        # La voz espera a que las cargas pesen, para que el viento llegue cuando lo dice.
+        Plano("carga", (Voz("uso", con=("colgar", 3.2)),), (Motor("colgar", 1.0, espera=0.4), *_VIENTO), ((0.0, "carga"),), minimo=6.5,
               cola=0.0, sigue=True, pide="viento"),
         Plano("argolla-en-el-viento", (), (), ((0.0, "farol-viento"), (1.0, "mariposa-viento")), minimo=3.0,
               silencio=SILENCIO, pide="viento"),
@@ -218,10 +225,15 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # corre si la carga cambia de dirección. La cuerda se tensa antes de atar cada estaca, y no al final (Gabriel, 23 dic):
     # la mano la lleva a la 3 y la jala mientras la voz lo dice; las demás se atan con «se hace rápido», mientras la cámara
     # se aleja, y al final no se mueve nada.
+    # La diagonal mira hacia la tienda, y desde afuera se veían las dos vueltas de atrás mientras la voz la nombraba: con el nudo
+    # ya hecho, la cámara gira a la vista hasta verla, y vuelve cuando la voz deja de nombrarla. Así ningún corte cambia la
+    # cuerda de lado (23 dic).
     "perimetro-de-estacas": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
-              ((0.0, "estaca"),), minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "estaca-cerca"),), minimo=5.0, cola=0.4),
+              ((0.0, "estaca"), (0.62, "estaca-gira"), (0.98, "estaca-diagonal")), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),),
+              ((0.0, "estaca-diagonal-cerca"), (0.52, "estaca-diagonal-cerca"), (1.0, "estaca-cerca")), minimo=5.0,
+              cola=0.4),
         Plano("llevar", (Voz("arma"),), (Motor("llevar", 1.0, espera=1.0),), ((0.0, "perimetro"),), minimo=5.5,
               aleja=ALEJA_PLANO),
         Plano("tensar", (Voz("uso"),), (Motor("tensar", 1.0, espera=0.4),), ((0.0, "perimetro-tenso"),), minimo=3.0,
@@ -276,7 +288,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
               ((0.0, "arbol"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "arbol-cerca"),), minimo=5.0, cola=0.4),
-        Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "arbol-viento"),), minimo=3.0, sigue=True, pide="viento"),
+        # «La tienda se mueve, la cuerda cambia de dirección» espera a que el viento cambie de lado (`arbol.CAMBIA`).
+        Plano("rafaga", (Voz("uso", 0), Voz("uso", 1, con=("viento", 3.4))), _VIENTO, ((0.0, "arbol-viento"),), minimo=3.0,
+              sigue=True, pide="viento"),
         # De los 3 a los 12 s de viento: la línea se corre para un lado y, a los 11 s, da su tirón más grande para el otro.
         Plano("arbol-en-el-viento", (), (), ((0.0, "arbol-rafaga"),), minimo=9.0, silencio=SILENCIO, pide="viento"),
         Plano("lejos", (), (), ((0.0, "arbol-lejos"),), minimo=3.0, aleja=ALEJA_PLANO, pide="viento"),
@@ -326,8 +340,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),), ((0.0, "ocho"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "ocho-cerca"),), minimo=5.0, cola=0.4),
-        Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4),), ((0.0, "roldana"),), minimo=5.0,
-              cola=0.0),
+        # «El ocho sube con ella, llega a la roldana» espera a que esté por llegar.
+        Plano("correr", (Voz("uso", 0), Voz("uso", 1, con=("correr", 5.9))), (Motor("correr", 1.0, espera=0.4),),
+              ((0.0, "roldana"),), minimo=10.2, cola=0.0),
         Plano("trabado", (), (Motor("tiron", 1.0, espera=0.5),), ((0.0, "roldana-cerca"),), minimo=3.0,
               silencio=SILENCIO),
         Plano("topado", (), (), ((0.0, "roldana"),), minimo=2.5),
@@ -342,11 +357,12 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         # Los cortes de la previa que aprobó Gabriel (24 dic). La izada (3,6 s) empieza desde más lejos, porque desde
         # «bandera-driza» la bandera todavía no se ve; se corta a los 2 s, y el viento sopla cuando termina de subir. La
         # bandera aparece en el corte: si la izada esperara, se vería el nudo sin ella, donde se ató, lejos del asta.
-        Plano("sube", (Voz("uso"),), (Motor("izar", 1.0, espera=0.0, sigue=True),), ((0.0, "asta-medio"),), minimo=2.0,
+        # La voz espera a que esté por llegar arriba, para que el viento sople cuando lo dice.
+        Plano("sube", (Voz("uso", con=("izar", 2.4)),), (Motor("izar", 1.0, espera=0.0, sigue=True),), ((0.0, "asta-medio"),), minimo=2.0,
               sigue=True, pide="viento"),
         Plano("bandera", (), (Motor("viento", 1.0, espera=1.6, sigue=True),), ((0.0, "bandera-driza"),), minimo=2.7,
               pide="viento"),
-        Plano("aguja-en-el-viento", (), (), ((0.0, "aguja-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+        Plano("aguja-en-el-viento", (), (), ((0.0, "aguja-cerca"),), minimo=6.1, silencio=SILENCIO, pide="viento"),
         Plano("nudo-entero", (), (), ((0.0, "aguja"),), minimo=2.0, pide="viento"),
         Plano("lejos", (), (), ((0.0, "bandera-aguja"),), minimo=3.0, pide="viento"),
     ),
@@ -508,7 +524,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               sigue=True),
         Plano("atado-en-el-aire", (), (Motor("en el aire", 1.0, espera=0.0),), ((0.0, "braza-arriba"),), minimo=4.0,
               silencio=SILENCIO),
-        Plano("soltar", (Voz("uso", 1),), (Motor("bajar", 1.0, con=("uso", 1, 0)),), ((0.0, "atado-sube"),), minimo=5.3,
+        # La voz espera a que el atado esté por llegar al suelo, para que la vuelta se deshaga cuando lo dice.
+        Plano("soltar", (Voz("uso", 1, con=("bajar", 3.6)),), (Motor("bajar", 1.0),), ((0.0, "atado-sube"),), minimo=5.3,
               sigue=True),
         Plano("deshacer", (), (Motor("deshacer", 4.0, espera=0.0),), ((0.0, "braza-cerca"),), minimo=6.0, sigue=True),
         Plano("suelta", (), (Motor("soltar", 1.0, espera=0.0),), ((0.0, "braza-suelta"),), minimo=4.7, silencio=SILENCIO),
@@ -571,7 +588,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("por-que", (Voz("por-que"),),
               (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 1, 0)), Motor("paso 6", 3.0, espera=0.0)),
               ((0.0, "amarre-cerca"),), minimo=10.0, cola=0.4),
-        Plano("llenar", (Voz("uso"),), (Motor("paso 7", 2.0, espera=0.0), Motor("llenar", 1.0, espera=0.4)),
+        # «La olla se llena» espera a que se abran las patas y entre la olla.
+        Plano("llenar", (Voz("uso", con="llenar"),), (Motor("paso 7", 2.0, espera=0.0), Motor("llenar", 1.0, espera=0.4)),
               ((0.0, "tripode"),), minimo=6.5, sigue=True),
         Plano("amarre-cargado", (), (), ((0.0, "amarre"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "tripode"), (1.0, "fogon-lejos")), minimo=6.0,
@@ -834,7 +852,7 @@ def _tramo(ap: dict, m: Motor) -> tuple | None:
     de, a = fase(ap, m.de), fase(ap, m.a or m.de)
     if de is None or a is None:
         return None
-    f0, f1 = de[0], a[1]
+    f0, f1 = de[0] + m.segundo, a[1]
     # Entre una fase y la siguiente puede haber un rato quieto: «colocar el toldo» empieza donde termina
     # «tensar la cumbrera», que es lo que se ve al cortar.
     return (m.de, f1 if m.fin else f0, f1, m.vel, m.rampa)
@@ -1014,6 +1032,12 @@ def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, p
         ini, f = dichas[(idea, k)]
         return ini + _clausula(f, c)
 
+    def llega(con) -> float | None:
+        """Cuándo llega el motor a lo que espera una voz (`Voz.con`), o None si la escena no tiene esa fase."""
+        nombre, s = con if isinstance(con, tuple) else (con, 0.0)
+        f = fase(ap, nombre)
+        return cuando(segs, min(f[0] + int(round(s * FPS_MOTOR)), f[1])) if f is not None else None
+
     def corte(p: Plano | None) -> float | None:
         """Cuándo llega el motor a donde empieza el plano (`Plano.empieza`), si lo dice y la escena tiene esa fase."""
         f = fase(ap, p.empieza[0]) if p is not None and p.empieza is not None and ap is not None else None
@@ -1039,9 +1063,8 @@ def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, p
             espera_a = max(espera_a, cur)
         for v in voces_p:
             if v.con is not None and ap is not None:
-                f = fase(ap, v.con)
-                llega = cuando(segs, f[0]) if f is not None else None
-                decir(v.idea, v.frase, max(fin_voz + ENTRE_IDEAS, a + VOZ_PLANO, llega if llega is not None else a))
+                x = llega(v.con)
+                decir(v.idea, v.frase, max(fin_voz + ENTRE_IDEAS, a + VOZ_PLANO, x if x is not None else a))
         fin = max(a + p.minimo, espera_a + (0.1 if espera_a > a else 0.0))
         if voces_p and not p.sigue:
             fin = max(fin, fin_voz + p.cola)
@@ -1097,6 +1120,8 @@ TOMAS = {
         "cumbrera": {"mira": (-280.0, 0.0, 234.0), "dist": 259.0, "elev": 12.0, "giro": 70.0, "alto": 1.4},
         "toldo": {"mira": (-30.0, 30.0, 170.0), "pos": (-780.0, 661.0, 212.0), "alto": 1.7},
         "lona": {"mira": (-40.0, 30.0, 186.0), "pos": (-455.0, 470.0, 112.0), "alto": 1.7},
+        # La de «lona» 2,1 s antes: con lo que gira y se aleja en su plano, termina donde «lona» empieza.
+        "lona-tensa": {"mira": (-40.0, 30.0, 186.0), "pos": (-443.3, 467.13, 113.23), "alto": 1.7},
         # Con el viento la cumbrera cede y el nudo queda unos 6 d más abajo. Empieza con la esquina de la lona
         # que tira del anillo y se acerca al nudo, como en las previas del viento (Gabriel, 30 nov).
         "esquina-viento": {"mira": (-297.0, -1.0, 231.5), "pos": (-266.3, 80.5, 254.5), "alto": 1.3},
@@ -1277,6 +1302,11 @@ TOMAS = {
         # nudo y parecía salir de él (Gabriel, 23 dic).
         "estaca": {"mira": (0.0, -425.0, 48.0), "pos": (-55.7, -455.9, 66.0), "alto": 1.3},
         "estaca-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-33.4, -443.5, 60.0), "alto": 1.3},
+        # Mientras se ata, la cámara ya va despacio hacia donde girará después: así no se detiene para cambiar de sentido.
+        "estaca-gira": {"mira": (0.0, -425.0, 48.0), "pos": (-56.7, -447.9, 65.3), "alto": 1.3},
+        # Las mismas dos, desde el lado de la tienda (a 130°): la diagonal entera, con el firme a un lado y el chicote al otro.
+        "estaca-diagonal": {"mira": (0.0, -425.0, 48.0), "pos": (-40.9, -376.2, 66.0), "alto": 1.3},
+        "estaca-diagonal-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-24.5, -395.8, 60.0), "alto": 1.3},
         "perimetro": {"mira": (200.0, -425.0, 40.0), "angosto": (190.1, -399.3, 40.0), "pos": (-150.0, -560.0, 110.0),
                       "alto": 1.5},
         # En el vertical, más a lo largo de la cuerda (`lado`): así caben la estaca que tiene el nudo y la siguiente, a donde

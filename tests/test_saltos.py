@@ -91,7 +91,6 @@ def test_la_cuerda_que_solo_pasa_de_un_nombre_a_otro_no_salta(spec, mira):
 # quita de aquí. Uno nuevo no se anota: se arregla (casi siempre, con `espera=0.0` en el `Motor` que empieza después del corte).
 YA_VISTOS = {
     "ballestrinque": {"nudo-3", "nudo-4", "nudo-5"},            # la cola aparece hecha en cada estaca: se queda (Gabriel, 24 dic)
-    "as-de-guia": {"lado-poste", "lado-arbol"},                 # al tensar el toldo; se quita al integrar claude/as-de-guia-corte
     "amarre-cuadrado": {"pata-2+travesano-largo-1", "pata-3+travesano-largo-2", "pata-4+travesano-largo-2",
                         "pata-1+travesano-corto-1", "pata-3+travesano-corto-1", "pata-2+travesano-corto-2",
                         "pata-4+travesano-corto-2"},            # las otras juntas de la mesa, de lejos y en cámara rápida
