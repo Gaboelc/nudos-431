@@ -35,7 +35,7 @@ import json
 import os
 import re
 import unicodedata
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -132,6 +132,23 @@ VOZ = Voz("gabriel-estudio", referencia="entradas/_voz/gabriel-estudio.wav",
           texto_referencia=("Usa una de seis a diez milímetros de grosor que no sea rígida. Verificación se ve "
                             "una sola vuelta con el chicote atravesándola."),
           restaurar=True, etiqueta="Gabriel, como de estudio")
+
+# Las líneas cuya toma eligió Gabriel de oído, porque las que se eligen solas no salieron bien: el texto,
+# tal cual en la especificación, y el número de la toma (1, la primera, con la semilla de VOZ; 2, la de la
+# semilla siguiente…). Solo valen para VOZ: si cambia la voz, se vacía. Si cambia el texto, la línea vuelve a
+# elegirse sola, y tests/test_voz.py avisa que esa toma sobra. Lo que no está aquí sale igual que siempre.
+TOMAS_FIJAS: dict[str, int] = {}
+
+
+def toma_fija(texto: str, voz: Voz) -> int | None:
+    """El número de la toma fija de `texto` (TOMAS_FIJAS), o None si se elige sola."""
+    return TOMAS_FIJAS.get(" ".join(texto.split())) if voz == VOZ else None
+
+
+def con_su_toma(texto: str, voz: Voz) -> Voz:
+    """La voz que dice `texto`: con la semilla de su toma fija, o `voz` misma si no tiene."""
+    n = toma_fija(texto, voz)
+    return voz if n is None else replace(voz, semilla=voz.semilla + n - 1)
 
 
 # --------------------------------------------------------------------------
@@ -810,13 +827,14 @@ def decir(pedidos: list[tuple[str, Voz]], proveedor: Proveedor | None = None, av
 
 def en_cache(textos: list[str], voz: Voz, proveedor: Proveedor | None = None) -> list[Locucion | None]:
     """Las locuciones de estos textos que ya están en el caché (la primera toma, con la semilla de
-    la voz), sin generar nada: None las que faltan. Sirve para saber cuánto duran sin la tarjeta."""
+    la voz, o la fija si la línea tiene una), sin generar nada: None las que faltan. Sirve para saber
+    cuánto duran sin la tarjeta."""
     prov = proveedor or PROVEEDORES[voz.proveedor]()
-    hv = prov.huella_voz(voz)
+    hv = {v: prov.huella_voz(v) for v in {voz, *(con_su_toma(t, voz) for t in textos)}}
     cache = carpeta_cache()
     out = []
     for t in textos:
-        h = _huella(VERSION, prov.huella(), hv, texto_dicho(para_decir(t)))
+        h = _huella(VERSION, prov.huella(), hv[con_su_toma(t, voz)], texto_dicho(para_decir(t)))
         meta_ruta, wav = cache / f"{h}.json", cache / f"{h}.wav"
         if not (meta_ruta.exists() and wav.exists()):
             out.append(None)
@@ -830,8 +848,8 @@ def en_cache(textos: list[str], voz: Voz, proveedor: Proveedor | None = None) ->
 
 def locuciones(textos: list[str], voz: Voz, proveedor: Proveedor | None = None, aviso=print,
                alineador: Alineador | None | bool = None) -> list[Locucion]:
-    """Cada texto dicho por una voz (ver `decir`)."""
-    return decir([(t, voz) for t in textos], proveedor, aviso, alineador)
+    """Cada texto dicho por una voz (ver `decir`), con su toma fija si tiene (`con_su_toma`)."""
+    return decir([(t, con_su_toma(t, voz)) for t in textos], proveedor, aviso, alineador)
 
 
 # --------------------------------------------------------------------------
@@ -868,14 +886,13 @@ def locuciones_sin_titubeos(textos: list[str], voz: Voz, intentos: int = 3, prov
     `intentos` tomas. Una toma es mala si titubea (`titubeos`) o si no pasa `revisar`, que recibe
     los textos y sus locuciones y dice cuáles están bien (por ejemplo, con el reconocimiento de
     voz). Queda la mejor: primero la que pasa `revisar`, después la que titubea menos; a igualdad,
-    la primera. Sale igual cada vez: las tomas se piden en orden y quedan en el caché."""
-    from dataclasses import replace
-
+    la primera. Sale igual cada vez: las tomas se piden en orden y quedan en el caché. Una línea con
+    su toma fija (TOMAS_FIJAS) se queda con esa: ni se revisa ni se repite."""
     def notas(idx, ls):
         bien = revisar([textos[i] for i in idx], [ls[i] for i in idx]) if (revisar and idx) else [True] * len(idx)
         return {i: (0 if b else 1, len(titubeos(ls[i]))) for i, b in zip(idx, bien)}
     locs = locuciones(textos, voz, proveedor, aviso, alineador)
-    nota = notas(list(range(len(textos))), locs)
+    nota = notas([i for i, t in enumerate(textos) if toma_fija(t, voz) is None], locs)
     for k in range(1, intentos):
         malas = [i for i, n in nota.items() if n != (0, 0)]
         if not malas:
