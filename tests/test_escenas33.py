@@ -3109,8 +3109,12 @@ def test_que_escenas_de_los_33_entran_al_video():
     from nudos import RAIZ
     from nudos import escenas33 as E33
     from nudos.spec import cargar
-    assert E33.EN_EL_VIDEO == {"driza-en-la-roldana", "linterna-en-la-entrada", "perimetro-de-estacas"}
-    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"ballestrinque", "ocho", "presilla-de-alondra"}
+    assert E33.EN_EL_VIDEO == {"driza-en-la-roldana", "linterna-en-la-entrada", "perimetro-de-estacas",
+                               "viento-al-arbol"}
+    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"ballestrinque",
+                                                                                              "media-llave-y-dos-cotes",
+                                                                                              "ocho",
+                                                                                              "presilla-de-alondra"}
 
 
 def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):
