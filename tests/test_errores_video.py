@@ -275,6 +275,27 @@ def test_con_dos_frases_el_uso_empieza_con_lo_que_dice_que_pasa():
     assert corto["vA"] == 1.0 and [f.texto for _, f in corto["frases"]] == [f1.texto, f2.texto, f3.texto]
 
 
+def test_la_cuarta_frase_espera_al_uso_bien_hecho():
+    """La liberación rápida bien hecha aguanta y se suelta con el chicote: hay que decirlo cuando se ve (24 dic). Todo lo
+    demás queda igual que sin ella, y el plano dura lo que dura decirla."""
+    from pathlib import Path
+    spec, err = cargar(ESLINGA), _eslinga()
+    tres, cuatro = "Ese es el error. Nada lo sujeta, y se suelta. Hazlo bien.", " Bien hecho, aguanta, y se suelta cuando tiras del chicote."
+    a, b = (MO._horario_errores(spec, err, _tramos(spec), _voz(t), 100.0) for t in (tres, tres + cuatro))
+    assert [t for t, _ in b["frases"][:3]] == [t for t, _ in a["frases"]] and b["planos"] == a["planos"]
+    assert all(a[k] == b[k] for k in ("tA", "tB", "tC", "tD0", "tE", "sE", "dE", "tF")) and b["tarjetas"][0] == a["tarjetas"][0]
+    t4, f4 = b["frases"][3]
+    assert f4.texto == cuatro.strip() and t4 == pytest.approx(dict(b["planos"])["bien"] + 0.2)
+    assert b["ultima_voz"] == pytest.approx(t4 + MO._fin_palabras(f4)) and b["fin"] == a["fin"] > b["ultima_voz"]
+    corto = MO._horario_errores(spec, _eslinga(bien=1.0), _tramos(spec), _voz(tres + cuatro), 100.0)
+    assert corto["fin"] == pytest.approx(corto["ultima_voz"] + 0.3)
+    # Ningún otro error con movimiento tiene una cuarta frase: su horario no cambia.
+    for y in sorted((Path(MO.__file__).parents[1] / "specs").glob("*.yaml")):
+        e = cargar(y.stem).error
+        if e is not None and e.uso != "ninguno" and y.stem != "nudo-de-liberacion-rapida":
+            assert len(MO.frases(_voz(e.voz or e.texto))) <= 3, y.stem
+
+
 def test_un_error_de_dos_frases_se_corta_donde_dice_lo_que_pasa():
     corta = lambda texto: [f.texto for f in MO._en_tres(MO.frases(_voz(texto)))]   # noqa: E731
     assert corta("El error es ese: se suelta, y cae. Hazlo bien.") == ["El error es ese:", "se suelta, y cae.", "Hazlo bien."]
