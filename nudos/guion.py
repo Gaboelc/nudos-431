@@ -310,21 +310,11 @@ def _de_la_ficha(p, total: int) -> str:
     return f"Paso {p.n} de {total}. {p.titulo.rstrip('.')}. {' '.join(p.texto.split())}"
 
 
-def pasos_del_video(spec) -> list:
-    """Los pasos que cuenta el video, con su voz y su tarjeta: todos, salvo el último si corta las puntas
-    (`animar.CORTA`), que va solo en la ficha impresa (Gabriel, 9 dic: «Sí, en el 6»)."""
-    from types import SimpleNamespace
-
-    from .animar import _sin_corte
-    return _sin_corte(SimpleNamespace(spec=spec, pasos=spec.pasos))
-
-
 def partes(spec) -> list[Parte]:
     """El video entero, frase por frase, en el orden de los capítulos. Un paso sin `voz` va con el
     texto de su ficha (y `falta`), para que la duración estimada no quede corta."""
     v = spec.video
-    pasos = pasos_del_video(spec)
-    total = len(pasos)
+    total = len(spec.pasos)
     out = []
     if v.apertura:
         out.append(Parte("apertura", "apertura", v.apertura,
@@ -333,7 +323,7 @@ def partes(spec) -> list[Parte]:
     if v.materiales:
         out.append(Parte("materiales", "materiales", v.materiales,
                          {"tipo": "materiales", "texto": spec.materiales or ""}, MARGEN["materiales"]))
-    for p in pasos:
+    for p in spec.pasos:
         out.append(Parte("pasos", f"paso-{p.n}", p.voz or _de_la_ficha(p, total),
                          {"tipo": "paso", "n": p.n, "total": total, "titulo": p.titulo}, MARGEN["pasos"],
                          falta=not p.voz))
@@ -394,13 +384,12 @@ def reel(spec, por_que: bool | None = None) -> list[Parte]:
         sin, con = (sum(estimar(p.voz) + p.margen for p in reel(spec, x)) for x in (False, True))
         por_que = lleva_por_que(sin, con)
     v = spec.video
-    pasos = pasos_del_video(spec)
-    total = len(pasos)
+    total = len(spec.pasos)
     out = []
     gancho = v.reel.gancho or (_frase(v.apertura, dos_puntos=True) if v.apertura else spec.nombre + ".")
     out.append(Parte("apertura", "gancho", gancho, {"tipo": "nombre", "nombre": spec.nombre},
                      MARGEN_REEL["apertura"]))
-    for p in pasos:
+    for p in spec.pasos:
         out.append(Parte("pasos", f"paso-{p.n}", p.titulo.rstrip(".") + ".",
                          {"tipo": "paso", "n": p.n, "total": total, "titulo": p.titulo}, MARGEN_REEL["pasos"]))
     if spec.error is not None:
@@ -452,7 +441,7 @@ def problemas(spec) -> list[str]:
     for campo, valor in (("apertura", v.apertura), ("cierre", v.cierre)):
         if not valor:
             out.append(f"falta «video.{campo}»")
-    sin_voz = [p.n for p in pasos_del_video(spec) if not p.voz]
+    sin_voz = [p.n for p in spec.pasos if not p.voz]
     if sin_voz:
         out.append(f"falta la «voz» de los pasos {', '.join(map(str, sin_voz))}")
     if not v.verificacion:

@@ -1,5 +1,5 @@
 """El video y el reel de cada nudo se montan enteros, con las voces estimadas y sin Blender ni el motor: lo que falle aquí
-fallaría el día del 4K. El refuerzo de cabo termina en el paso 6, y su montaje buscaba la pose del 7 (`KeyError: 7`, 23 dic)."""
+fallaría el día del 4K. El atado del refuerzo de cabo termina en el paso 6, y el montaje buscaba la pose del 7 (23 dic)."""
 import json
 
 import numpy as np
@@ -8,6 +8,7 @@ import pytest
 from nudos import guion as G
 from nudos import montaje as M
 from nudos import video as V
+from nudos.cortado import corta
 
 from conftest import modelados
 
@@ -55,36 +56,71 @@ def _montajes(modelo, tramos) -> list:
 def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
     modelo = modelos[slug]
     tramos = _tramos_atados(slug)
-    pasos = [p.n for p in G.pasos_del_video(modelo.spec)]
-    # El atado llega hasta el último paso que cuenta la voz, y no más allá.
-    assert max(t.n for t in tramos if t.modo != "apretar") == pasos[-1]
+    pasos = [p.n for p in modelo.spec.pasos]
+    # El atado llega hasta el último paso, o hasta el de antes si ese corta las puntas.
+    assert max(t.n for t in tramos if t.modo != "apretar") == pasos[-1] - corta(modelo)
     for mo in _montajes(modelo, tramos):
         assert [(t["n"], t["total"]) for t in mo.tarjetas if t["tipo"] == "paso"] == [(n, len(pasos)) for n in pasos]
         assert [d.clave for d in mo.dichos if d.clave.startswith("paso-")] == [f"paso-{n}" for n in pasos]
         assert all(np.isfinite(c.camara["pos"]).all() for c in mo.cuadros[::60])
 
 
-def test_solo_el_refuerzo_de_cabo_deja_un_paso_para_la_ficha(modelos):
-    for slug in modelados():
-        spec = modelos[slug].spec
-        fuera = [p.hasta for p in spec.pasos if p not in G.pasos_del_video(spec)]
-        assert fuera == (["cortar"] if slug == "refuerzo-de-cabo" else []), slug
+def test_solo_el_refuerzo_de_cabo_corta_las_puntas(modelos):
+    assert [s for s in modelados() if corta(modelos[s])] == ["refuerzo-de-cabo"]
 
 
-def test_el_video_del_refuerzo_de_cabo_termina_en_el_paso_6(modelos):
-    """Ni la voz ni la tarjeta del 7 («Corta las puntas»), las demás dicen «de 6», y el nudo terminado es la pose del 6
-    (Gabriel, 9 dic: «Sí, en el 6»). Con las poses de la especificación, sin nada guardado."""
+def test_el_refuerzo_de_cabo_termina_con_las_puntas_cortadas(modelos):
+    """Gabriel, 23 dic: «Puntas cortadas». Después del 6, un corte de toma, y el 7 va quieto, con su voz y su tarjeta; del 7
+    al cierre, y en la apertura, la cuerda es la del final del 6 sin lo que asoma, y las vueltas no se mueven. Con las poses de
+    la especificación, sin nada guardado."""
+    from nudos.anfitrion import solido
     from nudos.animar import poses_atado
+    from nudos.cortado import cuerda_cortada
     modelo = modelos["refuerzo-de-cabo"]
     PP = poses_atado(modelo)
+    assert [p.n for p in PP] == [1, 2, 3, 4, 5, 6]
+    Y, h = PP[-1].puntos, PP[-1].h
+    corte = cuerda_cortada(modelo, PP[-1])
+    i = int(round(corte.quitado / h))
+    j = i + len(corte.puntos)
+    assert corte.n == 7 and np.array_equal(corte.puntos, Y[i:j])
+    assert 20 < i * h < 24 and 12 < (len(Y) - j) * h < 16            # el extremo corto y el chicote
+    # Cada punta queda debajo de una vuelta: otra cuerda le pasa justo por fuera, a un grueso.
+    x, a, r = solido(modelo.spec.anfitrion).cilindricas(corte.puntos)
+    for k in (0, len(x) - 1):
+        da = np.abs((a - a[k] + np.pi) % (2 * np.pi) - np.pi)
+        encima = (np.hypot(x - x[k], 3.5 * da) < 0.3) & (r > r[k] + 0.7)
+        assert encima.any(), k
+
+    for partes in (G.partes(modelo.spec), G.reel(modelo.spec)):
+        assert [p.tarjeta["total"] for p in partes if p.capitulo == "pasos"] == [7] * 7
     tramos = [V.Tramo(B.n, "mano", [A.puntos, A.puntos, B.puntos], {}, [], {}, [A.visible, A.visible, B.visible])
               for A, B in zip(PP[:-1], PP[1:])]
-    for partes in (G.partes(modelo.spec), G.reel(modelo.spec)):
-        assert [p.tarjeta["total"] for p in partes if p.capitulo == "pasos"] == [6] * 6
-        assert not any("al ras" in p.voz or "Corta las" in p.voz for p in partes)
     for mo in _montajes(modelo, tramos):
-        assert [(t["n"], t["total"]) for t in mo.tarjetas if t["tipo"] == "paso"] == [(n, 6) for n in range(1, 7)]
-        assert np.allclose(mo.cuadros[-1].X, PP[-1].puntos)
+        q = next(p for p in mo.planos if p.tipo == "corte")
+        antes = next(p for p in mo.planos if p.tipo == "pasos")
+        siete = next(t for t in mo.tarjetas if t["tipo"] == "paso" and t["n"] == 7)
+        voz = next(d for d in mo.dichos if d.clave == "paso-7")
+        assert antes.hasta == q.desde and abs(q.desde / mo.fps - siete["desde"]) <= 0.5 / mo.fps + 1e-9
+        assert q.desde / mo.fps < voz.t and voz.fin < q.hasta / mo.fps
+        assert np.array_equal(mo.cuadros[q.desde - 1].X, Y)
+        for c in mo.cuadros[q.desde:q.hasta]:
+            assert c.paso == 7 and np.array_equal(c.X, corte.puntos)
+        # Es otra toma, más cerca, y la cámara no da más saltos.
+        lejos = [np.linalg.norm(np.subtract(c.camara["pos"], c.camara["target"])) for c in mo.cuadros[q.desde - 1:q.hasta]]
+        assert lejos[1] < 0.9 * lejos[0] and np.abs(np.diff(lejos[1:])).max() < 0.1
+        for c in mo.cuadros:
+            if c.capitulo in ("apertura", "verificacion", "seguridad", "cierre"):
+                assert np.array_equal(c.X, corte.puntos), c.capitulo
+        # El cierre mira el cabo atravesado: de punta se veían los dos cortes.
+        cierre = mo.cuadros[next(p.desde for p in mo.planos if p.tipo == "cierre")].camara
+        assert abs(cierre["pos"][1] - cierre["target"][1]) > 1.4 * abs(cierre["pos"][0] - cierre["target"][0])
+    # «Vueltas apretadas» mira lo mismo que antes, sin lo que se cortó.
+    P = {**{p.n: p for p in PP}, 7: corte}
+    a, b = M.region_mira(modelo, P, "seno-vueltas")
+    c, d = M._en_el_terminado(P, corte.puntos, None, (a, b))
+    assert a < corte.quitado and c == 0.0 and d == pytest.approx(b - corte.quitado)
+    assert np.array_equal(corte.puntos[int(round(d / h))], Y[int(round(b / h))])
 
 
 def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):

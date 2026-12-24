@@ -186,9 +186,9 @@ def _siguiente(spec) -> str:
 
 def horizontal(spec, otro=None) -> tuple[list[dict], list[tuple[str, float]]]:
     """La secuencia de muestra del video horizontal y dónde empieza cada parte, para saltar."""
-    from .guion import NOMBRES, pasos_del_video, url
+    from .guion import NOMBRES, url
     v = spec.video
-    total = len(pasos_del_video(spec))
+    total = len(spec.pasos)
     tarjetas, saltos = [], []
 
     def marca(nombre, t):
@@ -251,9 +251,9 @@ def horizontal(spec, otro=None) -> tuple[list[dict], list[tuple[str, float]]]:
 def vertical(spec) -> tuple[list[dict], list[tuple[str, float]]]:
     """La secuencia de muestra del reel: el gancho, los primeros pasos, el error y el cierre, con los
     subtítulos de cada frase palabra por palabra."""
-    from .guion import pasos_del_video, reel, url
+    from .guion import reel, url
     partes = {p.clave: p for p in reel(spec)}
-    total = len(pasos_del_video(spec))
+    total = len(spec.pasos)
     tarjetas, saltos, dichas = [], [("Gancho", 0.0)], []
     gancho = partes["gancho"].voz
     tarjetas.append({"tipo": "nombre", "desde": 0.3, "hasta": 4.4, "nombre": spec.nombre, "sub": GRUPO})

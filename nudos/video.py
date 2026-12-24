@@ -1050,11 +1050,10 @@ def titulos(modelo, formatos: list[str]) -> dict[tuple[str, int], Image.Image]:
     cada formato, dibujada por Edge con las fuentes del sitio sobre fondo transparente."""
     from .exportar import SITIO
     from .ficha import terminos_encontrados
-    from .guion import pasos_del_video
     from .imprimir import chrome
     spec = modelo.spec
-    textos = {p.n: p.titulo for p in pasos_del_video(spec)}
-    total = len(textos)
+    total = len(spec.pasos)
+    textos = {p.n: p.titulo for p in spec.pasos}
     malos = terminos_encontrados(" ".join([spec.nombre, *textos.values()]))
     if malos:
         raise VideoError(f"{spec.slug}: el título usa términos de sección: {', '.join(malos)}")
