@@ -35,6 +35,9 @@ BAJA = 24              # px que baja la tarjeta: queda a 52 del borde
 ENTERA = 4.0           # s: lo menos que se ve quieta y completa
 ESPERA = 2.0           # s: lo más que se hace esperar, si arriba cabe todo el paso
 ENTRA, SALE = 0.7, 0.22       # s: lo que tarda en asentarse y en irse (ENTRADA y SALIDA de tarjetas.js)
+# Los nudos en que la tarjeta se aparta también del firme que solo se dibuja (`video.FIRME_SIGUE`): en el nudo aguja, 1 y 2, lo
+# tapaba todo el paso. En los demás solo cuenta la cuerda atada, como cuando Gabriel aprobó sus previas.
+FIRME_ENTERO = {"nudo-aguja"}
 REEL_CHICA = True      # la tarjeta chica del reel y el nudo más abajo: en False, los dos como antes
 NUDO_ABAJO = 50        # px de CSS; con más, el nudo llega a los subtítulos
 CUENTAS = ("resaltada", "otra", "numeros", "palo")
@@ -196,9 +199,11 @@ def tapados(mo, t: dict, cajas_: dict, css, palo: np.ndarray) -> dict:
     return {e: {k: round(v, 1) if isinstance(v, float) else v for k, v in {**m, "px_por_d": px}.items()} for e, m in out.items()}
 
 
-def cuadros_del_paso(mo, t: dict, css, palo: np.ndarray) -> list[tuple]:
-    """Cada CADA_ROCE s del paso: la cuerda en la pantalla, su radio ahí, los números de vuelta y lo que se ve del palo."""
-    from .video import _mirar, visto
+def cuadros_del_paso(mo, t: dict, css, palo: np.ndarray, firme: bool = False) -> list[tuple]:
+    """Cada CADA_ROCE s del paso: la cuerda en la pantalla (con `firme`, también la que solo se dibuja), su radio ahí, los
+    números de vuelta y lo que se ve del palo."""
+    from .video import _mirar, dibujada, visto
+    cuerda = dibujada if firme else visto
     numeros: dict[int, list] = {}
     for v in mo.tarjetas:
         for t0, x, y in v["ruta"] if v["tipo"] == "vuelta" else ():
@@ -207,7 +212,7 @@ def cuadros_del_paso(mo, t: dict, css, palo: np.ndarray) -> list[tuple]:
     out = []
     for i in range(int(t["desde"] * mo.fps), min(len(mo.cuadros), int(t["hasta"] * mo.fps)), int(CADA_ROCE * mo.fps)):
         c = mo.cuadros[i]
-        X = np.asarray(visto(c, mo.h)[0], float)
+        X = np.asarray(cuerda(c, mo.h)[0], float)
         M = _mirar(np.asarray(c.camara["pos"], float), np.asarray(c.camara["target"], float))
         hondo = -((X - M[:3, 3]) @ M[:3, :3])[:, 2]
         P = proyectar(c.camara, palo, css) if len(palo) else palo[:, :2]
@@ -281,7 +286,7 @@ def cajas(tarjetas: list[dict], formato: str, css, guardar: Path) -> dict[str, l
     return hechas[formato]["cajas"]
 
 
-def medir(mo, mallas: list[dict], guardar: Path) -> dict[int, dict]:
+def medir(mo, mallas: list[dict], guardar: Path, firme: bool = False) -> dict[int, dict]:
     """Por paso: las dos cajas, lo que tapa la tarjeta de `antes`, lo que tapa ajustada en cada lado (`por`) y el lado. Si
     la cuerda la toca, también el «arreglo», o None si no lo hay."""
     from .video import FORMATOS
@@ -299,7 +304,7 @@ def medir(mo, mallas: list[dict], guardar: Path) -> dict[int, dict]:
     if css[0] > css[1] or REEL_CHICA:
         for t in ts:
             v = out[t["n"]]
-            bien, libres = sin_roce(cuadros_del_paso(mo, t, css, palo), v["ajustada"], v["lado"], css)
+            bien, libres = sin_roce(cuadros_del_paso(mo, t, css, palo, firme), v["ajustada"], v["lado"], css)
             if not bien:
                 v["arreglo"] = arreglo(libres, v["lado"])
     return out
@@ -314,7 +319,7 @@ def poner(modelo, mo, mallas: list[dict], guardar: Path | None = None, aviso=pri
     slug = modelo.spec.slug
     if slug in PILOTOS_HECHOS:
         return
-    lados = medir(mo, mallas, guardar or carpeta_cuadros(slug) / "cajas-paso.json")
+    lados = medir(mo, mallas, guardar or carpeta_cuadros(slug) / "cajas-paso.json", slug in FIRME_ENTERO)
     ancho, alto = FORMATOS[mo.formato]["css"]
     for t in mo.tarjetas:
         if t["tipo"] != "paso":

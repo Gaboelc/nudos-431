@@ -1,6 +1,7 @@
 """El video y el reel de cada nudo se montan enteros, con las voces estimadas y sin Blender ni el motor: lo que falle aquí
 fallaría el día del 4K. El atado del refuerzo de cabo termina en el paso 6, y el montaje buscaba la pose del 7 (23 dic)."""
 import json
+import math
 
 import numpy as np
 import pytest
@@ -215,9 +216,13 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
               if c.capitulo == "pasos" and c.paso in pasos and c.fase == "pausa"]
     assert {c.paso for _, c in pausas} == pasos
     for s, c in pausas:
-        xy = lado.proyectar(c.camara, V.visto(c, h)[0], css)
+        # La cuerda que se dibuja, con su grueso y con el firme de más, no roza la tarjeta.
+        X = V.dibujada(c, h)[0]
+        d = float(np.linalg.norm(np.subtract(c.camara["pos"], c.camara["target"])))
+        radio = 0.5 * css[1] / 2 / (d * math.tan(math.radians(c.camara["fov"]) / 2))
+        xy = lado.proyectar(c.camara, X, css)
         for caja in (caja for desde, hasta, caja in tarjetas if desde <= s < hasta):
-            assert not lado.dentro(xy, caja).any(), (c.paso, round(s, 1), caja)
+            assert lado.al_aire(xy, np.full(len(X), radio), caja) > 0, (c.paso, round(s, 1), caja)
         for X, borde in ((V.puntas_vistas(c.X, h, P[c.paso]), 40), (V.lo_atado(P, c.paso, c.X, m.spec.plantilla is not None), 0)):
             q = lado.proyectar(c.camara, X, css)
             assert (q > borde).all() and (np.array(css) - q > borde).all(), (c.paso, borde, q.min(axis=0), q.max(axis=0))
