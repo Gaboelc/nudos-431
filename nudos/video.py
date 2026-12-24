@@ -92,9 +92,14 @@ ENCUADRE_MARGEN = 3.0      # d
 # solo del dibujo de la mesa del estudio: el atado, el sonido, la mesa y las tarjetas quedan igual (`montaje._firme_que_sigue`).
 # En el tensor no se puede: el chicote se ató pasando por donde iría el firme, y del paso 2 al 6 se meterían uno en otro.
 FIRME_SIGUE = {"ocho-doble", "silla-de-bombero", "as-de-guia-espanol", "mariposa-alpina", "nudo-aguja", "vuelta-de-braza",
-               "media-llave-y-dos-cotes", "vuelta-de-cornamusa"}
+               "media-llave-y-dos-cotes", "vuelta-de-cornamusa", "fugitivo", "margarita", "arnes-de-hombre"}
 FIRME_PASA = 6.0           # d que sigue más allá de donde llegó la cuerda: la mesa tiene 10 (`aspecto._escenario`)
-FIRME_PASA_MAS = {"nudo-aguja": 8.0}          # con 6, en el paso 3 el comienzo rozaba el borde del cuadro
+# Con 6, el comienzo todavía se veía un rato: en el nudo aguja 3, al borde del cuadro; en el fugitivo y el arnés, en el reel.
+FIRME_PASA_MAS = {"nudo-aguja": 8.0, "fugitivo": 8.0, "arnes-de-hombre": 8.0}
+# Los pasos en que el motor enroscó el comienzo del firme, suelto en la mesa: en el constrictor 5, sus primeros 2,5 d se doblaban
+# en U 1,5 s (24 dic). Se arregla solo el dibujo (`montaje._firme_sin_gancho`): los primeros GANCHO_LARGO d.
+FIRME_GANCHO = {"constrictor": 5}
+GANCHO_LARGO = 6.0
 FIRME_EMPALME = 3.0        # d desde el nodo 0: dan hacia dónde sigue, y en ellos baja hasta quedar apoyado en la mesa
 FIRME_BAJA = 4.0           # d, el radio con que baja el que sale alto: en la vuelta de braza, a 6 d, sobre el tronco
 # Cuánto se acerca la toma al empezar y al terminar el paso, cuando entera (1) no se puede; 0 es la de antes. En la silla 7 y el
