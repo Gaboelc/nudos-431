@@ -1,6 +1,9 @@
 # Las formas de los otros errores, para verlos quietos en el video. Sus textos, en specs/vuelta-de-cornamusa.yaml.
-# El error principal se mira del otro lado: desde el de la ficha, la diagonal tapa el cruce que cambia.
-error: {giro: 180}
+# El error principal se mira del otro lado: desde el de la ficha, la diagonal tapa el cruce que cambia. Y de cerca: con el
+# encuadre de la ficha, en el reel ese cruce casi no se notaba.
+error:
+  encuadre: {x: [-6, 5], y: [-4.5, 4.5]}
+  giro: 180
 formas:
   # La primera pasada, bajo el cuerno que queda del lado del firme.
   - titulo: Empezar por el cuerno cercano

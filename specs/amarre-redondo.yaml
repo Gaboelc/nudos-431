@@ -208,6 +208,8 @@ error:
   falla: >-
     Se tira de un palo a lo largo: con el amarre flojo, se corre respecto al otro. Después, el
     amarre bien hecho no se mueve con el mismo tirón.
+  # Una mano se lleva el palo de atrás a lo largo (nudos/palos_en_uso.py).
+  uso: empujar
   otros:
     - titulo: Sin ahorcados
       texto: >-

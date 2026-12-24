@@ -100,10 +100,11 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
 def _fallas_con_cuerpos(modelo, terminado, visible, aviso=print) -> dict[str, dict]:
     """Las fallas con cuerpos que se mueven (nudos/fallas.py): la del error, y las de los otros errores."""
     from . import fallas as F
+    from . import palos_en_uso
     spec = modelo.spec
     out = {}
     t = time.time()
-    bien, mal = F.falla(spec, modelo, terminado, visible)
+    bien, mal = (palos_en_uso if palos_en_uso.va_aqui(spec) else F).falla(spec, modelo, terminado, visible)
     for nombre, u in (("falla-bien", bien), ("falla-mal", mal),
                       *((f"falla-{k}", u) for k, u in F.otros(spec, modelo).items())):
         out[nombre] = _pieza(u.X, u.fases, u.fallas, u.medidas, manos=u.manos, extra={"movimientos": u.movimientos})

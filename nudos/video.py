@@ -324,7 +324,7 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
     `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
     from . import fallas as con_cuerpos
-    from . import firme_acostado
+    from . import firme_acostado, palos_en_uso
     from .animar import animar_error, falla, pasos_con_error, terminar_con_error
     spec = modelo.spec
     if spec.error is None or spec.error.uso not in USOS_DEL_MOTOR:
@@ -362,7 +362,8 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
         visible = {"error": list(map(float, e.visible)),
                    "terminar": [float(tramos[0].visible[0]), *(float(u) for tr in tramos for u in tr.visible[1:])]}
     if spec.error.uso in con_cuerpos.USOS:
-        bien, mal = con_cuerpos.falla(spec, modelo, T[-1], visible["terminar"][-1] if visible else None)
+        quien = palos_en_uso if palos_en_uso.va_aqui(spec) else con_cuerpos
+        bien, mal = quien.falla(spec, modelo, T[-1], visible["terminar"][-1] if visible else None)
         otras = con_cuerpos.otros(spec, modelo)
     else:
         poste = falla_en_el_poste(spec)
@@ -395,6 +396,7 @@ def huella_errores(modelo) -> tuple[str, list | None] | None:
     """La huella del error atado de `errores` y el resaltado de su pose: la de las poses, la del error (`pose_error`), su
     texto y el código del atado. None si el error no se puede trazar."""
     from . import fallas as con_cuerpos
+    from . import palos_en_uso
     from .animar import poses_atado
     pe = pose_error_guardada(modelo)
     if pe is None:
@@ -404,6 +406,8 @@ def huella_errores(modelo) -> tuple[str, list | None] | None:
     huella = _huella(*[p.puntos for p in poses_atado(modelo)], puntos, str(spec.error), codigo_atar())
     if spec.error.uso in con_cuerpos.USOS:
         huella = _huella(huella, _codigo(*CODIGO_FALLAS))
+        if palos_en_uso.va_aqui(spec):
+            huella = _huella(huella, _codigo("nudos/palos_en_uso.py"))
     elif (poste := falla_en_el_poste(spec)) is not None:
         huella = _huella(huella, _codigo(*poste[1]))
         if hasattr(poste[0], "apretado") and modelo.apretado is not None:     # su falla parte del nudo apretado

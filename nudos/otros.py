@@ -25,6 +25,7 @@ CAMPOS = {"titulo", "paso", "bien", "como", "corta", "trazado", "secuencia", "se
           "metodo", "encuadre"}
 MANERAS = ("como", "corta", "trazado", "metodo")
 MISMO_LUGAR = 0.5            # d
+CERCA, SE_JUNTAN = 1.6, 8.0  # d: si terminan a menos de CERCA, las dos colas se juntan en los primeros SE_JUNTAN d
 TERMINADO = "terminado"      # `bien`: se compara con el nudo ya apretado, y no con el paso
 
 
@@ -324,11 +325,20 @@ def _trazadas(p, r) -> tuple[np.ndarray, tuple | None, np.ndarray | None]:
 def con_su_cola(p, q) -> np.ndarray:
     """La cuerda de la pose p, un paso con el error, con la cola de q, el mismo paso bien hecho, si las dos terminan en el
     mismo lugar: solo se distingue lo que el error cambia. Acostada derecho después de la punta, la de p puede atravesar
-    otra cuerda: en el pescador, la de la azul pasaba por dentro de la vuelta de la crema (23 dic)."""
+    otra cuerda: en el pescador, la de la azul pasaba por dentro de la vuelta de la crema (23 dic).
+    Si terminan cerca, pero no en el mismo lugar, se junta con ella de a poco, sin bajar más que las dos (la mesa): en el
+    ballestrinque doble, el error acaba 1,5 d más abajo, y su cola salía derecho mientras la del bien hecho se doblaba."""
     X, fin = np.array(p.puntos, float), q.tramo_ficha()[1]
     corre = X[fin] - q.puntos[fin]
-    if q.bolsa is None and len(X) == len(q.puntos) and np.linalg.norm(corre) < MISMO_LUGAR:
-        X[fin + 1:] = q.puntos[fin + 1:] + corre
+    lejos = np.linalg.norm(corre)
+    if q.bolsa is None and len(X) == len(q.puntos) and lejos < CERCA:
+        cola = np.array(q.puntos[fin + 1:], float)
+        if lejos < MISMO_LUGAR or not len(cola):
+            X[fin + 1:] = cola + corre
+        else:
+            s = np.arange(1, len(cola) + 1) * p.h / SE_JUNTAN
+            X[fin + 1:] = cola + (0.5 + 0.5 * np.cos(np.pi * np.minimum(s, 1.0)))[:, None] * corre
+            X[fin + 1:, 2] = np.maximum(X[fin + 1:, 2], min(X[fin, 2], cola[:, 2].min()))
     return X
 
 

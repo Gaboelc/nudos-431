@@ -212,9 +212,10 @@ error:
     fuerte al ahorcar cada hueco.
   # Lo que se ve en el video (T22): el amarre flojo y lo que le pasa al usarlo.
   falla: >-
-    Se abren las patas con una olla colgada: con el amarre flojo, los palos resbalan, y las
-    patas se abren hasta que el trípode baja. Después, el amarre bien hecho sostiene el trípode
-    con la misma olla.
+    Una mano abre la pata del medio: con el amarre flojo, se levanta de golpe y resbala.
+    Después, en el amarre bien hecho no resbala con el mismo empujón.
+  # Acostado, como se amarra: una mano levanta el pie de la pata del medio (nudos/palos_en_uso.py).
+  uso: empujar
   otros:
     - titulo: Sin ahorcados
       texto: >-
