@@ -1,7 +1,8 @@
-"""El libro impreso (fase 6). Hoy arma el material inicial (T11): la portada, la seguridad, el
-índice, «Cómo leer una ficha» y el glosario. Las fichas y los anexos se le juntan en T12 y T13.
+"""El libro impreso (fase 6), entero y en un solo PDF: la portada, la seguridad, el índice, «Cómo
+leer una ficha», el glosario, las 36 fichas, los anexos y el colofón.
 
-Lo arma Edge, como la ficha: libro/inicio.html con libro/base.css y libro/inicio.css, y lo
+Lo arma Edge, como la ficha, en un solo documento: cada parte lleva sus estilos encerrados con
+@scope, porque los de la ficha y los del material inicial usan los mismos nombres. Lo
 imprime con etiquetas de accesibilidad y marcadores (Gabriel, 1 dic: «Sí, así»). El texto
 corrido parte palabras con el diccionario de español que el mismo Edge bajó a su perfil
 (hyph-es.hyb), copiado a un perfil propio; las fichas no parten palabras («Sí, solo ahí»).
@@ -9,8 +10,13 @@ corrido parte palabras con el diccionario de español que el mismo Edge bajó a 
 Antes de dar el PDF por bueno se comprueba que:
 - nada se sale de su página y todas las imágenes cargaron;
 - ningún término propio de una sección aparece fuera de los anexos;
+- cada página lleva impreso el número que le toca, el que usan el índice y los anexos;
+- cada ficha es de un nudo de publicados.txt, así que su QR abre una dirección que no cambia;
 - el PDF tiene las páginas que el índice cuenta, sus etiquetas, su idioma y sus marcadores, y
   solo las fuentes del libro, incrustadas (ninguna de Windows).
+
+Lo que pide la imprenta (D8) va en config/libro.yaml, y la edición, su fecha y el registro de
+cambios, en CHANGELOG.md.
 """
 from __future__ import annotations
 
@@ -28,15 +34,18 @@ from pathlib import Path
 import yaml
 from PIL import Image
 
-from . import BUILD, RAIZ
+from . import BUILD, RAIZ, URL_BASE
 from .estado import leer_edicion
 from .exportar import SITIO, rellenar
-from .ficha import LIBRO, POR_DETRAS, html_ficha, terminos_encontrados, texto_visible
+from .ficha import LIBRO, POR_DETRAS, html_comprobado, html_ficha, terminos_encontrados, texto_visible
 from .spec import Spec, cargar
 
 VOCABULARIO = RAIZ / "config" / "vocabulario.txt"
 GLOSARIO = LIBRO / "glosario.yaml"
-EDICION = "Edición 1"
+CAMBIOS = RAIZ / "CHANGELOG.md"
+CONFIG = RAIZ / "config" / "libro.yaml"
+PUBLICADOS = RAIZ / "publicados.txt"
+CARTA_MM = (215.9, 279.4)
 # El nudo que se usa de ejemplo en la portada y en «Cómo leer una ficha».
 EJEMPLO = "as-de-guia"
 # La portada (Gabriel, 2 dic: la D2): la cuerda que dibuja los distintivos de las secciones, que
@@ -81,6 +90,50 @@ PARTES = (
 
 class LibroError(Exception):
     """El libro no se puede armar así."""
+
+
+# --------------------------------------------------------------------------
+# La edición y lo que pide la imprenta
+# --------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Edicion:
+    nombre: str
+    fecha: str
+    cambios: tuple[str, ...]
+
+
+def leer_ediciones(ruta: Path = CAMBIOS) -> list[Edicion]:
+    """Las ediciones de CHANGELOG.md, la más nueva primero: «## Edición 1 · fecha» y su lista."""
+    out = []
+    for parte in re.split(r"^## ", ruta.read_text(encoding="utf-8"), flags=re.M)[1:]:
+        titulo, _, cuerpo = parte.partition("\n")
+        nombre, _, fecha = (t.strip() for t in titulo.partition("·"))
+        cambios = tuple(" ".join(c.split()) for c in re.split(r"^- ", cuerpo, flags=re.M)[1:])
+        if not (nombre and fecha and cambios):
+            raise LibroError(f"{ruta.name}: «{titulo.strip()}» necesita su número, su fecha (## Edición 1 · "
+                             "diciembre de 2026) y una lista de cambios")
+        out.append(Edicion(nombre, fecha, cambios))
+    if not out:
+        raise LibroError(f"{ruta.name} no tiene ninguna edición")
+    return out
+
+
+@dataclass(frozen=True)
+class Imprenta:
+    sangrado: float   # mm
+    resorte: float    # mm
+
+
+def leer_imprenta(ruta: Path = CONFIG) -> Imprenta:
+    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))["imprenta"]
+    if (datos["color"], datos["formato"]) != ("sRGB", "PDF"):
+        raise LibroError(f"{ruta.name}: el libro solo sabe salir en sRGB y en PDF común, y pide "
+                         f"{datos['color']} y {datos['formato']}. Para otro hay que programar la conversión "
+                         "después de imprimir, con el perfil .icc de la imprenta.")
+    sangrado, resorte = float(datos["sangrado_mm"]), float(datos["resorte_mm"])
+    if not 0 <= sangrado <= 10 or not 12 <= resorte <= 25:
+        raise LibroError(f"{ruta.name}: el sangrado va de 0 a 10 mm y el margen del resorte, de 12 a 25 mm")
+    return Imprenta(sangrado, resorte)
 
 
 # --------------------------------------------------------------------------
@@ -206,11 +259,10 @@ def html_glosario(entradas: list[Entrada]) -> str:
     return "\n".join(out)
 
 
-def html_inicio(specs: list[Spec], ejemplo: dict, imagenes_ejemplo: str, portada=None) -> str:
+def html_inicio(specs: list[Spec], ejemplo: dict, portada, sangrado: float = 0.0) -> str:
     """El material inicial en HTML. «ejemplo» trae las capturas del pliego del nudo de ejemplo
-    ({"paginas": [ruta, ruta], "partes": [(x, y) o None, …]}, en fracciones de la página), y
-    «imagenes_ejemplo», la carpeta de sus imágenes de impresión. «portada»: el PNG de la cuerda
-    de la portada y su región en mm."""
+    ({"paginas": [ruta, ruta], "partes": [(x, y) o None, …]}, en fracciones de la página).
+    «portada»: el PNG de la cuerda de la portada y su región en mm."""
     esc = html.escape
     pags = paginas(specs)
     ej = next((s for s in specs if s.slug == EJEMPLO), None) or cargar(EJEMPLO)
@@ -232,9 +284,10 @@ def html_inicio(specs: list[Spec], ejemplo: dict, imagenes_ejemplo: str, portada
     return rellenar(plantilla, {
         "fuentes": (SITIO / "vendor" / "fuentes").as_uri(),
         "logo": logo,
-        "edicion": esc(EDICION),
+        "edicion": esc(leer_ediciones()[0].nombre),
         "cuerda": Path(portada[0]).as_uri(),
-        "cuerda_pos": "left: {:.2f}mm; top: {:.2f}mm; width: {:.2f}mm; height: {:.2f}mm".format(*portada[1]),
+        "cuerda_pos": "left: {:.2f}mm; top: {:.2f}mm; width: {:.2f}mm; height: {:.2f}mm".format(
+            *con_sangrado(portada[1], sangrado)),
         "nudos": str(len(specs)),
         "indice_familias": indice_por_familia(specs, pags),
         "indice_az": indice_alfabetico(specs, pags),
@@ -315,13 +368,21 @@ def cuerda_de_portada(carpeta: Path = PORTADA) -> tuple[Path, list[float]]:
 # --------------------------------------------------------------------------
 # El ejemplo de «Cómo leer una ficha»
 # --------------------------------------------------------------------------
-def capturar_ejemplo(ctx, carpeta: Path, impresion: Path) -> dict:
+def con_sangrado(region: list[float], sangrado: float) -> list[float]:
+    """La región de la cuerda en una portada con sangrado: se corre con todo lo demás, y si entra por
+    el borde izquierdo, crece hacia ese lado, sin deformarse, para que el corte no la deje corta."""
+    x, y, ancho, alto = region
+    crece = 1 + sangrado / ancho if x <= 0 else 1.0
+    return [x + sangrado - ancho * (crece - 1), y + sangrado - alto * (crece - 1) / 2, ancho * crece, alto * crece]
+
+
+def capturar_ejemplo(ctx, carpeta: Path, impresion: Path, folio: int | None = None) -> dict:
     """Las dos páginas de la ficha del nudo de ejemplo, a 300 ppp de su tamaño real, y dónde
     queda cada parte que se señala, en fracciones. «impresion» es la carpeta de sus imágenes."""
     from .construir import construir
     modelo = construir(cargar(EJEMPLO))
     origen = carpeta / "ejemplo-ficha.html"
-    origen.write_text(html_ficha(modelo, impresion.as_uri()), encoding="utf-8")
+    origen.write_text(html_ficha(modelo, impresion.as_uri(), folio), encoding="utf-8")
     pagina = ctx.new_page()
     try:
         pagina.goto(origen.as_uri(), wait_until="load")
@@ -394,9 +455,22 @@ def fuentes_pdf(pdf) -> set[tuple[str, bool]]:
     return out
 
 
-def _imprimir(ctx, documento: str, origen: Path, paginas_esperadas: int, que: str) -> Path:
-    """Escribe el HTML, comprueba que todo cargó y cabe, imprime el PDF etiquetado y con
-    marcadores junto al HTML, y lo revisa. «que» nombra la parte del libro en los errores."""
+def poner_cajas(ruta: Path, sangrado: float) -> None:
+    """Le dice al PDF dónde se corta la hoja (TrimBox) y hasta dónde llega el color (BleedBox). El
+    visor y la impresora de la casa ven la hoja cortada, tamaño carta (CropBox)."""
+    import pikepdf
+    s = sangrado * 72 / 25.4
+    with pikepdf.open(ruta, allow_overwriting_input=True) as pdf:
+        for p in pdf.pages:
+            x0, y0, x1, y1 = (float(v) for v in p.mediabox)
+            p.BleedBox = [x0, y0, x1, y1]
+            p.TrimBox = p.CropBox = [round(v, 3) for v in (x0 + s, y0 + s, x1 - s, y1 - s)]
+        pdf.save(ruta)
+
+
+def _imprimir(ctx, documento: str, origen: Path, paginas_esperadas: int, sangrado: float = 0.0) -> Path:
+    """Escribe el HTML, comprueba que todo cargó y cabe y que cada página lleva su número, imprime
+    el PDF etiquetado y con marcadores junto al HTML, y lo revisa."""
     origen.write_text(documento, encoding="utf-8")
     destino = origen.with_suffix(".pdf")
     pagina = ctx.new_page()
@@ -407,19 +481,26 @@ def _imprimir(ctx, documento: str, origen: Path, paginas_esperadas: int, que: st
             sinCargar: [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.getAttribute('src')),
             desbordes: [...document.querySelectorAll('.pagina')].map((p, k) =>
                 p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1 ? k + 1 : 0).filter(Boolean),
+            folios: [...document.querySelectorAll('.pagina')].map(p => {
+                const f = p.querySelector('.folio'); return f && f.textContent; }),
         })""")
         if estado["sinCargar"]:
             raise LibroError("Faltan imágenes: " + ", ".join(estado["sinCargar"]))
         if estado["desbordes"]:
             raise LibroError("El contenido no cabe en la página "
-                             + " y ".join(map(str, estado["desbordes"])) + f" de {que}.")
+                             + " y ".join(map(str, estado["desbordes"])) + ".")
+        # La portada no lleva número.
+        mal = [k for k, f in enumerate(estado["folios"], 1) if f != (None if k == 1 else str(k))]
+        if mal:
+            raise LibroError("No llevan impreso su número las páginas " + ", ".join(map(str, mal)) + ".")
         pagina.pdf(path=str(destino), prefer_css_page_size=True, print_background=True,
                    tagged=True, outline=True)
     finally:
         pagina.close()
+    poner_cajas(destino, sangrado)
     problemas = revisar_pdf(destino, paginas_esperadas)
     if problemas:
-        raise LibroError(f"El PDF de {que} no está bien: " + "; ".join(problemas) + ".")
+        raise LibroError("El PDF no está bien: " + "; ".join(problemas) + ".")
     return destino
 
 
@@ -428,52 +509,114 @@ def primera_pagina_anexos(specs: list[Spec]) -> int:
     return len(PAGINAS_INICIO) + 2 * len(specs) + 1
 
 
+def _hoja(folio: int, clase: str, id_: str, cuerpo: str) -> str:
+    """Una página de texto con su pie: el número, hacia afuera, lejos del resorte."""
+    logo = "data:image/svg+xml;base64," + base64.b64encode((LIBRO / "logo-431.svg").read_bytes()).decode("ascii")
+    grupo = (f'<span class="grupo-pie"><img class="logo" src="{logo}" alt=""><span>Grupo Guías y '
+             'Scouts Huetares 431 · Libro de nudos</span></span>')
+    lado = "izq" if folio % 2 == 0 else "der"
+    pie = (f'<span class="folio">{folio}</span>{grupo}' if lado == "izq"
+           else f'{grupo}<span class="folio">{folio}</span>')
+    return (f'<section class="pagina {lado} texto {clase}" id="{id_}">\n{cuerpo}\n'
+            f'<footer class="pie">{pie}</footer>\n</section>')
+
+
 def html_anexos(specs: list[Spec], secciones) -> str:
     """Los anexos en HTML: una página por sección, con el folio que le toca en el libro."""
     from .anexos import html_seccion
     pags = paginas(specs)
     por_slug = {s.slug: s for s in specs}
-    logo = "data:image/svg+xml;base64," + base64.b64encode((LIBRO / "logo-431.svg").read_bytes()).decode("ascii")
-    grupo = (f'<span class="grupo-pie"><img class="logo" src="{logo}" alt=""><span>Grupo Guías y '
-             'Scouts Huetares 431 · Libro de nudos</span></span>')
-    hojas = []
-    for k, sec in enumerate(secciones):
-        folio = primera_pagina_anexos(specs) + k
-        lado = "izq" if folio % 2 == 0 else "der"
-        pie = (f'<span class="folio">{folio}</span>{grupo}' if lado == "izq"
-               else f'{grupo}<span class="folio">{folio}</span>')
-        hojas.append(f'<section class="pagina {lado} texto anexo" id="anexo-{sec.clave}">\n'
-                     f'{html_seccion(sec, por_slug, pags)}\n<footer class="pie">{pie}</footer>\n</section>')
+    hojas = [_hoja(primera_pagina_anexos(specs) + k, "anexo", f"anexo-{sec.clave}", html_seccion(sec, por_slug, pags))
+             for k, sec in enumerate(secciones)]
     css = "\n".join((LIBRO / n).read_text(encoding="utf-8") for n in ("base.css", "inicio.css", "anexos.css"))
     plantilla = (LIBRO / "anexos.html").read_text(encoding="utf-8").replace("{{css}}", css)
     return rellenar(plantilla, {"fuentes": (SITIO / "vendor" / "fuentes").as_uri(),
                                 "paginas": "\n".join(hojas)})
 
 
-def libro(carpeta: Path = BUILD / "libro", impresion: Path = BUILD / EJEMPLO / "impresion",
-          portada: Path = PORTADA) -> tuple[list[Path], str]:
-    """Escribe en «carpeta» el material inicial (inicio.pdf) y los anexos (anexos.pdf), cada uno
-    con su HTML para revisarlo. «impresion» es la carpeta de las imágenes del nudo de ejemplo. Da
-    las rutas y la versión del diccionario de partición que usó."""
+def html_colofon(folio: int) -> str:
+    """El cuerpo de la última página: la edición, el sitio, cómo está hecho y el registro de cambios."""
+    esc = html.escape
+    ediciones = leer_ediciones()
+    cambios = "\n".join(f"<h3>{esc(e.nombre)}, {esc(e.fecha)}</h3><ul>"
+                        + "".join(f"<li>{esc(c)}</li>" for c in e.cambios) + "</ul>" for e in ediciones)
+    cuerpo = rellenar((LIBRO / "colofon.html").read_text(encoding="utf-8"), {
+        "edicion": esc(ediciones[0].nombre), "fecha": esc(ediciones[0].fecha), "cambios": cambios,
+        "sitio": esc(URL_BASE.removeprefix("https://").rstrip("/"))})
+    return _hoja(folio, "colofon", "colofon", cuerpo)
+
+
+def _cuerpo(documento: str) -> str:
+    return re.search(r"<body>(.*)</body>", documento, re.S).group(1)
+
+
+def html_libro(partes: list[tuple[str, str, tuple[str, ...]]], imprenta: Imprenta) -> str:
+    """El libro en un solo documento. Cada parte es (clase, cuerpo, hojas de estilo), con sus estilos
+    encerrados con @scope."""
+    leer = lambda n: (LIBRO / n).read_text(encoding="utf-8")
+    s = imprenta.sangrado
+    css = [leer("base.css"),
+           f"@page {{ size: {CARTA_MM[0] + 2 * s:g}mm {CARTA_MM[1] + 2 * s:g}mm; margin: 0; }}",
+           f":root {{ --resorte: {imprenta.resorte:g}mm; --sangre: {s:g}mm; }}",
+           ".parte { break-after: page; } .parte:last-child { break-after: auto; }"]
+    css += [f"@scope (.{clase}) {{\n" + "\n".join(map(leer, hojas)) + "\n}" for clase, _, hojas in partes]
+    css.append(f".parte .pagina:not(.portada) {{ margin: {s:g}mm 0 0 {s:g}mm; }}")
+    estilos = "\n".join(css).replace("{{fuentes}}", (SITIO / "vendor" / "fuentes").as_uri())
+    cuerpos = "\n".join(f'<div class="parte {clase}">{cuerpo}</div>' for clase, cuerpo, _ in partes)
+    return ('<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n<title>Libro de nudos · Grupo '
+            f'Guías y Scouts Huetares 431</title>\n<style>\n{estilos}\n</style>\n</head>\n<body>\n{cuerpos}\n'
+            '</body>\n</html>\n')
+
+
+def sin_imagenes(specs: list[Spec], imagenes: Path) -> list[str]:
+    """Los nudos a los que les falta alguna imagen de su ficha en imagenes/<slug>/impresion."""
+    nombres = ("error", "error-correcto", "terminado-frente", "terminado-reverso")
+    return [s.slug for s in specs
+            if not all((imagenes / s.slug / "impresion" / f"{n}.png").is_file()
+                       for n in (*nombres, *(f"paso-{p.n}" for p in s.pasos)))]
+
+
+def libro(carpeta: Path = BUILD / "libro", imagenes: Path = BUILD, portada: Path = PORTADA) -> tuple[Path, str]:
+    """Escribe en «carpeta» el libro entero, libro.pdf, con su HTML para revisarlo. Las imágenes de
+    cada nudo tienen que estar ya en imagenes/<slug>/impresion. Da la ruta y la versión del
+    diccionario de partición que usó."""
     from .anexos import comprobar_terminos, leer_secciones
-    cuerda = cuerda_de_portada(portada)
-    carpeta.mkdir(parents=True, exist_ok=True)
+    from .construir import construir
+    imprenta = leer_imprenta()
     specs = nudos_del_libro()
+    publicados = {l.split("#", 1)[0].strip() for l in PUBLICADOS.read_text(encoding="utf-8").splitlines()}
+    fuera = [s.slug for s in specs if s.slug not in publicados]
+    if fuera:
+        raise LibroError("Su QR no abriría nada, porque no están en publicados.txt: " + ", ".join(fuera))
+    cuerda = cuerda_de_portada(portada)
+    faltan = sin_imagenes(specs, imagenes)
+    if faltan:
+        raise LibroError("Faltan imágenes de estos nudos. Dibújalas con:\n"
+                         + "\n".join(f"  python -m nudos imprimir {s}" for s in faltan))
+    carpeta.mkdir(parents=True, exist_ok=True)
     secciones = leer_secciones(slugs={s.slug for s in specs})
+    pags = paginas(specs)
+    impresion = lambda slug: (imagenes / slug / "impresion").resolve()
+    fichas = "\n".join(_cuerpo(html_comprobado(construir(s), impresion(s.slug).as_uri(), pags[s.slug]))
+                       for s in specs)
+    anexos = _cuerpo(html_anexos(specs, secciones))
+    for sec, hoja in zip(secciones, anexos.split('<section class="pagina')[1:]):
+        ajenos = comprobar_terminos(sec, hoja)
+        if ajenos:
+            raise LibroError(f"El anexo de {sec.titulo.lower()} usa términos de otra sección: "
+                             + ", ".join(ajenos))
+    ultima = primera_pagina_anexos(specs) + len(secciones)
+    colofon = html_colofon(ultima)
     with edge_con_particion() as (ctx, version):
-        ejemplo = capturar_ejemplo(ctx, carpeta, impresion)
-        documento = html_inicio(specs, ejemplo, impresion.as_uri(), cuerda)
-        encontrados = terminos_encontrados(texto_visible(documento))
+        ejemplo = capturar_ejemplo(ctx, carpeta, impresion(EJEMPLO), pags[EJEMPLO])
+        inicio = _cuerpo(html_inicio(specs, ejemplo, cuerda, imprenta.sangrado))
+        encontrados = terminos_encontrados(texto_visible(inicio + colofon))
         if encontrados:
-            raise LibroError("El material inicial usa términos propios de una sección, que solo "
-                             "van en los anexos: " + ", ".join(encontrados))
-        inicio = _imprimir(ctx, documento, carpeta / "inicio.html", len(PAGINAS_INICIO),
-                           "el material inicial")
-        documento = html_anexos(specs, secciones)
-        for sec, hoja in zip(secciones, documento.split('<section class="pagina')[1:]):
-            ajenos = comprobar_terminos(sec, hoja)
-            if ajenos:
-                raise LibroError(f"El anexo de {sec.titulo.lower()} usa términos de otra sección: "
-                                 + ", ".join(ajenos))
-        anexos = _imprimir(ctx, documento, carpeta / "anexos.html", len(secciones), "los anexos")
-    return [inicio, anexos], version
+            raise LibroError("El material inicial o el colofón usan términos propios de una sección, que "
+                             "solo van en los anexos: " + ", ".join(encontrados))
+        documento = html_libro([("p-inicio", inicio, ("inicio.css",)),
+                                ("p-fichas", fichas, ("ficha.css",)),
+                                ("p-anexos", anexos, ("inicio.css", "anexos.css")),
+                                ("p-colofon", colofon, ("inicio.css", "colofon.css"))], imprenta)
+        destino = _imprimir(ctx, documento, carpeta / "libro.html", ultima, imprenta.sangrado)
+    return destino, version

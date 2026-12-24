@@ -10,8 +10,8 @@
   break-after: page;
 }
 .pagina:last-child { break-after: auto; }
-.izq { padding-right: 19mm; }   /* resorte */
-.der { padding-left: 19mm; }    /* resorte */
+.izq { padding-right: var(--resorte); padding-left: calc(31mm - var(--resorte)); }
+.der { padding-left: var(--resorte); padding-right: calc(31mm - var(--resorte)); }
 
 .texto { font-size: 9.6pt; line-height: 1.4; hyphens: auto; hyphenate-limit-chars: 7 3 3; }
 .texto h1 { margin: 0; font: 800 34pt/0.9 var(--display); text-transform: uppercase; letter-spacing: 0.005em; }
@@ -24,18 +24,21 @@ strong { font-weight: 600; }
 
 /* Portada (Gabriel, 2 dic: la D2): el azul, el amarillo y el verde del logo, la flor de lis
    grande detrás y la cuerda de los distintivos (nudos/portada.py) en su lugar de la página. */
-.portada { display: block; padding: 0; background: #07346b; color: #fff; }
+/* Llega hasta el borde: mide la hoja carta entera más el sangrado por cada lado, y lo de adentro se
+   corre lo mismo. */
+.portada { display: block; width: calc(215.9mm + 2 * var(--sangre)); height: calc(279.4mm + 2 * var(--sangre));
+  margin: 0; padding: 0; background: #07346b; color: #fff; }
 /* La flor de lis sale del borde a propósito: va en un fondo que la recorta, para que no cuente
    como desborde de la página. */
 .portada .fondo { position: absolute; inset: 0; overflow: hidden; }
-.portada .flor { position: absolute; right: -40mm; top: 18mm; height: 210mm; opacity: .13; }
+.portada .flor { position: absolute; right: calc(var(--sangre) - 40mm); top: calc(18mm + var(--sangre)); height: 210mm; opacity: .13; }
 .portada .cuerda { position: absolute; z-index: 2; }
-.portada .arriba { position: absolute; left: 16mm; top: 22mm; width: 150mm; z-index: 3; }
+.portada .arriba { position: absolute; left: calc(16mm + var(--sangre)); top: calc(22mm + var(--sangre)); width: 150mm; z-index: 3; }
 .portada .grupo { font: 500 8.6pt/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: #fac635; }
 .portada h1 { margin: 6mm 0 0; font: 800 96pt/0.84 var(--display); text-transform: uppercase; letter-spacing: 0.005em; color: #fac635; }
 .portada .bajada { margin-top: 7mm; max-width: 100mm; font-size: 13pt; line-height: 1.35; color: #fff; }
-.portada .banda { position: absolute; left: 0; right: 0; bottom: 0; height: 30mm; background: #0f4b25; display: flex;
-  align-items: center; gap: 5mm; padding: 0 16mm 0 19mm; z-index: 4; }
+.portada .banda { position: absolute; left: 0; right: 0; bottom: 0; height: calc(30mm + var(--sangre)); background: #0f4b25; display: flex;
+  align-items: center; gap: 5mm; padding: 0 calc(16mm + var(--sangre)) var(--sangre) calc(19mm + var(--sangre)); z-index: 4; }
 .portada .banda .logo { height: 20mm; width: auto; }
 .portada .banda .grupo { color: #fff; }
 .portada .edicion { margin-left: auto; font: 500 8pt/1 var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: #fac635; }
