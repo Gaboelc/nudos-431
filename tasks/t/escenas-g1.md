@@ -64,6 +64,21 @@ Está en la rama `claude/dibujo-grosor-y-lona`, que sale de `claude/escenas-33-s
 
 `"$P" $S/compara_dibujo.py` compara el dibujo nuevo con el de `a32b5e5b` en 13 escenas ya hechas: las mallas salen iguales, byte por byte.
 
+## Los otros errores (24 dic)
+
+En la rama `claude/otros-errores`, desde `claude/suite-24dic` (`e3e8c617`). Eran once los que salían con el aviso «Pendiente»: cinco van quietos, con la ✗ y el paso correcto con la ✓, y seis, animados. Los textos, la voz y las tomas no cambian. Los reels no dicen estos errores.
+
+**Quietos:** arnés de hombre, as de guía español, mariposa alpina, puño de mono y cabeza de turco. Los aceptó la gestora mientras Gabriel dormía; él los ve en el informe. El video de la cabeza de turco todavía no existe (`animar.poses_video` no sabe pasar al anillo): su forma queda lista.
+
+- **Las láminas** (hoy y la propuesta, con la cámara del video, en líneas): `D:/nudos/escenas-33/g1/otros-errores/`, de `1-` a `5-`, y `todas.png`. Las arma `laminas.py`. Nada se ha visto con luz.
+- **De dónde sale la cuerda:** del motor, que tira del último paso como dice la voz (`nudos/otros_tirados.py`, de 10 segundos a 5 minutos cada uno). No se ata nada. Queda en `specs/otros/cuerdas/`, y el video la lee de ahí, sin el motor (`cuerda` en `docs/formato-spec.md`). Ningún cruce se invierte.
+- **La huella del atado sigue en `a065faabdc5b65a0`,** y no se tocó ninguno de los archivos que la mueven, ni `fallas.py`, ni `montaje.py`.
+
+**Animados:** amarre redondo, amarre trípode, ballestrinque doble, tensor, eslinga de barril y fugitivo (Gabriel, 23 dic: «Quietos, menos los 7»; el séptimo es el de la liberación, del prusik).
+
+- El ballestrinque doble y el tensor también se entienden quietos. Hechos están en `bb2113e0`, `95cf47d2` y `f2a1ab05`, revertidos en esta rama, y sus láminas, en `opcion-quieta/`, por si Gabriel lo cambia.
+- **Orden para atarlos:** ballestrinque doble, tensor, fugitivo y eslinga de barril. El redondo y el trípode, al final: Gabriel tiene que elegir cómo se comporta la cuerda de esos amarres (`D:/nudos/prusik/amarres/laminas-definitivas/redondo-tres-versiones.png`).
+
 ## Cómo están hechas
 
 - **El toldo es el del as de guía** (`comedor.piloto`), sin volver a atar nada. `estado` dice qué cuadro del as de guía va en cada cuadro de la escena, y de ahí salen la cumbrera, los lados y la lona. Solo la cumbrera del tensor corre el motor (`cumbrera.tensar`): parte del toldo tenso, alarga la cuerda 8 d hasta que cuelga y la vuelve a acortar.

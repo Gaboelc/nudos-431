@@ -18,12 +18,14 @@ import numpy as np
 import yaml
 
 from . import SPECS
+from .cruces import SecuenciaError, leer_secuencias
 from .spec import CLAVE_SOBRE, SpecError, _anfitrion, _encuadre, _paso, _segmentos
 
 CARPETA = SPECS / "otros"
+CUERDAS = CARPETA / "cuerdas"
 CAMPOS = {"titulo", "paso", "bien", "como", "corta", "trazado", "secuencia", "segmentos", "resaltar", "anfitrion",
-          "metodo", "encuadre"}
-MANERAS = ("como", "corta", "trazado", "metodo")
+          "metodo", "cuerda", "encuadre"}
+MANERAS = ("como", "corta", "trazado", "metodo", "cuerda")
 MISMO_LUGAR = 0.5            # d
 CERCA, SE_JUNTAN = 1.6, 8.0  # d: si terminan a menos de CERCA, las dos colas se juntan en los primeros SE_JUNTAN d
 TERMINADO = "terminado"      # `bien`: se compara con el nudo ya apretado, y no con el paso
@@ -42,6 +44,7 @@ class Forma:
     metodo: tuple | None = None            # en un nudo de plantilla: la plantilla, hasta dónde llega y qué va mal
     anfitrion: object | None = None        # el de `trazado`, si no es el del nudo: una tabla en vez del palo
     encuadre: object | None = None         # lo que se ve, si no es el nudo entero
+    cuerda: tuple | None = None            # la que calculó el motor (nudos/otros_tirados.py): su nombre y su secuencia
 
 
 @dataclass(frozen=True)
@@ -131,6 +134,8 @@ def _manera(spec, d: dict, falla) -> Forma:
         raise falla(f"«bien» solo puede ser «{TERMINADO}»")
     if d.get("metodo") is not None:
         return Forma(d["titulo"], n, bien, metodo=_metodo(spec, n, d["metodo"], falla))
+    if d.get("cuerda") is not None:
+        return Forma(d["titulo"], n, bien, cuerda=_cuerda(d, falla))
     if como is not None:
         if not isinstance(como, dict) or not {"paso"} <= set(como) <= {"nudo", "paso"}:
             raise falla("«como» lleva «paso» y, si es de otro nudo, «nudo»")
@@ -148,6 +153,20 @@ def _manera(spec, d: dict, falla) -> Forma:
         raise falla("por ahora, el «anfitrion» de una forma solo puede ser un tablón")
     return Forma(d["titulo"], n, bien, None, None, _trazado(spec, n, d, anfitrion or spec.anfitrion, falla),
                  None, anfitrion)
+
+
+def _cuerda(d: dict, falla) -> tuple[str, tuple[str, ...] | None]:
+    """La cuerda guardada en CUERDAS y, si se busca desde arriba, los cruces con que se ve."""
+    if {"segmentos", "resaltar", "anfitrion"} & set(d):
+        raise falla("«segmentos», «resaltar» y «anfitrion» van con «trazado»")
+    if not (CUERDAS / f"{d['cuerda']}.txt").exists():
+        raise falla(f"falta la cuerda specs/otros/cuerdas/{d['cuerda']}.txt: la calcula `python -m nudos.otros_tirados`")
+    if d.get("secuencia") is None:
+        return d["cuerda"], None
+    try:
+        return d["cuerda"], leer_secuencias({"": str(d["secuencia"])})[""]
+    except SecuenciaError as e:
+        raise falla(str(e)) from None
 
 
 def _metodo(spec, n: int, d, falla) -> tuple:
@@ -225,6 +244,8 @@ def _pose(modelo, f: Forma, otro_modelo=_otro_modelo, terminado=None) -> Quieta:
         de = modelo if slug == modelo.spec.slug else otro_modelo(slug)
         p = poses_atado(de)[n - 1]
         return Quieta(f.paso, np.asarray(p.puntos, float), p.resaltado, getattr(p, "visible", None), f.bien)
+    if f.cuerda is not None:
+        return Quieta(f.paso, construida(modelo.spec, f).puntos, bien=f.bien)
     p = poses_atado(modelo)[f.paso - 1]
     if f.corta is not None:
         if f.bien is not None:
@@ -255,7 +276,9 @@ def construida(spec, f: Forma):
     """El resultado de construir el trazado o el método de una forma, como cualquier paso. TrazadoError si tiene
     fallas."""
     from .libre import TrazadoError, construir_paso
-    if f.metodo is not None:
+    if f.cuerda is not None:
+        r = _guardada(f)
+    elif f.metodo is not None:
         from .plantillas import pasos
         from .puno_desigual import CuerdaDesigual, PunoDesigual
         plantilla, hasta, mal = f.metodo
@@ -274,6 +297,25 @@ def construida(spec, f: Forma):
     if r.fallas:
         raise TrazadoError(f"{spec.slug}, «{f.titulo}»: " + "; ".join(r.fallas))
     return r
+
+
+def _guardada(f: Forma):
+    """La cuerda de CUERDAS, a paso parejo, medida como la de un paso del motor. La secuencia se compara si la forma la trae:
+    los cruces del puño y del anillo no se buscan desde arriba."""
+    from scipy.interpolate import CubicSpline
+    from .cruces import encontrar_cruces, secuencia_obtenida
+    from .libre import H, LIMITES_MOTOR, _resultado
+    nombre, secuencia = f.cuerda
+    C = np.loadtxt(CUERDAS / f"{nombre}.txt", encoding="utf-8")
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+    fina = CubicSpline(s, C)(np.linspace(0.0, s[-1], 20 * len(C)))
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(fina, axis=0), axis=1))])
+    u = np.linspace(0.0, s[-1], int(round(s[-1] / H)) + 1)
+    X = np.column_stack([np.interp(u, s, fina[:, i]) for i in range(3)])
+    h = float(u[1])
+    if secuencia is None:
+        secuencia = secuencia_obtenida(X, h, encontrar_cruces(X, h))
+    return _resultado(f.paso, X, h, secuencia, None, limites=LIMITES_MOTOR)
 
 
 def _trazada(p, r, f: Forma) -> tuple[np.ndarray, tuple | None]:
