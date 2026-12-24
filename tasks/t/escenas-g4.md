@@ -28,7 +28,7 @@ Los 16 cuadros de prueba, con el color final: una `hoja.png` por escena en `D:/n
   - Separarla del palo a la misma altura no sirve: pide 7 d y el gancho choca con el viento de la entrada.
   - Al arreglarla, `armar` tiene que medir también las hojas de la puerta.
 - **El anillo de la pañoleta tampoco recibe sol.** Con el de la colchoneta, le da a algo más de la mitad de lo que se ve.
-- **De cerca, los dos brazos se juntan con un borde dentado** encima del anillo (`anillo-a`). No se cruzan: en `Tela.rollo` los dos se cortan en el mismo plano. Falta buscar por qué ese borde no sale liso.
+- **El borde dentado encima del anillo, limpio.** Los dos brazos no se atravesaban: los puntos de la malla giran con la tela, el filo donde se tocan va derecho, y las caras lo cruzaban en zigzag. Ahora las caras siguen el filo (`panoleta._al_hilo`), y ningún punto se movió. Se mide con `guiones/panoleta_dentado.py`, y `panoleta_lupa.py` lo dibuja sin la tarjeta.
 
 ## Tomas propuestas
 

@@ -62,6 +62,25 @@ def test_la_tela_no_se_mete_en_nada(escena, palo):
         assert R[:, 0] == pytest.approx(R[:, -1]) and np.linalg.norm(R[:, 0] - R[:, -2], axis=1).max() < 1.3 * N.ORILLA    # se cierra
 
 
+def test_las_caras_siguen_el_filo_donde_se_tocan_los_dos_brazos(escena):
+    """Con luz, encima del anillo, el filo salía dentado (24 dic): los puntos de cada fila giran con la tela, y las caras cruzaban el
+    filo, que va derecho. Ahora cada arista entre dos filas va por el mismo ángulo del brazo, y la malla sigue cerrada."""
+    T = N.tela_de(escena)
+    (n, l), rollo = T.del_rollo, T.del_rollo[0] * T.del_rollo[1]
+    F = T.F[(T.F < rollo).all(axis=1)]
+    assert len(F) == 2 * (n - 1) * (l - 2) and len(np.unique(np.sort(F, axis=1), axis=0)) == len(F)
+    E = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1)
+    E, veces = np.unique(E, axis=0, return_counts=True)
+    assert veces.max() == 2
+    i, j = E // l, E % l
+    entre = (i[:, 0] != i[:, 1]) & (j < l - 2).all(axis=1)
+    orilla = ((j == 0) | (j == l - 3)).any(axis=1)                         # ahí empieza y termina la tela: las caras se abren
+    assert (veces[entre & ~orilla] == 2).all()
+    fi = np.arctan2(T.sen, T.cos)
+    gira = np.abs(np.angle(np.exp(1j * (fi[i[:, 0], j[:, 0] % (l - 2)] - fi[i[:, 1], j[:, 1] % (l - 2)]))))
+    assert gira[entre & ~orilla].max() < 1.1 * 2 * np.pi / N.LADOS
+
+
 def test_el_ribete_sube_en_espiral_por_los_dos_brazos_en_espejo(escena):
     T = N.tela_de(escena)
     color = N.que_color(T.uv).reshape(-1) [: T.del_rollo[0] * T.del_rollo[1]].reshape(T.del_rollo)
