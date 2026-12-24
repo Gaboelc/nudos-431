@@ -1664,6 +1664,24 @@ def test_solo_la_punta_del_chicote_puede_perder_un_cruce_al_apretar(guardada, cr
     assert AD._corre_la_punta(FUGITIVO.split(), guardada.split()) == cruce       # y si es el guardado el que lo tiene
 
 
+@pytest.mark.parametrize("lecturas, pasa", [
+    ({1.2: "1U 2O 3U 4U 3O 4O 1O 2U", 0.8: "1U 2O 1O 2U"}, True),       # con 1,2, la segunda vuelta cuenta como la primera
+    ({1.2: "1U 2O 3U 4U 3O 4O 1O 2U", 0.6: "1U 2O 1O 2U"}, True),
+    ({1.2: "1O 2O 1U 2U"}, False),                                       # al revés con todas
+])
+def test_el_apretado_sobre_un_palo_vale_si_con_una_lectura_da_los_cruces_de_hoy(lecturas, pasa, monkeypatch):
+    """24 dic: la media llave y dos cotes, bien atada, detenía el toldo."""
+    from nudos.escenas33 import al_dia as AD
+    X = np.zeros((5, 3))
+    poses = [SimpleNamespace(n=n, X=X, puntos=X, esperada="1U 2O 1O 2U".split()) for n in (1, 2)]
+    monkeypatch.setattr("nudos.animar.poses_atado", lambda m: poses)
+    monkeypatch.setattr(AD, "_leidos", lambda X, B, spec: list(B.esperada))
+    monkeypatch.setattr(AD, "_leidos_apretado", lambda X, B, spec, en: lecturas.get(en, lecturas[1.2]).split())
+    tramos = [SimpleNamespace(n=n, X=[X]) for n in (2, 3)]
+    fallas, _ = AD.revisar(SimpleNamespace(spec=SimpleNamespace(plantilla=None)), tramos)
+    assert (fallas == []) == pasa and all("apretado" in f for f in fallas)
+
+
 def test_un_atado_que_solo_se_mueve_distinto_se_avisa(modelo_tensor_ajustable):
     from nudos.escenas33 import al_dia as AD
     tr = _tramos_de_las_poses(modelo_tensor_ajustable)
@@ -2025,7 +2043,7 @@ def test_el_apretado_sobre_un_palo_se_lee_por_su_distancia_a_el(modelo_ballestri
         poste = sobre_superficie(modelo_ballestrinque.spec.anfitrion)
         i, j = B.tramo_ficha()
         x, th, r = poste.cilindricas(X[i:j + 1])
-        sobre = (r < poste.rb + AD.EN_EL_PALO) & (x > poste.desde) & (x < poste.hasta)
+        sobre = (r < poste.rb + AD.EN_EL_PALO[0]) & (x > poste.desde) & (x < poste.hasta)
         c = _buscar(X[i:j + 1], B.h, sobre, poste)[0][0]
         s = np.arange(len(r)) * B.h
         ra, rb = np.interp(c.sa, s, r), np.interp(c.sb, s, r)
@@ -3515,10 +3533,25 @@ def test_al_apretar_en_el_arbol_el_firme_queda_quieto_y_la_cuerda_sale_por_el_ch
     fina = P.remuestrear(X, 0.05)
     fina = fina[np.all(np.isfinite(fina), axis=1)]
     d = cKDTree(fina).query(Ys[b])[0]
-    assert d[:-95].max() < 0.1                                # la misma curva; los últimos 18 d siguen derecho
-    cola = np.diff(Ys[b][-88:], axis=0)
+    assert d[:-95].max() < 0.1                                # la misma curva; los últimos 18 d son los que salen
+    cola = np.diff(Ys[b][-88 + int(EAr.ENDEREZA / 0.2):], axis=0)     # derecho, ya sin la curva que trae la punta
     assert np.allclose(cola / np.linalg.norm(cola, axis=1)[:, None], cola[0] / np.linalg.norm(cola[0]), atol=1e-6)
     assert np.linalg.norm(np.diff(Ys[b], axis=0), axis=1).sum() == pytest.approx(s[-1], abs=0.2)
+
+
+def test_una_punta_curva_se_alarga_sin_esquina():
+    """24 dic: en el poste del toldo, la punta de la media llave termina curva, y al seguir derecho hacía una esquina de 35°."""
+    from nudos.escenas33 import arbol as EAr
+    s = np.arange(0.0, 40.01, 0.2)
+    a = np.clip(s - 34.0, 0.0, None) / 5.0                    # los últimos 6 d, en un arco de radio 5
+    D = np.column_stack([np.cos(a), np.sin(a), 0.0 * a])
+    Q = np.vstack([np.zeros(3), np.cumsum((D[1:] + D[:-1]) * 0.1, axis=0)])
+    avanza = Q + [-10.0, 0.0, 0.0]                            # el firme jala 10 d, y la punta sigue curva
+    Y = EAr.firme_quieto([Q, avanza], {"apretar": (0, 1)})[1]
+    assert np.allclose(Y[0], Q[0], atol=0.05) and len(Y) == len(Q)
+    assert P.quiebre(Y)[0] < 6.0
+    fin = np.diff(Y[-15:], axis=0)
+    assert np.allclose(fin / np.linalg.norm(fin, axis=1)[:, None], fin[0] / np.linalg.norm(fin[0]), atol=1e-6)     # y después, derecho
 
 
 def test_la_cola_que_espera_detras_del_arbol_cuelga_y_las_vueltas_no_cambian():
