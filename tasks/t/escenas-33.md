@@ -208,7 +208,7 @@ Antes de mandar una previa se compara cada paso con la imagen de su ficha (`*-co
   - **Ajustes de las hojas**, en `claude/escenas-ajustes` (solo local, sobre `claude/suite-24dic`), un commit por escena:
     - El simple y el puño, con la cuerda crema: de lejos, la negra se perdía en la sombra (`luz/lamina-cuerda-y-sol.png`). Lo decidió la gestora mientras Gabriel dormía; falta que él lo vea. Las otras cuerdas del toldo siguen negras.
     - La driza que cae al pasto en el ocho queda floja y cruzada (`roldana.monton`); en idas parejas parecía una parrilla. La escena se rearmó con su atado guardado: el nudo no cambia, y lo que ya bajó va por otro camino.
-    - Los hombros del saco doblan redondo (`hombros_redondos`, en `render/blender/lugares.py`): solo cambia el dibujo; ni la tela movida, ni el nudo, ni su altura. Vale para los sacos de la cocina y del comedor; la bolsa del tendedero queda igual.
+    - Los hombros del saco quedan con sus esquinas: así estaban en la tela que aprobó Gabriel (21 dic, `saco-tela-antes-ahora.png`) y en `saco-entero.mp4`. El redondeo que se probó, solo del dibujo, está en `guiones/hombros-del-saco.patch`, por si él lo pide.
     - El encuadre del saco mientras sube no cambia: la boca fuera del cuadro la decidió Gabriel (22 dic: «B, más cerca», y «Apruebo»).
   - **La tabla de lo que le falta a cada uno de los 33:** `D:/nudos/escenas-33/falta-por-nudo.md`.
   - **Comparar dos escenas:** `guiones/compara_escena.py`. Hasta el 24 dic se saltaba, sin decirlo, los cuadros en que lo visible de una cuerda medía distinto; corregida, y repetidas las comparaciones de ese día.
