@@ -168,7 +168,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # Los árboles. La mariposa alpina: una argolla atada en la cuerda floja, sus firmes que tiran, las otras dos y el
     # tendedero que se tensa, las cargas en el viento y el tendedero entero.
     "tendedero-de-argollas": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 6", rampa=True),),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 7", rampa=True),),
               ((0.0, "mariposa"),), minimo=8.0),
         # Los dos firmes se tensan a velocidad real, y la gaza queda entre ellos.
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "mariposa-cerca"),), minimo=5.0, cola=0.4),
@@ -1165,12 +1165,17 @@ TOMAS = {
         # farol, en −125.
         "mariposa": {"mira": (-250.0, 0.0, 186.0), "pos": (-268.0, 64.0, 192.0), "alto": 1.3},
         "mariposa-cerca": {"mira": (-250.0, 0.0, 191.0), "pos": (-236.0, 44.0, 197.0), "alto": 1.3},
-        "argollas": {"mira": (-250.0, 0.0, 176.0), "pos": (-372.0, 259.0, 168.0), "alto": 1.5},
-        "carga": {"mira": (-190.0, 0.0, 172.0), "pos": (-262.0, 190.0, 166.0), "alto": 1.5},
-        "farol-viento": {"mira": (-125.0, 0.0, 166.0), "pos": (-99.0, 110.0, 172.0), "alto": 1.4},
+        # «argollas» y «carga», más lejos en el vertical; y «farol-viento», un poco más arriba, con la mariposa entera (Gabriel,
+        # 24 dic: «Apruebo»).
+        "argollas": {"mira": (-250.0, 0.0, 176.0), "pos": (-372.0, 259.0, 168.0), "alto": 2.4},
+        "carga": {"mira": (-190.0, 0.0, 172.0), "pos": (-262.0, 190.0, 166.0), "alto": 2.1},
+        "farol-viento": {"mira": (-125.0, 0.0, 172.0), "pos": (-99.0, 110.0, 172.0), "alto": 1.8},
         "mariposa-viento": {"mira": (-125.0, 0.0, 190.0), "pos": (-110.0, 60.0, 196.0), "alto": 1.3},
         "tendedero-a": {"mira": (-330.0, 0.0, 180.0), "pos": (-470.0, 300.0, 190.0), "alto": 1.6},
-        "tendedero-b": {"mira": (-260.0, 0.0, 170.0), "pos": (-430.0, 640.0, 235.0), "alto": 1.7},
+        # En el vertical se mira más a lo largo, desde el lado del árbol A: caben los dos árboles y las tres cargas, más de
+        # cerca (Gabriel, 24 dic: «Apruebo»).
+        "tendedero-b": {"mira": (-260.0, 0.0, 170.0), "pos": (-430.0, 640.0, 235.0), "angosto": (-350.0, 0.0, 172.0),
+                        "lado": (-633.0, 256.0, 96.0), "alto": 1.037},
         # El tendedero largo va de B a C (hacia 35°) a 1,56 m, con la margarita en medio.
         # En el vertical, la margarita entera. La cámara entra con el doblez del paso 2, que viene de la izquierda, en los
         # dos formatos (Gabriel, 22 dic: «Apruebo con el arreglo»).

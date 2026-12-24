@@ -82,9 +82,9 @@ _PASOS = {f"paso {k}": [120 * (k - 1), 120 * k] for k in range(1, 7)}
 def _argollas(viento: float = 30.0, mueve: bool = True) -> dict:
     """La mariposa alpina en el tendedero de argollas: sus pasos, el apretado, las otras dos, el tendedero que se
     tensa, las tres cargas y el viento (30 s: el reel con «por-que», alargado hasta 45 s, sopla más que el video)."""
-    return _fases({**_PASOS, "apretar": [720, 900], "las otras argollas": [900, 1800],
-                   "tensar el tendedero": [1800, 2040], "colgar": [2040, 2400],
-                   "viento": [2400, 2400 + int(round(viento * 60))]}, "viento" if mueve else None)
+    return _fases({**_pasos(7), "apretar": [840, 1020], "las otras argollas": [1020, 1920],
+                   "tensar el tendedero": [1920, 2160], "colgar": [2160, 2520],
+                   "viento": [2520, 2520 + int(round(viento * 60))]}, "viento" if mueve else None)
 
 
 def _largo() -> dict:
@@ -1084,6 +1084,33 @@ def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
     assert falta == ["carga", "argolla-en-el-viento", "lejos"]
 
 
+def test_la_mariposa_se_ata_entera_antes_de_apretarla():
+    """La ficha tiene siete pasos, y el último saca la gaza: con el plano hasta el sexto, el video se lo saltaba."""
+    pasos = cargar("mariposa-alpina").pasos
+    atar = PL.PLANOS["tendedero-de-argollas"][0].motor[0]
+    assert (atar.de, atar.a) == ("paso 1", f"paso {len(pasos)}") == ("paso 1", "paso 7")
+
+
+def test_en_el_vertical_el_tendedero_termina_con_sus_dos_arboles_y_sus_tres_cargas():
+    """La última toma, aprobada por Gabriel (24 dic): entero y más cerca que antes. El horizontal no cambia."""
+    lugar = _de_los_33("arboles")
+    alta, ancha = (PL.tomas(lugar, None, asp, area)["tendedero-b"] for asp, area in
+                   ((9 / 16, (0.05, 0.22, 0.95, 0.62)), (16 / 9, None)))
+    assert np.allclose(ancha["target"], (-260.0, 0.0, 170.0)) and np.allclose(ancha["pos"], (-430.0, 640.0, 235.0))
+    assert np.linalg.norm(np.subtract(alta["pos"], alta["target"])) < 700.0
+    arboles = [o.datos for o in lugar.objetos if o.nombre in ("arbol-a", "arbol-b")]
+    for d in arboles:
+        for lado in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            x, y = MO._proyectar(alta, np.array([d["en"][0] + lado[0] * d["r"], d["en"][1] + lado[1] * d["r"], 185.0]), (1080, 1920))
+            assert 0.02 < x / 1080 < 0.98 and 0.22 < y / 1920 < 0.62, (d["en"], x, y)
+    argollas = next(p for n, _, p in lugar.nudos if n == "argollas")["argollas"]
+    for q in argollas:
+        # De la mariposa al pie de lo que cuelga, con lo que lo mece el viento a cada lado.
+        for z, corre in ((q["centro"][2], 0.0), (q["gaza"][2] - 45.0, -20.0), (q["gaza"][2] - 45.0, 20.0)):
+            x, y = MO._proyectar(alta, np.array([q["centro"][0] + corre, 0.0, z]), (1080, 1920))
+            assert 0.05 < x / 1080 < 0.95 and 0.22 < y / 1920 < 0.62, (q["que"], x, y)
+
+
 def test_un_nudo_de_los_33_va_en_su_lugar():
     assert PL.lugar_de(cargar("margarita")).clave == "arboles"
     assert PL.lugar_de(cargar("as-de-guia")).clave == "comedor"
@@ -1115,7 +1142,7 @@ def test_en_los_33_la_camara_no_se_para_ni_da_tirones(slug):
 
 
 CERCA = {
-    "arboles": {"mariposa-alpina": ("mariposa", "mariposa-cerca", "argollas", "carga"),
+    "arboles": {"mariposa-alpina": ("mariposa", "mariposa-cerca", "argollas", "carga", "tendedero-b"),
                 "margarita": ("margarita", "margarita-punta", "margarita-tensa", "ropa", "largo-lejos"),
                 "puno-de-mono": ("puno", "puno-cerca", "puno-colgado")},
     "tienda": {"ballestrinque": ("estaca", "estaca-cerca", "perimetro", "perimetro-tenso"),
