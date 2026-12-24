@@ -69,6 +69,12 @@ LINEAS["viento-roto"] = {
     "cortes": {"viento": ((0.0, "viento-roto"), (3.0, "pescador-cerca"), (7.0, "viento-roto"), (9.0, "tienda-costado"))},
     "final": [],
 }
+LINEAS["cuerda-del-toldo"] = {
+    "lugar": "comedor",
+    "fases": [(("paso 1", "paso 4"), 4.0, "escota"), ("apretar", 1.0, "escota-cerca"), ("viento", 1.0, "esquina-c")],
+    "cortes": {"viento": ((0.0, "esquina-c"), (3.0, "escota-cerca"), (7.0, "esquina-c"), (9.0, "arbol-c"))},
+    "final": [],
+}
 LINEAS["viento-al-arbol"] = {
     "lugar": "tienda",
     "fases": [(("paso 1", "paso 5"), 4.0, "arbol"), ("apretar", 1.0, "arbol-cerca"), ("viento", 1.0, "arbol-viento")],

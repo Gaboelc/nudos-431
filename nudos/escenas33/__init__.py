@@ -119,6 +119,11 @@ def _roto(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
+def _escota(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .escota import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
 ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
            "viento-a-la-estaca": _tensor, "viento-a-la-anilla": _anilla,
            "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero,
@@ -126,7 +131,8 @@ ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linter
            "ojal-del-toldo": _ojal, "asta-de-dos-palos": _redondo,
            "rama-alta": _rama, "balde-en-el-poste": _balde,
            "atado-de-lena": _braza, "viento-al-arbol": _arbol,
-           "cumbrera-tensa": _cumbrera, "viento-roto": _roto}
+           "cumbrera-tensa": _cumbrera, "viento-roto": _roto,
+           "cuerda-del-toldo": _escota}
 # La pieza de una escena que no se arma con el atado de su video: su carpeta de `video.carpeta_cuadros`. El video del
 # ballestrinque va con la cola en U (Gabriel, 16 dic: «Sí, apruebo»), y el perímetro que aprobó es el de antes, con la cola
 # que cuelga: se quedan las dos (22 dic). La media llave va en el árbol de la tienda, de 20 cm, con la pieza de

@@ -28,7 +28,7 @@ TELAS = {
     "viento-a-la-estaca": ("tienda", "tensor"),
     "viento-a-la-anilla": ("tienda", "anilla"),
     "viento-al-arbol": ("tienda", "arbol"),
-    "viento-roto": ("tienda", None),
+    "viento-roto": ("tienda", "tensor"),
     "tendedero-de-argollas": ("toalla-1", None),       # el viento con que se probó: `telas.campo_toalla`
     "lona-de-la-lena": ("lona-pila", None),            # y `telas.campo_lena`
 }
