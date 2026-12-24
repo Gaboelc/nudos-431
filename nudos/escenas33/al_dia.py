@@ -61,7 +61,8 @@ def _corre_la_punta(guardada: list[str], hoy: list[str]) -> str | None:
     """El cruce que tiene solo una de las dos lecturas, si con él se diferencian nada más porque la punta del chicote se
     corrió, o None. Desde su último cambio, el chicote va todo por encima (o todo por debajo) y su punta está suelta: al
     apretar puede dejar de cruzar una vuelta, o cruzarla, y el nudo es el mismo. En el fugitivo deja la vuelta de al lado (24
-    dic). Un cruce al revés no pasa, tampoco ahí: los dos llevan los mismos cruces y no falta ninguno."""
+    dic). Un cruce al revés no pasa, tampoco ahí: los dos llevan los mismos cruces y no falta ninguno. Tampoco pasa si era el
+    único de la punta: ahí el chicote estaba metido bajo una vuelta (o sobre ella), y sin ese cruce se salió del nudo."""
     corta, larga = sorted((guardada, hoy), key=len)
     if len(larga) != len(corta) + 2:
         return None
@@ -71,7 +72,7 @@ def _corre_la_punta(guardada: list[str], hoy: list[str]) -> str | None:
     for cruce in larga[k:]:
         n, nums = cruce[:-1], {}
         resto = [f"{nums.setdefault(x[:-1], len(nums) + 1)}{x[-1]}" for x in larga if x[:-1] != n]
-        if resto == corta:
+        if resto == corta and any(x[:-1] != n for x in larga[k:]):
             return n
     return None
 

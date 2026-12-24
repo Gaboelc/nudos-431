@@ -82,11 +82,13 @@ def malla(nombre: str, P, antes: float, carpeta: Path, estilo: str, cintas=(Fals
 
 # Lo demás que una escena no muestra de su lugar: las cuerdas (`Lugar.nudos`) que también trae ella, y los objetos. En la
 # del ocho, la driza va sola: la bandera, con lo que la lleva, ya está guardada (Gabriel, 21 dic). En las del tensor y la
-# liberación, solo su viento (`vientos`): los otros siete sostienen la tienda.
+# liberación, y en la de la media llave (24 dic: con luz salían dos cuerdas al árbol), solo su viento (`vientos`): los otros
+# siete sostienen la tienda.
 SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "destorcedor", "destorcedor-abajo",
                                                                 "ojal-bandera-arriba", "ojal-bandera-abajo")},
        "asta-de-dos-palos": {"nudos": ("driza", "vientos")},
-       **dict.fromkeys(("viento-a-la-estaca", "viento-a-la-anilla"), {"vientos": ("viento-alero-1",)})}
+       **dict.fromkeys(("viento-a-la-estaca", "viento-a-la-anilla"), {"vientos": ("viento-alero-1",)}),
+       "viento-al-arbol": {"vientos": ("viento-palo-atras",)}}
 
 
 def _sin_nan(P) -> np.ndarray:

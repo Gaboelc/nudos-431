@@ -514,16 +514,17 @@ def test_el_lugar_del_dibujo_no_trae_la_copia_del_nudo():
     assert any(n[1] == "tensor-ajustable" for n in l.nudos)
 
 
-@pytest.mark.parametrize("escena, slug", [("viento-a-la-anilla", "nudo-de-liberacion-rapida"),
-                                          ("viento-a-la-estaca", "tensor-ajustable")])
-def test_de_los_vientos_de_la_tienda_solo_se_quita_el_de_la_escena(escena, slug):
+@pytest.mark.parametrize("escena, slug, suyo", [("viento-a-la-anilla", "nudo-de-liberacion-rapida", "viento-alero-1"),
+                                                ("viento-a-la-estaca", "tensor-ajustable", "viento-alero-1"),
+                                                ("viento-al-arbol", "media-llave-y-dos-cotes", "viento-palo-atras")])
+def test_de_los_vientos_de_la_tienda_solo_se_quita_el_de_la_escena(escena, slug, suyo):
     """Con el nudo de liberación se veía la copia del lugar encima del que se ata; con el tensor, ninguno de los ocho
-    (22 dic)."""
+    (22 dic). Con la media llave, del árbol salían dos cuerdas (24 dic)."""
     from nudos.escenas33 import anilla, tensor
     de = lambda l: [v["nombre"] for n in l.nudos if n[0] == "vientos" for v in n[2]["vientos"]]   # noqa: E731
     l = DI.lugar_sin_su_nudo(escena, slug)
-    assert anilla.VIENTO == tensor.VIENTO
-    assert len(de(l)) == 7 and de(l) == [v for v in de(L.lugar("tienda")) if v != tensor.VIENTO]
+    assert anilla.VIENTO == tensor.VIENTO == "viento-alero-1"
+    assert len(de(l)) == 7 and de(l) == [v for v in de(L.lugar("tienda")) if v != suyo]
     assert len(l.nudos) == len(L.lugar("tienda").nudos)
 
 
@@ -1680,6 +1681,18 @@ def test_el_apretado_sobre_un_palo_vale_si_con_una_lectura_da_los_cruces_de_hoy(
     tramos = [SimpleNamespace(n=n, X=[X]) for n in (2, 3)]
     fallas, _ = AD.revisar(SimpleNamespace(spec=SimpleNamespace(plantilla=None)), tramos)
     assert (fallas == []) == pasa and all("apretado" in f for f in fallas)
+
+
+@pytest.mark.parametrize("metido, salido", [("1O 2O 3U 2U 3O 1U", "1O 2U 1U 2O"), ("1O 2U 3O 2O 3O 1U", "1U 2O 1O 2O"),
+                                            ("1U 2O 3U 2U 3U 1O", "1O 2U 1U 2U")])
+def test_el_chicote_que_se_sale_de_donde_estaba_metido_no_pasa(metido, salido):
+    """24 dic: con un solo cruce en la punta («… 3O 1U»), perderlo es que el nudo se deshizo."""
+    from nudos.escenas33 import al_dia as AD
+    # Quitado el 1, el único de la punta, y numerados otra vez los demás.
+    n = {}
+    assert [f"{n.setdefault(x[0], len(n) + 1)}{x[1]}" for x in metido.split() if x[0] != "1"] == salido.split()
+    assert AD._corre_la_punta(salido.split(), metido.split()) is None
+    assert AD._corre_la_punta(metido.split(), salido.split()) is None
 
 
 def test_un_atado_que_solo_se_mueve_distinto_se_avisa(modelo_tensor_ajustable):
