@@ -2784,7 +2784,7 @@ def en_blender(monkeypatch):
 class _Cuentas:
     """Los nodos de matemáticas de un material, hechos con numpy: para saber qué alto da un relieve en cada punto."""
     OPS = {"ADD": np.add, "SUBTRACT": np.subtract, "MULTIPLY": np.multiply, "DIVIDE": np.divide, "MAXIMUM": np.maximum,
-           "MINIMUM": np.minimum, "ROUND": np.round, "SQRT": np.sqrt, "EXPONENT": np.exp, "SINE": np.sin, "COSINE": np.cos}
+           "MINIMUM": np.minimum, "ABSOLUTE": np.abs, "ROUND": np.round, "SQRT": np.sqrt, "EXPONENT": np.exp, "SINE": np.sin, "COSINE": np.cos}
 
     def math(self, op, a, b=None):
         return self.OPS[op](a) if b is None else self.OPS[op](a, b)
@@ -2796,6 +2796,46 @@ def _dobleces(m, monkeypatch, X, Y, cada, forma, gasta=1.0):
     monkeypatch.setattr(m.U, "ruido_n", lambda nn, v, *_: np.full(np.shape(v[0]), 0.5))
     monkeypatch.setattr(m.U, "suave", lambda nn, x, a, b: np.full(np.shape(x), gasta))
     return m.dobleces(_Cuentas(), X, Y, cada, forma)
+
+
+def test_la_panoleta_torcida_lleva_su_ribete_y_su_cuadro_donde_los_pone_su_escena(en_blender):
+    """El ribete, solo en los dos lados cortos y de su ancho, y el cuadro blanco, con los datos que manda `dibujo`: en cada punto
+    de la tela, el color que dice `panoleta.que_color`. La del tendedero sigue con el suyo en las tres orillas."""
+    from nudos.escenas33 import dibujo as DI, panoleta as PN
+    o = next(x for x in DI.la_panoleta() if x.nombre == "panoleta").datos
+    X, Y = (q.ravel() for q in np.meshgrid(np.linspace(0.0, o["ancho"], 551), np.linspace(0.0, o["alto"], 203)))
+    dentro = Y < PN.alto_en(X - o["ancho"] / 2)
+    X, Y = X[dentro], Y[dentro]
+    nn, u = _Cuentas(), X - o["ancho"] / 2
+    borde = en_blender._borde_panoleta(nn, X, Y, o["ancho"], o["alto"], False)
+    blanco = en_blender._en_el_cuadro(nn, u, Y, o["alto"], o["cuadro"])
+    es = np.where(borde < o["ribete_ancho"], 1, np.where(blanco > 0, 2, 0))
+    lejos = (np.abs(borde - o["ribete_ancho"]) > 1e-6) & (np.abs(blanco) > 1e-6)      # en la raya misma da igual
+    assert (es == PN.que_color(np.column_stack([X, Y])))[lejos].all() and set(es) == {0, 1, 2}
+    # El cuadro mide lo del escaneo, de esquina a esquina, y la orilla larga de la torcida no lleva ribete.
+    assert np.ptp(u[blanco > 0]) == pytest.approx(15.7, abs=0.3) and (es[(Y < 0.1) & (np.abs(u) < 40.0)] == 0).all()
+    assert en_blender._borde_panoleta(nn, X, Y, o["ancho"], o["alto"]) == pytest.approx(np.minimum(borde, Y))
+
+
+def test_la_percha_es_una_barra_con_las_puntas_redondas(en_blender, monkeypatch):
+    from nudos.escenas33 import dibujo as DI
+    o = next(x for x in DI.la_panoleta() if x.tipo == "percha")
+    assert L.TIPOS["percha"] and en_blender.U.CONSTRUYE["percha"] is en_blender.percha
+    hechas = []
+    monkeypatch.setattr(en_blender.U, "malla", lambda nombre, V, F, uv=None, **_: hechas.append(np.asarray(V)))
+    monkeypatch.setattr(en_blender.U, "mat", lambda clave, f: clave)
+    monkeypatch.setattr(en_blender.U, "objeto", lambda *_: None)
+    en_blender.percha({"nombre": o.nombre, **o.datos}, None)
+    P, r, anillos = np.asarray(o.datos["puntos"]), o.datos["r"], hechas[0].reshape(-1, 24, 3)
+    C = anillos.mean(axis=1)
+    grueso = np.linalg.norm(anillos - C[:, None], axis=2).max(axis=1)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    assert C[0] == pytest.approx(P[0], abs=1e-6) and C[-1] == pytest.approx(P[-1], abs=1e-6)
+    medio = (s > r) & (s < s[-1] - r)
+    assert grueso[medio] == pytest.approx(r, abs=1e-3)
+    for x, g in ((s, grueso), (s[-1] - s, grueso)):                                     # media esfera en cada punta
+        q = x < r
+        assert q.sum() >= 10 and g[q] == pytest.approx(np.sqrt(np.maximum(r * r - (r - x[q]) ** 2, 0.0)), abs=0.03)
 
 
 def test_los_dobleces_de_guardada_son_cantos_finos_que_alternan(en_blender, monkeypatch):

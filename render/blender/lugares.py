@@ -555,11 +555,12 @@ def colchoneta(o, a):
 
 
 def panoleta_enrollada(o, a):
-    """La pañoleta enrollada en su gancho, con la malla del primer cuadro de su escena (nudos/escenas33/panoleta.py) y la tela y el
-    ribete de la del tendedero: la uv dice qué parte de ella se ve."""
+    """La pañoleta torcida en su percha, con la malla del primer cuadro de su escena (nudos/escenas33/panoleta.py) y la tela de la del
+    tendedero: la uv dice qué parte de ella se ve. Lleva su ribete y su cuadro blanco a la medida de la de verdad."""
     z, color = np.load(o["cuello"]), tuple(o["color"])
     clave = f"panoleta-enrollada-{color}"
-    mt = U.mat(clave, lambda: material_ropa(clave, "panoleta", color, o["ancho"], o["alto"], tuple(o["ribete"])))
+    mt = U.mat(clave, lambda: material_ropa(clave, "panoleta", color, o["ancho"], o["alto"], tuple(o["ribete"]),
+                                            torcida=(o["ribete_ancho"], o["cuadro"])))
     ob = U.objeto(o["nombre"], U.malla(o["nombre"], z["V"], z["F"], z["uv"]), [mt])
     TELAS[o["nombre"]] = (ob, o, [o["cuello"]])
     return ob
@@ -1031,6 +1032,7 @@ CAMISA_DOBLADILLO = 2.0       # d: el dobladillo de abajo y de las mangas de la 
 MEDIA_CANAL = 0.5             # d: cada canal del puño de la media (4 mm)
 ROPA_RELIEVE = {"media": 0.08, "camisa": 0.05}   # d: lo alto del relieve propio (los canales)
 RIBETE_ANCHO = 2.5            # d: el ribete azul de la pañoleta (2 cm)
+PANOLETA_BLANCO = (226, 222, 212)   # el cuadro blanco de la pañoleta torcida
 CUELLO_RIBETE = 1.5           # d: el ribete tejido del cuello de la camisa (su forma viene de nudos/lugares.py)
 ARRUGAS = (0.12, 0.45)        # las ondas de la ropa secada al sol: su escala (por d) y su fuerza
 QUIEBRES = {"camisa": 0.2, "panoleta": 0.16, "toalla": 0.08, "media": 0.06}
@@ -1050,6 +1052,7 @@ PUNO_MEDIA = 6.0              # d: el puño tejido de cada media, arriba
 PRENSA_ABRE = 0.9             # d: del centro de la cuerda a la cara de adentro de cada mitad de la prensa (cuerda y tela)
 PRENSA_BAJA = 2.2             # d: lo que la prensa baja por debajo del centro de la cuerda (sus mandíbulas)
 MADERA_PRENSA = (214, 186, 140)
+MADERA_PERCHA = (178, 138, 92)
 RAMA_LADOS = 24               # los lados de las ramas del eucalipto de render/blender/utileria.py (`arbol`)
 COPA_RAMITAS = (7, (0.3, 0.95), (110.0, 190.0))   # ramitas por rama, dónde salen (a lo largo de la rama) y su largo (d)
 COPA_RAMILLETES = (9, (16, 26))   # ramilletes en la mitad de afuera de cada ramita, y hojas en cada uno
@@ -1060,6 +1063,17 @@ HOJA_COLOR = ((78, 98, 74), (96, 118, 88), (124, 136, 98))   # su verde gris, de
 def gancho(o, a):
     acero = U.mat("acero-gancho", lambda: material_metal("acero-gancho", GANCHO_ACERO, 0.32))
     return tubo(o["nombre"], o["puntos"], o["r"], [acero], lados=12)
+
+
+def percha(o, a):
+    """La percha de madera de la pañoleta: una barra a lo largo de `puntos`, con las puntas redondas y la veta a lo largo."""
+    P, r = np.asarray(o["puntos"], float), o["r"]
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    punta = np.linspace(0.0, r, 12)                 # más puntos en las puntas, para que salgan redondas
+    u = np.unique(np.concatenate([punta, np.linspace(r, s[-1] - r, 40), s[-1] - punta]))
+    eje = int(np.abs(P[-1] - P[0]).argmax())
+    madera = U.mat(f"madera-percha-{eje}", lambda: material_madera_percha(f"madera-percha-{eje}", eje))
+    return tubo_de_tela(o["nombre"], np.column_stack([np.interp(u, s, P[:, k]) for k in range(3)]), r, [madera])
 
 
 def bolsa(o, a):
@@ -1081,14 +1095,27 @@ def taza_colgada(o, a):
     return ob
 
 
-def _borde_panoleta(nn, X, Y, ancho, alto):
-    """Lo que hay (d) de un punto de la pañoleta a su orilla más cercana: la de arriba o una de las dos inclinadas (la
-    uv en d: X a lo largo, desde un lado, y Y hacia abajo, desde la cuerda). Afuera del triángulo, menos de cero."""
+def _borde_panoleta(nn, X, Y, ancho, alto, larga=True):
+    """Lo que hay (d) de un punto de la pañoleta a su orilla más cercana: la de arriba (si `larga`) o una de las dos
+    inclinadas (la uv en d: X a lo largo, desde un lado, y Y hacia abajo, desde la cuerda). Afuera del triángulo, menos
+    de cero."""
     a = ancho / 2
     u = nn.math("ABSOLUTE", nn.math("SUBTRACT", X, a))
     inclinada = nn.math("MULTIPLY", nn.math("SUBTRACT", nn.math("MULTIPLY", nn.math("SUBTRACT", 1.0, nn.math("DIVIDE", u, a)),
                                                                 alto), Y), a / math.hypot(a, alto))
-    return nn.math("MINIMUM", Y, inclinada)
+    return nn.math("MINIMUM", Y, inclinada) if larga else inclinada
+
+
+def _en_el_cuadro(nn, u, Y, alto, cuadro):
+    """Lo que hay (d) de un punto de la pañoleta al borde de su cuadro blanco (`cuadro`: sus cuatro esquinas, a lo largo desde el
+    medio y desde la punta hacia la orilla larga); afuera de él, menos de cero."""
+    dentro = None
+    for (x0, y0), (x1, y1) in zip(cuadro, [*cuadro[1:], cuadro[0]]):
+        l = math.hypot(x1 - x0, y1 - y0)
+        dx, dy = (x1 - x0) / l, (y1 - y0) / l
+        d = nn.math("SUBTRACT", dx * (alto - y0) + dy * x0, nn.math("ADD", nn.math("MULTIPLY", Y, dx), nn.math("MULTIPLY", u, dy)))
+        dentro = d if dentro is None else nn.math("MINIMUM", dentro, d)
+    return dentro
 
 
 def _apagado(rgb, vivo):
@@ -1098,7 +1125,7 @@ def _apagado(rgb, vivo):
     return tuple(float(x) for x in g + vivo * (c - g))
 
 
-def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None, forma=None):
+def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None, forma=None, torcida=None):
     """La tela de una prenda, con la uv en d (a lo largo, desde un lado; hacia abajo, desde la cuerda; la toalla y la
     camisa van dobladas encima de la cuerda: la uv va de 0 a dos veces lo que cuelga, con el doblez en medio). Gabriel,
     7 dic: se veía plana y de juguete. Ahora:
@@ -1107,7 +1134,8 @@ def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None, forma=Non
       camisa, cortada con su forma (`forma`: el cuerpo y las mangas que bajan desde el hombro), con el dobladillo de
       abajo y de los puños y su doble costura, las sisas y el cuello redondo (más hondo adelante, del lado de +n),
       abierto en las dos capas, con su ribete en canales; la pañoleta, cortada
-      derecha en sus orillas inclinadas, con su ribete azul cosido; la media, con el puño tejido en canales y el talón
+      derecha en sus orillas inclinadas, con su ribete azul cosido (la torcida, `torcida`: lo ancho de su ribete, solo en
+      sus dos lados cortos, y las esquinas de su cuadro blanco); la media, con el puño tejido en canales y el talón
       y la punta reforzados, más oscuros;
     - la foto de su tela (Poly Haven, a su medida): el punto de la camisa y la pañoleta, el rizo de la toalla y el
       punto jaspeado de las medias, con su relieve, su aspereza y cómo varía su color;
@@ -1203,12 +1231,20 @@ def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None, forma=Non
         al_puno = nn.math("SUBTRACT", m_largo, a_)
         oscuro = sumar(oscuro, nn.math("MULTIPLY", costura(al_puno, CAMISA_DOBLADILLO, CAMISA_DOBLADILLO - 0.3), manga))
     elif prenda == "panoleta":
-        borde = _borde_panoleta(nn, X, Y, ancho, alto)
-        col = U.mezclar(nn, nn.math("SUBTRACT", 1.0, U.suave(nn, borde, RIBETE_ANCHO - 0.15, RIBETE_ANCHO + 0.15)), col,
+        al_ribete, cuadro = torcida or (RIBETE_ANCHO, None)
+        borde = _borde_panoleta(nn, X, Y, ancho, alto, torcida is None)
+        if cuadro:
+            dentro = _en_el_cuadro(nn, u, Y, alto, cuadro)
+            col = U.mezclar(nn, U.suave(nn, dentro, -0.15, 0.15), col,
+                            U.brillo(nn, U.lin(PANOLETA_BLANCO), nn.math("ADD", 0.86, nn.math("MULTIPLY", mancha, 0.22))))
+        col = U.mezclar(nn, nn.math("SUBTRACT", 1.0, U.suave(nn, borde, al_ribete - 0.15, al_ribete + 0.15)), col,
                         U.brillo(nn, _apagado(ribete, ROPA_VIVO[prenda]), nn.math("ADD", 0.86, nn.math("MULTIPLY", mancha, 0.22))))
-        oscuro = nn.math("MULTIPLY", U.linea(nn, borde, RIBETE_ANCHO + 0.25, 0.06), 0.35)
+        oscuro = nn.math("MULTIPLY", U.linea(nn, borde, al_ribete + 0.25, 0.06), 0.35)
         oscuro = sumar(oscuro, nn.math("MULTIPLY", U.linea(nn, borde, 0.25, 0.06), 0.3))
-        queda = nn.math("GREATER_THAN", borde, 0.0)
+        if cuadro:
+            oscuro = sumar(oscuro, nn.math("MULTIPLY", U.linea(nn, dentro, 0.25, 0.06), 0.3))
+        else:
+            queda = nn.math("GREATER_THAN", borde, 0.0)          # la torcida ya viene cortada
     elif prenda == "media":
         # La uv de la media: alrededor, X de 0 a dos veces su ancho (en medio, la orilla de atrás: la del talón); a lo
         # largo, Y desde el puño hasta la punta (`alto`), con el talón en `cana`.
@@ -1386,6 +1422,17 @@ def material_madera_prensa(nombre):
     nn.l.new(U.brillo(nn, U.lin(MADERA_PRENSA), nn.math("ADD", 0.86, nn.math("MULTIPLY", veta, 0.24))),
              bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.7
+    return m
+
+
+def material_madera_percha(nombre, eje):
+    """La madera barnizada de la percha, con la veta a lo largo de `eje` (0, 1 o 2)."""
+    m, nn, bsdf = U.principled(nombre)
+    _, sep = U.coords(nn, "Object")
+    veta = U.ruido_n(nn, U.vector(nn, *(nn.math("MULTIPLY", sep.outputs[c], 0.25 if k == eje else 3.0) for k, c in enumerate("XYZ"))),
+                     1.0, 3.0, 0.5)
+    nn.l.new(U.brillo(nn, U.lin(MADERA_PERCHA), nn.math("ADD", 0.7, nn.math("MULTIPLY", veta, 0.6))), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.45
     return m
 
 
@@ -2408,7 +2455,7 @@ U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "a
                     "cadena": cadena, "olla-colgada": olla_colgada, "tapa": tapa, "lena-fogon": lena_fogon,
                     "fuego": fuego, "piedra": piedra_suelta, "toldo-quieto": toldo_quieto, "agua-arroyo": agua_arroyo,
                     "peces": peces, "plantas-orilla": plantas_orilla, "colchoneta": colchoneta,
-                    "panoleta-enrollada": panoleta_enrollada})
+                    "panoleta-enrollada": panoleta_enrollada, "percha": percha})
 
 
 def escenas_del_lote():

@@ -320,7 +320,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # cámara que le da la vuelta (no se mueve nada), el anillo que sube y se queda, y la entrada. Espera a T8.
     "anillo-de-panoleta": (
         Plano("panoleta", (Voz("para"), Voz("hace")), (), ((0.0, "panoleta"),), minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (), ((0.0, "anillo-a"), (0.5, "anillo-b"), (1.0, "anillo-c")),
+        Plano("por-que", (Voz("por-que"),), (),
+              ((0.0, "anillo-abajo-a"), (0.5, "anillo-abajo-b"), (1.0, "anillo-abajo-c")),       # todavía en las puntas
               minimo=6.0, cola=0.4),
         Plano("subir", (Voz("uso"),), (Motor("subir", 1.0, espera=0.4),), ((0.0, "panoleta"),), minimo=3.0,
               sigue=True),
@@ -1352,11 +1353,15 @@ TOMAS = {
         "colchoneta-lejos": {"mira": (137.5, -8.0, 74.0), "pos": (510.0, -165.0, 126.0), "angosto": (137.5, -30.0, 68.0),
                              "alto": 1.45},
         "colchoneta-arriba": {"mira": (182.5, -75.0, 18.0), "pos": (172.0, -96.0, 64.0), "alto": 1.3},
-        # La pañoleta, en el gancho del palo de la entrada, con el anillo abajo; la cámara le da la vuelta.
-        "panoleta": {"mira": (140.0, 0.0, 120.0), "pos": (215.0, -70.0, 140.0), "alto": 1.4},
-        "anillo-a": {"mira": (138.9, 0.0, 132.5), "pos": (158.0, -22.0, 135.0), "alto": 1.3},
-        "anillo-b": {"mira": (138.9, 0.0, 132.5), "pos": (168.0, 0.0, 136.0), "alto": 1.3},
-        "anillo-c": {"mira": (138.9, 0.0, 132.5), "pos": (158.0, 22.0, 135.0), "alto": 1.3},
+        # La pañoleta torcida, entera, con su percha; y el anillo de cerca, en las puntas y arriba: la cámara le da la vuelta.
+        # Propuestas por la sesión (24 dic): Gabriel todavía no las aprueba.
+        "panoleta": {"mira": (142.5, 0.0, 142.5), "pos": (227.5, -79.0, 164.5), "alto": 1.4},
+        "anillo-abajo-a": {"mira": (142.5, 0.0, 121.5), "pos": (161.6, -22.0, 124.0), "alto": 1.3},
+        "anillo-abajo-b": {"mira": (142.5, 0.0, 121.5), "pos": (171.6, 0.0, 125.0), "alto": 1.3},
+        "anillo-abajo-c": {"mira": (142.5, 0.0, 121.5), "pos": (161.6, 22.0, 124.0), "alto": 1.3},
+        "anillo-a": {"mira": (142.5, 0.0, 132.5), "pos": (161.6, -22.0, 135.0), "alto": 1.3},
+        "anillo-b": {"mira": (142.5, 0.0, 132.5), "pos": (171.6, 0.0, 136.0), "alto": 1.3},
+        "anillo-c": {"mira": (142.5, 0.0, 132.5), "pos": (161.6, 22.0, 135.0), "alto": 1.3},
     },
     "asta": {
         # El asta (nudos/lugares.py, `asta`): dos palos parados en x = 0, unidos por los amarres redondos a 2,66 y

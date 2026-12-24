@@ -1,4 +1,4 @@
-"""El anillo de la pañoleta (`nudos/escenas33/panoleta.py`): la cabeza de turco ya hecha, que sube por las dos puntas."""
+"""El anillo de la pañoleta (`nudos/escenas33/panoleta.py`): la cabeza de turco ya hecha, que sube por los dos brazos torcidos."""
 import json
 
 import numpy as np
@@ -13,6 +13,11 @@ from nudos.spec import cargar
 @pytest.fixture(scope="module")
 def modelo():
     return construir(cargar("cabeza-de-turco"))
+
+
+@pytest.fixture(scope="module")
+def palo():
+    return L.lugar("tienda").objeto("palo-adelante").datos
 
 
 @pytest.fixture(scope="module")
@@ -32,53 +37,91 @@ def test_el_anillo_es_el_de_la_ficha_con_su_cordon_de_4_mm(modelo, escena):
         assert np.sign(np.linalg.det(np.diff(X[[a, b, c, d]], axis=0))) == np.sign(np.linalg.det(np.diff(P[[a, b, c, d]], axis=0)))
 
 
-def test_sube_de_un_tiron_y_ahi_se_queda(escena):
+def test_sube_de_un_tiron_y_ahi_se_queda(escena, palo):
     z = np.array([np.asarray(x)[:, 2].mean() for x in escena.X])
     a, b = escena.fases["subir"]
     assert np.diff(z).min() >= 0 and z[-1] - z[0] == pytest.approx(N.ARRIBA - N.ABAJO)
     assert np.ptp(z[:a + 1]) == 0 and np.ptp(z[b:]) < 1e-9
-    v = np.diff(z)
-    assert abs(np.diff(v)).max() < 0.02                                    # arranca y llega despacio
-    centro = np.asarray(escena.X[-1]).mean(axis=0)
-    foco = np.asarray(L.lugar("tienda").focos["cabeza-de-turco"])
-    assert np.linalg.norm(centro - foco) < 1.6                             # el foco del nudo en la tienda, apartado del palo
+    assert abs(np.diff(z, 2)).max() < 0.02                                 # arranca y llega despacio
+    # Se queda a la altura del foco del nudo en la tienda, apartado del palo: el triángulo cuelga entre los dos.
+    centro, foco = np.asarray(escena.X[-1]).mean(axis=0), np.asarray(L.lugar("tienda").focos["cabeza-de-turco"])
+    assert abs(centro[2] - foco[2]) < 0.5 and abs(centro[1] - palo["a"][1]) < 0.5
+    assert centro[0] == pytest.approx(palo["a"][0] + palo["r"] + N.SEPARA, abs=0.5)
     for x in escena.X[::20]:
         assert np.asarray(x) - np.asarray(x).mean(axis=0) == pytest.approx(np.asarray(escena.X[0]) - np.asarray(escena.X[0]).mean(axis=0))
 
 
-def test_la_tela_no_se_mete_en_nada(escena):
-    T, d = N.tela_de(escena), escena.datos["panoleta"]
-    assert not escena.fallas and escena.medidas["aire"] >= 0 and escena.medidas["al_palo"] >= 0.1
-    Q = N.gancho(d["eje"], d["palo"])
+def test_la_tela_no_se_mete_en_nada(escena, palo):
+    T, m = N.tela_de(escena), escena.medidas
+    assert not escena.fallas and m["aire"] >= 0 and m["al_palo"] >= 1.0 and m["a_la_percha"] >= 0
     for k in (0, 60, 80, len(escena.X) - 1):
-        V = T.V(k)
-        assert np.isfinite(V).all() and V.reshape(-1, 3)[T.F].shape == (len(T.F), 3, 3)
-        assert V[..., 0].min() > d["palo"]["a"][0] + d["palo"]["r"]
-        abajo = V[..., 2] < N.GANCHO_ALTO - N.ALAMBRE                      # cada mitad, de su lado
-        assert (V[..., 1] * T.lado[:, None])[abajo].min() > 0
-        alambre = np.vstack([a + (b - a) * np.linspace(0, 1, 9)[:, None] for a, b in zip(Q[:-1], Q[1:])])
-        assert min(np.linalg.norm(V.reshape(-1, 3) - q, axis=1).min() for q in alambre) > N.ALAMBRE
-        assert np.linalg.norm(V[:, 0] - V[:, -1], axis=1).max() < 1.05 * N.ORILLA                # la vuelta se cierra
+        V, R = T.V(k), T.rollo(k)
+        assert np.isfinite(V).all() and V.shape == (len(T.uv), 3) and T.F.min() == 0 and T.F.max() == len(V) - 1
+        brazos = T.u > 30.0                                                # cada uno, de su lado
+        assert (R[brazos][..., 1] * T.lado[brazos][:, None]).min() > 0
+        assert R[:, 0] == pytest.approx(R[:, -1]) and np.linalg.norm(R[:, 0] - R[:, -2], axis=1).max() < 1.3 * N.ORILLA    # se cierra
 
 
-def test_el_anillo_aprieta_la_tela_donde_esta_y_se_abre_donde_paso(escena):
-    T, hueco = N.tela_de(escena), escena.datos["panoleta"]["medidas"]["hueco"]
+def test_el_ribete_sube_en_espiral_por_los_dos_brazos_en_espejo(escena):
+    T = N.tela_de(escena)
+    color = N.que_color(T.uv).reshape(-1) [: T.del_rollo[0] * T.del_rollo[1]].reshape(T.del_rollo)
+    # Por el frente de un brazo, el rojo y el azul se turnan; en el cuello, por delante, solo se ve rojo.
+    frente = color[np.arange(len(T.a)), np.argmax(T.cos, axis=1)]
+    cambia = lambda m: int(np.count_nonzero(np.diff(frente[m])))
+    assert cambia((T.a > N.hasta_el_triangulo()) & (T.a < N.ANCHO / 2)) >= 6
+    assert not frente[T.u < 12.0].any()
+    assert (color == color[::-1]).all()                                    # los dos brazos, en espejo
+    # Y no es un dibujo: el escalón de la orilla está donde empieza el ribete, y da la vuelta con él.
+    R = T.rollo(0)
+    c = R[:, :-2].mean(axis=1)
+    orilla = np.linalg.norm(R[:, 0] - c, axis=1) - np.linalg.norm(R[:, -2] - c, axis=1)
+    sueltos = (T.u > 26.0) & (T.u < 45.0)
+    assert orilla[sueltos].min() > 0.05 and (color[T.u > 21.0][:, 0] == 1).all()
+
+
+def test_el_anillo_aprieta_los_brazos_donde_esta_y_se_queda_donde_son_mas_gruesos(escena):
+    T, m = N.tela_de(escena), escena.datos["panoleta"]["medidas"]
+    fin = len(escena.X) - 1
 
     def ancho(k, z):
-        V = T.V(k)
-        i = np.flatnonzero(np.abs(T.z - z) < 0.3)
-        return float(np.ptp(V[i][..., 1]))
-    fin = len(escena.X) - 1
-    assert ancho(0, N.ABAJO) == pytest.approx(2 * hueco, abs=0.25) and ancho(fin, N.ARRIBA) == pytest.approx(2 * hueco, abs=0.25)
-    assert ancho(fin, N.ABAJO) > 1.3 * ancho(0, N.ABAJO) and ancho(0, N.ARRIBA) > 1.3 * ancho(fin, N.ARRIBA)
-    # Ningún punto de la tela salta.
-    V = np.stack([T.V(k) for k in range(*escena.fases["subir"])])
+        R, brazos = T.rollo(k), T.u > 30.0
+        c = R[..., 2].mean(axis=1)
+        return float(np.ptp(R[brazos & (np.abs(c - z) < 0.4)][..., 1]))
+    for k, z, abajo in ((0, N.ABAJO, 1.03), (fin, N.ARRIBA, 1.1)):         # al principio, casi en las puntas, hay menos tela
+        assert ancho(k, z) == pytest.approx(2 * m["hueco"], abs=0.15)
+        assert ancho(k, z - 4.0) > abajo * ancho(k, z) and ancho(k, z + 4.5) > 1.3 * ancho(k, z)
+    assert 1.0 < escena.medidas["brazos"][0] < escena.medidas["brazos"][1] and escena.medidas["llena"] >= 1.0
+    # Las puntas quedan abajo, y ningún punto de la tela salta.
+    assert escena.medidas["puntas"][0] > 8 and escena.medidas["puntas"][1] - escena.medidas["puntas"][0] > 8
+    V = np.stack([T.V(k)[::5] for k in range(*escena.fases["subir"])])
     assert np.linalg.norm(np.diff(V, axis=0), axis=-1).max() < 0.25
 
 
-def test_si_la_tela_no_llena_el_hueco_el_anillo_queda_flojo(modelo, monkeypatch):
-    p, palo = modelo.pasos[-1], L.lugar("tienda").objeto("palo-adelante").datos
-    monkeypatch.setattr(N, "GRUESA", [(s, 0.6 * r) for s, r in N.GRUESA])
+def test_atras_queda_un_pedazo_con_su_ribete_y_el_cuadro_blanco_entero(escena):
+    T = N.tela_de(escena)
+    rollo = T.del_rollo[0] * T.del_rollo[1]
+    color = N.que_color(T.uv)
+    assert not (color[:rollo] == 2).any() and (color[rollo:] == 2).any() and (color[rollo:] == 1).any()
+    abajo, arriba = T.atras
+    assert N.PERCHA_ALTO - arriba[:, 2].min() == pytest.approx(N.ATRAS, abs=3.0)       # 15 cm
+    assert escena.medidas["estira"] < 1.1 and escena.medidas["quieta"] < 0.02
+    assert np.linalg.norm(arriba - abajo, axis=1).max() < 3.0                          # sigue a los brazos sin volar
+
+
+def test_cuanto_queda_atras_es_un_solo_numero(modelo, palo, monkeypatch):
+    p = modelo.pasos[-1]
+    monkeypatch.setattr(N, "PASOS", (120, 40))
+    monkeypatch.setattr(N, "ATRAS", 12.5)
+    e = N.armar(p.puntos, p.h, palo)
+    assert not e.fallas
+    T = N.tela_de(e)
+    assert (N.que_color(T.uv[:T.del_rollo[0] * T.del_rollo[1]]) == 2).any()            # con 10 cm, el cuadro blanco entra en el rollo
+
+
+def test_si_la_tela_no_llena_el_hueco_el_anillo_queda_flojo(modelo, palo, monkeypatch):
+    p = modelo.pasos[-1]
+    monkeypatch.setattr(N, "PASOS", (2, 2))
+    monkeypatch.setattr(N, "GRUESO", 0.6 * N.GRUESO)
     assert any("flojo" in f for f in N.armar(p.puntos, p.h, palo).fallas)
 
 
@@ -90,22 +133,45 @@ def test_la_escena_tiene_las_fases_que_piden_sus_planos(escena):
     assert all(np.asarray(o["matriz"]).shape == (len(cuadros), 4, 4) for o in EP.objetos_previa(N.ESCENA, escena, cuadros))
 
 
+@pytest.mark.parametrize("aspecto, tam, area", ((16 / 9, (1920, 1080), None), (9 / 16, (1080, 1920), (0.05, 0.22, 0.95, 0.62))))
+def test_las_tomas_ven_la_panoleta_entera_y_el_anillo_donde_esta(escena, aspecto, tam, area):
+    """De lejos, la pañoleta con su percha y sus puntas, en todos los cuadros. De cerca, el anillo entero: en las puntas mientras la
+    voz dice por qué, y arriba cuando ya subió. Lejos de los bordes."""
+    from nudos import montaje as MO
+    T, C = N.tela_de(escena), PL.tomas(L.lugar("tienda"), None, aspecto, area)
+    fin = len(escena.X) - 1
+    planos = {p.clave: [t for _, t in p.camara] for p in PL.PLANOS[N.ESCENA]}
+    ganchos = np.vstack([Q for Q, _ in N.percha_en_la_tienda().values()])
+
+    def cabe(toma, puntos, orilla):
+        q = np.array([MO._proyectar(C[toma], x, tam) for x in puntos]) / tam
+        assert orilla < q.min() and q.max() < 1 - orilla, (toma, q.min(axis=0), q.max(axis=0))
+
+    assert planos["panoleta"] == planos["subir"] == ["panoleta"]
+    for k in (0, fin):
+        cabe("panoleta", np.vstack([T.V(k)[::40], ganchos]), 0.02)
+    for clave, k in (("por-que", 0), ("anillo-quieto", fin)):
+        for toma in planos[clave]:
+            cabe(toma, np.asarray(escena.X[k])[::4], 0.1)
+    assert PL.REEL[N.ESCENA][0][0].camara[0][1] == "panoleta"
+
+
 def test_el_dibujo_pone_la_panoleta_y_quita_la_linterna(escena, tmp_path):
     l = DI.lugar_sin_su_nudo(N.ESCENA, "cabeza-de-turco")
     nombres = {o.nombre: o for o in l.objetos}
     assert "linterna" not in nombres and not any(n[0] == "presilla" for n in l.nudos)
-    assert nombres["panoleta"].tipo in L.TIPOS and nombres["gancho-panoleta"].tipo in L.TIPOS
+    assert all(nombres[n].tipo in L.TIPOS for n in ("panoleta", "madera-panoleta", "alambre-panoleta", "gancho-panoleta"))
     assert {o.nombre for o in L.lugar("tienda").objetos} >= {"linterna"} and "panoleta" not in {o.nombre for o in L.lugar("tienda").objetos}
     json.dumps([o.datos for o in l.objetos if "panoleta" in o.nombre])
+    json.dumps(escena.datos)
     fin = len(escena.X) - 1
     telas = DI.telas_de(escena, N.ESCENA, [0, 10, 70, fin], tmp_path)
     assert telas[0] == telas[1] and len({t["panoleta"] for t in telas}) == 3
     z = np.load(telas[2]["panoleta"])
-    assert z["V"] == pytest.approx(N.tela_de(escena).V(70).reshape(-1, 3)) and len(z["uv"]) == len(z["V"]) and z["F"].max() < len(z["V"])
+    assert z["V"] == pytest.approx(N.tela_de(escena).V(70)) and len(z["uv"]) == len(z["V"]) and z["F"].max() < len(z["V"])
     # Lo que se ve es de la tela: la uv no sale del triángulo de la pañoleta.
-    ancho, alto, _ = N.prenda()
     u, v = z["uv"].T
-    assert (v >= 0).all() and (v <= alto * (1 - np.abs(u - ancho / 2) / (ancho / 2)) + 1e-9).all()
+    assert (v >= 0).all() and (v <= N.alto_en(u - N.ANCHO / 2) + 1e-9).all()
 
 
 def test_blender_sabe_dibujar_la_panoleta():
