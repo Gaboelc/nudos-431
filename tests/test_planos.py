@@ -1156,6 +1156,18 @@ def test_en_el_perimetro_la_cuerda_se_tensa_antes_de_atar_las_demas_estacas_y_al
         assert PL._tramo(ap, ultimo)[1:3] == (2700, 2700)
 
 
+def test_en_los_reels_del_tendedero_la_ropa_no_aparece_en_el_aire():
+    """De lejos se ve la tierra de donde sale la ropa: aparecía y desaparecía a la vista (24 dic). De lejos ya está toda, y
+    esa toma no queda en un parpadeo."""
+    ap = AP["margarita"]()
+    ideas = {i: L for i, L in _ideas("margarita").items() if i in ("para", "por-que")}
+    fin = PL.fase(ap, "ropa")[1]
+    for lista in PL.REEL["tendedero-largo"]:
+        assert PL._tramo(ap, lista[-1].motor[0])[1:3] == (fin, fin)
+        hp = PL.horario("tendedero-largo", ap, ideas if len(lista) > 2 else {"para": ideas["para"]}, 30.0, planos=lista)
+        assert hp.planos[0].hasta - hp.planos[0].desde >= 4.6 and hp.planos[-1].hasta - hp.planos[-1].desde >= 2.0
+
+
 def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
     hp = _horario("mariposa-alpina", _argollas())
     s = _segmentos(hp)

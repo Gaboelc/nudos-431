@@ -630,6 +630,52 @@ def _poner_copia(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta
     datos["objetos"].append(_copia(nombre, X, h, carpeta, p.get("estilo", "real"), p["matriz"]))
 
 
+# --- Las eslingas de la repisa
+def eslinga_cargada(cache: Path = U.DESTINO / "apretados", aviso=print) -> tuple[np.ndarray, float]:
+    """Una eslinga de la repisa de la cocina con sus dos as de guía, como termina su «En la práctica» (`repisa.py`): con la
+    tabla, las tazas y la olla ya apoyadas, en el marco de su ficha. Sus puntos y su h. Se guarda en `cache`, como
+    `utileria.apretado`; lo guardado del video de la eslinga no se lee ni se toca."""
+    import hashlib
+    import os
+
+    from . import repisa
+    from .construir import construir
+    from .spec import cargar
+    slug = "eslinga-de-andamio"
+    huella = hashlib.sha256("".join([*map(U._huella_apretado, (slug, "as-de-guia")),
+                                     (RAIZ / "nudos/repisa.py").read_text(encoding="utf-8")]).encode()).hexdigest()[:16]
+    ruta = cache / "eslinga-cargada.npz"
+    if ruta.exists():
+        with np.load(ruta) as z:
+            if str(z["huella"]) == huella:
+                return z["X"].astype(float), float(z["h"])
+    aviso("la repisa de la cocina: sus eslingas cargadas, con el motor (se atan una vez)")
+    antes = os.environ.get("NUDOS_MOTOR")
+    os.environ["NUDOS_MOTOR"] = "1"
+    try:
+        spec = cargar(slug)
+        p = repisa.repisa_colgante(spec, construir(spec), aviso)
+    finally:
+        if antes is None:
+            os.environ.pop("NUDOS_MOTOR", None)
+        else:
+            os.environ["NUDOS_MOTOR"] = antes
+    if p.fallas:
+        raise U.UtileriaError("la repisa de la cocina tiene fallas con el motor: " + "; ".join(p.fallas))
+    X = np.asarray(p.X[-1], float)
+    h = float(np.linalg.norm(np.diff(X, axis=0), axis=1).mean())
+    cache.mkdir(parents=True, exist_ok=True)
+    np.savez(ruta, X=X, h=h, huella=huella)
+    return X, h
+
+
+def _poner_repisa(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """Las dos eslingas que cuelgan la tabla de su palo: la misma, girada media vuelta en la otra punta (`repisa.marcos`)."""
+    from .repisa import marcos
+    X, h = eslinga_cargada(aviso=aviso)
+    datos["objetos"].append(_copia(nombre, X, h, carpeta, "real", [M for _, M in marcos(l)]))
+
+
 PONER = {"ocho-doble": _poner_ocho_doble, "vuelta-de-escota": _poner_escota, "refuerzo-de-cabo": _poner_refuerzo,
          "amarre-diagonal": _poner_copia, "constrictor": _poner_copia}   # y los de la tienda, abajo
 
@@ -715,6 +761,7 @@ DIAGONAL_LARGO = (46.0, 37.0)   # d: hasta dónde llega cada diagonal, en y desd
 
 def cocina() -> Lugar:
     """La cocina de los pilotos (`utileria.cocina`) con lo de T19, todo agregado después de lo que ya tenía:
+    - las dos eslingas que cuelgan la tabla de la repisa, cargadas;
     - las dos diagonales, en el lado corto de las patas 1 y 3 y por dentro de ellas, cruzadas en ángulo recto, como
       los palos de la ficha del amarre diagonal, con su copia en el cruce. En un lado largo (1,2 × 0,75 m) se cruzarían
       a unos 60°, y la copia es la de la ficha, a 90°;
@@ -752,7 +799,9 @@ def cocina() -> Lugar:
     boca = np.array([-140.0, 160.0, -2.5 + sum(SACO_BOCA) / 2])
     constrictor = _matriz(Rc, boca - Rc @ [0.0, 0.0, poste.zc])
     l.objetos = l.objetos + objetos
-    l.nudos = [("diagonal", "amarre-diagonal", {"matriz": diagonal.tolist()}),
+    # La tabla de la repisa cuelga de sus dos eslingas: en los pilotos las trae el motor, y aquí faltaban (24 dic).
+    l.nudos = [("repisa", "eslinga-de-andamio", {"como": "repisa"}),
+               ("diagonal", "amarre-diagonal", {"matriz": diagonal.tolist()}),
                ("constrictor", "constrictor", {"matriz": constrictor.tolist(), "centro": [0.0, 0.0, poste.zc],
                                                "recorte": 9.0})]
     l.focos = {**l.focos, "amarre-diagonal": ((c1 + c2) / 2).tolist(), "constrictor": boca.tolist()}
@@ -5551,7 +5600,7 @@ def escenas_de(l: Lugar) -> dict:
 LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda, "lena": lena, "asta": asta, "arboles": arboles,
            "fogon": fogon, "almacen": almacen, "arroyo": arroyo}
 
-PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro,
+PONER.update({"repisa": _poner_repisa, "tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro,
               "presilla-de-alondra": _poner_presilla, "as-de-guia-espanol": _poner_espanol,
               "silla-de-bombero": _poner_silla, "vuelta-de-braza": _poner_braza, "fugitivo": _poner_fugitivo,
               "arnes-de-hombre": _poner_arnes, "amarre-redondo": _poner_copia, "driza": _poner_driza,

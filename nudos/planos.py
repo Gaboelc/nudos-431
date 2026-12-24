@@ -708,11 +708,13 @@ def _reel_33(motor: tuple, prueba: str, cerca: str, lejos: str, pide: str | None
 AL_PIE = 1.4            # s: lo que se ve el pie del saco, que se despega del pasto, antes de pasar a su nudo
 
 
-def _con_todo(planos: tuple, fase: str) -> tuple:
-    """Un reel cuya prueba va antes de la última fase del motor: su plano de lejos muestra la escena terminada."""
+def _con_todo(planos: tuple, fase: str, corta: float | None = None) -> tuple:
+    """Un reel cuyo plano de lejos muestra la escena terminada, sin lo que falta de `fase`. La prueba dura hasta que termina
+    su movimiento o, con `corta`, esos segundos."""
     from dataclasses import replace
     return tuple(replace(p, motor=(Motor(fase, 1.0, espera=0.0, fin=True),)) if p.clave == "lejos" else
-                 replace(p, motor=tuple(replace(m, sigue=False) for m in p.motor)) for p in planos)
+                 replace(p, motor=tuple(replace(m, sigue=False) for m in p.motor)) if corta is None else
+                 replace(p, minimo=max(p.minimo, corta)) for p in planos)
 
 
 def _al_pie(planos: tuple, pie: str, nudo: str) -> tuple:
@@ -740,8 +742,10 @@ def _de_cerca(planos: tuple, cerca: str, clave: str, hasta: tuple) -> tuple:
 _COLGAR_ARGOLLAS = (Motor("colgar", 1.0, espera=0.1), *_VIENTO)
 REEL.update({
     "tendedero-de-argollas": _reel_33(_COLGAR_ARGOLLAS, "carga", "mariposa-viento", "tendedero-b", "viento"),
-    "tendedero-largo": _reel_33((Motor("ropa", 1.0, espera=0.1),),
-                                "ropa", "margarita-tensa", "largo-lejos"),
+    # De lejos se ve hasta la tierra, y la ropa aparecía en el aire: se corta con toda ya colgada, apenas cuelga la
+    # pañoleta; las dos medias van fuera del cuadro de la prueba.
+    "tendedero-largo": tuple(_con_todo(r, "ropa", 4.6) for r in _reel_33(
+        (Motor("ropa", 1.0, espera=0.1),), "ropa", "margarita-tensa", "largo-lejos")),
     "rama-alta": _reel_33((Motor("lanzar", 1.0, a="cuelga", espera=0.1),), "lanzar", "puno-colgado", "rama-lejos"),
     # La cuerda se tensa hacia la 3 antes de atar las demás (Gabriel, 23 dic).
     "perimetro-de-estacas": tuple(_con_todo(r, "las otras estacas") for r in _reel_33(
