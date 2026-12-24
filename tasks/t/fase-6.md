@@ -12,7 +12,7 @@ T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/l
 
 ## Para la próxima sesión
 
-1. Falta que Gabriel confirme la lámina de los nombres, `D:/nudos/libro/prueba-3/nombres-arreglados.pdf`. Ya están en el libro. Si pide un cambio, se dibujan otra vez solo esos nudos, con el turno de la gestora: `powershell -ExecutionPolicy Bypass -File D:\nudos\libro\dibujar-36.ps1 -Nudos rizo,tensor`. Arma también el libro.
+1. Gabriel aprobó la lámina de los nombres el 24 dic («Apruebo»), `D:/nudos/libro/prueba-3/nombres-arreglados.pdf`. Ya están en el libro. Si pide un cambio, se dibujan otra vez solo esos nudos, con el turno de la gestora: `powershell -ExecutionPolicy Bypass -File D:\nudos\libro\dibujar-36.ps1 -Nudos rizo,tensor`. Arma también el libro.
 2. Con la respuesta de la imprenta, cambiar `config/libro.yaml` y volver a armarlo. Si piden CMYK o PDF/X, hay que programarlo.
 3. Al pedir el primer ejemplar, poner ese mes en `CHANGELOG.md` (hoy, diciembre de 2026) y volver a armarlo.
 4. Con el ejemplar de prueba aprobado y los 36 QR escaneados en el papel, la etiqueta `edicion-1` en git.
