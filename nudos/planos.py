@@ -719,9 +719,9 @@ REEL.update({
                                      "entrada"),
     "anillo-de-panoleta": _reel_33((Motor("subir", 1.0, espera=0.1),), "panoleta", "anillo-b", "entrada"),
     "driza-en-la-roldana": _reel_33((Motor("correr", 1.0, espera=0.1),), "roldana", "roldana-cerca", "asta-entera"),
-    "destorcedor-de-la-bandera": _reel_33((Motor("izar", 1.0, espera=0.1), *_VIENTO), "bandera-medio", "aguja-cerca",
-                                          "bandera", "viento"),
-    "driza-en-la-cornamusa": _reel_33(_VIENTO, "bandera-medio", "cornamusa-cerca", "asta-entera", "viento"),
+    "destorcedor-de-la-bandera": _reel_33((Motor("izar", 1.0, espera=0.1), *_VIENTO), "bandera-driza", "aguja-cerca",
+                                          "bandera-aguja", "viento"),
+    "driza-en-la-cornamusa": _reel_33(_VIENTO, "bandera-driza", "cornamusa-cerca", "asta-entera", "viento"),
     "asta-de-dos-palos": _reel_33((Motor("izar", 2.0, espera=0.1), *_VIENTO), "asta-medio", "amarres-cerca",
                                   "asta-entera", "viento"),
     # Con la voz de verdad, el reel con «por-que» pide 15,6 s y el viento del toldo dura 15: el toldo espera quieto antes de
@@ -1290,6 +1290,9 @@ TOMAS = {
                           "angosto": (-69.0, 0.0, 515.0)},
         # La de la página tiene un teleobjetivo (8,5°): aquí, con el mismo campo que las demás, más cerca.
         "bandera": {"mira": (-59.7, 0.8, 516.6), "pos": (-122.0, 236.0, 520.0), "alto": 1.4},
+        # La misma, con la bandera entera en el vertical.
+        "bandera-aguja": {"mira": (-59.7, 0.8, 516.6), "pos": (-122.0, 236.0, 520.0), "alto": 2.05,
+                          "angosto": (-69.5, 0.8, 516.6)},
         "cornamusa": {"mira": (-4.5, -3.0, 150.0), "pos": (-54.5, -35.0, 156.0), "alto": 1.3},
         "cornamusa-cerca": {"mira": (-4.5, -3.0, 150.0), "pos": (-34.0, -22.0, 154.0), "alto": 1.3},
         "amarre": {"mira": (2.0, 0.0, 266.0), "pos": (49.0, 30.0, 272.0), "alto": 1.3},
