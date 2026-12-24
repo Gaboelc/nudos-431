@@ -3259,14 +3259,14 @@ def test_que_escenas_de_los_33_entran_al_video():
     from nudos import escenas33 as E33
     from nudos.spec import cargar
     assert E33.EN_EL_VIDEO == {"anillo-de-panoleta", "anillo-del-prusik", "asta-de-dos-palos", "atado-de-lena",
-                               "balde-del-arroyo", "balde-en-el-poste", "colchoneta-enrollada", "cuerda-en-el-gancho",
-                               "cumbrera-tensa", "destorcedor-de-la-bandera", "diagonales-de-la-mesa",
-                               "driza-en-la-cornamusa", "driza-en-la-roldana", "esquina-en-la-cumbrera",
-                               "farol-del-comedor", "linterna-en-la-entrada", "lona-de-la-lena", "ojal-del-toldo",
-                               "perimetro-de-estacas", "punta-por-el-ojal", "rama-alta", "saco-de-arroz",
-                               "tendedero-de-argollas", "tendedero-largo", "tripode-del-fogon", "tronco-disparejo",
-                               "tronco-entre-varios", "tronco-levantado", "viento-a-la-anilla", "viento-a-la-estaca",
-                               "viento-al-arbol", "viento-roto"}
+                               "balde-del-arroyo", "balde-en-el-poste", "colchoneta-enrollada", "cuerda-del-toldo",
+                               "cuerda-en-el-gancho", "cumbrera-tensa", "destorcedor-de-la-bandera",
+                               "diagonales-de-la-mesa", "driza-en-la-cornamusa", "driza-en-la-roldana",
+                               "esquina-en-la-cumbrera", "farol-del-comedor", "linterna-en-la-entrada", "lona-de-la-lena",
+                               "ojal-del-toldo", "perimetro-de-estacas", "punta-por-el-ojal", "rama-alta",
+                               "saco-de-arroz", "tendedero-de-argollas", "tendedero-largo", "tripode-del-fogon",
+                               "tronco-disparejo", "tronco-entre-varios", "tronco-levantado", "viento-a-la-anilla",
+                               "viento-a-la-estaca", "viento-al-arbol", "viento-roto"}
     assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"adujado",
                                                                                               "amarre-diagonal",
                                                                                               "amarre-redondo",
@@ -3293,7 +3293,8 @@ def test_que_escenas_de_los_33_entran_al_video():
                                                                                               "simple", "tensor",
                                                                                               "tensor-ajustable",
                                                                                               "vuelta-de-braza",
-                                                                                              "vuelta-de-cornamusa"}
+                                                                                              "vuelta-de-cornamusa",
+                                                                                              "vuelta-de-escota"}
 
 
 def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):

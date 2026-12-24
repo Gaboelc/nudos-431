@@ -246,7 +246,7 @@ PIEZA = {"perimetro-de-estacas": "ballestrinque-perimetro", "viento-al-arbol": "
 # Las que ya entran al video (`video.practica`): las aprobadas por Gabriel que ya se probaron en él, de a una (23 dic). Las
 # dibuja nudos/practica33.py en su lugar de nudos/lugares.py. Las demás dejan el hueco.
 EN_EL_VIDEO: frozenset = frozenset({"anillo-de-panoleta", "anillo-del-prusik", "asta-de-dos-palos", "atado-de-lena",
-                                    "balde-del-arroyo", "balde-en-el-poste", "colchoneta-enrollada",
+                                    "balde-del-arroyo", "balde-en-el-poste", "colchoneta-enrollada", "cuerda-del-toldo",
                                     "cuerda-en-el-gancho", "cumbrera-tensa", "destorcedor-de-la-bandera",
                                     "diagonales-de-la-mesa", "driza-en-la-cornamusa", "driza-en-la-roldana",
                                     "esquina-en-la-cumbrera", "farol-del-comedor", "linterna-en-la-entrada",
