@@ -26,6 +26,7 @@ ANILLA = "anilla-palo-atras"
 ARBOL = "arbol"
 COMBA = 1.5             # d: la de la línea, como los vientos del lugar (`lugares.VIENTO_COMBA`)
 PUNTA = 6.0             # d: del final del chicote, donde se mide hacia dónde sigue
+ENDEREZA = 4.0          # d: lo que tarda en tomar esa dirección, si la punta termina curva
 ESCONDIDA = (11.0, 18.0)    # s del paso 2: la punta va por detrás del tronco y no se ve
 ESCONDIDA_RAPIDO = 3.0  # veces más rápido, para que la mano no se pierda
 CAMBIA_PASO = 1.0       # s: lo que tarda en tomar esa rapidez y en dejarla
@@ -72,6 +73,22 @@ def mas_seguido(Xs: list, fases: dict) -> tuple[list, dict]:
                                                      for f, (x, y) in fases.items()}
 
 
+def _sigue(Q, s, x) -> np.ndarray:
+    """La cuerda Q (con sus largos `s`) a `x` d de su final: sale con la dirección que trae y, en `ENDEREZA` d, toma la de sus
+    últimos `PUNTA` d. Derecho desde el primer nodo, la punta curva de la media llave en el poste del toldo hacía una esquina
+    de 35° (24 dic)."""
+    def hacia(d):
+        t = Q[-1] - Q[int(np.searchsorted(s, s[-1] - d))]
+        return t / np.linalg.norm(t)
+
+    u = np.linspace(0.0, max(float(np.max(x)), ENDEREZA), 400)
+    w = P.suave(np.clip(u / ENDEREZA, 0.0, 1.0))[:, None]
+    D = (1.0 - w) * hacia(0.5) + w * hacia(PUNTA)
+    D /= np.linalg.norm(D, axis=1, keepdims=True)
+    C = np.vstack([np.zeros(3), np.cumsum((D[1:] + D[:-1]) / 2 * np.diff(u)[:, None], axis=0)])
+    return Q[-1] + np.column_stack([np.interp(x, u, C[:, j]) for j in range(3)])
+
+
 def firme_quieto(Xs: list, fases: dict) -> list:
     """El atado con su firme quieto al apretar. En el motor, el firme jala y la cuerda entera da la vuelta al tronco (18 d); con
     la línea ya tensa eso no pasa. Cada cuadro es la misma curva del motor, con sus nodos corridos a lo largo lo que el firme
@@ -86,9 +103,9 @@ def firme_quieto(Xs: list, fases: dict) -> list:
         s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
         S = s0 + max(0.0, float((Q[0] - Q0[0]) @ u))
         R = np.column_stack([np.interp(S, s, Q[:, j]) for j in range(3)])
-        t = Q[-1] - Q[int(np.searchsorted(s, s[-1] - PUNTA))]
         pasa = S > s[-1]
-        R[pasa] = Q[-1] + (S[pasa] - s[-1])[:, None] * t / np.linalg.norm(t)
+        if pasa.any():
+            R[pasa] = _sigue(Q, s, S[pasa] - s[-1])
         out[k] = R
     return out
 
