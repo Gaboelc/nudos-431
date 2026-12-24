@@ -139,7 +139,7 @@ def _pasos_desde(a: int, n: int) -> dict:
 
 
 def _aguja(mueve: bool = True) -> dict:
-    return _viento_desde({**_pasos(5), "apretar": [600, 780], "izar": [780, 1080]}, 1080, mueve)
+    return _viento_desde({**_pasos(5), "apretar": [600, 780], "izar": [780, 996]}, 996, mueve)
 
 
 def _cornamusa(mueve: bool = True) -> dict:
@@ -259,12 +259,16 @@ def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cu
     assert all(a.hasta == pytest.approx(b.desde) and a.hasta > a.desde for a, b in zip(hp.planos, hp.planos[1:]))
     assert hp.planos[-1].hasta == pytest.approx(hp.fin)
     # Cada fase termina en su plano; solo siguen en el siguiente el viento, la carga de la repisa y la cuerda de la lona, que
-    # se corta a verla mientras cae. La bandera de la cornamusa, solo de «soltar» a «baja», donde termina de bajar.
+    # se corta a verla mientras cae. Las banderas, solo en su corte (CORTADAS): terminan de moverse en el segundo plano.
     for t, s in hp.segmentos:
         e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta - 1e-6)
-        if (slug, e.clave, s[0]) == ("vuelta-de-cornamusa", "soltar", "bajar"):
-            e = _plano(hp, "baja")
+        if (slug, e.clave, s[0]) in CORTADAS:
+            e = _plano(hp, CORTADAS[slug, e.clave, s[0]])
         assert s[0] in ("viento", "taza-2", "caer la cuerda") or t + PL.dura(s) <= e.hasta + 1e-6, s
+
+
+# La bandera que se corta a ver mientras se mueve: (nudo, plano en el que empieza, fase) → el plano en el que termina.
+CORTADAS = {("vuelta-de-cornamusa", "soltar", "bajar"): "baja", ("nudo-aguja", "sube", "izar"): "bandera"}
 
 
 @pytest.mark.parametrize("slug", CON_PLANOS)
@@ -947,6 +951,19 @@ def test_la_cornamusa_aguanta_y_despues_se_suelta_y_la_bandera_baja():
     assert s["bajar"][0] < baja.desde <= s["bajar"][0] + 0.2 and [n for _, n in baja.camara] == ["asta-baja"]
     # La bandera sube en cámara rápida antes de la vuelta.
     assert s["izar"][1][3] > 1 and s["izar"][0] + PL.dura(s["izar"][1]) <= s["paso 1"][0] + 1e-6
+
+
+def test_la_bandera_del_destorcedor_sube_en_dos_tomas_y_el_viento_empieza_cuando_llega():
+    from nudos.escenas33 import redondo as RE
+    ap = _aguja()
+    assert ap["fases"]["izar"][1] - ap["fases"]["izar"][0] == round(RE.IZA * 60)      # lo que dura de verdad
+    hp = _horario("nudo-aguja", ap)
+    s = _segmentos(hp)
+    t, izar = s["izar"]
+    sube, bandera = _plano(hp, "sube"), _plano(hp, "bandera")
+    assert bandera.desde == sube.hasta == pytest.approx(t + 2.0)
+    assert s["viento"][0] == pytest.approx(t + PL.dura(izar)) and bandera.hasta >= s["viento"][0] + 0.5
+    assert [n for e in hp.planos[2:] for _, n in e.camara] == ["asta-medio", "bandera-driza", "aguja-cerca", "aguja", "bandera-aguja"]
 
 
 def test_en_el_amarre_redondo_los_ahorcados_van_con_su_palabra():

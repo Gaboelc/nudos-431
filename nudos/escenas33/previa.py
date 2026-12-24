@@ -130,9 +130,11 @@ LINEAS["driza-en-la-cornamusa"] = {
 }
 LINEAS["destorcedor-de-la-bandera"] = {
     "lugar": "asta",
-    "fases": [(("paso 1", "paso 5"), 4.0, "aguja"), ("apretar", 1.0, "aguja-cerca"), ("izar", 1.0, "bandera-medio"),
-              ("viento", 1.0, "bandera-medio")],
-    "cortes": {"viento": ((0.0, "bandera-medio"), (4.0, "aguja-cerca"), (11.0, "aguja"), (13.0, "bandera"))},     # los de sus planos
+    "fases": [(("paso 1", "paso 5"), 4.0, "aguja"), ("apretar", 1.0, "aguja-cerca"), ("izar", 1.0, "asta-medio"),
+              ("viento", 1.0, "bandera-driza")],
+    # Los de sus planos.
+    "cortes": {"izar": ((0.0, "asta-medio"), (2.0, "bandera-driza")),
+               "viento": ((0.0, "bandera-driza"), (4.0, "aguja-cerca"), (11.0, "aguja"), (13.0, "bandera-aguja"))},
     "final": [],
 }
 LINEAS["lona-de-la-lena"] = {

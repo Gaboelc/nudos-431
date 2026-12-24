@@ -332,10 +332,15 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),), ((0.0, "aguja"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "aguja-cerca"),), minimo=5.0, cola=0.4),
-        Plano("bandera", (Voz("uso"),), (Motor("izar", 1.0, espera=0.4), *_VIENTO), ((0.0, "bandera-medio"),),
-              minimo=3.0, sigue=True, pide="viento"),
+        # Los cortes de la previa que aprobó Gabriel (24 dic). La izada (3,6 s) empieza desde más lejos, porque desde
+        # «bandera-driza» la bandera todavía no se ve; se corta a los 2 s, y el viento sopla cuando termina de subir.
+        Plano("sube", (Voz("uso"),), (Motor("izar", 1.0, espera=0.4, sigue=True),), ((0.0, "asta-medio"),), minimo=2.4,
+              sigue=True, pide="viento"),
+        Plano("bandera", (), (Motor("viento", 1.0, espera=1.6, sigue=True),), ((0.0, "bandera-driza"),), minimo=2.3,
+              pide="viento"),
         Plano("aguja-en-el-viento", (), (), ((0.0, "aguja-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
-        Plano("lejos", (), (), ((0.0, "aguja"), (1.0, "bandera")), minimo=5.0, pide="viento"),
+        Plano("nudo-entero", (), (), ((0.0, "aguja"),), minimo=2.0, pide="viento"),
+        Plano("lejos", (), (), ((0.0, "bandera-aguja"),), minimo=3.0, pide="viento"),
     ),
     # La vuelta de cornamusa (el ejemplo 2 de la regla): la bandera sube en cámara rápida y la vuelta queda hecha, la
     # driza tira, el viento, la vuelta que se suelta con el cierre y, de lejos, la bandera que baja.
@@ -1282,8 +1287,9 @@ TOMAS = {
         "roldana": {"mira": (-8.7, 3.0, 604.0), "pos": (-60.0, 55.0, 616.0), "alto": 1.3},
         "roldana-cerca": {"mira": (-8.7, 3.0, 606.0), "pos": (-35.0, 30.0, 610.0), "alto": 1.3},
         "asta-entera": {"mira": (-20.0, 0.0, 345.0), "pos": (-460.0, 1100.0, 330.0), "alto": 1.2},
-        "aguja": {"mira": (-9.7, 0.8, 567.4), "pos": (-49.7, 16.8, 565.4), "alto": 1.3},
-        "aguja-cerca": {"mira": (-9.7, 0.8, 565.0), "pos": (-36.0, 11.0, 566.0), "alto": 1.3},
+        # Con el nudo y el ojo del destorcedor enteros (Gabriel, 24 dic).
+        "aguja": {"mira": (-9.7, 0.8, 570.0), "pos": (-54.3, 18.6, 568.5), "alto": 1.3},
+        "aguja-cerca": {"mira": (-9.7, 0.8, 567.6), "pos": (-45.7, 14.6, 569.0), "alto": 1.3},
         "bandera-medio": {"mira": (-45.0, 0.0, 515.0), "pos": (-150.0, 330.0, 470.0), "alto": 1.4},
         # La misma, con la bandera entera en el vertical, también cuando el viento la mueve (Gabriel, 24 dic).
         "bandera-driza": {"mira": (-45.0, 0.0, 515.0), "pos": (-150.0, 330.0, 470.0), "alto": 1.6,
