@@ -10,7 +10,6 @@ from nudos import lugares as L, planos as PL
 from nudos.escenas33 import ESCENAS, farol as F, puesto as P
 
 DATOS = Path(__file__).parent / "datos"
-Z = np.array([0.0, 0.0, 1.0])
 
 
 @pytest.fixture(scope="module")
@@ -30,7 +29,7 @@ def cordel(comedor):
 def farol(comedor, cordel):
     return F.armar([None] * 31, {f"paso {k}": (2 * k - 2, 2 * k) for k in range(1, 5)}, [], cordel,
                    comedor.objeto("mosqueton").datos, comedor.objeto("farol").datos,
-                   float(comedor.objeto("taza-1").datos["en"][2]), PL.tomas(comedor, None, 16 / 9))
+                   float(comedor.objeto("taza-1").datos["en"][2]))
 
 
 def test_esta_en_ESCENAS_con_las_fases_que_piden_sus_planos(farol):
@@ -92,14 +91,33 @@ def test_gira_lleva_la_vertical_hacia_donde_se_corre():
     assert q[1] == pytest.approx([3.0, 4.0, 200.0]) and q[0, :2] - [3.0, 4.0] == pytest.approx([2.0, -1.0], abs=0.01)
 
 
-def test_mientras_la_voz_nombra_el_nudo_se_ve_entero(farol, cordel):
-    """El porqué nombra el firme, el chicote y la gaza: del mosquetón al chicote, dentro de «farol-cerca», en los dos formatos."""
-    k = farol.fases["apretar"][1]
-    pos, mira = np.split(farol.datos["sigue"]["farol-cerca"][k], 2)
-    X = farol.X[k]
-    X = X[(X[:, 2] < cordel.z0 + 1.0)]
-    f = (mira - pos) / np.linalg.norm(mira - pos)
-    der = np.cross(f, Z) / np.linalg.norm(np.cross(f, Z))
-    q = X - pos
-    alto = (q @ np.cross(der, f)) / (q @ f) / math.tan(math.radians(PL.FOV) / 2)
-    assert -0.95 < alto.min() and alto.max() < 0.95
+FORMATOS = [(16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))]
+
+
+def _en_el_cuadro(lugar, toma: str, Q, asp: float, area) -> np.ndarray:
+    """Dónde cae cada punto en una toma: de 0 a 1, de izquierda a derecha y de arriba a abajo."""
+    from nudos.lado import proyectar
+    return proyectar(PL.tomas(lugar, None, asp, area)[toma], np.asarray(Q, float), (1.0, 1.0))
+
+
+@pytest.mark.parametrize("asp, area", FORMATOS)
+@pytest.mark.parametrize("toma, fase", [("farol", "paso 4"), ("farol-cerca", "apretar")])
+def test_mientras_la_voz_nombra_el_nudo_se_ve_entero(farol, cordel, comedor, toma, fase, asp, area):
+    """El porqué nombra el firme, el chicote y la gaza: del mosquetón al chicote, dentro de sus tomas, en los dos formatos. Las
+    tomas de `planos.py` ya miran el nudo del atado: la escena no las corre."""
+    assert "sigue" not in farol.datos
+    X = farol.X[farol.fases[fase][1]]
+    q = _en_el_cuadro(comedor, toma, X[X[:, 2] < cordel.z0 + 1.0], asp, area)
+    assert 0.025 < q.min() and q.max() < 0.975
+
+
+def test_de_lejos_en_el_vertical_el_arbol_no_tapa_la_mesa(comedor, farol):
+    """El árbol C queda fuera del cuadro; la mesa y el farol, adentro (Gabriel, 24 dic)."""
+    asp, area = FORMATOS[1]
+    d = comedor.objeto("arbol-c").datos
+    a, z = (x.ravel() for x in np.meshgrid(np.linspace(0.0, 2 * math.pi, 25), np.linspace(0.0, 230.0, 47)))
+    tronco = np.column_stack([d["en"][0] + d["r"] * np.cos(a), d["en"][1] + d["r"] * np.sin(a), z])
+    q = _en_el_cuadro(comedor, "comedor-mesa", tronco, asp, area)
+    assert not ((q > 0) & (q < 1)).all(axis=1).any()
+    q = _en_el_cuadro(comedor, "comedor-mesa", [farol.datos["farol"]["asa"], [0.0, 0.0, 78.0]], asp, area)
+    assert ((q > 0.05) & (q < 0.95)).all()

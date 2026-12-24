@@ -11,16 +11,15 @@ Cinco escenas de «En la práctica»: `tronco-disparejo` (silla de bombero), `tr
 | `tronco-disparejo` | `disparejo.py`, con `tronco.py` | `test_escenas33_troncos.py` | Aprobada por Gabriel (24 dic), con las dos tomas del vertical |
 | `tronco-entre-varios` | `arnes.py`, con `tronco.py` | `test_escenas33_troncos.py` | Aprobada por Gabriel (24 dic), con las tomas propuestas |
 | `tronco-levantado` | `espanol.py`, con `tronco.py` | `test_escenas33_troncos.py` | Aprobada por Gabriel (23 dic) |
-| `farol-del-comedor` | `farol.py` | `test_escenas33_farol.py` | Falta una toma del vertical, propuesta |
+| `farol-del-comedor` | `farol.py` | `test_escenas33_farol.py` | Aprobada por Gabriel (24 dic), con la toma de lejos del vertical |
 | `balde-del-arroyo` | `eslinga.py` | `test_escenas33_eslinga.py` | Aprobada por Gabriel (24 dic), con la toma del segundo 18 un poco más arriba |
 
 ## Las tomas
 
-**Ya en `planos.py`, aprobadas:** las del tronco disparejo (`silla-cerca` y `silla-tira`, solo el vertical), las del tronco entre varios (`arneses-tiran`, `lena-sur` y el paso 5 a 2 veces), la del balde (`balde-aire`) y la de cerca del tronco levantado (`espanol-cerca`). Las cámaras de la previa salen iguales a las aprobadas, cuadro por cuadro (`iguales.py`). El español ya no corre su toma: no lleva `datos["sigue"]`.
+**Ya en `planos.py`, aprobadas:** las del tronco disparejo (`silla-cerca` y `silla-tira`, solo el vertical), las del tronco entre varios (`arneses-tiran`, `lena-sur` y el paso 5 a 2 veces), la del balde (`balde-aire`), la de cerca del tronco levantado (`espanol-cerca`) y las del farol (`farol`, `farol-cerca` y `comedor-mesa` en vertical, sin el árbol delante). Las cámaras de la previa salen iguales a las aprobadas, cuadro por cuadro (`iguales.py`). El español y el farol ya no corren las suyas: no llevan `datos["sigue"]`.
 
-**Todavía propuestas,** hasta que Gabriel las apruebe. Los números y lo que hay que quitar, en `D:/nudos/escenas-33/g3/tomas-<escena>.json`:
+**Todavía propuesta,** hasta que Gabriel la apruebe. Los números, en `D:/nudos/escenas-33/g3/tomas-tronco-levantado.json`:
 - **`tronco-levantado`, solo el horizontal:** `tronco-sube`, con la mira más abajo (`ancho`), para que la punta de adelante entre desde el primer cuadro. La gestora se la pregunta a Gabriel (24 dic).
-- **`farol-del-comedor`:** `farol` y `farol-cerca`, como ya las corre la escena (al pasarlas, se quita su `datos["sigue"]`); `comedor-mesa` en vertical, sin el árbol delante.
 
 En el vertical del disparejo, cerca de los segundos 10 y 11, una parte del lazo del paso 6 se sale por el borde izquierdo: Gabriel lo aprobó sabiéndolo.
 
