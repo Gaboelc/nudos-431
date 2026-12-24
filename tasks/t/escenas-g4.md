@@ -4,7 +4,7 @@ Cinco escenas de «En la práctica»: `colchoneta-enrollada` (rizo), `tendedero-
 
 ## Estado (24 dic)
 
-Las cinco están armadas y sin fallas. Ninguna está en `EN_EL_VIDEO`: eso lo hace quien las encienda. Cada `escena()` se corrió por el camino del video (`arma_una.py`); la de la pañoleta, por `escenas33.aplicacion`, sin atado. **Ninguna se ha visto con luz.**
+Las cinco están armadas y sin fallas. Ninguna está en `EN_EL_VIDEO`: eso lo hace quien las encienda. Cada `escena()` se corrió por el camino del video (`arma_una.py`); la de la pañoleta, por `escenas33.aplicacion`, sin atado. Con luz, en «Vistas con luz».
 
 | Escena | Módulo (`nudos/escenas33/`) | Pruebas | Previa (`D:/nudos/escenas-g4/`) | Qué falta decidir |
 |---|---|---|---|---|
@@ -15,6 +15,20 @@ Las cinco están armadas y sin fallas. Ninguna está en `EN_EL_VIDEO`: eso lo ha
 | `anillo-de-panoleta` | `panoleta.py` | `test_panoleta33.py` | `panoleta-torcida-h/-v.mp4` | La forma y las tomas. Va con la forma A, que eligió **la gestora** mientras Gabriel dormía (24 dic): él todavía no la aprueba |
 
 Todas llevan las tomas propuestas o aprobadas; en la del tendedero, el final vertical es el de antes, y el aprobado está en `tendedero-b-hoy-propuesta-v.png`. Las piezas armadas, en la misma carpeta: `rizo-3.pkl`, `argollas-5.pkl`, `aduja-final-2.pkl` y `anillo-final.pkl`; la pañoleta se arma en segundos.
+
+## Vistas con luz (24 dic)
+
+Los 16 cuadros de prueba, con el color final: una `hoja.png` por escena en `D:/nudos/escenas-g4/luz/<escena>/`. Gabriel todavía no los vio. La escena no cambió en ninguna.
+
+- **El anillo del prusik y el tendedero de argollas, bien.** Los nudos quedan al sol y se leen. El milímetro que la tela y el cordino se meten en el ojal no se nota.
+- **La cuerda en el gancho, bien,** también la negra. En el suelo, una hoja seca queda encima de la cuerda recién caída, a la derecha.
+- **La colchoneta, muy oscura de cerca:** toda ella queda a la sombra de la tienda. Con el sol girado 83° (a 37° de la cámara, como en los amarres), el contraste entre la cuerda y la espuma pasa de 1,15 a 2,96: `luz/colchoneta-sol/hoy-y-girado.png`. Lo recomiendo, solo en esta escena y en la de la pañoleta. Va contra «el sol queda fijo en cada lugar» (`t22c.md`), así que lo decide Gabriel.
+- **La pañoleta atraviesa la puerta de la tienda.** La percha y los brazos se meten hasta 3,5 d en las dos hojas enrolladas. `armar` mide el palo, la percha y el anillo, pero no esas hojas, y las previas en líneas no las dibujan. Se midió con `panoleta_choca.py` y `panoleta_cabe.py`.
+  - **Bajarla 30 d (24 cm) la libra,** con 1 d de aire, y no cambia nada más: la percha quedaría a 1,06 m y no a los 1,3 aprobados (`t22c.md`). Son `PERCHA_ALTO`, `ABAJO` y `ARRIBA`, y sus siete tomas, 30 d menos cada una. Es lo que recomiendo.
+  - Separarla del palo a la misma altura no sirve: pide 7 d y el gancho choca con el viento de la entrada.
+  - Al arreglarla, `armar` tiene que medir también las hojas de la puerta.
+- **El anillo de la pañoleta tampoco recibe sol.** Con el de la colchoneta, le da a algo más de la mitad de lo que se ve.
+- **De cerca, los dos brazos se juntan con un borde dentado** encima del anillo (`anillo-a`). No se cruzan: en `Tela.rollo` los dos se cortan en el mismo plano. Falta buscar por qué ese borde no sale liso.
 
 ## Tomas propuestas
 
@@ -96,14 +110,14 @@ Los pasos 2 y 4, arreglados por el atado y aprobados por Gabriel («Sí, cámbia
 - `comedor.py`, `esquina.py`, `roto.py` y `cumbrera.py` son copia exacta de `claude/escenas-g1`: al juntar no chocan. De `esquina.py` solo se usan `redondo`, `H` y `ANILLO_B`.
 - La toalla de la mariposa ya tiene su viento en `telas33/pieza.TELAS`; falta correr su pieza. Ese archivo entra en la huella de las telas (`CODIGO`), y el grupo 1 también lo cambió: las telas ya hechas la cambian una vez, al juntar.
 - Al juntar con el grupo 1, en `previa.objetos_previa` la línea del comedor está en las dos ramas: va una sola vez.
-- **La colchoneta del rizo** está en `nudos/lugares.py` (`colchoneta` y `malla_colchoneta`), con su material en `render/blender/lugares.py`. Es de espuma con relieve, de 60 × 15 cm, como el lugar aprobado; ahí no se dijo el color, y lleva el azul de la previa. Cambia de radio en cada cuadro por el camino del cuello del saco (`dibujo.telas_de`). **No se ha visto con luz:** falta el turno de la tarjeta.
+- **La colchoneta del rizo** está en `nudos/lugares.py` (`colchoneta` y `malla_colchoneta`), con su material en `render/blender/lugares.py`. Es de espuma con relieve, de 60 × 15 cm, como el lugar aprobado; ahí no se dijo el color, y lleva el azul de la previa. Cambia de radio en cada cuadro por el camino del cuello del saco (`dibujo.telas_de`).
 - **Solo sale en su escena** (`dibujo.lugar_sin_su_nudo`): las demás de la tienda siguen como se aprobaron. Para que salga en todas, va una línea en `lugares.tienda`.
 - `nudos/lugares.py` y `render/blender/lugares.py` entran en la huella de «En la práctica» de los 33 (`practica33.CODIGO`): al integrar, vencen los cuadros de las que ya están en el video. `claude/escenas-g3` y `claude/dibujo-grosor-y-lona` también los vencen, así que conviene integrar las tres antes de dibujar.
-- **La pañoleta torcida** ya tiene sus piezas para la luz (24 dic, rama `claude/panoleta-torcida`, sobre `claude/escenas-juntas`), para la A y para la B: la percha de madera (`percha`, un tipo nuevo de `lugares.TIPOS`), sus alambres, el cuadro blanco y el ribete de 3 d solo en los dos lados cortos (`material_ropa(..., torcida=)`). El color de cada punto es el de `panoleta.que_color`: lo cuida `test_la_panoleta_torcida_lleva_su_ribete_y_su_cuadro…`. **No se ha visto con luz.**
+- **La pañoleta torcida** ya tiene sus piezas para la luz (24 dic, rama `claude/panoleta-torcida`, sobre `claude/escenas-juntas`), para la A y para la B: la percha de madera (`percha`, un tipo nuevo de `lugares.TIPOS`), sus alambres, el cuadro blanco y el ribete de 3 d solo en los dos lados cortos (`material_ropa(..., torcida=)`). El color de cada punto es el de `panoleta.que_color`: lo cuida `test_la_panoleta_torcida_lleva_su_ribete_y_su_cuadro…`.
 - **Lo demás sale igual:** `guiones/materiales_igual.py` compara `render/blender/lugares.py` pieza por pieza y los nodos de las cuatro prendas del tendedero, uno por uno; `guiones/lugares_igual.py`, cada objeto de los lugares de las 33 escenas (de 1608 piezas cambian cuatro, las de la pañoleta). Ninguno abre Blender.
 - **Pruebas de esta rama** (24 dic): 1580 pasaron y ninguna falló, en las escenas, los planos, los lugares y los saltos; 33 se saltaron: 32 buscan saltos en una «En la práctica» que no está guardada con este código, y una ata con el motor. No se corrieron la suite entera ni las que abren Blender.
 - **Los cuadros con luz de prueba:** `guiones/cuadros_luz.py preparar [escena…]` arma los lotes en `luz/<escena>/`, sin Blender, y `dibujar` los hace dentro del candado (`CON_CANDADO=1`). Son 4 de la pañoleta y 3 de cada una de las otras cuatro.
-- **El anillo del prusik, junto al ojal:** la tela y el cordino se meten hasta 0,17 d (1 mm) uno en el otro, a 1,6 d del ojal (`lona_nudo.py`). Mirarlo con luz.
+- **El anillo del prusik, junto al ojal:** la tela y el cordino se meten hasta 0,17 d (1 mm) uno en el otro, a 1,6 d del ojal (`lona_nudo.py`). Con luz no se nota.
 - El almacén se dibuja sin la aduja del medio (`dibujo.SIN[...]["adujas"]`): las otras seis siguen en sus ganchos.
 
 ## Decisiones técnicas
