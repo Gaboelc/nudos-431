@@ -132,22 +132,26 @@ def balde(nombre: str, a) -> list[dict]:
     return [girado(nombre, np.vstack([P[:k], corte]), COLOR_BALDE), girado(nombre, np.vstack([corte, P[k:]]), COLOR_TAPA)]
 
 
-def cuerpos_de(spec) -> list[dict]:
+def cuerpos_de(spec, mueve=()) -> list[dict]:
     """Los cuerpos de las fallas de una especificación: el balde de la eslinga de barril, de `otros_en_uso`; los palos
-    paralelos, de `palos_en_uso`; los demás, de `fallas`."""
+    paralelos, de `palos_en_uso`; los demás, de `fallas`. `mueve`, los nombres de los que se mueven: con los palos largos
+    del redondo, van esos (`otros_en_uso.palos_largos`) y no los de la ficha."""
     from . import fallas, palos_en_uso
+    if any(str(n).startswith("palo-largo") for n in mueve):
+        from .otros_en_uso import palos_largos
+        return palos_largos(spec.anfitrion)
     if spec.anfitrion.tipo == "barril":
         a = spec.anfitrion
         return [{"nombre": "balde", "a": [0.0, 0.0, BASE_BARRIL], "b": [0.0, 0.0, BASE_BARRIL + a.alto], "r": a.radio, "entero": True}]
     return (palos_en_uso if palos_en_uso.va_aqui(spec) else fallas).cuerpos_de(spec)
 
 
-def mallas(spec) -> list[dict]:
+def mallas(spec, mueve=()) -> list[dict]:
     """Las mallas de los cuerpos de las fallas de una especificación, en el marco de la ficha: los de
     `cuerpos_de`, cada una con el nombre del `cuerpo` que es."""
     from . import fallas
     out = []
-    for c in cuerpos_de(spec):
+    for c in cuerpos_de(spec, mueve):
         if spec.anfitrion.tipo == "barril":
             out += balde(c["nombre"], spec.anfitrion)
         elif "r" in c:
@@ -205,9 +209,9 @@ def solidos_movidos(solidos: list, nombres: list, cuerpos: dict | None) -> list:
 def esquinas(spec, M: np.ndarray | None = None, nombre: str | None = None, cerca: float | None = None,
              parte: float = 1.0) -> np.ndarray:
     """Lo que ocupa un cuerpo con la matriz M: las ocho esquinas de una tabla (con `cerca`, solo las de ese
-    tramo de su punta) o las dos puntas de un palo, con su radio (con `parte`, las de esa parte de su largo; el balde se
-    ve siempre entero)."""
-    c = next(x for x in cuerpos_de(spec) if nombre in (None, x["nombre"]))
+    tramo de su punta) o las dos puntas de un palo, con su radio (con `parte`, las de esa parte de su largo; el balde y los
+    palos largos se ven siempre enteros)."""
+    c = next(x for x in cuerpos_de(spec, (nombre,)) if nombre in (None, x["nombre"]))
     if "r" in c:
         parte = 1.0 if c.get("entero") else parte
         a, b = np.asarray(c["a"], float), np.asarray(c["b"], float)

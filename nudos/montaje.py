@@ -1692,9 +1692,9 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
 def _con_que_se_usa(spec, err, pieza: str) -> dict:
     """Con qué se dibuja un plano del error además de la cuerda: los cuerpos que se mueven (la tabla, los
     palos), en lugar del anfitrión, o la utilería del uso (el poste), además de él."""
-    if (getattr(err, "movimientos", None) or {}).get(pieza):
+    if mueve := (getattr(err, "movimientos", None) or {}).get(pieza):
         from .cuerpos_video import mallas
-        return {"utileria": mallas(spec), "cuerpos": True}
+        return {"utileria": mallas(spec, mueve), "cuerpos": True}
     return {"utileria": err.utileria if pieza in ("mal", "bien") else None}
 
 
@@ -2285,7 +2285,8 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
         piezas = ("mal", "bien") if clave in usos else (hz["pieza"],)
         con_cuerpos = any(movs.get(p) for p in piezas)
         regiones["uso"] = _con_margen(_region_del_uso(spec, err, piezas), 1.0 if con_cuerpos else 2.5)
-    polar = lambda k: POLAR_TABLA if k == "uso" and con_cuerpos and not rehecho_spec else POLAR   # noqa: E731
+    # Un amarre flojo se mira como se ató; los palos del otro error del redondo, de costado: desde arriba no se nota que giran.
+    polar = lambda k: POLAR_TABLA if k == "uso" and con_cuerpos and not (rehecho_spec and clave in usos) else POLAR   # noqa: E731
     camaras = {k: toma_nudo(v, polar(k), az_base, semi=6.0, nudo=v) for k, v in regiones.items()}
     focos = {}
     for k, v in regiones.items():

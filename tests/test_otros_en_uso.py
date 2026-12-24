@@ -17,7 +17,7 @@ def _uso(**medidas):
     return Usado([np.zeros((4, 3))] * 3, [], None, {"todo": (0, 2)}, [], medidas)
 
 
-@pytest.mark.parametrize("slug, clave", [("tensor", "otro-2"), ("fugitivo", "otro-1"), ("eslinga-de-barril", "otro-2"),
+@pytest.mark.parametrize("slug, clave", [("tensor", "otro-2"), ("fugitivo", "otro-1"), ("eslinga-de-barril", "otro-2"), ("amarre-redondo", "otro-2"),
                                          ("ballestrinque-doble", None), ("rizo", None)])
 def test_cada_uso_es_de_un_otro_error_de_la_especificacion(slug, clave):
     assert O.clave(cargar(slug)) == clave
@@ -99,6 +99,39 @@ def test_los_topes_de_la_eslinga(monkeypatch, mal, bien, falla):
     assert fallas == [] if falla is None else falla in fallas[0]
 
 
+def _giro(grados: float) -> np.ndarray:
+    """La matriz del palo de atrás del redondo que levanta la punta izquierda, alrededor del amarre."""
+    from nudos.palos_en_uso import _palos
+    p, a = _palos(cargar("amarre-redondo").anfitrion), math.radians(grados)
+    M = np.eye(4)
+    M[:3, :3] = [[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]
+    M[:3, 3] = np.array([0, p.ys[1], p.zc]) - M[:3, :3] @ (0, p.ys[1], p.zc)
+    return M
+
+
+def test_los_palos_largos_se_juntan_en_lo_que_miden_los_de_la_ficha():
+    a = cargar("amarre-redondo").anfitrion
+    uno, otro = O.palos_largos(a)
+    assert uno["b"][0] - uno["a"][0] == otro["b"][0] - otro["a"][0] == O.PALO
+    assert (uno["a"][0], otro["b"][0]) == (-a.largo / 2, a.largo / 2)       # el amarre, en el medio de la parte en que se juntan
+    assert otro["a"][0] < -O.EMPUJA_A < -a.largo / 2                       # la mano empuja donde el palo va solo
+
+
+def test_los_palos_largos_giran_sin_atravesar_la_mesa():
+    from nudos.cuerpos_video import esquinas
+    s = cargar("amarre-redondo")
+    M = np.array([_giro(g) for g in np.linspace(0, 16, 9)])
+    mov = O.sobre_la_mesa(s.anfitrion, M)
+    assert np.allclose(mov["palo-largo-1"][0], np.eye(4)) and np.allclose(mov["palo-largo-2"][0], np.eye(4))    # empieza acostado
+    bajo = {n: [esquinas(s, m, n)[:, 2].min() for m in Ms] for n, Ms in mov.items()}
+    suelo = min(b[0] for b in bajo.values())
+    for z in bajo.values():
+        assert min(z) > suelo - 0.05 and max(z) < suelo + 0.05            # cada palo descansa en una punta, siempre
+    giro = [math.degrees(math.acos(np.clip(np.trace(np.linalg.inv(a)[:3, :3] @ b[:3, :3]) / 2 - 0.5, -1, 1)))
+            for a, b in zip(mov["palo-largo-1"], mov["palo-largo-2"])]
+    assert np.allclose(giro, np.linspace(0, 16, 9), atol=0.01)            # y entre los dos queda el giro del motor
+
+
 def test_lo_atado_se_guarda_y_vuelve_igual(monkeypatch, tmp_path):
     monkeypatch.setenv("NUDOS_CUADROS", str(tmp_path))
     X = np.random.default_rng(0).normal(size=(5, 3))
@@ -134,6 +167,7 @@ def test_con_fallas_no_se_guarda(monkeypatch, tmp_path):
 # En el video
 # --------------------------------------------------------------------------
 LOS_TRES = ["eslinga-de-barril", "fugitivo", "tensor"]
+REDONDO = "amarre-redondo"              # su error principal también va animado
 
 
 def _guardado(monkeypatch, slug, X, fases=None) -> Usado:
@@ -152,7 +186,7 @@ def test_solo_esos_tres_nudos_traen_otro_error_sin_el_principal(monkeypatch):
     from nudos import SPECS, video
     _guardado(monkeypatch, "tensor", np.zeros((4, 3)))
     specs = [cargar(p.stem) for p in sorted(SPECS.glob("*.yaml"))]
-    assert [s.slug for s in specs if O.clave(s)] == LOS_TRES
+    assert [s.slug for s in specs if O.clave(s)] == [REDONDO, *LOS_TRES]
     quietos = [s for s in specs if s.error is not None and s.error.uso == "ninguno"]
     assert [s.slug for s in quietos if video.errores(SimpleNamespace(spec=s)) is not None] == LOS_TRES
 
@@ -167,6 +201,74 @@ def test_lo_animado_va_en_otras_y_las_piezas_del_error_van_vacias(monkeypatch):
         assert (e.movimientos.get(que) or {}) == u.movimientos
         o = s.error.otros[int(que[-1]) - 1]
         assert montaje._modo_de_otro(s, o, e) == ("falla", que) and montaje._modo_de_otro(s, o, None) == ("hueco", None)
+
+
+def test_el_del_redondo_se_suma_a_su_error_principal(monkeypatch, tmp_path):
+    """El principal, desde lo guardado y con su huella; el otro, con la suya y con sus palos."""
+    from nudos import cuerpos_video, montaje, video
+    s = cargar(REDONDO)
+    X, M = np.zeros((4, 3)), np.array([np.eye(4)] * 3)
+    mov = O.sobre_la_mesa(s.anfitrion, [_giro(g) for g in (0, 5, 10)])
+    u = Usado([X, X + 1, X + 2], [], None, {"quieto": (0, 1), "empujar": (1, 2)}, [], {"gira": 10.0}, movimientos=mov)
+    monkeypatch.setattr(O, "atado", lambda modelo, rehacer=False, solo_guardado=False: u)
+    monkeypatch.setattr(video, "carpeta_cuadros", lambda slug: tmp_path)
+    monkeypatch.setattr(video, "huella_errores", lambda modelo: ("la-del-principal", None))
+    np.savez(tmp_path / "errores.npz", error0=X, terminar0=X, mal0=X, bien0=X, **{"mal-mov-palo-2": M})
+    (tmp_path / "errores.json").write_text(json.dumps({
+        "huella": "la-del-principal", "cuadros": {"error": 1, "terminar": 1, "mal": 1, "bien": 1}, "movimientos": {"mal": ["palo-2"]},
+        "utileria": [], "solido": None}), encoding="utf-8")
+    e = video.errores(SimpleNamespace(spec=s))
+    assert len(e.mal) == len(e.bien) == 1 and list(e.otras) == ["otro-2"] and np.allclose(e.otras["otro-2"][-1], X + 2)
+    assert set(e.movimientos) == {"mal", "otro-2"} and e.medidas["otro-2"] == {"gira": 10.0}
+    nombres = lambda pieza: [m["cuerpo"] for m in montaje._con_que_se_usa(s, e, pieza)["utileria"]]   # noqa: E731
+    assert nombres("mal") == ["palo-1", "palo-2"] and nombres("otro-2") == ["palo-largo-1", "palo-largo-2"]
+    # Los palos se ven enteros, de punta a punta.
+    region = montaje._region_del_uso(s, e, ("otro-2",))
+    assert np.ptp(region[:, 0]) > 2 * O.PALO - s.anfitrion.largo - 1.5
+    assert montaje._modo_de_otro(s, s.error.otros[1], e) == ("falla", "otro-2")
+    assert montaje._modo_de_otro(s, s.error.otros[0], e)[0] == "quieta"
+    assert [m["cuerpo"] for m in cuerpos_video.mallas(s)] == ["palo-1", "palo-2"]
+
+
+@pytest.mark.parametrize("formato", ["horizontal", "vertical"])
+def test_los_palos_largos_se_ven_enteros_y_su_error_principal_no_cambia(monkeypatch, formato):
+    """La toma es más de costado que la del error principal, para que se note que giran, y no corta ninguna punta."""
+    from nudos import cuerpos_video, guion, lado, video
+    from nudos import montaje as MO
+    from nudos.animar import poses_atado
+    from nudos.construir import construir
+    s = cargar(REDONDO)
+    modelo = construir(s)
+    P = {p.n: p for p in poses_atado(modelo)}
+    X = np.asarray(P[max(P)].puntos, float)
+    tramos = [video.Tramo(n, "mano", [np.asarray(P[n].puntos, float)] * 40, {"mano": (0, 39)}, [], {}) for n in P if n > 1]
+    corre = np.tile(np.eye(4), (120, 1, 1))
+    corre[:, 0, 3] = np.linspace(0, 6, 120)
+    quieto = np.tile(np.eye(4), (120, 1, 1))
+
+    def principal():
+        return video.Errores([X] * 120, None, [X] * 120, [X] * 120, [X] * 120, [], None, {}, {},
+                             {"mal": {"palo-2": corre}, "bien": {"palo-2": quieto}})
+    con, sin = principal(), principal()
+    con.movimientos["otro-2"] = O.sobre_la_mesa(s.anfitrion, [_giro(g) for g in np.r_[np.zeros(18), np.linspace(0, 14, 138)]])
+    con.otras["otro-2"] = [X @ T[:3, :3].T + T[:3, 3] for T in con.movimientos["otro-2"]["palo-largo-1"]]
+    partes = guion.partes(s)
+    a, b = (MO.montar(modelo, tramos, formato, MO.voces_estimadas(partes), partes, errores=e) for e in (con, sin))
+    antes = lambda mo: [(p.clave, p.desde, p.hasta) for p in mo.planos if p.capitulo == "errores" and "otro-2" not in p.clave]   # noqa: E731
+    assert antes(a) == antes(b) and [k for k, *_ in antes(a)] == ["error", "mal", "correcto", "bien", "otro-1", "otro-1-bien"]
+    for clave, desde, hasta in antes(a):
+        for x, y in zip(a.cuadros[desde:hasta:5], b.cuadros[desde:hasta:5], strict=True):
+            assert np.array_equal(x.X, y.X) and np.array_equal(x.camara["pos"], y.camara["pos"])
+    plano, = [p for p in a.planos if p.clave == "otro-2"]
+    ancho, alto = 1000.0, 1000.0 / a.cuadros[plano.desde].camara["aspecto"]
+    for c in (*a.cuadros[plano.desde:plano.hasta:10], a.cuadros[plano.hasta - 1]):
+        assert set(c.cuerpos) == {"palo-largo-1", "palo-largo-2"}
+        q = np.vstack([lado.proyectar(c.camara, cuerpos_video.esquinas(s, M, n), (ancho, alto)) for n, M in c.cuerpos.items()])
+        assert q.min() > 0 and q[:, 0].max() < ancho and q[:, 1].max() < alto
+    mira = lambda c: math.acos((np.subtract(c["pos"], c["target"]) / np.linalg.norm(np.subtract(c["pos"], c["target"])))[2])   # noqa: E731
+    mal, = [p for p in a.planos if p.clave == "mal"]
+    assert mira(a.cuadros[plano.desde].camara) == pytest.approx(MO.POLAR_TABLA, abs=0.1)
+    assert mira(a.cuadros[mal.desde].camara) == pytest.approx(video.POLAR, abs=0.1)
 
 
 def test_el_tensor_se_ve_desde_poco_antes_de_soltar(monkeypatch):

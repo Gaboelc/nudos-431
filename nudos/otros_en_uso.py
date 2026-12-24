@@ -1,4 +1,5 @@
-"""Los «otros errores» que van animados aunque el error principal de su nudo se vea quieto (Gabriel, 23 dic: «Quietos, menos los 7»).
+"""Los «otros errores» que van animados y no salen de la falla del error principal (Gabriel, 23 dic: «Quietos, menos los 7»). En los tres primeros,
+el principal se ve quieto; en el redondo, también va animado.
 
 Cada uno se ata con el motor, se usa como dice su `falla` y se compara con el nudo bien hecho, usado igual:
 
@@ -8,6 +9,9 @@ Cada uno se ata con el motor, se usa como dice su `falla` y se compara con el nu
   firme, y se deshace. Bien hecho, aguanta el tirón del firme.
 - **La eslinga de barril, «La cuerda fuera del centro de la base»**: la cuerda y sus dos asas, corridas CORRIDA d hacia un lado. Dos manos levantan el
   balde y se inclina. Por el centro sube derecho. Con 2,0 d se inclinaba 39° y se salía a los 3,3 s, y el texto solo dice que se inclina.
+- **El amarre redondo, «Un solo amarre para alargar un palo»**: el amarre bien hecho, uno solo, en dos palos largos. Una mano levanta la punta de uno,
+  y giran como una tijera. Con los palos de la ficha, de 30 d, giran 6,8° y no llegan a GIRA; con los largos, 13,9°. Este no se compara con el
+  bien hecho: serían dos amarres, y el motor de los palos mueve una sola cuerda (la gestora, 24 dic).
 
 El ballestrinque doble va quieto: en el motor, con las vueltas del lado equivocado aguanta más que el bien hecho (24 dic). Quien los pide
 es `video.errores`. Este archivo no lo importa `animar`, así que no cambia la huella del atado.
@@ -22,6 +26,7 @@ import math
 import numpy as np
 
 from . import en_su_poste as E
+from . import palos_en_uso
 from .anfitrion import solido
 from .dos_manos import NUNCA, ManoATurnos, del_chicote
 from .fisica import usar as U
@@ -38,6 +43,8 @@ CORRIDA = 1.5                       # d: lo que la cuerda pasa del centro de la 
 PESO, FUERZA_BALDE = 20.0, 20.0     # N: el balde, y lo más que tira cada mano
 SUBE, LEVANTA = 3.0, 5.0            # d y s: cuándo se detienen las manos y lo que dura. Ya se inclinó; más arriba, la cámara tiene que alejarse
 SE_INCLINA, DERECHO = 20.0, 2.0     # grados: lo menos que se inclina con la cuerda corrida, y lo más con ella por el centro
+PALO, EMPUJA_A = 57.0, 38.0         # d: lo que miden los palos que se alargan y, desde el amarre, dónde empuja la mano
+GIRA = 10.0                         # grados: lo menos que giran uno contra el otro
 
 
 def _aparte(X) -> tuple[np.ndarray, np.ndarray]:
@@ -212,11 +219,59 @@ def uso_de_la_eslinga(X, anfitrion, spec) -> Usado:
 
 
 # --------------------------------------------------------------------------
+# El amarre redondo: un solo amarre para alargar un palo
+# --------------------------------------------------------------------------
+def palos_largos(anfitrion) -> list[dict]:
+    """Los dos palos que se alargan, para dibujarlos, como `palos_en_uso.cuerpos_de`. Se juntan en lo que miden los de la ficha, con el amarre en el medio, y
+    sobresalen uno para cada lado. Así `palos_en_uso.apoyado` vale también para ellos."""
+    p = palos_en_uso._palos(anfitrion)
+    desde = (-p.largo / 2, p.largo / 2 - PALO)
+    return [{"nombre": f"palo-largo-{i}", "a": [x, y, p.zc], "b": [x + PALO, y, p.zc], "r": p.radio, "entero": True}
+            for i, (x, y) in enumerate(zip(desde, p.ys), 1)]
+
+
+def sobre_la_mesa(anfitrion, M) -> dict:
+    """Los dos palos largos cuando el de atrás giró M, sin que ninguno atraviese la mesa: quedan apoyados en las puntas de la parte en que se juntan."""
+    p = palos_en_uso._palos(anfitrion)
+    T = np.array([palos_en_uso.apoyado(p, m) for m in M])
+    return {"palo-largo-1": T, "palo-largo-2": T @ M}
+
+
+def uso_del_redondo(X, anfitrion) -> Usado:
+    """El amarre X, el bien hecho, con sus vueltas tensas: una mano levanta la punta del palo de atrás. El motor lo mueve sin mesa, como al trípode."""
+    from . import fallas as F
+    from .fisica.contacto import EPS_ROCE, cilindro
+    from .fisica.cuerpos import ARRANCA, Cuerpo, Empuje, comprobar, inercia_cilindro, mover
+    from .fisica.integrador import GRAVEDAD
+    X, p = np.asarray(X, float), palos_en_uso._palos(anfitrion)
+    y, atras = p.ys[1], palos_largos(anfitrion)[1]
+    mano = Empuje((-EMPUJA_A, y, p.zc), (0.0, 0.0, 1.0), F.VEL_EMPUJE, F.FUERZA_EMPUJE, recorrido=16.0, desde=F.EMPUJA[0])
+    peso = F._peso(math.pi * p.radio ** 2 * PALO)
+    malla = lambda i, largo: cilindro((0.0, p.ys[i], p.zc), (1, 0, 0), p.radio - F.ADENTRO, largo, lados=64, anillos=41)   # noqa: E731
+    c = Cuerpo(malla(1, F.MALLA_PALO), peso, inercia_cilindro(peso * F.D / GRAVEDAD, p.radio, PALO, 0), np.mean([atras["a"], atras["b"]], axis=0),
+               corre=[(1.0, 0.0, 0.0), (0.0, 0.0, 1.0)], gira=[(0.0, 1.0, 0.0)], empujes=[mano], freno=0.05)
+    quieto = [malla(0, p.largo)]
+    with palos_en_uso.con_su_forma():
+        m = mover(X, [c], round(F.TOTAL_EMPUJE * FPS), manos=palos_en_uso.puntas(X), quietos=quieto, mesa=None, fuerza=F.FUERZA_CONTACTO,
+                  eps_roce=EPS_ROCE, largos=palos_en_uso.tensos(X, p, F.TENSION_AMARRE), arranca=ARRANCA)
+    M, k = np.asarray(m.matrices[0], float), round(F.EMPUJA[0] * FPS)
+    gira = np.degrees(np.unwrap(np.arctan2(M[k:, 2, 0], M[k:, 0, 0])))
+    medidas = {"gira": round(float(abs(gira[-1] - gira[0])), 1), "gira_max": round(float(np.abs(gira - gira[0]).max()), 1)}
+    u = F._usado(m, c, "palo-largo-2", {"quieto": (0, k), "empujar": (k, len(m.X) - 1)}, medidas, comprobar(m, [c], quieto))
+    if u.medidas["gira_max"] < GIRA:
+        u.fallas.append(f"con un solo amarre, los palos no giran ({u.medidas}): la falla no se ve")
+    mov = sobre_la_mesa(anfitrion, M)
+    X = [x @ T[:3, :3].T + T[:3, 3] for x, T in zip(np.asarray(u.X, float), mov["palo-largo-1"])]
+    return Usado(X, [], None, u.fases, u.fallas, u.medidas, movimientos=mov)
+
+
+# --------------------------------------------------------------------------
 # Lo que pide el video
 # --------------------------------------------------------------------------
 USOS = {"tensor": ("Soltar el chicote", lambda X, s: uso_del_tensor(X, s.anfitrion)),
         "fugitivo": ("Los senos cambiados", lambda X, s: uso_del_fugitivo(X, s.anfitrion)),
-        "eslinga-de-barril": ("La cuerda fuera del centro de la base", lambda X, s: uso_de_la_eslinga(X, s.anfitrion, s))}
+        "eslinga-de-barril": ("La cuerda fuera del centro de la base", lambda X, s: uso_de_la_eslinga(X, s.anfitrion, s)),
+        "amarre-redondo": ("Un solo amarre para alargar un palo", lambda X, s: uso_del_redondo(X, s.anfitrion))}
 CODIGO = ("nudos/otros_en_uso.py", "nudos/en_su_poste.py", "nudos/dos_manos.py", "nudos/tira_del_chicote.py", "nudos/otros.py")
 
 
@@ -234,8 +289,10 @@ def atado(modelo, rehacer: bool = False, solo_guardado: bool = False) -> Usado |
     spec = modelo.spec
     if clave(spec) is None:
         return None
-    X = apretado(modelo)
-    huella = _huella(X, str(spec.error), codigo_atar(), _codigo(*CODIGO, *CODIGO_FALLAS))
+    # El redondo sale del mismo amarre que su error principal, y lleva el código de los palos en su huella.
+    palos = palos_en_uso.va_aqui(spec)
+    X = palos_en_uso.bien_hecho(modelo) if palos else apretado(modelo)
+    huella = _huella(X, str(spec.error), codigo_atar(), _codigo(*CODIGO, *CODIGO_FALLAS, *(("nudos/palos_en_uso.py",) if palos else ())))
     npz, ficha = (carpeta_cuadros(spec.slug) / f"otros.{x}" for x in ("npz", "json"))
     if not rehacer and npz.exists() and ficha.exists():
         info = json.loads(ficha.read_text(encoding="utf-8"))
