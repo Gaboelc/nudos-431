@@ -574,7 +574,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("por-que", (Voz("por-que"),),
               (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 1, 0)), Motor("paso 6", 3.0, espera=0.0)),
               ((0.0, "amarre-cerca"),), minimo=10.0, cola=0.4),
-        Plano("llenar", (Voz("uso"),), (Motor("paso 7", 2.0, espera=0.0), Motor("llenar", 1.0, espera=0.4)),
+        # «La olla se llena» espera a que se abran las patas y entre la olla.
+        Plano("llenar", (Voz("uso", con="llenar"),), (Motor("paso 7", 2.0, espera=0.0), Motor("llenar", 1.0, espera=0.4)),
               ((0.0, "tripode"),), minimo=6.5, sigue=True),
         Plano("amarre-cargado", (), (), ((0.0, "amarre"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "tripode"), (1.0, "fogon-lejos")), minimo=6.0,

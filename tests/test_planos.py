@@ -199,7 +199,7 @@ AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa
       "as-de-guia-espanol": lambda: _fases({**_pasos(7), "poner las gazas": [840, 960], "apretar": [960, 1140],
                                             "levantar": [1140, 1440]}),
       "vuelta-de-braza": _braza,
-      "amarre-tripode": lambda: _fases({**_pasos(7), "llenar": [840, 1140]}),
+      "amarre-tripode": lambda: _fases({**_pasos(6), "paso 7": [720, 1038], "llenar": [1038, 1338]}),
       "amarre-diagonal": lambda: _fases({**_pasos(7), "ollas": [840, 1200]}),
       "ballestrinque-doble": lambda: _fases({**_pasos(6), "apretar": [720, 900], "llenar": [900, 1200]}),
       "constrictor": lambda: _fases({**_pasos(5), "apretar": [600, 780], "levantar": [780, 1020]}),
