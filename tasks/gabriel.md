@@ -12,7 +12,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **¿Se cierran las 12 copias del buscador de manuales (PDF2MD)?** (23 dic): cada sesión de Claude abre la suya, de unos 630 MB; juntas ocupan 7,6 GB. Recomendación: sí. No borra nada; las sesiones abiertas se quedan sin buscar en los manuales hasta volver a abrirlas.
 - **¿Los errores principales de 26 nudos van quietos,** mal y bien lado a lado, para llegar al 25? (23 dic; `D:/nudos/prusik/usos/constrictor-quieto.png` es el ejemplo). Recomendación: sí. Los que se vean mal quietos van con movimiento. La primera lámina, con ocho que se entienden bien: `D:/nudos/prusik/principales/principales-1.png`.
 - **La previa de la silla de bombero, con el firme largo** (23 dic, revisada por la gestora): `D:/nudos/atar-33/sesion/sello-23dic/previas/silla-de-bombero-firme-largo-previa-corta.mp4`. Recomendación: aprobarla.
 - **La luz de la apertura del ballestrinque, con el sol de lado** (23 dic): `D:/nudos/escenas-33/lamina-5-sol.png`. **Espera** a que las escenas digan si se puede cambiar solo la apertura.
