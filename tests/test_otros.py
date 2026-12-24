@@ -341,7 +341,7 @@ def test_los_cruces_mal_hechos_son_los_que_dice_el_texto(slug, titulo, al_reves,
 # Ninguno se invierte, porque la cuerda no se atraviesa. En el puño y en el anillo no se buscan desde arriba.
 TIRADAS = [
     ("arnes-de-hombre", "Apretarlo con la gaza suelta", "", ""),
-    ("as-de-guia-espanol", "Apretarlo de un solo lado", "17 18 19 20 21", "6 7 13"),
+    ("as-de-guia-espanol", "Apretarlo de un solo lado", "", "7 13"),
     ("cabeza-de-turco", "Apretar de una vez", None, None),
     ("mariposa-alpina", "Apretarlo de un solo lado", "", "1 6"),
     ("puno-de-mono", "Apretar tirando solo del firme", None, None),
@@ -390,11 +390,10 @@ def test_con_la_gaza_suelta_el_arnes_se_la_come(modelos):
 
 
 def test_en_el_espanol_la_cuerda_pasa_de_una_gaza_a_la_otra(modelos):
-    """La de la derecha va del cruce 14 al 15. La de la izquierda, del 10 al 11 y, al quedar torcida, cruza su base: el 18."""
-    bien, mal = _bien_y_mal(modelos, "as-de-guia-espanol")
-    iguales = [_entre(*bien, "10U", "11U"), _entre(*bien, "14U", "15U")]
-    assert iguales[0] == pytest.approx(iguales[1], rel=0.05)
-    assert _entre(*mal, "18O", "18U") < iguales[0] and _entre(*mal, "14U", "15U") > 1.4 * iguales[1]
+    """La de la izquierda va del cruce 10 al 11, y la de la derecha, que es de la que se tira, del 14 al 15."""
+    bien, mal = ([_entre(*x, "10U", "11U"), _entre(*x, "14U", "15U")] for x in _bien_y_mal(modelos, "as-de-guia-espanol"))
+    assert bien[0] == pytest.approx(bien[1], rel=0.05)
+    assert mal[1] > 1.8 * mal[0] and mal[1] > 1.8 * bien[1]
 
 
 def test_en_la_mariposa_se_cierra_solo_el_lado_del_que_se_tira(modelos):

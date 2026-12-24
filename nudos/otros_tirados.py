@@ -48,11 +48,11 @@ def _arnes(X):
 
 
 def _espanol(X):
-    """De un solo firme y, sin querer, de una de las dos gazas: la cuerda de la otra pasa a ella."""
-    F, _ = _tira(X, {0: 1.0})
+    """De una sola gaza, la de la derecha, con los dos firmes en la otra mano: la cuerda de la izquierda pasa a ella."""
+    F, firmes = _tira(X, {}, [0, len(X) - 1])
     gaza = np.flatnonzero((X[:, 1] > 15.2) & (X[:, 0] > 0))
-    F[gaza] = FUERZA * 0.9 * np.array([0.5, 0.85, 0.0]) / len(gaza)
-    return F, []
+    F[gaza] = FUERZA * np.array([0.5, 0.85, 0.0]) / len(gaza)
+    return F, firmes
 
 
 def _puno(X):
@@ -61,16 +61,16 @@ def _puno(X):
 
 
 def _turco(X):
-    """De los dos extremos de una vez."""
-    return _tira(X, {0: 1.0, -1: 1.0})
+    """Fuerte de un solo extremo, el chicote, con el otro quieto."""
+    return _tira(X, {-1: 1.0}, [0])
 
 
 RECETAS = {
     "mariposa-de-un-lado": Receta("mariposa-alpina", _mariposa, 230),
     "arnes-gaza-suelta": Receta("arnes-de-hombre", _arnes, 70),
-    "espanol-de-un-lado": Receta("as-de-guia-espanol", _espanol, 145, afloja=40),
+    "espanol-de-un-lado": Receta("as-de-guia-espanol", _espanol, 200, afloja=40),
     "puno-solo-del-firme": Receta("puno-de-mono", _puno, 440, paso=5),
-    "turco-de-una-vez": Receta("cabeza-de-turco", _turco, 26),
+    "turco-de-una-vez": Receta("cabeza-de-turco", _turco, 45),
 }
 
 

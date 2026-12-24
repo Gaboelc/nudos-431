@@ -20,7 +20,7 @@ formas:
                 [-4.5, 0.36], [-4.07, -0.37], [-3.47, -0.96], [-2.73, -1.36], [-1.9, -1.54],
                 [-1.06, -1.52], [-0.22, -1.41], [0.62, -1.45], [1.46, -1.55]]
       cruza-la-pasada: [[2.25, -1.55], [2.8, -1.75], [3.25, -2.2], [3.5, -2.8], [3.6, -3.4], [3.6, -4]]
-  # El motor tiró de los dos extremos a la vez, con el nudo ya en forma de anillo: un lado se cerró y el otro quedó flojo.
+  # El motor tiró fuerte de un solo extremo, con el nudo ya en forma de anillo: un lado se cerró y el otro quedó flojo.
   - titulo: Apretar de una vez
     paso: 6
     cuerda: turco-de-una-vez

@@ -1,12 +1,12 @@
 # La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/as-de-guia-espanol.yaml.
 formas:
-  # El motor tiró de un solo firme y de una gaza: la cuerda de la izquierda pasó a la derecha. El nudo se montó sobre sí mismo y,
-  # vistos desde arriba, unos cruces se deshacen y otros aparecen; ninguno se invierte.
+  # El motor tiró de la gaza de la derecha, con los dos firmes en la otra mano: la cuerda de la izquierda pasó a ella. Dos cruces
+  # del medio se deshacen, porque se separaron los tramos que se tocaban (el 7 y el 13); ninguno se invierte.
   - titulo: Apretarlo de un solo lado
     paso: 7
     bien: terminado       # contra el nudo apretado
     cuerda: espanol-de-un-lado
-    secuencia: "2O 4U 20U 19U 9U 10O 11O 8O 12U 14U 15U 16O 3U 2U 17O 21O 19O 9O 10U 20O 21U 18O 18U 17U 4O 11U 5O 12O 16U 15O 14O 5U 8U 3O"
+    secuencia: "2O 4U 6U 11O 10O 9U 12U 6O 8O 14U 15U 16O 3U 2U 9O 10U 11U 12O 4O 5O 16U 15O 14O 8U 5U 3O"
     encuadre:             # la gaza que creció se sale del encuadre del nudo
-      x: [-16, 24]
-      y: [-7.5, 27]
+      x: [-16, 26]
+      y: [-7.5, 31]
