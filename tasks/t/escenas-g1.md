@@ -44,7 +44,11 @@ Está en la rama `claude/dibujo-grosor-y-lona`, que sale de `claude/escenas-33-s
 - **Lo que se usa del as de guía** se reconoce por su nombre (`comedor.cuerda`): «cumbrera» (obligatoria con la lona), «nudo-a», «lado-poste» y «lado-arbol». La del poste lleva el estilo del lugar, claro, aunque la escena diga otro.
 - Un cuadro del viento pesa unos 150 MB en mallas y se arma en 1,5 a 2 s por proceso.
 
-Ninguna de estas escenas se ha visto con luz. Los cuatro lotes de prueba están armados en `D:/nudos/escenas-33/g1/luz/`, desde el worktree `dibujo-prueba`, que junta las dos ramas. **Dentro del candado**, y solo con el turno de la gestora: `bash D:/nudos/escenas-33/g1/cuadros_luz.sh` los dibuja todos (5 cuadros), o con sus nombres, de a uno: `cordino-5mm`, `cuerda-12mm`, `lona` (dos momentos) y `viento-roto-9s` (las dos partes crema en el segundo 9).
+**Vistas con luz** (24 dic, `D:/nudos/escenas-33/g1/`): el cordino de 5 mm, la cuerda de 12 y la lona en dos momentos (`luz-grosor-y-lona.png`), el farol con el viento más fuerte (`luz-farol.png`) y el viento roto en el segundo 9 (`luz-viento-roto-9s.png`). Salen bien. Son cuadros sueltos de 1920 × 1080: ninguna escena se ha dibujado entera. Los arma `cuadros_luz.py preparar`, sin tarjeta, y los dibuja `fila_luz.sh`, que entra solo al candado y pide 12 GB libres.
+
+**Esperan a Gabriel:** el cordel corto del farol (`farol-cordel.png`: con el de hoy, en el viento más fuerte el farol se mete 15 cm en la mesa; con el corto queda a 3 cm) y si las dos partes del viento roto van crema. La escena del farol (grupo 3) usa la cumbrera quieta del lugar, así que su cordel no cambia; se le preguntó si piensa moverla.
+
+**El simple en el ojal** (`ojal-del-toldo`) lleva la lona desde la rama `claude/ojal-con-lona`, que sale de la del dibujo y ya trae `claude/escenas-33-sigue` hasta `3bd0b8e5`. Su cuerda, sus fases y sus medidas son las mismas de la pieza de hoy, número por número (`compara_ojal.py`), y el ojal dibujado es el que sigue la cuerda. Trae `comedor.py`, igual al de esta rama. No se ha visto con luz.
 
 `"$P" $S/compara_dibujo.py` compara el dibujo nuevo con el de `a32b5e5b` en 13 escenas ya hechas: las mallas salen iguales, byte por byte.
 
