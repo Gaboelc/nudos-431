@@ -150,3 +150,30 @@ def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
         assert a_medias[5][0] == pytest.approx(antes[5][0])
         assert a_medias[5][1] == pytest.approx(antes[5][1]) if u == 0 else entera[5][1] < a_medias[5][1] < antes[5][1]
         assert {n: c for n, c in a_medias.items() if n != 5} == {n: c for n, c in entera.items() if n != 5}
+
+
+def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(modelos):
+    """La gestora, 23 dic: en el ocho doble 4 se veía dónde empieza el firme, en medio de la mesa. Se alarga solo el dibujo, hasta
+    donde ya llegaba la cuerda, y la mesa no cambia."""
+    from nudos.aspecto import escenario_video
+    from nudos.lado import proyectar
+    from nudos.video import FIRME_SIGUE, FORMATOS, dibujada, firme_de_mas
+    assert FIRME_SIGUE == {"ocho-doble"}
+    modelo = modelos["ocho-doble"]
+    assert len(modelo.spec.cuerdas) < 2          # con varias cuerdas, cada una se dibuja aparte (`dos_cuerdas_dibujo.piezas`)
+    for mo in _montajes(modelo, _tramos_atados("ocho-doble")):
+        ancho, alto = FORMATOS[mo.formato]["css"]
+        mesa_ = [c for c in mo.cuadros if c.escena == "estudio" and c.practica is None]
+        centro, semi = (np.array(escenario_video([c.X for c in mesa_], [], 0.0)["mesa"][k]) for k in ("centro", "semi"))
+        for c in (*mesa_, *(q for q in mo.quietos.values() if q.escena == "estudio")):
+            Y, k = dibujada(c, mo.h)[0], firme_de_mas(c, mo.h)
+            (x, y), = proyectar(c.camara, Y[:1], (ancho, alto))
+            assert not (0 < x < ancho and 0 < y < alto)
+            assert (np.abs(Y[0, :2] - centro) < semi - 5).all() and np.allclose(Y[:k, 2], 0.5)
+        assert max(c.firme for c in mesa_) > 50
+        assert all(c.firme == 0 for c in mo.cuadros if c.escena != "estudio")
+
+
+def test_en_los_demas_nudos_el_firme_se_dibuja_como_se_ato(modelos):
+    for mo in _montajes(modelos["mariposa-alpina"], _tramos_atados("mariposa-alpina")):
+        assert all(c.firme == 0 for c in (*mo.cuadros, *mo.quietos.values()))

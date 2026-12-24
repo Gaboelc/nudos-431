@@ -107,7 +107,7 @@ def guardar_toma(caso: str, modelo, mo, k: int) -> str:
     esc.write_text(json.dumps({"mallas": A.mallas_de(mallas, p), "mesa": info["mesa"], "fondo": info["fondo"],
                                "luz": info["luz"]}), encoding="utf-8")
     V._iniciar_mallas(str(esc), blender.APLASTAR)
-    X, s = V.visto(c, mo.h)
+    X, s = V.dibujada(c, mo.h)
     malla, vel, dos = TRABAJO / f"{caso}-cuerda.npz", V.velocidad_vista(lista, j, mo.fps, mo.h), modelo.spec.plantilla is not None
     cuerdas = []
     if "cuerdas" in info:
@@ -118,7 +118,7 @@ def guardar_toma(caso: str, modelo, mo, k: int) -> str:
         D.preparar_mallas(ps, [x["malla"] for x in cuerdas], mo.h)
     else:
         V._preparar_malla(np.asarray(X, np.float32), V.tramos_de(c, len(X), mo.h, dos), str(malla), mo.h, vel, info["estilo"],
-                          None if c.visible is None else s)
+                          None if c.visible is None and s[0] == 0 else s)
     datos = {"nombre": caso, "escena": str(esc), "malla": str(malla), "cuerdas": cuerdas,
              "camara": V._datos_camara(c.camara),
              "foco": focos(lista, mo.fps)[j], "aspecto": info["aspecto"], "estilo": info["estilo"],

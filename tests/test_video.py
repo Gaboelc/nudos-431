@@ -203,3 +203,24 @@ def test_los_nudos_y_pasos_con_la_camara_cerca():
                               ("as-de-guia-espanol", 4), ("as-de-guia-espanol", 6), ("as-de-guia-espanol", 7), ("as-de-guia-espanol", 8),
                               ("mariposa-alpina", 8), ("tensor", 5), ("tensor", 6), ("tensor", 7),
                               ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4)}
+
+
+def test_el_firme_se_dibuja_mas_largo_sin_tocar_la_cuerda():
+    # El ocho doble 4 (la gestora, 23 dic): se veía dónde empieza el firme. El tramo de más sale recto y apoyado en la mesa.
+    from nudos.video import FIRME_EMPALME, dibujada, tramos_de, velocidad_vista, visto
+    h, n = 0.2, 101
+    x = np.arange(n) * h
+    X = np.c_[x, np.zeros(n), 0.5 + 0.7 * np.exp(-((x - 1.0) / 0.4) ** 2)]       # la cuerda empujada: se levanta en el arranque
+    cs = [Cuadro(X + [0.05 * k, 0, 0], 4, "enhebrar", (12.0, 16.0)) for k in range(3)]
+    assert dibujada(cs[1], h)[0] is not None and np.array_equal(dibujada(cs[1], h)[0], visto(cs[1], h)[0])
+    antes, v = tramos_de(cs[1], n, h, False), velocidad_vista(cs, 1, 60, h)
+    cs[1].firme = 30.0
+    Y, s = dibujada(cs[1], h)
+    k, m = 150, int(round(FIRME_EMPALME / h))
+    assert len(Y) == n + k and np.array_equal(Y[k + m:], cs[1].X[m:])
+    assert np.allclose(np.diff(s), h) and s[k] == pytest.approx(0) and s[0] == pytest.approx(-30.0)
+    assert np.allclose(Y[:k + m, 1], 0) and np.allclose(np.diff(Y[:k + m, 0]), h)
+    assert np.allclose(Y[:k, 2], 0.5) and np.abs(np.diff(Y[:, 2], 2)).max() < 0.02
+    assert tramos_de(cs[1], len(Y), h, False) == [[0, k, 0]] + [[a + k, b + k, q] for a, b, q in antes]
+    w = velocidad_vista(cs, 1, 60, h)
+    assert len(w) == len(Y) and np.array_equal(w[k + m:], v[m:]) and np.allclose(w[:k + m], v[m])

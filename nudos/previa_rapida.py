@@ -190,7 +190,7 @@ def _dibujar(faltan: list, info: dict, tam, muestras: int, fps: int, h: float, d
 
     from . import blender as B
     from .dos_cuerdas_dibujo import lote as lote_cuerdas, piezas, preparar_mallas
-    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _preparar_malla, _procesos, tramos_de, visto
+    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _preparar_malla, _procesos, dibujada, tramos_de
     reparto, trenza = info.get("cuerdas"), _trenza(tam)
     estilos = ([{"estilo": info["estilo"], "resaltado": info["resaltado"]}] if reparto is None
                else lote_cuerdas(reparto, info["resaltado"]))
@@ -218,12 +218,12 @@ def _dibujar(faltan: list, info: dict, tam, muestras: int, fps: int, h: float, d
                     for k, (_, c) in enumerate(parte):
                         if not b.lugar(k, ADELANTE):
                             return
-                        X, s = visto(c, h)
+                        X, s = dibujada(c, h)
                         salen = [m["malla"] for m in trabajos[k]["cuerdas"]]
                         if reparto is None:
                             f = pool.submit(_preparar_malla, np.asarray(X, np.float32),
                                             tramos_de(c, len(X), h, dos), salen[0], h, None, info["estilo"],
-                                            None if c.visible is None else s, None, trenza)
+                                            None if c.visible is None and s[0] == 0 else s, None, trenza)
                         else:
                             f = pool.submit(preparar_mallas, piezas(X, h, c.resaltado, dos, reparto), salen, h, None, trenza)
                         f.add_done_callback(grupo.al_terminar())

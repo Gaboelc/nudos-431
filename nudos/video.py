@@ -87,6 +87,11 @@ ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-do
                   ("mariposa-alpina", 8), ("tensor", 5), ("tensor", 6), ("tensor", 7),
                   ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4)}
 ENCUADRE_MARGEN = 3.0      # d
+# Los nudos de una cuerda en que el firme se dibuja más largo de lo que se ató, recto y sobre la mesa: al apretar, el firme
+# entra al nudo y su comienzo quedaba a la vista en medio de la mesa (el ocho doble 4, 9 s del video y 6 del reel; la gestora,
+# 23 dic). Es solo del dibujo de la mesa del estudio: el atado, el sonido y la mesa quedan igual (`montaje._firme_que_sigue`).
+FIRME_SIGUE = {"ocho-doble"}
+FIRME_EMPALME = 3.0        # d desde el nodo 0: dan hacia dónde sigue, y en ellos baja hasta quedar apoyado en la mesa
 # Cuánto se acerca la toma al empezar y al terminar el paso, cuando entera (1) no se puede; 0 es la de antes. En la silla 7 y el
 # tensor 5 y 6, más cerca, la punta se salía mientras se mueve (y en la silla, la tarjeta tapaba el firme todo el paso); la
 # mariposa crecía de golpe al apretarla. Con el formato, solo en ese.
@@ -521,6 +526,8 @@ class Cuadro:
     en_el_motor: dict | None = None
     # Si las puntas llevan la cinta: un cordel recién cortado (nudos/cortado.py), no.
     cinta: bool = True
+    # Cuánto más firme se dibuja antes del nodo 0 (d), para que no se vea dónde empieza (`FIRME_SIGUE`, `dibujada`).
+    firme: float = 0.0
 
     def __post_init__(self):
         # Un anillo, con lo que no se ve recogido en su pescador doble: ningún cuadro lleva cuerda que no se dibuja.
@@ -1135,7 +1142,45 @@ def visto(c: Cuadro, h: float) -> tuple[np.ndarray, np.ndarray]:
     return cuerda_visible(c.X, h, c.visible)
 
 
+def firme_de_mas(c, h: float) -> int:
+    """Los nodos que se dibujan antes del nodo 0 (`Cuadro.firme`)."""
+    return int(round(getattr(c, "firme", 0.0) / h))
+
+
+def rumbo_firme(X, h: float) -> np.ndarray:
+    """Hacia dónde sigue el firme más allá del nodo 0, visto desde arriba (unitario)."""
+    d = np.asarray(X[0], float)[:2] - np.asarray(X[int(round(FIRME_EMPALME / h))], float)[:2]
+    return d / np.linalg.norm(d)
+
+
+def dibujada(c, h: float) -> tuple[np.ndarray, np.ndarray]:
+    """La cuerda que dibuja Blender y el σ de cada punto: lo que se ve (`visto`) y, con `Cuadro.firme`, más firme antes del
+    nodo 0, recto y apoyado en la mesa. Su σ es negativo: la trenza sigue de largo. Los primeros FIRME_EMPALME d van en esa
+    misma recta: ahí el motor sujeta la cuerda, y al empujarla se levantaba en unos pocos cuadros."""
+    X, s = visto(c, h)
+    k = firme_de_mas(c, h)
+    if not k:
+        return X, s
+    m = int(round(FIRME_EMPALME / h))
+    lejos = np.arange(k + m, 0, -1) * h
+    t = np.clip(lejos / FIRME_EMPALME, 0, 1)
+    sube = (X[m, 2] - X[m + 1, 2]) / h * FIRME_EMPALME
+    z = X[m, 2] * (2 * t ** 3 - 3 * t ** 2 + 1) + sube * (t ** 3 - 2 * t ** 2 + t) + 0.5 * (3 * t ** 2 - 2 * t ** 3)
+    recta = np.c_[X[m, :2] + lejos[:, None] * rumbo_firme(X, h), np.maximum(z, 0.5)]
+    return np.vstack([recta, X[m:]]), np.concatenate([s[m] - lejos, s[m:]])
+
+
 def velocidad_vista(cuadros: list[Cuadro], i: int, fps: int, h: float):
+    """La velocidad de cada punto de lo que se dibuja (`_velocidad`); la de la recta de `dibujada`, la del nodo de donde sale."""
+    v = _velocidad(cuadros, i, fps, h)
+    k = firme_de_mas(cuadros[i], h)
+    if v is None or not k:
+        return v
+    m = int(round(FIRME_EMPALME / h))
+    return np.vstack([np.repeat(np.asarray(v[m:m + 1], float), k + m, axis=0), v[m:]])
+
+
+def _velocidad(cuadros: list[Cuadro], i: int, fps: int, h: float):
     """La velocidad (d/s) de cada punto de lo que se dibuja en el cuadro i (`visto`), para el
     desenfoque de movimiento: la de sus nodos y, en una plantilla (T21d), la de la punta que sale
     de la mano, con las de los cuadros vecinos. None si la cuerda cambia de largo ahí."""
@@ -1162,16 +1207,19 @@ def velocidad_vista(cuadros: list[Cuadro], i: int, fps: int, h: float):
 
 
 def tramos_de(c, n: int, h: float, dos: bool) -> list:
-    """Los tramos de material de los n nodos que se ven de un cuadro (`prueba_atar._tramos`). Sin la cinta (`Cuadro.cinta`), las
-    puntas son de cuerda."""
+    """Los tramos de material de los n nodos que se dibujan de un cuadro (`dibujada`, `prueba_atar._tramos`). Sin la cinta
+    (`Cuadro.cinta`), las puntas son de cuerda."""
     from .prueba_atar import _tramos
-    tramos = _tramos(n, h, c.resaltado, dos)
+    k = firme_de_mas(c, h)
+    tramos = _tramos(n - k, h, c.resaltado, dos)
+    if k:
+        tramos = [[0, k, 0]] + [[a + k, b + k, m] for a, b, m in tramos]
     return tramos if getattr(c, "cinta", True) else [[a, b, 0 if m == 2 else m] for a, b, m in tramos]
 
 
 def _clave(c: Cuadro, h: float, dos: bool, formato: str, base: str, foco: float = 0.0, vel=None) -> str:
     cam = _datos_camara(c.camara)
-    X, s = visto(c, h)
+    X, s = dibujada(c, h)
     # La punta que sale de la mano (T21d) se dibuja en su σ: va en la huella con la cuerda. En un anillo, hasta dónde se ve.
     extra = [] if c.visible is None else np.round(c.visible, 4).tolist() if np.ndim(c.visible) else [round(float(s[-1]), 4)]
     return _huella(np.round(X, 5), tramos_de(c, len(X), h, dos), *extra,
@@ -1385,11 +1433,11 @@ def dibujar(modelo, cuadros: list[Cuadro], formato: str, mallas, aviso=print, so
                                        or proc.poll() is not None)
                 if errores or proc.poll() is not None:
                     return
-                X, s = visto(c, h)
+                X, s = dibujada(c, h)
                 f = pool.submit(_preparar_malla, np.asarray(X, np.float32),
                                 tramos_de(c, len(X), h, dos), trabajos[k]["cuerdas"][0]["malla"], h,
                                 velocidad_vista(cuadros, i, F["fps"], h), aspecto["estilo"],
-                                None if c.visible is None else s)
+                                None if c.visible is None and s[0] == 0 else s)
                 f.add_done_callback(revisar)
 
         cola: list[str] = []

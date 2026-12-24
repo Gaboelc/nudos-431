@@ -166,7 +166,7 @@ def tapados(mo, t: dict, cajas_: dict, css, palo: np.ndarray) -> dict:
     """En el paso de la tarjeta `t`, para cada caja: los segundos en que tapa lo resaltado, otra cuerda, un número de vuelta y
     el palo o la tabla; el cuadro en que más cuerda tapa; y cuánto mide la cuerda en la pantalla (la mediana de px por d)."""
     from .montaje import RADIO_NUMERO
-    from .video import visto
+    from .video import dibujada
     numeros: dict[int, list] = {}
     for v in mo.tarjetas:
         for t0, x, y in v["ruta"] if v["tipo"] == "vuelta" else ():
@@ -176,7 +176,7 @@ def tapados(mo, t: dict, cajas_: dict, css, palo: np.ndarray) -> dict:
     escalas = []
     for i in range(int(t["desde"] * mo.fps), min(len(mo.cuadros), int(t["hasta"] * mo.fps)), int(CADA * mo.fps)):
         c = mo.cuadros[i]
-        X, s = visto(c, mo.h)
+        X, s = dibujada(c, mo.h)
         xy = proyectar(c.camara, np.asarray(X, float), css)
         r = np.zeros(len(X), bool) if not c.resaltado else (s >= c.resaltado[0]) & (s <= c.resaltado[1])
         P = proyectar(c.camara, palo, css) if len(palo) else palo[:, :2]
@@ -198,7 +198,7 @@ def tapados(mo, t: dict, cajas_: dict, css, palo: np.ndarray) -> dict:
 
 def cuadros_del_paso(mo, t: dict, css, palo: np.ndarray) -> list[tuple]:
     """Cada CADA_ROCE s del paso: la cuerda en la pantalla, su radio ahí, los números de vuelta y lo que se ve del palo."""
-    from .video import _mirar, visto
+    from .video import _mirar, dibujada
     numeros: dict[int, list] = {}
     for v in mo.tarjetas:
         for t0, x, y in v["ruta"] if v["tipo"] == "vuelta" else ():
@@ -207,7 +207,7 @@ def cuadros_del_paso(mo, t: dict, css, palo: np.ndarray) -> list[tuple]:
     out = []
     for i in range(int(t["desde"] * mo.fps), min(len(mo.cuadros), int(t["hasta"] * mo.fps)), int(CADA_ROCE * mo.fps)):
         c = mo.cuadros[i]
-        X = np.asarray(visto(c, mo.h)[0], float)
+        X = np.asarray(dibujada(c, mo.h)[0], float)
         M = _mirar(np.asarray(c.camara["pos"], float), np.asarray(c.camara["target"], float))
         hondo = -((X - M[:3, 3]) @ M[:3, :3])[:, 2]
         P = proyectar(c.camara, palo, css) if len(palo) else palo[:, :2]

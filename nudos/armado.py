@@ -291,7 +291,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         from .aspecto import _profundidad
         foco = _profundidad(q.camara, q.foco if q.foco is not None else np.asarray(q.X, float)[-1])
         cinta = () if getattr(q, "cinta", True) else ("sin cinta",)
-        h = _huella(np.round(np.asarray(q.X, float), 5), q.resaltado, q.visible,
+        h = _huella(np.round(dibujada(q, mo.h)[0] if getattr(q, "firme", 0) else np.asarray(q.X, float), 5), q.resaltado, q.visible,
                     np.round(np.asarray(q.camara["pos"], float), 6).tolist(),
                     np.round(np.asarray(q.camara["target"], float), 6).tolist(), round(q.camara["fov"], 6),
                     round(foco, 3), escala, escenas[q.escena]["base"], mo.formato, *cinta)
@@ -499,7 +499,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
     from . import blender as B
     from .dos_cuerdas_dibujo import de_cada_malla, piezas, preparar_mallas, vecinos
     from .video import (ADELANTE, GPU_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos, tramos_de,
-                        velocidad_vista, visto)
+                        dibujada, velocidad_vista)
     if not pendientes:
         return
     with tempfile.TemporaryDirectory(prefix="nudos-armado-") as tmp:
@@ -533,7 +533,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                     for k, (ruta, c, lista, j, foco) in enumerate(parte):
                         if not b.lugar(k, ADELANTE):
                             return
-                        X, s = visto(c, h)
+                        X, s = dibujada(c, h)
                         vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
                         if reparto is not None:
                             f = pool.submit(preparar_mallas, piezas(X, h, c.resaltado, dos, reparto, vel, c.visible,
@@ -543,7 +543,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                             continue
                         f = pool.submit(_preparar_malla, np.asarray(X, np.float32), tramos_de(c, len(X), h, dos),
                                         trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
-                                        None if c.visible is None else s, c.cuerpos, *(() if trenza is None else (trenza,)))
+                                        None if c.visible is None and s[0] == 0 else s, c.cuerpos, *(() if trenza is None else (trenza,)))
                         f.add_done_callback(grupo.al_terminar())
                 return _Blender(guion(info), lote, [p[0] for p in parte], soltar, GPU_VIDEO), dar
             _Grupo(aviso, nombre, len(pendientes)).dibujar(pendientes, abrir, cuantos)
@@ -1078,7 +1078,8 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         tam = (int(round(F["tam"][0] * escala / 2) * 2), int(round(F["tam"][1] * escala / 2) * 2))
         from .video import Cuadro
         pend = [(q["ruta"], Cuadro(q["quieto"].X, 0, "pausa", q["quieto"].resaltado, camara=q["quieto"].camara,
-                                   visible=q["quieto"].visible, cinta=getattr(q["quieto"], "cinta", True)),
+                                   visible=q["quieto"].visible, cinta=getattr(q["quieto"], "cinta", True),
+                                   firme=getattr(q["quieto"], "firme", 0.0)),
                  None, 0, q["foco"]) for q in lista]
         blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos, mallas, aviso,
                 f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})", trenza=TRENZA.get(mo.formato))
