@@ -3261,8 +3261,9 @@ def test_que_escenas_de_los_33_entran_al_video():
     assert E33.EN_EL_VIDEO == {"anillo-de-panoleta", "asta-de-dos-palos", "atado-de-lena", "balde-del-arroyo",
                                "balde-en-el-poste", "cuerda-en-el-gancho", "diagonales-de-la-mesa", "driza-en-la-roldana",
                                "linterna-en-la-entrada", "lona-de-la-lena", "ojal-del-toldo", "perimetro-de-estacas",
-                               "rama-alta", "saco-de-arroz", "tendedero-largo", "tripode-del-fogon",
-                               "tronco-entre-varios", "tronco-levantado", "viento-a-la-anilla", "viento-al-arbol"}
+                               "rama-alta", "saco-de-arroz", "tendedero-de-argollas", "tendedero-largo",
+                               "tripode-del-fogon", "tronco-entre-varios", "tronco-levantado", "viento-a-la-anilla",
+                               "viento-al-arbol"}
     assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"adujado",
                                                                                               "amarre-diagonal",
                                                                                               "amarre-redondo",
@@ -3275,6 +3276,7 @@ def test_que_escenas_de_los_33_entran_al_video():
                                                                                               "constrictor",
                                                                                               "eslinga-de-barril",
                                                                                               "fugitivo", "margarita",
+                                                                                              "mariposa-alpina",
                                                                                               "media-llave-y-dos-cotes",
                                                                                               "nudo-de-liberacion-rapida",
                                                                                               "ocho",
