@@ -160,7 +160,8 @@ CON_SUS_PRUSIKS = ("esquina-en-la-cumbrera",)
 # Lo que el lugar cuelga del toldo (`lugares.comedor`): el grosor de cada cuerda y qué puntas llevan cinta.
 CUELGAN = {"farol": (1.0, (True, True)), "escota-gruesa": (1.5, (True, True)), "escota-cordel": (1.0, (True, True)),
            "algodon": (1.5, (False, True))}
-SOBRE_LA_MESA = 10.0    # d: lo más que baja el farol desde donde está en su lugar, a 14 d de la mesa
+CORDEL_CORTO = 22.5     # d: 18 cm, lo que el cordel del farol mide de menos con el toldo que se mueve (Gabriel, 24 dic: «Sí,
+                        # acórtalo»). Con el del lugar, en la ráfaga más fuerte el farol se mete 15 cm en la mesa
 FAROL_NUDO = 28.0       # d: lo de abajo de su cordel que va rígido, con el ocho doble
 ESCONDIDO = -5000.0     # d: el refuerzo del algodón, mientras el toldo está en el suelo
 
@@ -228,16 +229,14 @@ class Toldo:
         self.e, self.quieto, self.l = e, quieto, L.lugar("comedor")
         self.tensor = U._tensor_comedor(self.l)
         self.estaca = next((o.datos for o in self.l.objetos if o.nombre == "estaca"), None)
-        # Con el toldo puesto y antes del viento: dónde va cada prusik, a lo largo de su cuerda, y dónde queda el farol.
+        # Con el toldo puesto y antes del viento: dónde va cada prusik, a lo largo de su cuerda.
         calma = int(e.fases["viento"][0]) if "viento" in e.fases else len(e.X) - 1
         A, C = self.cuerdas(calma)
         ojales = U.ojales_en(self._ap(calma), calma)
         self.prusiks = None
         if escena not in CON_SUS_PRUSIKS:
             self.prusiks = tuple(_largo_hasta(P, ojales[j][0][0] + lado * U.PRUSIK_DIST) for P, j, lado in ((A, 0, -1), (C, 2, 1)))
-        z = np.array([self._en_medio(k)[2] for k in range(len(e.X))])
         self.quieta = _en_x(next(c.puntos for c in self.l.cuerdas if c.nombre == "cumbrera"), 0.0)
-        self.sube = self.quieta[2] - z[calma] + max(0.0, z[calma] - z.min() - SOBRE_LA_MESA)
 
     def _en_medio(self, k: int) -> np.ndarray:
         c = self.e.cuerdas["cumbrera"]
@@ -354,11 +353,11 @@ class Toldo:
 
     def _farol(self, P, corre) -> tuple[np.ndarray, np.ndarray]:
         """El cordel del farol con la cumbrera corrida `corre` d, y lo que bajan con él el mosquetón y el farol. La cumbrera del
-        toldo puesto queda más abajo que la del lugar, y con el viento baja más: el cordel es más corto, para que el farol esté a
-        la altura de siempre y no llegue a la mesa."""
+        toldo puesto queda más abajo que la del lugar, y con el viento baja más: el cordel es `CORDEL_CORTO` d más corto, en la
+        parte derecha, y el nudo no cambia."""
         abajo = P[:, 2].min() + FAROL_NUDO
         u = np.clip((P[:, 2] - abajo) / (self.quieta[2] - 4.0 - abajo), 0.0, 1.0)[:, None]
-        sube = np.array([0.0, 0.0, self.sube])
+        sube = np.array([0.0, 0.0, CORDEL_CORTO])
         return P + corre + (1 - u) * sube, corre + sube
 
 

@@ -236,7 +236,27 @@ def test_el_farol_cuelga_de_la_cumbrera_y_no_llega_a_la_mesa(dibujada):
         assert np.abs(P[0] - D._en_x(C, 0.0))[1:].max() < 1.0
         assert t["movimientos"]["mosqueton"] == t["movimientos"]["farol"] and np.allclose(M[:3, :3], np.eye(3))
         assert np.allclose(P[-1], quieto["cuelgan"]["farol"]["P"][-1] + M[:3, 3], atol=0.3)
-        assert M[2, 3] >= -D.SOBRE_LA_MESA - 1e-6
+        # 18 cm más corto que el del lugar (Gabriel, 24 dic), y el nudo es el mismo.
+        Q = quieto["cuelgan"]["farol"]["P"]
+        assert P[:, 2].max() - P[:, 2].min() == pytest.approx(Q[:, 2].max() - Q[:, 2].min() - 22.5, abs=1.0)
+        assert np.allclose(Q[Q[:, 2] < Q[:, 2].min() + 27.0][-1] + M[:3, 3], P[-1], atol=0.3)
+
+
+def test_en_la_rafaga_mas_fuerte_el_farol_no_toca_la_mesa():
+    """Con el viento de verdad, el que usan todas las escenas del comedor: el del as de guía."""
+    from pathlib import Path
+    from nudos.practica import cuerda_en
+    carpeta = Path("D:/nudos/cuadros/as-de-guia")
+    if not carpeta.is_dir():
+        pytest.skip("faltan los cuadros guardados del as de guía")
+    ap = PF.cargar("practica", carpeta)["aplicacion"]
+    l = L.lugar("comedor")
+    q = l.objeto("tablero-1").datos
+    a, b = (int(k) for k in ap["fases"]["viento"])
+    baja = D._en_x(l.cuerdas[0].puntos, 0.0)[2] - min(D._en_x(np.asarray(cuerda_en(ap, "cumbrera", k), float), 0.0)[2]
+                                                     for k in range(a, b + 1))
+    libre = l.objeto("farol").datos["pie"] - baja - (q["a"][2] + q["r"])
+    assert libre < 0.0 < 3.0 < libre + D.CORDEL_CORTO           # con el del lugar se mete; con el corto quedan más de 2 cm
 
 
 def test_con_el_toldo_en_el_suelo_no_cuelga_nada_de_el(dibujada):
