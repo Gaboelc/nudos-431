@@ -52,6 +52,12 @@ LINEAS["tendedero-de-argollas"] = {
                           (13.0, "tendedero-b"))},      # los de sus planos
     "final": [],
 }
+LINEAS["anillo-del-prusik"] = {
+    "lugar": "comedor",
+    "fases": [(("paso 1", "paso 6"), 4.0, "anillo"), ("apretar", 1.0, "anillo-cerca"), ("viento", 1.0, "esquina-a")],
+    "cortes": {"viento": ((0.0, "esquina-a"), (3.0, "anillo-cerca"), (7.0, "esquina-a"), (9.0, "toldo-a"))},
+    "final": [],
+}
 LINEAS["cuerda-en-el-gancho"] = {
     "lugar": "almacen",
     "fases": [(("paso 1", "paso 2"), 4.0, "aduja-suelo"), ("colgar", 1.0, "aduja-cae"), ("sacar el seno", 1.0, "aduja-cae"),
@@ -504,6 +510,9 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         out += _colchoneta(e, cuadros, quieto)
     if escena == "cuerda-en-el-gancho":
         out += _almacen(quieto)
+    if LINEAS[escena]["lugar"] == "comedor" and escena != "ojal-del-toldo":
+        from . import comedor
+        out += comedor.objetos(cuadros)
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")
