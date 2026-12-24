@@ -565,9 +565,12 @@ formas:
 | `corta` | La forma es la del paso, con cada chicote cortado a esos diámetros de su último cruce. |
 | `trazado` | La forma tiene su trazado, con su `secuencia` y, si quiere, `resaltar`, como un paso. `segmentos` trae los que no están en la especificación. |
 | `anfitrion` | Con `trazado`, si no va sobre el del nudo: por ahora, un `tablon` en vez del poste, para el constrictor apretado sobre algo plano. Los segmentos conservan sus `[x, ángulo]`, con x = 0 en la mitad de la tabla. |
-| `metodo` | En un nudo de plantilla: `plantilla`, con otra plantilla sobre el mismo anfitrión, o `juegos`, con las vueltas de cada juego del puño de mono, y `hasta`, que por omisión es el del paso. El diagonal que empieza con un ballestrinque es el `inicio` del amarre cuadrado. |
+| `metodo` | En un nudo de plantilla, una sola de estas, y `hasta`, que por omisión es el del paso: `plantilla`, con otra plantilla sobre el mismo anfitrión (el diagonal que empieza con un ballestrinque es el `inicio` del amarre cuadrado); `juegos`, con las vueltas de cada juego del puño de mono; o `mal`, la misma plantilla con una sola cosa mal hecha, de las de `nudos/plantillas_mal.py`: `vueltas-separadas` y `seno-afuera` en el refuerzo de cabo, y `extremo-adentro` en el adujado. |
+| `encuadre` | Opcional. La zona que se ve en las dos tarjetas, la de la ✗ y la de la ✓, si con el nudo entero el error queda muy chico. |
 
-Lleva una sola de `como`, `corta`, `trazado` y `metodo`. Se encuadra el nudo entero, con el `encuadre` del nudo y no con el del error principal. Una forma no entra al sello del atado ni al `modelo.json`: cambiarla solo vuelve a dibujar la imagen de ese error.
+Lleva una sola de `como`, `corta`, `trazado` y `metodo`. Sin `encuadre`, se ve el nudo entero, con el `encuadre` del nudo y no con el del error principal. Con `trazado`, el video le pone a la cuerda lo que no está en él: el firme sigue como en el paso, y el chicote lleva la misma cola, así que solo se distingue lo que el error cambia. Con varias cuerdas es igual en cada una, y el anillo del prusik entra en su pescador doble.
+
+Los cruces de cada `trazado` llevan las etiquetas del paso con el que se compara, y los de más, etiquetas nuevas. Los que van al revés, los de más y los que faltan son los que dice el texto del error: están escritos uno por uno en `CRUCES_MAL`, en `tests/test_otros.py`, y una forma nueva no pasa las pruebas si no está ahí. Una forma no entra al sello del atado ni al `modelo.json`: cambiarla solo vuelve a dibujar la imagen de ese error.
 
 ## Nudo terminado
 

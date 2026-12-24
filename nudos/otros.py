@@ -16,12 +16,13 @@ import numpy as np
 import yaml
 
 from . import SPECS
-from .spec import CLAVE_SOBRE, SpecError, _anfitrion, _paso, _segmentos
+from .spec import CLAVE_SOBRE, SpecError, _anfitrion, _encuadre, _paso, _segmentos
 
 CARPETA = SPECS / "otros"
 CAMPOS = {"titulo", "paso", "bien", "como", "corta", "trazado", "secuencia", "segmentos", "resaltar", "anfitrion",
-          "metodo"}
+          "metodo", "encuadre"}
 MANERAS = ("como", "corta", "trazado", "metodo")
+MISMO_LUGAR = 0.5            # d
 TERMINADO = "terminado"      # `bien`: se compara con el nudo ya apretado, y no con el paso
 
 
@@ -34,8 +35,9 @@ class Forma:
     como: tuple[str, int] | None = None    # el paso de otro nudo, o uno del mismo
     corta: float | None = None             # d que le quedan a cada chicote después de su último cruce
     trazado: object | None = None          # un `spec.Paso`, con sus puntos y su secuencia
-    metodo: tuple | None = None            # en un nudo de plantilla: la plantilla y hasta dónde llega
+    metodo: tuple | None = None            # en un nudo de plantilla: la plantilla, hasta dónde llega y qué va mal
     anfitrion: object | None = None        # el de `trazado`, si no es el del nudo: una tabla en vez del palo
+    encuadre: object | None = None         # lo que se ve, si no es el nudo entero
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,7 @@ class Quieta:
     visible: object | None = None
     bien: str | None = None
     mallas: list | None = None      # lo que se dibuja en lugar del anfitrión
+    encuadre: object | None = None  # lo que se ve, si no es el nudo entero
 
 
 def formas(spec) -> dict[str, Forma]:
@@ -76,6 +79,11 @@ def formas(spec) -> dict[str, Forma]:
 
 
 def _forma(spec, d: dict, falla) -> Forma:
+    f = _manera(spec, d, falla)
+    return f if d.get("encuadre") is None else replace(f, encuadre=_encuadre(d["encuadre"], falla))
+
+
+def _manera(spec, d: dict, falla) -> Forma:
     sobran = set(d) - CAMPOS
     if sobran:
         raise falla(f"campos desconocidos: {', '.join(sorted(sobran))}")
@@ -112,9 +120,14 @@ def _metodo(spec, n: int, d, falla) -> tuple:
     from .plantillas import TIPOS
     if spec.plantilla is None:
         raise falla("«metodo» es de un nudo de plantilla")
-    if not isinstance(d, dict) or not set(d) <= {"plantilla", "juegos", "hasta"} or ("plantilla" in d) == ("juegos" in d):
-        raise falla("«metodo» lleva «plantilla» o, en el puño de mono, «juegos», y, si quiere, «hasta»")
-    if "juegos" in d:
+    from .plantillas_mal import MAL
+    if not isinstance(d, dict) or not set(d) <= {"plantilla", "juegos", "mal", "hasta"} or len(set(d) - {"hasta"}) != 1:
+        raise falla("«metodo» lleva «plantilla», «mal» o, en el puño de mono, «juegos», y, si quiere, «hasta»")
+    if "mal" in d and (spec.plantilla.tipo, d["mal"]) not in MAL:
+        raise falla(f"«mal» puede ser: {', '.join(m for t, m in MAL if t == spec.plantilla.tipo) or 'ninguno en este nudo'}")
+    if "mal" in d:
+        plantilla = spec.plantilla
+    elif "juegos" in d:
         from .puno_desigual import PunoDesigual
         j = d["juegos"]
         if spec.plantilla.tipo != "puno-de-mono" or not (isinstance(j, list) and len(j) == 3 and set(j) <= {2, 3, 4}):
@@ -129,7 +142,7 @@ def _metodo(spec, n: int, d, falla) -> tuple:
     hasta = d.get("hasta", spec.pasos[n - 1].hasta)
     if hasta not in plantilla.hitos():
         raise falla(f"«hasta» puede ser: {', '.join(plantilla.hitos())}")
-    return plantilla, hasta
+    return plantilla, hasta, d.get("mal")
 
 
 def _trazado(spec, n: int, d: dict, anfitrion, falla):
@@ -159,7 +172,8 @@ def pose(modelo, o) -> Quieta:
     """La cuerda del video con el otro error `o`, armada una sola vez por modelo."""
     hechas = modelo.__dict__.setdefault("_otros_quietos", {})
     if o.titulo not in hechas:
-        hechas[o.titulo] = _pose(modelo, formas(modelo.spec)[o.titulo])
+        f = formas(modelo.spec)[o.titulo]
+        hechas[o.titulo] = replace(_pose(modelo, f), encuadre=f.encuadre)
     return hechas[o.titulo]
 
 
@@ -178,7 +192,10 @@ def _pose(modelo, f: Forma, otro_modelo=_otro_modelo) -> Quieta:
     p = poses_atado(modelo)[f.paso - 1]
     if f.corta is not None:
         return Quieta(f.paso, cortada(p, f.corta), None, getattr(p, "visible", None), f.bien)
-    X, resaltado = _trazada(p, construida(modelo.spec, f), f)
+    r = construida(modelo.spec, f)
+    if len(getattr(p, "cuerdas", None) or ()) > 1:
+        return Quieta(f.paso, *_trazadas(p, r), f.bien)
+    X, resaltado = _trazada(p, r, f)
     if f.anfitrion is None:
         # En una plantilla, la cuerda sale de la mano tan cerca de lo atado como en el paso bien hecho.
         sale = getattr(p, "visible", None)
@@ -199,12 +216,16 @@ def construida(spec, f: Forma):
     if f.metodo is not None:
         from .plantillas import pasos
         from .puno_desigual import CuerdaDesigual, PunoDesigual
-        plantilla, hasta = f.metodo
+        plantilla, hasta, mal = f.metodo
         g = pasos.geometria(replace(spec, plantilla=plantilla))
         propia = isinstance(plantilla, PunoDesigual)
-        c = CuerdaDesigual(plantilla) if propia else g.cuerda()
         # Se resalta lo que agrega el paso; con otra plantilla, lo que lleva hasta ahí.
-        previo = spec.pasos[f.paso - 2].hasta if propia and f.paso > 1 else None
+        previo = spec.pasos[f.paso - 2].hasta if (propia or mal) and f.paso > 1 else None
+        if mal:
+            from .plantillas_mal import cuerda
+            c = cuerda(plantilla, g.solido, mal, (hasta,))
+        else:
+            c = CuerdaDesigual(plantilla) if propia else g.cuerda()
         r = pasos.construir_paso(f.paso, g, c, hasta, previo)
     else:
         r = construir_paso(f.trazado, f.anfitrion or spec.anfitrion, spec.cuerdas)
@@ -214,13 +235,49 @@ def construida(spec, f: Forma):
 
 
 def _trazada(p, r, f: Forma) -> tuple[np.ndarray, tuple | None]:
-    """La cuerda del video con el trazado `r`: el firme sigue como en la pose p, y la cuerda termina en su chicote. No
-    lleva la cuerda de p, porque no viene de ningún paso: puede ser más larga o más corta."""
+    """La cuerda del video con el trazado `r`: el firme sigue como en la pose p, y el chicote lleva la misma cola que en
+    ella, para que solo se distinga lo que el error cambia. No lleva la cuerda de p, porque no viene de ningún paso:
+    puede ser más larga o más corta. Con una plantilla, la cuerda termina en su chicote."""
     from .animar import pose_con_trazado
-    largo = p.o + (len(r.puntos) - 1) * float(r.h)
-    q = pose_con_trazado(replace(p, X=np.zeros((int(np.ceil(largo / p.h - 1e-9)) + 1, 3))), r,
-                         f.trazado or p.paso)
+    ficha = (len(r.puntos) - 1) * float(r.h)
+    cola = 0.0 if f.trazado is None else max(0.0, (len(p.X) - 1) * p.h - p.fin)
+    tramos = int(np.ceil((p.o + ficha + cola) / p.h - 1e-9))
+    # Lo que falta para un nodo entero va en el firme: si el paso no lleva cola, después de su punta puede no caber nada.
+    q = pose_con_trazado(replace(p, X=np.zeros((tramos + 1, 3)), o=tramos * p.h - ficha - cola), r, f.trazado or p.paso)
     return q.puntos, q.resaltado
+
+
+def _trazadas(p, r) -> tuple[np.ndarray, tuple | None, np.ndarray | None]:
+    """Como `_trazada`, con varias cuerdas, y hasta dónde se ve un anillo. Cada una conserva la cantidad de nodos que lleva
+    en la pose, porque el video las separa por ella: el firme sigue derecho lo que haga falta. El chicote que termina donde
+    el del paso bien hecho lleva también su cola: solo se distingue lo que el error cambia. Un anillo sigue derecho por
+    sus dos tramos y entra en su pescador doble como el del paso."""
+    from .dos_cuerdas import _de_la_cuerda
+    from .guia_tramos import hasta_el_pescador, junto_al_pescador, visible_de
+    partes, resaltado, visible = [], None, None
+    for k, q in enumerate(p.cuerdas):
+        sub = _de_la_cuerda(r, k)
+        F, N, h, a = np.asarray(sub.puntos, float), len(q.X), float(p.h), int(p.cortes[k])
+        anillo = p.visible is not None and int(p.visible[1]) == a
+        en = np.arange(len(F)) * float(sub.h)
+        fin = q.tramo_ficha()[1]
+        if not anillo and np.linalg.norm(F[-1] - q.X[fin]) < MISMO_LUGAR:
+            cola = q.X[fin + 1:] + (F[-1] - q.X[fin])
+            F, en = np.vstack([F, cola]), np.concatenate([en, en[-1] + h * np.arange(1, len(cola) + 1)])
+        L, total = float(en[-1]), (N - 1) * h
+        antes = (total - L) / (2 if anillo else 1)
+        s = np.arange(N) * h - antes          # desde donde empieza el trazado
+        X = np.column_stack([np.interp(s, en, F[:, i]) for i in range(3)])
+        for fuera, punta, dentro, d in ((s < 0, 0, 5, -s), (s > L, -1, -6, s - L)):
+            u = (F[punta] - F[dentro]) * [1.0, 1.0, 0.0]
+            X[fuera] = F[punta] + d[fuera, None] * u / np.linalg.norm(u)
+        if anillo:
+            visible = visible_de(hasta_el_pescador(X) - 0.5, a, a + N)
+            X = junto_al_pescador(X)
+        if sub.resaltado is not None and resaltado is None:
+            resaltado = tuple(a * h + antes + x for x in sub.resaltado)
+        partes.append(X)
+    return np.vstack(partes), resaltado, visible
 
 
 def cortada(p, queda: float) -> np.ndarray:

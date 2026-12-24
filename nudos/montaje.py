@@ -1518,13 +1518,13 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
     if otro is not None:
         # «Otro error» que no lleva falla: su forma o su variante y, en el otro plano, el mismo paso bien hecho (o el
         # nudo apretado, si la forma lo pide), con la misma toma para que se comparen.
-        # El encuadre del error es del principal: una forma va con el del nudo entero.
+        # El encuadre del error es del principal: una forma va con el suyo o con el del nudo entero.
         from .otros import Quieta
         e, vistas = spec.error.encuadre or spec.encuadre, [otro.puntos, P[otro.n].puntos]
         if isinstance(otro, Quieta):
             # Y con lo que se ve: en una plantilla, la cuerda del paso lleva también lo que falta por atar.
             from .animar import cuerda_visible
-            e = spec.encuadre
+            e = otro.encuadre or spec.encuadre
             vistas = [cuerda_visible(np.asarray(p.puntos, float), P[otro.n].h, getattr(p, "visible", None))[0]
                       for p in (otro, P[otro.n])]
         region = np.vstack([_dentro(X, e) for X in vistas])

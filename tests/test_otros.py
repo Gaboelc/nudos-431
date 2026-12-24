@@ -69,7 +69,7 @@ def test_lo_que_no_cuadra_con_la_especificacion_se_dice(monkeypatch, tmp_path, c
 def test_no_entran_en_el_sello_del_atado():
     """Ni el módulo, ni el montaje que lo usa, ni los archivos: cambiar una forma no vence el atado de los 36."""
     rutas = {r.resolve() for r in cache.cierre("nudos.animar").values()}
-    assert not rutas & {(SPECS.parent / "nudos" / n).resolve() for n in ("otros.py", "puno_desigual.py", "montaje.py")}
+    assert not rutas & {(SPECS.parent / "nudos" / n).resolve() for n in ("otros.py", "puno_desigual.py", "plantillas_mal.py", "montaje.py")}
     assert not any(O.CARPETA.resolve() in r.parents for r in rutas)
     assert all("otros" not in p.stem for p in SPECS.glob("*.yaml"))
 
@@ -235,3 +235,173 @@ def test_con_tres_vueltas_en_cada_juego_es_el_puno_de_la_plantilla():
     mia, suya = CuerdaDesigual(PunoDesigual(3), solo=hitos), Cuerda(PunoDeMono(3), solo=hitos)
     for h in hitos:
         assert np.allclose(mia.paso(h)["P"], suya.paso(h)["P"]) and mia.secuencias[h] == suya.secuencias[h]
+
+
+# Por cada forma trazada, los cruces que dice su texto: los que van al revés que en el paso bien hecho, los de más y los que
+# faltan. Los demás son los del paso.
+CRUCES_MAL = [
+    ("cabeza-de-turco", "Empezar a tejer por encima", "5 6 7 8", "", ""),       # los cuatro del primer tejido, al revés
+    ("cabeza-de-turco", "Cruzar la primera pasada", "", "33", ""),              # la segunda pasada, sobre la primera
+    ("constrictor", "Apretarlo sobre algo plano", "", "", ""),
+    ("eslinga-de-barril", "El anillo muy abajo o muy arriba", "", "", ""),
+    ("fugitivo", "El tercer seno por encima", "4 5", "", ""),                   # los dos del tercer seno con el segundo
+    ("margarita", "Las puntas muy cortas", "", "", ""),
+    ("media-llave-y-dos-cotes", "Los cotes alrededor de las vueltas", "", "10 11 12 13 14 15", "1 2 3"),
+    ("nudo-aguja", "Las vueltas montadas", "", "9", ""),                        # la segunda vuelta, sobre la primera
+    ("ocho-doble", "Las cuerdas cruzadas", "", "17 18 19 20", ""),              # una cuerda con la otra, y nada más
+    ("pescador", "La vuelta solo alrededor de la otra cuerda", "", "", "3 4"),  # los de la vuelta con su propio firme
+    ("pescador-doble", "El chicote por una sola vuelta", "", "", "11 12"),      # los del chicote con la otra vuelta
+    ("prusik", "Vueltas montadas", "", "25", ""),                               # la segunda vuelta, sobre la primera
+    ("rizo", "Las puntas en lados opuestos", "", "", ""),
+    ("tensor", "El nudo muy cerca del palo", "", "", ""),
+    ("tensor-ajustable", "El remate dentro de la gaza", "", "9 10", "5 6 7 8"),
+    ("vuelta-de-cornamusa", "Empezar por el cuerno cercano", "", "", ""),
+    ("vuelta-de-cornamusa", "Llenarla de vueltas", "", "11 12 13 14 15 16 17 18 19 20", ""),
+]
+
+
+def _encima(secuencia) -> dict[str, str]:
+    """De cada cruce, si su primera pasada va por encima (O) o por debajo (U)."""
+    out = {}
+    for p in secuencia:
+        out.setdefault(p[:-1], p[-1])
+    return out
+
+
+def test_estan_todas_las_formas_trazadas():
+    trazadas = {(slug, t) for slug in CON_FORMA for t, f in O.formas(cargar(slug)).items() if f.trazado is not None}
+    assert trazadas == {(slug, t) for slug, t, *_ in CRUCES_MAL}
+
+
+@pytest.mark.parametrize("slug, titulo, al_reves, de_mas, faltan", CRUCES_MAL, ids=[f"{s}: {t}" for s, t, *_ in CRUCES_MAL])
+def test_los_cruces_mal_hechos_son_los_que_dice_el_texto(slug, titulo, al_reves, de_mas, faltan):
+    spec = cargar(slug)
+    f = O.formas(spec)[titulo]
+    bien, mal = _encima(spec.pasos[f.paso - 1].secuencia), _encima(f.trazado.secuencia)
+    assert {k for k in bien if k in mal and bien[k] != mal[k]} == set(al_reves.split())
+    assert set(mal) - set(bien) == set(de_mas.split())
+    assert set(bien) - set(mal) == set(faltan.split())
+    # Construir comprueba que la cuerda hace esa secuencia, sin pasar ningún límite.
+    assert len(O.construida(spec, f).secuencia) == len(f.trazado.secuencia)
+
+
+def _forma(slug, titulo):
+    spec = cargar(slug)
+    f = O.formas(spec)[titulo]
+    return spec, f, np.asarray(O.construida(spec, f).puntos, float)
+
+
+def test_el_rizo_con_las_puntas_en_lados_opuestos(modelos):
+    """Los cruces son los mismos: cambia por qué lado sale la punta de una de las dos cuerdas."""
+    from nudos.dos_cuerdas import _de_la_cuerda
+    m = modelos("rizo")
+    lados = lambda r: [np.sign(np.asarray(_de_la_cuerda(r, k).puntos)[-1, 1]) for k in (0, 1)]   # noqa: E731
+    bien = m.pasos[-1]
+    mal = O.construida(m.spec, O.formas(m.spec)["Las puntas en lados opuestos"])
+    assert lados(bien)[0] == lados(bien)[1] and lados(mal)[0] != lados(mal)[1]
+
+
+def test_el_anillo_del_barril_queda_bajo_la_mitad():
+    spec, f, X = _forma("eslinga-de-barril", "El anillo muy abajo o muy arriba")
+    a, b = (int(x / 0.2) for x in O.construida(spec, f).resaltado)
+    anillo = X[a:b, 2]
+    assert np.median(anillo) < spec.anfitrion.alto / 2 < np.median(np.asarray(construir(spec).pasos[-1].puntos)[a:b, 2])
+
+
+def test_el_nudo_del_tensor_queda_junto_al_palo(modelos):
+    """El seno por el que sube el chicote, a 1,5 d del palo; en el paso bien hecho, a 4."""
+    m = modelos("tensor")
+    f = O.formas(m.spec)["El nudo muy cerca del palo"]
+
+    def luz(r):
+        """Lo que queda entre el palo y lo más bajo del nudo, antes de que la cuerda baje a rodear el palo."""
+        X = np.asarray(r.puntos, float)[:int(r.resaltado[0] / r.h)]
+        return X[:, 1].min() - 0.5 - m.spec.anfitrion.radio
+    assert luz(O.construida(m.spec, f)) < 1.7 and luz(m.pasos[f.paso - 1]) > 3.5
+
+
+def test_empezar_por_el_cuerno_cercano_es_el_del_lado_del_firme():
+    spec, f, X = _forma("vuelta-de-cornamusa", "Empezar por el cuerno cercano")
+    firme = X[0, 0]
+    bajo = X[np.abs(X[:, 1]) < 0.5]
+    bien = np.asarray(construir(spec).pasos[1].puntos, float)
+    assert firme < 0 and bajo[:, 0].max() < 0 < bien[np.abs(bien[:, 1]) < 0.5][:, 0].min()
+
+
+# --- Las plantillas mal hechas (nudos/plantillas_mal.py) ---------------------------------------------------------------
+def _piezas(slug, titulo):
+    """Las parejas de piezas que se cruzan, en la plantilla mal hecha y en la buena."""
+    from nudos.plantillas.pasos import geometria
+    from nudos.plantillas_mal import cuerda
+    spec = cargar(slug)
+    plantilla, hasta, mal = O.formas(spec)[titulo].metodo
+    g = geometria(spec)
+    buena = g.cuerda()
+    hasta = buena.alias.get(hasta, hasta)
+    c = cuerda(plantilla, g.solido, mal, (hasta,))
+    cruces = lambda x: sorted(tuple(d["piezas"]) for d in x._pasos[hasta]["cruces"])   # noqa: E731
+    return c, cruces(c), buena, cruces(buena)
+
+
+def test_al_tirar_de_mas_el_seno_suelta_el_chicote():
+    c, mal, _, bien = _piezas("refuerzo-de-cabo", "Tirar de más")
+    assert any("curva" in p and "chicote" in p for p in bien)
+    assert not any("chicote" in p for p in mal) and "chicote" not in {pz.nombre for pz in c._pasos["tirar"]["piezas"]}
+
+
+def test_las_vueltas_flojas_son_las_mismas_y_mas_separadas():
+    from nudos.plantillas.refuerzo import PASO_VUELTA
+    from nudos.plantillas_mal import SEPARADAS
+    c, mal, buena, bien = _piezas("refuerzo-de-cabo", "Las vueltas flojas")
+    assert mal == bien and len(mal) == 4
+    paso = lambda x: float(x._x_vuelta(x.C) - x._x_vuelta(0.0))   # noqa: E731
+    assert paso(buena) == pytest.approx(PASO_VUELTA) and paso(c) == pytest.approx(SEPARADAS)
+
+
+def test_el_extremo_del_adujado_no_pasa_por_las_puntas():
+    _, mal, _, bien = _piezas("adujado", "El extremo dentro de la aduja")
+    assert mal == [] and all("extremo" in p for p in bien) and bien
+
+
+def test_un_metodo_mal_hecho_que_no_es_del_nudo_se_dice(monkeypatch, tmp_path):
+    _escribe(monkeypatch, tmp_path, "adujado", titulo="El extremo dentro de la aduja", paso=1, corta=None, metodo={"mal": "seno-afuera"})
+    with pytest.raises(SpecError, match="«mal» puede ser: extremo-adentro"):
+        O.formas(cargar("adujado"))
+
+
+# --- La cola, el anillo y el encuadre propio ------------------------------------------------------------------------------
+@pytest.mark.parametrize("slug, titulo, lleva", [("media-llave-y-dos-cotes", "Los cotes alrededor de las vueltas", True),
+                                                 ("eslinga-de-barril", "El anillo muy abajo o muy arriba", False)])
+def test_el_chicote_lleva_la_misma_cola_que_en_el_paso(modelos, slug, titulo, lleva):
+    """Así solo se distingue lo que el error cambia. Sin cola en el paso, la cuerda termina en la punta de su trazado: el
+    resto de un nodo no cabía después de ella, y el video no se armaba (23 dic)."""
+    m = modelos(slug)
+    f = O.formas(m.spec)[titulo]
+    p = poses_atado(m)[f.paso - 1]
+    q, r = O.pose(m, _otro(m.spec, titulo)), O.construida(m.spec, f)
+    cola = (len(p.X) - 1) * p.h - p.fin
+    assert (cola > 1) == lleva
+    punta = int(np.argmin(np.linalg.norm(q.puntos - np.asarray(r.puntos)[-1], axis=1)))
+    assert np.linalg.norm(q.puntos[punta] - np.asarray(r.puntos)[-1]) < p.h
+    assert (len(q.puntos) - 1 - punta) * p.h == pytest.approx(cola, abs=2 * p.h)
+
+
+def test_el_anillo_del_prusik_entra_en_su_pescador(modelos):
+    m = modelos("prusik")
+    q, p = O.pose(m, _otro(m.spec, "Vueltas montadas")), poses_atado(m)[2]
+    a, b = p.cortes[1], p.cortes[2]
+    assert len(q.puntos) == len(p.X) and np.abs(q.puntos[:a, 0]).max() < 1.5      # la gruesa sigue derecha
+    # Se ve hasta el pescador, como en el paso, y los dos tramos siguen derechos hasta él.
+    assert np.shape(q.visible) == np.shape(p.visible) and q.visible[1] == a and q.visible[2] == b
+    paso = np.linalg.norm(np.diff(q.puntos[a:b], axis=0), axis=1)
+    assert paso.max() < 1.6 * p.h
+
+
+def test_el_encuadre_propio_acerca_las_dos_tarjetas(modelos):
+    m = modelos("prusik")
+    q, p = O.pose(m, _otro(m.spec, "Vueltas montadas")), poses_atado(m)[2]
+    e = O.formas(m.spec)["Vueltas montadas"].encuadre
+    assert e is not None and q.encuadre == e
+    entero = np.vstack([MO._dentro(x, e) for x in (q.puntos, p.puntos)])
+    mal, bien = _quieto(m, "otro-1", q, p.puntos), _quieto(m, "otro-1-bien", q, p.puntos)
+    assert mal.camara == bien.camara and mal.camara["pts"] == pytest.approx(np.ptp(entero[:, 0]))

@@ -1,0 +1,24 @@
+# Las formas de los otros errores, para verlos quietos en el video. Sus textos, en specs/eslinga-de-barril.yaml.
+formas:
+  # El anillo, 3 cm más abajo: queda por debajo de la mitad del barril. Los cruces son los mismos.
+  - titulo: El anillo muy abajo o muy arriba
+    paso: 4
+    trazado: [punta-f4, gancho-f-der, atras, gancho-f-izq, bajo, gancho-c-der, delante, gancho-c-izq, punta-c4]
+    secuencia: "3O 4U 5U 6O 4O 3U 6U 5O"
+    resaltar: {desde: "atras[0]", hasta: "delante[-1]"}
+    segmentos:
+      gancho-f-der:
+        barril: [[104, 10], [104, 9.2], [104, 8], [104, 7], [104, 6], [104, 5.2], [104.5, 4.4], [107, 3.8],
+                 [112, 3.5], [120, 3.45], [130, 3.5], [142, 3.6]]
+      atras:
+        barril: [[158, 3.7], [175, 4.2], [195, 4.5], [220, 4.5], [245, 4.5], [265, 4.9], [278, 5.4],
+                 [287, 5.6]]
+      gancho-f-izq:
+        barril: [[297, 5.65], [303, 5.55], [307.5, 5.2], [309.5, 4.5], [309.5, 3.6], [309.5, 2.5]]
+      gancho-c-der:
+        barril: [[129.5, 2.5], [129.5, 3.6], [129.5, 4.5], [127.5, 5.2], [123, 5.55], [117, 5.65]]
+      delante:
+        barril: [[107, 5.6], [98, 5.4], [85, 4.9], [65, 4.5], [40, 4.5], [15, 4.5], [-5, 4.2], [-22, 3.7]]
+      gancho-c-izq:
+        barril: [[-38, 3.6], [-50, 3.5], [-60, 3.45], [-68, 3.5], [-73, 3.8], [-75.5, 4.4], [-76, 5.2],
+                 [-76, 6], [-76, 7], [-76, 8], [-76, 9.2], [-76, 10]]
