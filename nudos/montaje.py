@@ -1042,17 +1042,17 @@ def _sin_cinta(cuadros: list, quietos: dict, X) -> None:
 
 def _firme_que_sigue(spec, cuadros: list, quietos: dict, h: float) -> None:
     """En los nudos de `video.FIRME_SIGUE`, el firme que se dibuja en la mesa del estudio sigue siempre hasta un mismo punto: por
-    donde salía al empezar, y FIRME_PASA d más allá de donde llega la cuerda en todo el video. Ahí todavía hay mesa, que no
-    cambia. Una forma sobre una tabla, que va en otro lugar, queda como está."""
-    from .video import FIRME_PASA, FIRME_SIGUE, rumbo_firme
+    donde salía al empezar, y FIRME_PASA d (o FIRME_PASA_MAS) más allá de donde llega la cuerda en todo el video. Ahí todavía
+    hay mesa, que no cambia. Una forma sobre una tabla, que va en otro lugar, queda como está."""
+    from .video import FIRME_PASA, FIRME_PASA_MAS, FIRME_SIGUE, rumbo_firme
     en_mesa = [c for c in cuadros if c.escena == "estudio" and c.practica is None]
     if spec.slug not in FIRME_SIGUE or not en_mesa:
         return
     Xs = [c.X for c in (*en_mesa[::20], en_mesa[-1])]      # los cuadros con que se hace la mesa (`aspecto.escenario_video`)
     orilla = np.min([X[:, :2].min(axis=0) for X in Xs], axis=0), np.max([X[:, :2].max(axis=0) for X in Xs], axis=0)
     X = next((c.X for c in en_mesa if c.capitulo == "pasos"), en_mesa[0].X)
-    d = rumbo_firme(X, h)
-    lejos = X[0, :2] + d * min((orilla[int(d[j] > 0)][j] - X[0, j] + math.copysign(FIRME_PASA, d[j])) / d[j]
+    d, pasa = rumbo_firme(X, h), FIRME_PASA_MAS.get(spec.slug, FIRME_PASA)
+    lejos = X[0, :2] + d * min((orilla[int(d[j] > 0)][j] - X[0, j] + math.copysign(pasa, d[j])) / d[j]
                                for j in (0, 1) if abs(d[j]) > 1e-6)
     for c in (*en_mesa, *(q for q in quietos.values() if q.escena == "estudio" and q.mallas is None)):
         c.firme = lejos

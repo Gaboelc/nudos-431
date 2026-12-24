@@ -785,6 +785,37 @@ def test_la_mano_que_se_mete_en_la_otra_cuerda_la_toma_de_anfitrion(poses):
     assert quieta is None and tr.modo == "mano"
 
 
+@pytest.mark.parametrize("n, encogia, cuadros", [(2, 0.985, (130, 140)), (4, 0.955, (200, 220))])
+def test_en_el_rizo_la_cola_que_se_acuesta_gira_sin_encogerse(poses, modelos, monkeypatch, n, encogia, cuadros):
+    """En los pasos 2 y 4, nodo a nodo, la guía medía a mitad de camino menos que la cuerda, y el motor metía en ondas
+    lo que sobraba (el grupo 4, 24 dic). Girando entera (`BARRER`), mide lo que la cuerda y termina en la pose."""
+    import nudos.dos_cuerdas as dc
+    monkeypatch.setattr(dc, "animar_cuerdas", lambda A, B, vuelta: B)
+    A, antes = _paso(poses["rizo"], n)
+    B, m = dc.animar_cuerdas_paso(modelos["rizo"].spec, A, antes), dc._cuerda_que_mueve(A, antes)
+
+    def guia(P):
+        tr, _, quieta = dc._tramo_que_mueve(A, P, m)
+        assert quieta is None
+        L = [float(np.linalg.norm(np.diff(g.G, axis=0), axis=1).sum()) / ((len(g.G) - 1) * P.h) for g in tr.guia]
+        return tr, min(L), max(L)
+    tr, menos, mas = guia(antes)
+    assert tr.modo == "mano" and menos < encogia
+    tr, menos, mas = guia(B)
+    assert tr.modo == "barrido" and menos > 0.995 and mas < 1.005
+    fin = tr.fases["barrer"][1]
+    assert cuadros[0] <= fin <= cuadros[1] and np.allclose(tr.guia[fin].G, B.cuerdas[m].X)
+
+
+def test_los_demas_pasos_de_dos_cuerdas_no_giran_la_cola(poses, modelos, monkeypatch):
+    import nudos.dos_cuerdas as dc
+    monkeypatch.setattr(dc, "animar_cuerdas", lambda A, B, vuelta: B)
+    for slug, P in poses.items():
+        for A, B in zip(P, P[1:]):
+            if (slug, B.n) not in {("rizo", 2), ("rizo", 4)}:
+                assert dc.animar_cuerdas_paso(modelos[slug].spec, A, B) is B
+
+
 @pytest.mark.parametrize("anfitrion", [True, False])
 def test_las_medidas_dicen_si_se_recogio_lo_suelto(poses, monkeypatch, anfitrion):
     """`medidas["recoger"]` de `animar_cuerdas`: con la otra cuerda de anfitrión, si el primer intento no

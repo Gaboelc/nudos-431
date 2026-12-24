@@ -491,6 +491,8 @@ def _videos(slug, m, cuadros, destino, video: bool, previa: bool) -> dict:
 ONDA_DOBLEZ = math.radians(15)   # lo menos que gira un doblez que cuenta...
 ONDA_JUNTOS = 4.0      # d: ...lo más que hay de uno al siguiente...
 ONDA_CUANTOS = 8       # ...los seguidos que hacen una onda...
+ONDA_ACOMODA = 5       # ...o estos donde la mano solo acomoda la cola (`tope_de_ondas`), que no pasa por ningún cruce
+                       # nuevo: el rizo 4 hacía 6 durante 1,05 s y nadie lo marcó (24 dic); en los demás hechos, lo más es 4...
 ONDA_DURA = 0.25       # s: ...y lo que tiene que durar para verse
 
 
@@ -527,9 +529,14 @@ def ondas(X, h: float) -> list[tuple[int, int, int]]:
     return series
 
 
-def fallas_de_ondas(X, visible=None, cada: int = 3) -> list[str]:
+def tope_de_ondas(modo: str) -> int:
+    """Cuántos dobleces seguidos son una onda en un paso de ese modo: menos donde la mano solo acomoda la cola."""
+    return ONDA_ACOMODA if modo in ("mano", "barrido") else ONDA_CUANTOS
+
+
+def fallas_de_ondas(X, visible=None, cada: int = 3, tope: int = ONDA_CUANTOS) -> list[str]:
     """Las ondas de un paso (los cuadros X, del primero al último, y hasta dónde se ve cada uno). Las busca en uno
-    de cada `cada` cuadros y, donde hay la mitad de los dobleces, las cuenta en todos: una falla si en ONDA_DURA s o más hay ONDA_CUANTOS dobleces alternados seguidos
+    de cada `cada` cuadros y, donde hay la mitad de los dobleces, las cuenta en todos: una falla si en ONDA_DURA s o más hay `tope` dobleces alternados seguidos
     donde ninguna de las dos poses los tiene."""
     if len(X) < 2:
         return []
@@ -551,9 +558,9 @@ def fallas_de_ondas(X, visible=None, cada: int = 3) -> list[str]:
         for a, b, _ in ondas(visto(i), h):
             en_pose[max(0, a - margen):b + margen] = True
     cuantos = {i: dobleces(i) for i in range(0, len(X), cada)}
-    cerca = {j for i, n in cuantos.items() if n >= ONDA_CUANTOS // 2 for j in range(i - cada, i + cada + 1) if 0 <= j < len(X)}
+    cerca = {j for i, n in cuantos.items() if n >= tope // 2 for j in range(i - cada, i + cada + 1) if 0 <= j < len(X)}
     cuantos.update({j: dobleces(j) for j in sorted(cerca - set(cuantos))})
-    malos = sorted(i for i, n in cuantos.items() if n >= ONDA_CUANTOS)
+    malos = sorted(i for i, n in cuantos.items() if n >= tope)
     if len(malos) < ONDA_DURA * FPS:
         return []
     peor = max(cuantos, key=cuantos.get)
@@ -618,7 +625,7 @@ def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, previa: b
         guardar(slug, cuadros, animados, destino)
         fallas = [f for a in animados for f in
                   [*a.fallas, *(f"{'el apretado' if a.modo == 'apretar' else f'paso {a.n}'}: {g}"
-                               for g in fallas_de_ondas(a.X, getattr(a, "visible", None)))]]
+                               for g in fallas_de_ondas(a.X, getattr(a, "visible", None), tope=tope_de_ondas(a.modo)))]]
         avisos = [f"paso {a.n}: {g}" for a in animados for g in avisos_de_punta(a.X)]
         informe[slug] = {"segundos_motor": round(time.time() - t, 1),
                          "segundos_video": round(len(cuadros) / FPS, 1), "fallas": fallas, "avisos": avisos,

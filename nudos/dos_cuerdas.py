@@ -1388,5 +1388,9 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
 
 def animar_cuerdas_paso(spec, A: PoseCuerdas, B: PoseCuerdas) -> "Animado":
     """`animar_cuerdas` de un paso, para `animar.animar` (en un proceso, como `_animar_largo_paso`)."""
-    from .animar import VUELTA_NUDOS
+    import dataclasses
+
+    from .animar import BARRER, VUELTA_NUDOS
+    if radio := BARRER.get((spec.slug, B.n)):
+        B = dataclasses.replace(B, cuerdas=tuple(dataclasses.replace(p, barre=radio) for p in B.cuerdas))
     return animar_cuerdas(A, B, vuelta=spec.slug in VUELTA_NUDOS)

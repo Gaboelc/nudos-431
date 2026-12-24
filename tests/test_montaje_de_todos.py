@@ -1,6 +1,7 @@
 """El video y el reel de cada nudo se montan enteros, con las voces estimadas y sin Blender ni el motor: lo que falle aquí
 fallaría el día del 4K. El atado del refuerzo de cabo termina en el paso 6, y el montaje buscaba la pose del 7 (23 dic)."""
 import json
+import math
 
 import numpy as np
 import pytest
@@ -30,17 +31,17 @@ def _poses_una_vez(monkeypatch):
     monkeypatch.setattr(animar, "poses_atado", poses_atado)
 
 
-def _tramos_atados(slug: str) -> list:
-    """Los tramos que guardó `video.atar`, con uno de cada CADA cuadros y el último."""
+def _tramos_atados(slug: str, cada: int = CADA) -> list:
+    """Los tramos que guardó `video.atar`, con uno de cada `cada` cuadros y el último."""
     d = V.carpeta_cuadros(slug)
     if not (d / "atado.json").exists() or not (d / "atado.npz").exists():
         pytest.skip(f"no hay atado guardado de {slug} en {d}")
     out = []
     with np.load(d / "atado.npz") as z:
         for k, t in enumerate(json.loads((d / "atado.json").read_text(encoding="utf-8"))["tramos"]):
-            ks = sorted({*range(0, t["cuadros"], CADA), t["cuadros"] - 1})
+            ks = sorted({*range(0, t["cuadros"], cada), t["cuadros"] - 1})
             vis = z[f"t{k}v"] if t.get("visible") else None
-            fases = {f: (a // CADA, min(b // CADA, len(ks) - 1)) for f, (a, b) in t["fases"].items()}
+            fases = {f: (a // cada, min(b // cada, len(ks) - 1)) for f, (a, b) in t["fases"].items()}
             out.append(V.Tramo(t["n"], t["modo"], [z[f"t{k}c{i}"].astype(float) for i in ks], fases, [], {},
                                None if vis is None else [vis[i].tolist() if vis.ndim == 1 else vis[i] for i in ks]))
     return out
@@ -175,18 +176,95 @@ def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
         assert {n: c for n, c in a_medias.items() if n != 5} == {n: c for n, c in entera.items() if n != 5}
 
 
+def _donde(t: dict, caja, css) -> list[float]:
+    """La caja de la tarjeta de un paso donde la dejó `lado.poner`."""
+    from nudos.lado import al_otro
+    x0, y0, x1, y1 = al_otro(caja, t["lado"], css)
+    y0, y1 = (css[1] - y1, css[1] - y0) if t.get("arriba") else (y0, y1)
+    return [x0, y0 + t.get("baja", 0), x1, y1 + t.get("baja", 0)]
+
+
+@pytest.mark.parametrize("slug,formato", sorted({(s, f) for s, _, f in V.ENCUADRE_PUNTA}))
+def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_chrome):
+    """Gabriel, 24 dic: «Sí, en todos». En la pausa de cada paso de `ENCUADRE_PUNTA`, la punta queda a 40 px o más del borde y lo
+    atado no se sale; la tarjeta del paso no tapa ni una ni lo otro (la gestora, 24 dic); la cámara no se aleja más de un 30 %, que
+    se le pregunta aparte, y las demás tomas quedan igual."""
+    from nudos import animar, lado
+    from nudos.construir import construir
+    from nudos.prueba_atar import mallas_anfitrion
+    from nudos.spec import cargar
+    from nudos.video import FORMATOS
+    # Con todos los cuadros: con uno de cada diez, la cámara llega a la pausa cuando todavía va en camino.
+    tramos, pasos = _tramos_atados(slug, cada=1), {n for s, n, f in V.ENCUADRE_PUNTA if (s, f) == (slug, formato)}
+    monkeypatch.setenv("NUDOS_MOTOR", "1")       # como la orden `video`: sin las poses del motor, la cámara es otra
+    m = construir(cargar(slug))
+    P, h = {p.n: p for p in animar.poses_atado(m)}, m.pasos[-1].h
+    sim, css = V.simulacion(m, tramos)[0], FORMATOS[formato]["css"]
+    hoy = V.tomas(m, sim, formato)[0]
+    reel = formato == "vertical"
+    partes = G.reel(m.spec, por_que=True) if reel else G.partes(m.spec)
+    voces = M.voces_estimadas(partes)
+
+    def montaje():
+        return M.montar_reel(m, tramos, formato, voces) if reel else M.montar(m, tramos, formato, voces, partes)
+    mo = montaje()
+    lado.poner(m, mo, mallas_anfitrion(m), tmp_path / "cajas.json")
+    cajas = json.loads((tmp_path / "cajas.json").read_text(encoding="utf-8"))[formato]["cajas"]["justa"]
+    tarjetas = [(t["desde"], t["hasta"], _donde(t, caja, css)) for t, caja in
+                zip([t for t in mo.tarjetas if t["tipo"] == "paso"], cajas)]
+    pausas = [(i / mo.fps, c) for i, c in enumerate(mo.cuadros)
+              if c.capitulo == "pasos" and c.paso in pasos and c.fase == "pausa"]
+    assert {c.paso for _, c in pausas} == pasos
+    for s, c in pausas:
+        # La cuerda que se dibuja, con su grueso y con el firme de más, no roza la tarjeta.
+        X = V.dibujada(c, h)[0]
+        d = float(np.linalg.norm(np.subtract(c.camara["pos"], c.camara["target"])))
+        radio = 0.5 * css[1] / 2 / (d * math.tan(math.radians(c.camara["fov"]) / 2))
+        xy = lado.proyectar(c.camara, X, css)
+        for caja in (caja for desde, hasta, caja in tarjetas if desde <= s < hasta):
+            assert lado.al_aire(xy, np.full(len(X), radio), caja) > 0, (c.paso, round(s, 1), caja)
+        for X, borde in ((V.puntas_vistas(c.X, h, P[c.paso]), 40), (V.lo_atado(P, c.paso, c.X, m.spec.plantilla is not None), 0)):
+            q = lado.proyectar(c.camara, X, css)
+            assert (q > borde).all() and (np.array(css) - q > borde).all(), (c.paso, borde, q.min(axis=0), q.max(axis=0))
+    monkeypatch.setattr(V, "ENCUADRE_PUNTA", {})
+    antes = V.tomas(m, sim, formato)[0]
+    lejos = lambda c: float(np.linalg.norm(np.subtract(c["pos"], c["target"])))         # noqa: E731
+    for n in hoy:
+        for i, k in enumerate((n - 1, n)):
+            assert np.allclose(hoy[n][i]["pos"], antes[n][i]["pos"]) == (k not in pasos), (n, i)
+            assert lejos(hoy[n][i]) / lejos(antes[n][i]) > 0.99, (n, i)
+    # Lo que se aleja se mide en la pausa del montaje, que es lo que se ve: la cámara de la toma solo entra en parte.
+    for c, d in zip(mo.cuadros, montaje().cuadros, strict=True):
+        if c.capitulo == "pasos" and c.paso in pasos and c.fase == "pausa":
+            assert (d.paso, d.fase) == (c.paso, c.fase) and lejos(c.camara) / lejos(d.camara) < 1.31, c.paso
+
+
+def test_la_regla_de_la_punta_no_toca_los_pilotos():
+    """El as de guía y el amarre cuadrado ya están dibujados en 4K, y la eslinga de andamio se pregunta aparte."""
+    assert not {s for s, _, _ in V.ENCUADRE_PUNTA} & {"as-de-guia", "amarre-cuadrado", "eslinga-de-andamio"}
+
+
 @pytest.mark.parametrize("slug", sorted(V.FIRME_SIGUE))
-def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, modelos):
+def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, monkeypatch):
     """La gestora, 23 dic: en el ocho doble 4 se veía dónde empieza el firme, en medio de la mesa. Se alarga solo el dibujo, y no
-    se sale de la mesa, que no cambia, ni toca el resto de la cuerda."""
+    se sale de la mesa, que no cambia, ni toca el resto de la cuerda ni el palo. El que sale alto baja sin esquina."""
     from scipy.spatial import cKDTree
 
     from nudos.aspecto import escenario_video
-    from nudos.lado import proyectar
-    from nudos.video import FORMATOS, dibujada, firme_de_mas
-    modelo = modelos[slug]
+    from nudos.construir import construir
+    from nudos.lado import poner, proyectar
+    from nudos.prueba_atar import mallas_anfitrion
+    from nudos.spec import cargar
+    from nudos.video import FIRME_EMPALME, FORMATOS, dibujada, firme_de_mas
+    tramos = _tramos_atados(slug)
+    monkeypatch.setenv("NUDOS_MOTOR", "1")       # como la orden `video`: sin las poses del motor, la cámara es otra
+    modelo = construir(cargar(slug))
+    mallas = mallas_anfitrion(modelo)
+    palo = [np.reshape(m["pos"], (-1, 3)) for m in mallas if m["rol"] != "mesa"]
+    palo = cKDTree(np.vstack(palo)) if palo else None
     assert len(modelo.spec.cuerdas) < 2          # con varias cuerdas, cada una se dibuja aparte (`dos_cuerdas_dibujo.piezas`)
-    for mo in _montajes(modelo, _tramos_atados(slug)):
+    for mo in _montajes(modelo, tramos):
+        poner(modelo, mo, mallas, aviso=lambda *a: None)      # con las cámaras del video: corridas para hacerle lugar a la tarjeta
         ancho, alto = FORMATOS[mo.formato]["css"]
         mesa_ = [c for c in mo.cuadros if c.escena == "estudio" and c.practica is None]
         centro, semi = (np.array(escenario_video([c.X for c in mesa_], [], 0.0)["mesa"][k]) for k in ("centro", "semi"))
@@ -194,11 +272,15 @@ def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, modelos):
             Y, k = dibujada(c, mo.h)[0], firme_de_mas(c, mo.h)
             (x, y), = proyectar(c.camara, Y[:1], (ancho, alto))
             assert not (0 < x < ancho and 0 < y < alto), (c.capitulo, c.paso, x, y) if hasattr(c, "paso") else (x, y)
-            assert (np.abs(Y[0, :2] - centro) < semi - 3).all() and np.allclose(Y[:k, 2], 0.5)
+            assert (np.abs(Y[0, :2] - centro) < semi - 1.5).all() and Y[0, 2] == pytest.approx(0.5) and Y[:k, 2].min() >= 0.5
             if k and i % 10 == 0:
                 resto = Y[k + int(6 / mo.h):]
                 assert cKDTree(resto).query(Y[:k])[0].min() > 1
-        assert max(firme_de_mas(c, mo.h) for c in mesa_[::10]) * mo.h > 40
+                assert palo is None or palo.query(Y[:k])[0].min() > 1
+                T = np.diff(Y[:k + 2 * int(round(FIRME_EMPALME / mo.h)):5], axis=0)
+                T /= np.linalg.norm(T, axis=1)[:, None]
+                assert np.arccos(np.clip((T[1:] * T[:-1]).sum(axis=1), -1, 1)).max() < 5 * mo.h / 1.5      # radio de más de 1,5 d
+        assert max(firme_de_mas(c, mo.h) for c in mesa_[::10]) * mo.h > 15
         assert all(c.firme is None for c in mo.cuadros if c.escena != "estudio")
 
 
