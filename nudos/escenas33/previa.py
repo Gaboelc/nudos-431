@@ -529,11 +529,18 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         (nombre, M), = e.movimientos.items()
         out += _lena(L.lugar("lena"), quieto, nombre) + _tronco(e.datos["tronco"], np.asarray(M)[cuadros])
     if escena == "balde-del-arroyo":
-        # El puente, el palo de donde cuelga la cuerda, y el balde en rodajas con su asa, que se mueven.
+        # El puente, con el palo de donde cuelga la cuerda y sus amarres, y el balde en rodajas con su asa, que se mueven.
         from .. import lugares as L
+        from ..utileria import apretado
+        from .puesto import en_el_mundo
         l = L.lugar("arroyo")
-        for q in [*(o.datos for o in l.objetos if o.tipo in ("palo", "tronco") and "a" in o.datos), e.datos["palo"]]:
+        for q in (o.datos for o in l.objetos if o.tipo in ("palo", "tronco") and "a" in o.datos):
             out.append({"tipo": "cilindro", "a": q["a"], "b": q["b"], "r": float(np.max(q["r"])), "color": MADERA, "matriz": quieto})
+        (_, amarre, _, Ms), = l.copias
+        X = apretado(amarre)[0][::5]
+        for Y in (en_el_mundo(M, X) for M in Ms[-2:]):
+            out += [{"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": 0.5, "color": LONA, "matriz": quieto}
+                    for a, b in zip(Y[:-1], Y[1:])]
         out += _balde_con_asa(l.objeto("balde").datos, l.objeto("balde-asa").datos,
                               {k: np.asarray(e.movimientos[k])[cuadros] for k in ("balde", "balde-asa")})
     if escena == "farol-del-comedor":

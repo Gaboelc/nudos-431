@@ -227,19 +227,20 @@ class Cadena:
 # De dónde cuelga la cuerda
 # --------------------------------------------------------------------------
 class Palo:
-    """El palo atravesado sobre los dos pasamanos, que sale hasta encima del balde: la cuerda sube por delante, le pasa por encima y
-    baja al piso del puente, donde está quien tira."""
+    """El palo atravesado sobre los dos pasamanos (`lugares.palo_del_balde`), que sale hasta encima del balde: la cuerda sube por
+    delante, le pasa por encima, entre sus dos ramitas, y baja al piso del puente, donde está quien tira."""
 
-    X, Z, R = (-108.0, 62.0), 140.0, 2.5
-    PISO = np.array([-22.0, -88.0, 33.6])
+    PISO = 33.6                 # d: la altura del eje de la cuerda en el piso del puente
     SIGUE = np.array([0.1, 1.0, 0.0])
 
-    def __init__(self, centro):
+    def __init__(self, palo: dict, centro):
+        from ..lugares import ARROYO_LLEGA
+        self.llega = np.array([*ARROYO_LLEGA, self.PISO])
+        a, b = np.asarray(palo["a"], float), np.asarray(palo["b"], float)
+        self.x = float(centro[0])
+        _, self.y, self.Z = (float(v) for v in a + (self.x - a[0]) / (b[0] - a[0]) * (b - a))
+        self.R = float(palo["r"])
         self.rho = self.R + 0.55
-        self.x, self.y = float(centro[0]), float(centro[1]) + self.rho
-
-    def datos(self) -> dict:
-        return {"a": [self.X[0], self.y, self.Z], "b": [self.X[1], self.y, self.Z], "r": self.R}
 
     def _toca(self, y: float, z: float, lado: int) -> float:
         d = np.array([y - self.y, z - self.Z])
@@ -252,12 +253,12 @@ class Palo:
 
     def cuerda(self, q, largo: float = 260.0) -> np.ndarray:
         """De q al palo, por encima y al piso del puente: `largo` d, o lo que falte para que alcance."""
-        a, b = self._toca(q[1], q[2], -1), self._toca(self.PISO[1], self.PISO[2], 1) - 2 * math.pi
+        a, b = self._toca(q[1], q[2], -1), self._toca(self.llega[1], self.llega[2], 1) - 2 * math.pi
         f = np.linspace(a, b, 60)
         arco = np.column_stack([np.full(60, self.x), self.y + self.rho * np.cos(f), self.Z + self.rho * np.sin(f)])
-        C = P.unir(np.linspace(q, arco[0], 200), arco, np.linspace(arco[-1], self.PISO, 300))
+        C = P.unir(np.linspace(q, arco[0], 200), arco, np.linspace(arco[-1], self.llega, 300))
         falta = max(largo - P.largo(C), 5.0)
-        return np.vstack([C, self.PISO + np.linspace(0.2, falta, int(falta / 0.4) + 2)[:, None] * _u(self.SIGUE)])
+        return np.vstack([C, self.llega + np.linspace(0.2, falta, int(falta / 0.4) + 2)[:, None] * _u(self.SIGUE)])
 
 
 # --------------------------------------------------------------------------
@@ -713,7 +714,7 @@ def armar(Xs, fases: dict, fallas: list, Gs, fg: dict, balde: dict, asa: dict, t
                "sube": round(sube[-1], 1),
                "piernas": [round(P.largo(q), 1) for q in A.piernas],
                "dura": {f: round((b - a) / P.FPS, 1) for f, (a, b) in out.items()}}
-    return Escena33(X, out, fallas, medidas, {}, {"balde": Mb, "balde-asa": Ma}, {"palo": tope.datos()})
+    return Escena33(X, out, fallas, medidas, {}, {"balde": Mb, "balde-asa": Ma})
 
 
 def _parejo(u: float) -> float:
@@ -742,4 +743,5 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     Gs, fg, fallas_g = P.seguidos(tg, len(guia.pasos), float(mg.pasos[-1].h))
     arroyo = L.lugar("arroyo")
     balde, asa = (arroyo.objeto(o).datos for o in ("balde", "balde-asa"))
-    return armar(Xs, fases, list(fallas) + [f"as de guía: {x}" for x in fallas_g], Gs, fg, balde, asa, Palo(balde["en"]), aviso)
+    palo = Palo(arroyo.objeto("palo-balde").datos, balde["en"])
+    return armar(Xs, fases, list(fallas) + [f"as de guía: {x}" for x in fallas_g], Gs, fg, balde, asa, palo, aviso)

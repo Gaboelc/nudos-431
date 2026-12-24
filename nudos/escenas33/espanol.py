@@ -10,6 +10,7 @@ Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
 
 La subida va calculada, como los arrastres (`disparejo`, `arnes`): tensa, la brida no cambia de forma, y con las dos gazas
 iguales el tronco sube derecho. Los firmes conservan su largo: lo que suben de este lado de la rama baja del otro.
+No es una prueba de fuerza: no dice cuánto aguanta el nudo.
 """
 from __future__ import annotations
 

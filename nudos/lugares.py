@@ -4455,6 +4455,11 @@ BARANDA = (135.0, 20.0, 15.0, 8.0)   # d: la baranda de cada lado: la altura del
 BALDE_ARROYO = (-100.0, -145.0)   # d: el balde lleno en la orilla de adelante, a la izquierda del puente: el sol le da
                                   # de lado, y las tomas de cerca, del lado del sol, quedan en la orilla. Su boca queda a
                                   # unos 8 d de la barranca: más cerca, el fondo quedaba en el aire
+PALO_BALDE = ((-108.0, 62.0), 1.2, (0.9, 1.75, 1.4, 4.5))   # el palo de donde cuelga la cuerda del balde (Gabriel, 23 dic:
+                                  # «Sí, ponlo»), atravesado sobre los dos pasamanos: de qué x a qué x (d) y lo que gira
+                                  # en planta (grados), para que su amarre no toque el de la baranda. Y las dos ramitas
+                                  # cortadas entre las que pasa la cuerda, que no la dejan correrse (d): su radio, a cuánto
+                                  # de la cuerda nace cada una, lo que se abre hacia la punta y lo que sale del palo
 BALDE_LLENO = 29.0                # d: el agua del balde lleno, de 32,5 d de alto
 BALDE_SOBRE = 1.0                 # d: el fondo del balde, sobre la cuerda que le pasa por debajo (como el barril de la
                                   # ficha, `spec.BASE_BARRIL`)
@@ -4805,6 +4810,37 @@ def puente() -> tuple[list, list, list]:
     return objetos, juntas, piso
 
 
+def palo_del_balde() -> tuple[list, list]:
+    """El palo de donde cuelga la cuerda del balde (PALO_BALDE): atravesado sobre los dos pasamanos, atado a cada uno con
+    un amarre cuadrado, y con su punta encima del balde, para que suba derecho. La cuerda le pasa por encima entre dos
+    ramitas cortadas. Los objetos y las matrices de las copias del amarre."""
+    from .anfitrion import Cruz
+    from .spec import cargar
+    cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
+    (x0, x1), gira, (r, junto, abre, sale) = PALO_BALDE
+    xb, yb = BALDE_ARROYO
+    z, m = BARANDA[0] + cruz.zt - cruz.zb, math.tan(math.radians(gira))
+
+    def eje(x):                                    # donde cuelga la cuerda, justo detrás de ella: así sube derecho
+        return x, yb + cruz.radio + 0.55 + m * (x - xb), z
+
+    objetos = [palo("palo-balde", eje(x0), eje(x1), cruz.radio)]
+    for k, s in enumerate((-1, 1)):
+        x = xb + s * junto
+        objetos.append(palo(f"ramita-{k + 1}", eje(x), np.add(eje(x), (s * abre, 0.0, cruz.radio + sale)), r))
+    # El amarre de la ficha, acostado: su palo parado es el pasamanos y el de encima, este. Va girado la mitad que el palo:
+    # así queda igual de cerca de los dos. Los chicotes, hacia el medio del puente.
+    xp = LARGUERO[2] + LARGUERO[0] + cruz.radio + 1.0 - (cruz.zt - cruz.zb)
+    a = math.pi + math.radians(gira) / 2
+    juntas = []
+    for s in (-1, 1):
+        M = np.eye(4)
+        M[:2, :2] = [[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]
+        M[:3, 3] = (s * xp, eje(s * xp)[1], BARANDA[0] - cruz.zb)
+        juntas.append(M)
+    return objetos, juntas
+
+
 def _fuera_de_palos(P, palos: list, r: float, vueltas: int = 300, tira: float = 0.5, holgura: float = 0.03,
                     margen: float = 2.0) -> np.ndarray:
     """La cuerda P (de radio r) tirante entre sus dos puntas y afuera de los palos [(a, b, radio)]: en cada vuelta se
@@ -4907,10 +4943,10 @@ ESLINGA_ALTO = (6.0, 18.85, 1.0)   # d: en la ficha, la altura sobre la mesa des
                                    # en el balde, y lo que sube ahí: el anillo queda cerca de la boca, debajo de las
                                    # orejas del asa; lo de más abajo se estira hasta el fondo del balde. Y lo que tarda
                                    # en pasar de una cosa a la otra, a cada lado
-NUDO_GUIA = (28.0, 7.5)       # d: del medio de la boca del balde al centro del as de guía, hacia el pasamanos; y la
+NUDO_GUIA = (28.0, 7.5)       # d: del medio de la boca del balde al centro del as de guía, hacia arriba; y la
                               # esfera del as de guía: lo de afuera de ella es su gaza, las dos piernas de la eslinga
 ARROYO_ESTILO = "real"        # la cuerda de la eslinga
-ARROYO_COMBA = 4.0            # d: lo que cuelga la cuerda floja, del as de guía al pasamanos
+ARROYO_LLEGA = (-22.0, -88.0) # d: dónde llega al piso del puente la cuerda que baja del palo, junto a quien tira
 ARROYO_PISO = (70.0, 6.0)     # d: lo que queda de la cuerda en el piso del puente, y lo que serpentea ahí
 ESLINGA_PIERNAS = (104.0, 284.0)  # grados, en el barril de la ficha (0 hacia quien ata, 90 a la derecha): por dónde
                                   # suben las dos puntas de la eslinga, desde el anillo
@@ -5111,56 +5147,43 @@ def sobre_el_piso(x, y, piso: list[dict], r: float = 0.5) -> np.ndarray:
     return z
 
 
-def a_la_baranda(p0, t0, eje, rc: float, piso: list[dict], hacia_y: float) -> np.ndarray:
-    """La cuerda floja que sale del as de guía en p0 (t0: hacia afuera) y sube al pasamanos (`eje`: un punto de su eje
-    y su radio en `rc`), pasa por encima, baja por dentro al piso del puente y queda acostada en él, serpenteando hacia
-    `hacia_y` (+1 o −1)."""
-    p0, t0 = np.asarray(p0, float), U._unitario(t0)
-    c = np.array([eje[0], p0[1], eje[1]])
-    rho = rc + 0.55
-    Y_ = np.array([0.0, 1.0, 0.0])
-    A = max((tangente_al_circulo(p0, c, rho, Y_, s) for s in (-1, 1)), key=lambda q: q[2])
-    afuera = 1.0 if p0[0] > c[0] else -1.0
-    D = c + [-afuera * rho, 0.0, 0.0]                  # baja por dentro, derecho
-    arco = max((_arco_en(c, rho, Y_, A, D, 40, s) for s in (-1, 1)), key=lambda a: a[:, 2].max())
-    L = float(np.linalg.norm(A - p0))
-    u = U._unitario(A - p0)
-    t = np.linspace(0.0, 1.0, 60)[:, None]
-    B = [p0, p0 + 0.35 * L * t0 - [0.0, 0.0, ARROYO_COMBA], A - 0.35 * L * u - [0.0, 0.0, ARROYO_COMBA], A]
-    sube = ((1 - t) ** 3 * B[0] + 3 * (1 - t) ** 2 * t * B[1] + 3 * (1 - t) * t ** 2 * B[2] + t ** 3 * B[3])
-    R = 4.0
+def por_el_palo(p0, t0, palo: dict, piso: list[dict]) -> np.ndarray:
+    """La cuerda floja que sale del as de guía en p0 (t0: hacia afuera), sube derecho al palo (`palo_del_balde`), le pasa
+    por encima entre las dos ramitas, baja al piso del puente (ARROYO_LLEGA) y queda acostada en él, serpenteando."""
+    a, b = np.asarray(palo["a"], float), np.asarray(palo["b"], float)
+    c = a + (BALDE_ARROYO[0] - a[0]) / (b[0] - a[0]) * (b - a)
+    rho = palo["r"] + 0.55
+    X_ = np.array([1.0, 0.0, 0.0])
     largo, serpentea = ARROYO_PISO
     s = np.linspace(0.0, largo, int(largo / 0.25))
-    xs = D[0] - serpentea * np.sin(math.pi * s / largo) ** 2 * np.sin(2 * math.pi * s / largo + 0.4)
-    ys = D[1] + hacia_y * (R + s)
+    xs = ARROYO_LLEGA[0] - serpentea * np.sin(math.pi * s / largo) ** 2 * np.sin(2 * math.pi * s / largo + 0.4)
+    ys = ARROYO_LLEGA[1] + s
     acostada = np.column_stack([xs, ys, sobre_el_piso(xs, ys, piso)])
-    piso_z = float(acostada[0, 2])
-    baja = _linea(D, D + [0.0, 0.0, piso_z + R - D[2]], 40)
-    q = np.linspace(0.0, math.pi / 2, 20)
-    codo = np.column_stack([np.full(len(q), D[0]), D[1] + hacia_y * R * (1 - np.cos(q)), piso_z + R * (1 - np.sin(q))])
-    # El codo no entra en los palitos que tiene debajo.
-    abajo = _unir(codo, acostada)
+    A = min((tangente_al_circulo(p0, c, rho, X_, k) for k in (-1, 1)), key=lambda q: q[1])
+    B = max((tangente_al_circulo(acostada[0], c, rho, X_, k) for k in (-1, 1)), key=lambda q: q[2])
+    arco = max((_arco_en(c, rho, X_, A, B, 40, k) for k in (-1, 1)), key=lambda q: q[:, 2].max())
+    baja = _tramo(B, _hacia(arco, -2, -1), acostada[0], [0.0, 1.0, 0.0], mano=15.0)
+    # Al llegar no entra en los palitos que tiene debajo.
+    k = int(np.argmax(baja[:, 0] > piso[0]["x"][0]))
+    abajo = _unir(baja[k:], acostada)
     abajo[:, 2] = np.maximum(abajo[:, 2], sobre_el_piso(abajo[:, 0], abajo[:, 1], piso))
-    return _unir(sube, arco, baja, abajo)
+    return _unir(_tramo(p0, t0, A, _hacia(arco, 0, 1)), arco, baja[:k], abajo)
 
 
 def _poner_eslinga(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
     """La eslinga de barril en el balde lleno de la orilla (`eslinga_en_el_balde`), con sus dos puntas unidas encima con
     un as de guía, como dice el paso 4 de su ficha: la gaza del as de guía son las dos piernas que suben del balde
-    (`pierna`). Del as de guía sale la cuerda floja al pasamanos del puente de su lado; pasa por encima y queda
-    acostada en el piso (`a_la_baranda`). Una sola cuerda: el firme, el as de guía, una pierna, la eslinga, la otra
+    (`pierna`). Del as de guía sale la cuerda floja al palo atravesado en el puente; pasa por encima y queda acostada
+    en el piso (`por_el_palo`). Una sola cuerda: el firme, el as de guía, una pierna, la eslinga, la otra
     pierna y el chicote."""
     X, h = U.apretado(slug, aviso=aviso)
     G, hg = U.apretado("as-de-guia", aviso=aviso)
     G = _firme_primero(G)
     centro = np.asarray(p["balde"], float)
     boca = np.array([*centro, BALDE_SOBRE + BALDE[5][1]])
-    x_p, z_p, r_p = p["pasamanos"]
-    arriba = np.array([x_p, centro[1], z_p + r_p + 0.5])
-    dF = U._unitario(arriba - boca)
-    eL = U._unitario(np.cross(Z, dF))
+    dF, eL = Z, np.array([0.0, 1.0, 0.0])
     K = boca + NUDO_GUIA[0] * dF
-    # El as de guía: su firme hacia el pasamanos, su gaza hacia el balde y lo ancho de la gaza a lo largo de eL.
+    # El as de guía: su firme hacia el palo, su gaza hacia el balde y lo ancho de la gaza a lo largo de eL.
     cg = nucleo(G)
     partes = partes_de(G, cg, NUDO_GUIA[1])
     g0, g1 = next((a, b) for a, b, t in partes if t == "gaza")
@@ -5183,8 +5206,8 @@ def _poner_eslinga(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpe
         elif tipo == "gaza":
             tramos.append(_unir(p1, E, p2))
         elif i0 == 0:
-            tramos.append(a_la_baranda(Yg[i1 + 1], _hacia(Yg, i1 + 3, i1 + 1), (x_p, z_p), r_p, p["piso"],
-                                       1.0)[::-1][:-1])
+            tramos.append(por_el_palo(Yg[i1 + 1], _hacia(Yg, i1 + 3, i1 + 1), l.objeto("palo-balde").datos,
+                                      p["piso"])[::-1][:-1])
         else:
             tramos.append(_corta(Yg[i0 - 1], _hacia(Yg, i0 - 3, i0 - 1))[1:])
     P = _unir(*tramos)
@@ -5327,12 +5350,15 @@ def arroyo() -> Lugar:
     piedras sueltas y el agua que corre; sobre él, el puente de dos palos de 10 cm, apoyados en un durmiente en cada
     orilla, con el piso de palitos atado con cabuya y una baranda a cada lado, con el pasamanos atado con un amarre
     cuadrado a cada palo. En la orilla de adelante, a la izquierda del puente, el balde lleno con la eslinga de barril,
-    unida arriba con un as de guía, y la cuerda floja que sube al pasamanos y queda en el piso del puente. En las
+    unida arriba con un as de guía, y la cuerda floja que sube a un palo atravesado sobre los dos pasamanos, le pasa por
+    encima y queda en el piso del puente. En las
     orillas, helechos, calateas y anturios; en el agua, cerca de la superficie, un cardumen de sardinas."""
     l = Lugar("arroyo", "El arroyo", [], [], focos={}, hierba=[], referencia={}, tomas=[])
     # Desde adelante a la derecha, un poco alto: el arroyo, el puente y el balde.
     l.referencia = {"pos": (330.0, -560.0, 200.0), "mira": (10.0, -20.0, 20.0)}
     objetos, juntas, piso = puente()
+    del_balde, sus_juntas = palo_del_balde()
+    objetos, juntas = objetos + del_balde, juntas + sus_juntas
     objetos.append(Objeto("agua", "agua-arroyo", {"z": AGUA_Z, "corre": AGUA_CORRE}))
     centro = np.array(BALDE_ARROYO, float)
     balde_, asa_ = balde("balde", (*centro, BALDE_SOBRE), 180.0, caida=BALDE_ASA)
@@ -5347,11 +5373,9 @@ def arroyo() -> Lugar:
     objetos.append(Objeto("peces", "peces", {}))
     l.objetos = objetos
     l.copias = [("amarres", "amarre-cuadrado", "real", [M.tolist() for M in juntas])]
-    pas = l.objeto("pasamanos-1").datos
-    l.nudos = [("eslinga", "eslinga-de-barril", {"como": "balde-del-arroyo", "balde": centro.tolist(),
-                                                 "pasamanos": [pas["a"][0], pas["a"][2], pas["r"]], "piso": piso})]
+    l.nudos = [("eslinga", "eslinga-de-barril", {"como": "balde-del-arroyo", "balde": centro.tolist(), "piso": piso})]
     l.hierba = [(-230.0, -150.0), (240.0, -120.0), (-200.0, 160.0), (260.0, 140.0), (-60.0, 240.0), (170.0, -250.0)]
-    junta = np.array([pas["a"][0] - 5.0, -PISO[3] - BARANDA[3], BARANDA[0]])
+    junta = np.array([l.objeto("pasamanos-1").datos["a"][0] - 5.0, -PISO[3] - BARANDA[3], BARANDA[0]])
     ring = np.array([*centro, BALDE_SOBRE + ESLINGA_ALTO[1] + 8.0])
     gancho = ring + [0.0, -(_radio_balde(ESLINGA_ALTO[1] + 8.0) + 0.5), 0.0]   # el enganche de adelante
     l.focos = {"eslinga-de-barril": ring.tolist()}

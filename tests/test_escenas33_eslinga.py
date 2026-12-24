@@ -36,7 +36,22 @@ def balde():
 
 
 @pytest.fixture(scope="module")
-def escena(atados, balde):
+def tope():
+    return E.Palo(L.lugar("arroyo").objeto("palo-balde").datos, CENTRO)
+
+
+def _a_los_palos(X) -> float:
+    """Lo más cerca que pasa la cuerda X (su eje) de la madera del palo de donde cuelga y de sus dos ramitas."""
+    l, out = L.lugar("arroyo"), []
+    for d in (l.objeto(o).datos for o in ("palo-balde", "ramita-1", "ramita-2")):
+        a, b = np.asarray(d["a"]), np.asarray(d["b"])
+        t = np.clip((X - a) @ (b - a) / ((b - a) @ (b - a)), 0.0, 1.0)
+        out.append(np.linalg.norm(X - a - t[:, None] * (b - a), axis=1).min() - d["r"])
+    return min(out)
+
+
+@pytest.fixture(scope="module")
+def escena(atados, balde, tope):
     """La escena, corta: con el anillo ya abajo y el as de guía ya hecho, las manos suben las puntas, se tensa y sube."""
     from unittest import mock
     a, b, m = E.Atada.ABAJO, E.Atada.SUBIDO, 60
@@ -45,7 +60,7 @@ def escena(atados, balde):
     ata += [(b, a + (b - a) * i / m, 18.0 + 1532.0 * i / m, 1.0) for i in range(1, m + 1)]
     fases = {"paso 1": (0, 0), "paso 2": (0, 1), "paso 3": (1, 2), "paso 4": (2, 3)}
     with mock.patch.multiple(E, pasos=lambda *_: ata, TENSA_S=1.0, DESPEGA=(25.0, 0.3, 0.1), LLEGA=(62.0, 0.4)):
-        return E.armar(atados[0], fases, [], atados[1], {"apretar": (1550, 1640)}, *balde, E.Palo(CENTRO))
+        return E.armar(atados[0], fases, [], atados[1], {"apretar": (1550, 1640)}, *balde, tope)
 
 
 def test_esta_en_ESCENAS_con_las_fases_que_piden_sus_planos(escena):
@@ -71,26 +86,24 @@ def test_la_cuerda_mide_siempre_lo_mismo(escena):
         assert len(X) == len(escena.X[0]) and paso.max() < E.H + 1e-3 and paso.mean() > E.H - 0.002
 
 
-def test_el_balde_y_todo_lo_que_cuelga_del_palo_suben_juntos(escena):
+def test_el_balde_y_todo_lo_que_cuelga_del_palo_suben_juntos(escena, tope):
     d, s = escena.fases["despegar"][0], escena.movimientos["balde"][:, 2, 3]
     assert np.all(np.diff(s) >= 0) and s[d] == 0.0 and s[-1] == pytest.approx(E.LLEGA[0])
     X0, X1 = np.asarray(escena.X[d], float), np.asarray(escena.X[-1], float)
     abajo = slice(1 + np.argmin(np.linalg.norm(X0 - [*CENTRO, L.BALDE_SOBRE + L.BALDE[5][1] + E.BOCA + 8.0], axis=1)), None)
     assert np.abs(X1[abajo] - s[-1] * Z - X0[abajo]).max() < 0.1
     # El fondo queda por encima del piso del puente, y el as de guía, debajo del palo.
-    piso = E.Palo.PISO[2]
-    assert L.BALDE_SOBRE + s[-1] > piso + 10.0
-    assert L.BALDE_SOBRE + L.BALDE[5][1] + E.BOCA + s[-1] + 8.0 < E.Palo.Z - E.Palo.R
+    assert L.BALDE_SOBRE + s[-1] > tope.PISO + 10.0
+    assert L.BALDE_SOBRE + L.BALDE[5][1] + E.BOCA + s[-1] + 8.0 < tope.Z - tope.R
 
 
 def test_la_cuerda_no_entra_en_el_balde_ni_en_la_tierra_ni_en_el_palo(escena):
-    palo = escena.datos["palo"]
     for k in range(0, len(escena.X), 15):
         X, s = np.asarray(escena.X[k], float), escena.movimientos["balde"][k, 2, 3]
         assert X[:, 2].min() > T.SUELO - 0.02
         Y = X - s * Z
         assert np.linalg.norm(L.fuera_del_balde(Y, CENTRO, 0.5) - Y, axis=1).max() < 0.12
-        assert np.hypot(X[:, 1] - palo["a"][1], X[:, 2] - palo["a"][2]).min() > palo["r"] + 0.5
+        assert _a_los_palos(X) > 0.5
 
 
 def test_el_asa_queda_caida_hacia_atras_apoyada_en_el_borde_y_sin_tocar_la_cuerda(balde, escena):
@@ -136,14 +149,14 @@ def test_la_cuerda_floja_no_se_estira_y_se_apoya():
     assert np.linalg.norm(L.fuera_del_balde(X, CENTRO, 0.5) - X, axis=1).max() < 0.05
 
 
-def test_la_cuerda_llega_al_palo_y_baja_del_otro_lado_sin_tocarlo():
-    palo = E.Palo(CENTRO)
+def test_la_cuerda_llega_al_palo_y_baja_del_otro_lado_entre_las_dos_ramitas(tope):
     q = np.array([*CENTRO, 70.0])
-    C = T.parejos(palo.cuerda(q, 300.0), 1500)
+    C = T.parejos(tope.cuerda(q, 300.0), 1500)
     assert C[0] == pytest.approx(q)
-    d = palo.datos()
-    assert np.hypot(C[:, 1] - d["a"][1], C[:, 2] - d["a"][2]).min() > d["r"] + 0.5
-    assert C[-1, 2] == pytest.approx(E.Palo.PISO[2]) and P.largo(C) == pytest.approx(300.0, abs=0.6)
+    assert _a_los_palos(C) > 0.5
+    assert C[-1, 2] == pytest.approx(tope.PISO) and P.largo(C) == pytest.approx(300.0, abs=0.6)
+    # Sube derecho del balde al palo.
+    assert np.abs(C[C[:, 2].argmax(), :2] - CENTRO).max() < 4.0 and tope.donde(q)[:2] == pytest.approx(CENTRO, abs=0.1)
 
 
 def test_parejo_arranca_y_se_detiene_sin_tirones():

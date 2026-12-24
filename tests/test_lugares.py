@@ -2355,7 +2355,7 @@ def test_el_puente_del_arroyo(lugares):
     cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
     alto = L.BARANDA[0]
     (_, slug, _, matrices), = l.copias
-    assert slug == "amarre-cuadrado" and len(matrices) == 4
+    assert slug == "amarre-cuadrado" and len(matrices) == 4 + 2     # las dos últimas, las del palo del balde
     palos = []
     for k, s in enumerate((-1, 1)):
         pas = l.objeto(f"pasamanos-{k + 1}").datos
@@ -2368,7 +2368,7 @@ def test_el_puente_del_arroyo(lugares):
             assert abs(b["a"][1]) - cruz.radio > yd + rd and float(L.hondo_del_cauce(*b["a"][:2])) == 0.0
             assert abs(b["a"][0]) - abs(pas["a"][0]) == pytest.approx(cruz.zt - cruz.zb)
             assert pas["a"][1] < b["a"][1] < pas["b"][1]
-    for M in matrices:
+    for M in matrices[:4]:
         _rigida(M)
         M = np.asarray(M)
         assert np.allclose(np.abs(M[:3, :3] @ [0.0, 1.0, 0.0]), [0, 0, 1])     # el palo de la ficha, parado
@@ -2377,6 +2377,40 @@ def test_el_puente_del_arroyo(lugares):
         assert eje[2] == pytest.approx(alto) and sum(np.allclose(eje[:2], b["a"][:2]) for b in palos) == 1
         pas = M[:3, :3] @ [0.0, 0.0, cruz.zt] + M[:3, 3]
         assert any(pas[0] == pytest.approx(l.objeto(f"pasamanos-{k}").datos["a"][0]) for k in (1, 2))
+
+
+def test_el_palo_del_balde_va_atado_a_los_dos_pasamanos(lugares):
+    """Gabriel (23 dic): «Sí, ponlo»: el palo de donde cuelga la cuerda, para que el balde suba derecho."""
+    from scipy.spatial import cKDTree
+    from nudos.anfitrion import Cruz
+    from nudos.spec import cargar
+    l = lugares["arroyo"]
+    cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
+    d = l.objeto("palo-balde").datos
+    a, b = np.asarray(d["a"]), np.asarray(d["b"])
+    u = (b - a) / np.linalg.norm(b - a)
+    # Apoyado en los dos pasamanos, y su punta pasa del balde: la cuerda que cuelga por delante queda encima de su centro.
+    assert a[2] == b[2] == pytest.approx(L.BARANDA[0] + 2 * cruz.radio) and d["r"] == cruz.radio
+    c = np.array(L.BALDE_ARROYO)
+    assert a[0] < c[0] - 5.0 and b[0] > l.objeto("pasamanos-2").datos["a"][0] + 10.0
+    assert (a + (c[0] - a[0]) / u[0] * u)[1] - d["r"] - 0.55 == pytest.approx(c[1])
+    # Un amarre cuadrado en cada pasamanos, sin espejo; ninguno toca otro ni entra en la madera.
+    X, _ = _apretado("amarre-cuadrado")
+    Ms = np.asarray(l.copias[0][3])
+    C = [X @ M[:3, :3].T + M[:3, 3] for M in Ms]
+    for k, s in ((4, -1), (5, 1)):
+        _rigida(Ms[k])
+        cruce = Ms[k][:3, :3] @ [0.0, 0.0, cruz.zb] + Ms[k][:3, 3]
+        assert cruce[0] == pytest.approx(l.objeto("pasamanos-1" if s < 0 else "pasamanos-2").datos["a"][0])
+        assert np.linalg.norm(np.cross(cruce + [0, 0, 2 * cruz.radio] - a, u)) < 1e-6
+        assert min(cKDTree(C[j]).query(C[k])[0].min() for j in range(6) if j != k) > 0.93
+        assert np.linalg.norm(np.cross(C[k] - a, u), axis=1).min() > d["r"] + 0.3
+    # Las dos ramitas nacen en el palo, una a cada lado de la cuerda, y se abren hacia la punta.
+    for k, s in ((1, -1), (2, 1)):
+        r = l.objeto(f"ramita-{k}").datos
+        p, q = np.asarray(r["a"]), np.asarray(r["b"])
+        assert np.linalg.norm(np.cross(p - a, u)) < 1e-9 and q[2] > a[2] + d["r"] + 2.5
+        assert 1.0 < s * (p[0] - c[0]) - r["r"] + 0.5 < 2.0 and s * (q[0] - p[0]) > 0.5
 
 
 def test_el_amarre_del_piso_del_puente():
@@ -2493,10 +2527,9 @@ def test_la_cuerda_del_balde_sube_al_puente(preparado):
     boca = P[(P[:, 2] > L.BALDE_SOBRE + L.BALDE[5][1] + 0.5) & (rho < L.BALDE[5][0] + 1.5) & (rho > 12.0)]
     lados = np.arctan2(boca[:, 1] - c[1], boca[:, 0] - c[0])
     assert np.ptp(np.cos(lados)) > 0.5 or np.ptp(np.sin(lados)) > 1.5
-    # Pasa por encima del pasamanos de su lado y termina acostada en el piso del puente.
-    pas = l.objeto("pasamanos-1" if c[0] < 0 else "pasamanos-2").datos
-    sobre = P[np.abs(P[:, 0] - pas["a"][0]) < 0.3]
-    assert sobre[:, 2].max() == pytest.approx(pas["a"][2] + pas["r"] + 0.55, abs=0.1)
+    # Sube derecho, pasa por encima del palo atravesado, entre sus dos ramitas, y termina acostada en el piso del puente.
+    palo, alto = l.objeto("palo-balde").datos, P[P[:, 2].argmax()]
+    assert alto[2] == pytest.approx(palo["a"][2] + palo["r"] + 0.55, abs=0.1) and alto[0] == pytest.approx(c[0], abs=0.3)
     fin = P[0] if P[0, 2] < P[-1, 2] else P[-1]
     piso = L.palitos_del_piso()
     assert abs(fin[0]) < L.LARGUERO[2] + L.LARGUERO[0] and abs(fin[1]) < L.PISO[3]
