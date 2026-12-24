@@ -3,8 +3,8 @@ la misma cuerda, las mismas dos puntas sostenidas y la misma tensión en lo atad
 
 - **El redondo** (`tirar_a_lo_largo`): una mano tira a lo largo del palo de atrás, que se corre y gira sobre sí mismo. El de delante, el del
   ballestrinque del comienzo y el del cierre, queda quieto.
-- **El trípode** (`abrir_las_patas`): una mano empuja el pie de la pata del medio, como la olla empuja las patas hacia afuera. Se mueve acostado, desde
-  las dos patas de afuera, y se muestra `parado`: en cada cuadro, las patas apoyadas en la mesa y el amarre arriba, que baja cuando se abren.
+- **El trípode** (`abrir_las_patas`): acostado, como se amarra, una mano levanta el pie de la pata del medio. Con el amarre flojo se abre y resbala; con el
+  bien hecho no resbala. Se muestra `en_la_mesa`. Parado no servía: la pata resbala hacia su pie, el amarre no baja y dos pies quedaban en el aire (24 dic).
 - **El diagonal** (BIEN_QUIETO), que va en palos cruzados: solo el flojo se usa, con `fallas.empujar`, después de dejarlo asentarse; el bien hecho se ve
   quieto. En el motor también cede un poco (con 20 N, 3,7°; con 10 N, 2,4°), y atado con cuerda queda firme (Gabriel, 23 dic). Que se mueva el flojo y no
   el bien hecho no se presenta como la misma prueba: por eso no se le hace nada (Gabriel, 24 dic).
@@ -26,10 +26,10 @@ from .fisica.integrador import GRAVEDAD
 from .fisica.usar import Mano
 
 FLOJO_SE_CORRE, BIEN_SE_CORRE = 2.0, 0.2    # d: lo menos que se corre el palo con el amarre flojo y lo más, con el bien hecho
-# El trípode, fijado antes de correrlo (23 dic). Con el amarre bien hecho, la pata no resbala y deja de abrirse; con el flojo, resbala y el trípode baja.
+# El trípode, fijado antes de correrlo (23 dic). Con el amarre bien hecho, la pata no resbala y deja de abrirse; con el flojo, resbala.
+# Había otro: que el amarre flojo bajara 1 d más que el bien hecho. No se cumplía (quedaba 4,5 d más alto) y se quitó porque ya no se muestra de pie.
 RESBALA, NO_RESBALA = 0.5, 0.2      # d
 AGUANTA, SE_DETIENE = 0.5, 1.0      # los últimos s del bien hecho, y los grados que se abre como mucho en ellos
-BAJA = 1.0                          # d: lo menos que baja el amarre flojo, comparado con el bien hecho
 # Los amarres en que solo el flojo se mueve y el bien hecho va quieto, con los s que el flojo se asienta antes del empujón: con los 0,3 de `fallas.EMPUJA`
 # su cuerda todavía se acomodaba y el palo giraba 10,9°; asentado gira 13,0° y se corre 1,01 d, y cumple los topes del cuadrado.
 BIEN_QUIETO = {"amarre-diagonal": 2.0}
@@ -98,32 +98,26 @@ def abrir_las_patas(X, anfitrion, tension: float = 0.0, maximo: float = F.TOTAL_
     return F._usado(m, c, "palo-2", {"quieto": (0, q(F.EMPUJA[0])), "empujar": (q(F.EMPUJA[0]), len(m.X) - 1)}, medidas, comprobar(m, [c], quietos))
 
 
-def de_pie(p, M) -> np.ndarray:
-    """La matriz que para el trípode con la pata del medio en M: el amarre arriba, las patas de afuera hacia un lado, la del medio hacia el otro y los
-    tres pies en la mesa. Las patas son las mitades de los palos hacia -x."""
-    afuera, medio = np.array([1.0, 0.0, 0.0]), np.asarray(M, float)[:3, 0]
-    arriba = (afuera + medio) / np.linalg.norm(afuera + medio)
-    fondo = np.array([0.0, 1.0, 0.0])
-    fondo = fondo - arriba * (fondo @ arriba)
-    fondo /= np.linalg.norm(fondo)
-    G = np.array([np.cross(fondo, arriba), fondo, arriba])
-    pie = lambda c, d: G @ (np.asarray(c, float)[:3] - p.largo / 2 * d)   # noqa: E731
-    pies = [pie((0.0, p.ys[0], p.zc), afuera), pie(np.asarray(M, float) @ (0.0, p.ys[1], p.zc, 1.0), medio)]
-    amarre = G @ np.array([0.0, p.ys[1], p.zc])
+def apoyado(p, M) -> np.ndarray:
+    """La matriz que apoya en la mesa el trípode con la pata del medio en M: los pies de afuera se quedan donde están, la otra punta de la pata del medio
+    no baja de la altura de los palos, y el amarre sube entre los dos. El motor mueve la pata sin mesa, y esa punta la atravesaría."""
+    pie = np.array([-p.largo / 2, 0.0, p.zc])
+    w = (np.asarray(M, float) @ (p.largo / 2, p.ys[1], p.zc, 1.0))[:3] - pie
+    a = min(np.arctan2(w[2], w[0]), 0.0)
     T = np.eye(4)
-    T[:3, :3], T[:3, 3] = G, [-amarre[0], -amarre[1], p.radio - min(q[2] for q in pies)]
+    T[:3, :3] = [[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]
+    T[:3, 3] = pie - T[:3, :3] @ pie
     return T
 
 
-def parado(u, anfitrion):
-    """El uso del trípode, `de_pie` en cada cuadro: se mueven los tres palos. `alto`: a qué altura queda el amarre al final."""
+def en_la_mesa(u, anfitrion):
+    """El uso del trípode, `apoyado` en cada cuadro: se mueven los tres palos."""
     p = _palos(anfitrion)
     medio = np.asarray(u.movimientos["palo-2"], float)
-    T = np.array([de_pie(p, M) for M in medio])
+    T = np.array([apoyado(p, M) for M in medio])
     lleva = lambda i, P: np.asarray(P, float) @ T[i][:3, :3].T + T[i][:3, 3]   # noqa: E731
-    alto = float((T[-1] @ (0.0, p.ys[1], p.zc, 1.0))[2])
     return replace(u, X=[lleva(i, x) for i, x in enumerate(u.X)], manos=[[m if m is None else lleva(i, m) for m in ms] for i, ms in enumerate(u.manos)],
-                   movimientos={"palo-1": T, "palo-2": T @ medio, "palo-3": T}, medidas={**u.medidas, "alto": round(alto, 2)})
+                   movimientos={"palo-1": T, "palo-2": T @ medio, "palo-3": T})
 
 
 # --------------------------------------------------------------------------
@@ -156,13 +150,18 @@ def empujar_asentado(X, anfitrion, espera: float):
                    medidas={**u.medidas, "espera": espera, "cuadros": len(u.X) - k, "segundos": round((len(u.X) - k - 1) / FPS, 2)})
 
 
-def quieto(modelo, mal):
-    """El nudo bien hecho sin usarlo, DURA_QUIETO s: la última pose del video, antes de apretar. El flojo sale del mismo paso, así que los dos llevan el
-    chicote igual. Los cuerpos que mueve `mal` van en su lugar."""
+def bien_hecho(modelo) -> np.ndarray:
+    """La cuerda del nudo bien hecho: la del último paso del video, y no la del apretado, como en el cuadrado. Son casi iguales, pero el apretado saca el
+    chicote hacia la mano, y el flojo sale del mismo paso: con el chicote en otro lugar, esa parecía la diferencia (la gestora, 24 dic)."""
     from .animar import cuerda_visible, poses_atado
-    from .fisica.usar import Usado
     pose = poses_atado(modelo)[-1]
-    X, n = cuerda_visible(pose.X, pose.h, getattr(pose, "visible", None))[0], round(DURA_QUIETO * FPS) + 1
+    return cuerda_visible(pose.X, pose.h, getattr(pose, "visible", None))[0]
+
+
+def quieto(X, mal):
+    """El nudo bien hecho X sin usarlo, DURA_QUIETO s. Los cuerpos que mueve `mal` van en su lugar."""
+    from .fisica.usar import Usado
+    n = round(DURA_QUIETO * FPS) + 1
     return Usado([X] * n, [[]] * n, None, {"quieto": (0, n - 1)}, [], {"termina": "quieto", "cuadros": n, "segundos": DURA_QUIETO}, [],
                  {nombre: np.tile(np.eye(4), (n, 1, 1)) for nombre in mal.movimientos})
 
@@ -178,12 +177,12 @@ def falla_del_redondo(bien, flojo, anfitrion):
 
 
 def falla_del_tripode(bien, flojo, anfitrion):
-    """`abrir_las_patas` con el amarre bien hecho y con el flojo, y los dos `parado`: (bien, flojo)."""
-    ub, um = (parado(abrir_las_patas(X, anfitrion, tension=s), anfitrion) for X, s in ((bien, F.TENSION_AMARRE), (flojo, 0.0)))
+    """`abrir_las_patas` con el amarre bien hecho y con el flojo, los dos `en_la_mesa`: (bien, flojo)."""
+    ub, um = (en_la_mesa(abrir_las_patas(X, anfitrion, tension=s), anfitrion) for X, s in ((bien, F.TENSION_AMARRE), (flojo, 0.0)))
     if ub.medidas["resbala_max"] > NO_RESBALA or ub.medidas["sigue"] > SE_DETIENE:
         ub.fallas.append(f"bien hecho, el trípode no aguanta ({ub.medidas})")
-    if um.medidas["resbala_max"] < RESBALA or ub.medidas["alto"] - um.medidas["alto"] < BAJA:
-        um.fallas.append(f"flojo, la pata no resbala o el trípode no baja ({um.medidas}): la falla no se ve")
+    if um.medidas["resbala_max"] < RESBALA:
+        um.fallas.append(f"flojo, la pata no resbala ({um.medidas}): la falla no se ve")
     return ub, um
 
 
@@ -195,8 +194,8 @@ def falla(spec, modelo, terminado, visible=None):
         mal = cuerda_visible(mal, float(np.linalg.norm(np.diff(mal, axis=0), axis=1).mean()), visible)[0]
     if bien_quieto(spec):
         um = empujar_asentado(mal, spec.anfitrion, BIEN_QUIETO[spec.slug])
-        return quieto(modelo, um), um
-    return {2: falla_del_redondo, 3: falla_del_tripode}[spec.anfitrion.cantidad](F.bien_hecho(spec, modelo), mal, spec.anfitrion)
+        return quieto(bien_hecho(modelo), um), um
+    return {2: falla_del_redondo, 3: falla_del_tripode}[spec.anfitrion.cantidad](bien_hecho(modelo), mal, spec.anfitrion)
 
 
 def cuerpos_de(spec) -> list[dict]:

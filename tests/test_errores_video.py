@@ -328,8 +328,9 @@ def test_el_amarre_flojo_se_ata_en_una_sola_camara_rapida_y_se_rehace():
     assert [(x_.n, x_.modo) for x_, _ in hz["correcto"]] == [(n, "mano") for n in range(3, 8)] + [(7, "apretar")]
     # Los pasos en que se tira fuerte (completar las vueltas y los ahorcados) van más despacio.
     assert [w for _, w in hz["correcto"]] == [MO.PESO_SERIE, 1.0, MO.PESO_SERIE, 1.0, 1.0, 1.0]
-    # El diagonal, que empieza sus vueltas en el 2, se ve después quieto en su último paso: no se aprieta, para que el chicote no brinque.
-    assert [(x_.n, x_.modo) for x_, _ in MO._rehacer(cargar("amarre-diagonal"), tramos)] == [(n, "mano") for n in range(2, 8)]
+    # Los otros tres terminan en su último paso, del que parte su uso: no se aprietan, para que el chicote no brinque.
+    for slug, desde in (("amarre-diagonal", 2), ("amarre-redondo", 3), ("amarre-tripode", 3)):
+        assert [(x_.n, x_.modo) for x_, _ in MO._rehacer(cargar(slug), tramos)] == [(n, "mano") for n in range(desde, 8)], slug
     fines = MO._tiempo_rehacer(hz["correcto"])
     assert fines[-1] == pytest.approx(1.0) and np.all(np.diff(fines) > 0)
     assert ok["si"] and ok["desde"] == pytest.approx(hz["tE"] + hz["dE"] - 0.2, abs=1e-3) and ok["hasta"] < hz["fin"]
