@@ -244,6 +244,45 @@ def test_la_regla_de_la_punta_no_toca_los_pilotos():
     assert not {s for s, _, _ in V.ENCUADRE_PUNTA} & {"as-de-guia", "amarre-cuadrado", "eslinga-de-andamio"}
 
 
+@pytest.mark.parametrize("slug", sorted(V.FIRME_GANCHO))
+def test_el_comienzo_del_firme_no_se_enrosca(slug, monkeypatch):
+    """En el constrictor 5, el comienzo del firme se doblaba en U 1,5 s, suelto en la mesa (24 dic). Se arregla solo el dibujo de
+    ese paso: sin saltar, sin estirarse y sin hundirse; lo demás de la cuerda, las cámaras y la mesa quedan igual."""
+    from nudos.aspecto import escenario_video
+    from nudos.construir import construir
+    from nudos.spec import cargar
+    paso, tramos = V.FIRME_GANCHO[slug], _tramos_atados(slug, cada=1)
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    modelo = construir(cargar(slug))
+    ahora = _montajes(modelo, tramos)
+    monkeypatch.setattr(V, "FIRME_GANCHO", {})
+    for mo, antes in zip(ahora, _montajes(modelo, tramos)):
+        h, m = mo.h, int(round(V.GANCHO_LARGO / mo.h))
+        cs = [c for c in mo.cuadros if c.capitulo == "pasos" and c.paso == paso and c.escena == "estudio"]
+        otros = [c for c in antes.cuadros if c.capitulo == "pasos" and c.paso == paso and c.escena == "estudio"]
+        giros = [M._giro_del_comienzo(c.X, h) for c in cs]
+        assert max(M._giro_del_comienzo(c.X, h) for c in otros) > 150 and max(giros) < giros[0] + 35
+        for c, d, o in zip(cs, cs[1:], otros[1:]):
+            assert np.linalg.norm(d.X[:m] - c.X[:m], axis=1).max() < 0.05 + np.linalg.norm(o.X[m:2 * m] - c.X[m:2 * m], axis=1).max() * 2
+            if not np.array_equal(d.X, o.X):
+                assert np.linalg.norm(np.diff(d.X[:m + 1], axis=0), axis=1) == pytest.approx(h) and d.X[:m, 2].min() > 0.49
+        assert len(mo.cuadros) == len(antes.cuadros)
+        for c, d in zip(mo.cuadros, antes.cuadros):
+            assert np.array_equal(c.X[m:], d.X[m:]) and (c.camara is None or np.allclose(c.camara["pos"], d.camara["pos"]))
+            assert (c.capitulo, c.paso) == ("pasos", paso) or np.array_equal(c.X, d.X)
+        # Y en ese paso, solo cambia el rato del gancho: de un cuadro sano a otro.
+        cambia = [i for i, (c, o) in enumerate(zip(cs, otros)) if not np.array_equal(c.X, o.X)]
+        dobla = [M._giro_del_comienzo(c.X, h) - giros[0] > 5 for c in otros]
+        assert cambia == list(range(cambia[0], cambia[-1] + 1)) and all(dobla[i] for i in cambia) and len(cambia) < len(cs) / 2
+        mesa, mesa_antes = (escenario_video([c.X for c in x.cuadros if c.escena == "estudio" and c.practica is None], [], 0.0)["mesa"]
+                            for x in (mo, antes))
+        assert np.allclose(mesa["centro"], mesa_antes["centro"]) and np.allclose(mesa["semi"], mesa_antes["semi"])
+
+
+# Los pasos del reel cuya toma muestra la cuerda entera: ahí el comienzo se sigue viendo, junto al borde, como antes (24 dic).
+CUERDA_ENTERA = {("margarita", "vertical"): {1, 2}, ("arnes-de-hombre", "vertical"): {1, 2, 6}}
+
+
 @pytest.mark.parametrize("slug", sorted(V.FIRME_SIGUE))
 def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, monkeypatch):
     """La gestora, 23 dic: en el ocho doble 4 se veía dónde empieza el firme, en medio de la mesa. Se alarga solo el dibujo, y no
@@ -271,7 +310,8 @@ def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, monkeypatch):
         for i, c in enumerate((*mesa_, *(q for q in mo.quietos.values() if q.escena == "estudio"))):
             Y, k = dibujada(c, mo.h)[0], firme_de_mas(c, mo.h)
             (x, y), = proyectar(c.camara, Y[:1], (ancho, alto))
-            assert not (0 < x < ancho and 0 < y < alto), (c.capitulo, c.paso, x, y) if hasattr(c, "paso") else (x, y)
+            entera = getattr(c, "capitulo", "") == "pasos" and c.paso in CUERDA_ENTERA.get((slug, mo.formato), ())
+            assert entera or not (0 < x < ancho and 0 < y < alto), (c.capitulo, c.paso, x, y) if hasattr(c, "paso") else (x, y)
             assert (np.abs(Y[0, :2] - centro) < semi - 1.5).all() and Y[0, 2] == pytest.approx(0.5) and Y[:k, 2].min() >= 0.5
             if k and i % 10 == 0:
                 resto = Y[k + int(6 / mo.h):]

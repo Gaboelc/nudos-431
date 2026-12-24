@@ -1040,6 +1040,41 @@ def _sin_cinta(cuadros: list, quietos: dict, X) -> None:
             c.cinta = False
 
 
+def _giro_del_comienzo(X, h: float) -> float:
+    """Cuánto dobla la cuerda, en grados, en sus primeros 2,5 d."""
+    u = np.diff(np.asarray(X, float)[:int(round(2.5 / h)) + 1], axis=0)
+    u /= np.linalg.norm(u, axis=1, keepdims=True)
+    return float(np.degrees(np.arccos(np.clip(np.sum(u[:-1] * u[1:], axis=1), -1, 1)).sum()))
+
+
+def _firme_sin_gancho(spec, cuadros: list, h: float) -> None:
+    """En el paso de `video.FIRME_GANCHO`, mientras el comienzo del firme se enrosca, sus primeros GANCHO_LARGO d se dibujan con
+    la forma que tenían antes, que pasa poco a poco a la de después, llevados por la cuerda que les sigue."""
+    from .video import FIRME_GANCHO, GANCHO_LARGO
+    cs = [c for c in cuadros if c.escena == "estudio" and c.capitulo == "pasos" and c.paso == FIRME_GANCHO.get(spec.slug)]
+    giros = [_giro_del_comienzo(c.X, h) for c in cs]
+    mal = [i for i, g in enumerate(giros) if g > giros[0] + 35]
+    if not mal:
+        return
+    m, q = int(round(GANCHO_LARGO / h)), int(round(1 / h))
+    # Desde el último cuadro sano de antes hasta el primero de después.
+    a = max((i for i in range(mal[0]) if giros[i] <= giros[0] + 5), default=0)
+    b = min((i for i in range(mal[-1], len(cs)) if giros[i] <= giros[0] + 5), default=len(cs) - 1)
+
+    def ejes(X):
+        d = (X[m + q, :2] - X[m, :2]) / np.linalg.norm(X[m + q, :2] - X[m, :2])
+        return np.array([[d[0], d[1], 0], [-d[1], d[0], 0], [0, 0, 1]])
+    antes, despues = ((X[:m] - X[m]) @ ejes(X).T for X in (np.asarray(cs[i].X, float) for i in (a, b)))
+    for i in range(a + 1, b):
+        X, t = np.array(cs[i].X, float), (i - a) / (b - a)
+        t = t * t * (3 - 2 * t)
+        X[:m] = ((1 - t) * antes + t * despues) @ ejes(X) + X[m]
+        X[:m, 2] = np.maximum(X[:m, 2], 0.5)
+        tramos = np.diff(X[:m + 1], axis=0)
+        X[:m] = X[m] - np.cumsum((tramos * (h / np.linalg.norm(tramos, axis=1, keepdims=True)))[::-1], axis=0)[::-1]
+        cs[i].X = X
+
+
 def _firme_que_sigue(spec, cuadros: list, quietos: dict, h: float) -> None:
     """En los nudos de `video.FIRME_SIGUE`, el firme que se dibuja en la mesa del estudio sigue siempre hasta un mismo punto: por
     donde salía al empezar, y FIRME_PASA d (o FIRME_PASA_MAS) más allá de donde llega la cuerda en todo el video. Ahí todavía
@@ -1440,6 +1475,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         raise MontajeError(f"{spec.slug}: quedaron cuadros sin plano")
     if pasos[-1].corta:
         _sin_cinta(cuadros, quietos, X_f)
+    _firme_sin_gancho(spec, cuadros, h)
     _firme_que_sigue(spec, cuadros, quietos, h)
     planos.sort(key=lambda p: p.desde)
     capitulos = [(nombre, t0, caps[k + 1][1] if k + 1 < len(caps) else duracion) for k, (nombre, t0) in enumerate(caps)]
@@ -2801,6 +2837,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         raise MontajeError(f"{spec.slug}: quedaron cuadros del reel sin plano")
     if pasos[-1].corta:
         _sin_cinta(cuadros, quietos, X_f)
+    _firme_sin_gancho(spec, cuadros, h)
     _firme_que_sigue(spec, cuadros, quietos, h)
     planos.sort(key=lambda p: p.desde)
     capitulos = [(nombre, t0, caps[k + 1][1] if k + 1 < len(caps) else duracion) for k, (nombre, t0) in enumerate(caps)]

@@ -36,8 +36,8 @@ ENTERA = 4.0           # s: lo menos que se ve quieta y completa
 ESPERA = 2.0           # s: lo más que se hace esperar, si arriba cabe todo el paso
 ENTRA, SALE = 0.7, 0.22       # s: lo que tarda en asentarse y en irse (ENTRADA y SALIDA de tarjetas.js)
 # Los nudos en que la tarjeta se aparta también del firme que solo se dibuja (`video.FIRME_SIGUE`): en el nudo aguja, 1 y 2, lo
-# tapaba todo el paso. En los demás solo cuenta la cuerda atada, como cuando Gabriel aprobó sus previas.
-FIRME_ENTERO = {"nudo-aguja"}
+# tapaba todo el paso. En los otros de `FIRME_SIGUE` solo cuenta la cuerda atada, como cuando Gabriel aprobó sus previas.
+FIRME_ENTERO = {"nudo-aguja", "fugitivo", "margarita", "arnes-de-hombre"}
 REEL_CHICA = True      # la tarjeta chica del reel y el nudo más abajo: en False, los dos como antes
 NUDO_ABAJO = 50        # px de CSS; con más, el nudo llega a los subtítulos
 CUENTAS = ("resaltada", "otra", "numeros", "palo")
