@@ -5,7 +5,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 - **Lanzar la fila de los 4K, esta noche** (24 dic: «Sí, esta noche»), cuando la gestora avise que está lista: `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. Antes ve la previa nueva del ballestrinque, con la mesa grande. Si no llega, van solo el amarre cuadrado y el as de guía.
-- **Los nombres de las fichas, arreglados** (24 dic, 15:54): diez imágenes (las siete de antes más vuelta de escota 3, as de guía 4 y amarre diagonal 1); no cambia ningún cruce. `D:/nudos/informe-24dic/nombres-arreglados.jpg`. La gestora recomienda aprobarlas; las 36 fichas ya se dibujan con ellas.
 - **Probar con cuerda el ballestrinque doble con las vueltas del lado equivocado:** el texto dice que «se corre apenas lo cargas», y en la simulación el mal hecho aguanta y el bien hecho se corre 4 cm. Átalo de las dos formas en un palo delgado y tira del firme a lo largo del palo: ¿cuál se corre? De paso, en el fugitivo: ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
 - **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`): ya pide la tapa transparente y la de atrás. Nada del libro lo frena.
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
