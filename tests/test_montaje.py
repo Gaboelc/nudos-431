@@ -814,6 +814,7 @@ class _SpecError:
     pasos: tuple
     error: _Error = field(default_factory=_Error)
     encuadre: object = None
+    slug: str = "de-prueba"
 
 
 @dataclass
