@@ -14,6 +14,7 @@ Lo que la gestora elige con la opción recomendada desde las 05:40 («mismo prot
 - **La mesa más grande** (la tomó la gestora): en la eslinga de barril, el arnés de hombre, la margarita y el tensor ajustable ya no se ve el canto de la mesa; la cuerda y la luz quedan iguales. Va también en los demás donde se vea el canto. Las previas aprobadas no se repiten por esto. `D:/nudos/atar-33/sesion/sello-23dic/mesa-tres-antes-y-despues.png`.
 - **La raya clara en la sombra del balde, eslinga de barril** (la tomó la gestora): se queda. Con la calidad del video final es un grano muy suave. `D:/nudos/atar-33/sesion/sello-23dic/eslinga-raya-final.png`.
 - **El error del amarre trípode, acostado** (la tomó la gestora): los tres palos en el suelo, como se amarran. Con el amarre flojo, la pata del medio se levanta y se sale; con el bien hecho no resbala. De pie no se entendía, y en el motor el trípode flojo no bajaba. Se pierden la olla y el trípode parado, solo en esa parte. La ficha y la voz no cambian. `D:/nudos/prusik/amarres/propuesta-tripode-en-la-mesa-2.png`; antes y propuesta, `propuesta-tripode.png`.
+- **Seis voces que se adelantaban a la imagen** (la tomó la gestora): el ocho, la mariposa, el nudo aguja, el trípode, la vuelta de braza y la media llave. La voz espera a que se vea lo que nombra, como en la cumbrera; el texto no cambia, y tres escenas se alargan entre 1 y 2 segundos. La del asta (redondo) se queda, porque arreglarla atrasaba otra frase. `D:/nudos/escenas-33/g1/voces-adelantadas.md`.
 
 ## Decidido mientras no estabas (23 dic)
 
