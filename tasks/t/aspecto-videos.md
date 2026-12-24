@@ -321,8 +321,9 @@ Siete escenas a 1080 con la luz C, la cinta y las 24 muestras. Lámina: `D:/nudo
 
 - **Bien:** diagonal, saco, roldana y puño (la copia quieta no sale; la segunda cuerda es la suya, del otro lado de la rama).
 - **Corregido, el asa de la taza** (`b71be8c5`): se quedaba en el pasto cuando la taza bajaba a la mesa.
-- **Corregido, las matas delante de los amarres acostados** (`54077fb1`): 25 en el asta y 39 en el fogón, según la cuenta de la prueba; ahora, 0. De cerca crece además el césped fino. La tabla (`luz_practica.ACOSTADAS_33`) es por lugar y no por lote, para que el pasto sea el mismo en todos los pedazos de un video. Si cambia una cámara de esas tomas, se actualiza ahí. Falta verlo dibujado.
-- **Sin ver:** el amarre redondo y el del trípode acostados, con el pasto corregido. Las hojas del 24 dic (`escenas-33/luz`) los enseñan parados, y ahí están bien.
+- **Corregido, las matas delante de los amarres acostados** (`54077fb1`): 25 en el asta y 39 en el fogón, según la cuenta de la prueba; ahora, 0. De cerca crece además el césped fino. La tabla (`luz_practica.ACOSTADAS_33`) es por lugar y no por lote, para que el pasto sea el mismo en todos los pedazos de un video. Si cambia una cámara de esas tomas, se actualiza ahí.
+- **Los amarres acostados, vistos con el pasto corregido (24 dic, 15:16), con el código de la junta:** el redondo a los 185,4 y 190,2 s y el trípode a los 198,6, donde las matas tapaban más. Ninguna queda delante. La cuenta con la cuerda y la cámara del video, cada 1,5 s de «atar» y «por qué»: antes, hasta 17 en el redondo y 28 en el trípode; ahora, 0. En el vertical esas tomas no salen. La cuerda se distingue bien de los palos y del suelo.
+- **Sin corregir:** al quitar las matas, el suelo de delante del trípode queda pelado: el tercio de abajo es la foto del suelo, borrosa. En el redondo casi no se nota. Antes y ahora: `D:/nudos/aspecto-videos/trabajo/ocho/acostados/antes-ahora.png`.
 - **Sin ver:** la cinta azul marino de las cuerdas claras; en estos cuadros sus puntas quedan fuera.
 
 | Escena | Por cuadro | Blender entero | Pico de memoria | Lo menos libre en la tarjeta |
@@ -362,4 +363,4 @@ El primer cuadro de cada corrida tarda más (1,3 a 2 s) y no está en la tabla.
 ## Después del reinicio
 
 - Los guiones de la sesión, con copia en `D:/nudos/aspecto-videos/guiones-sesion/`.
-- La revisión de las siete escenas está hecha, salvo los dos amarres acostados.
+- La revisión de las siete escenas está hecha.
