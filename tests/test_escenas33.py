@@ -530,6 +530,12 @@ def test_la_driza_de_la_roldana_y_el_tendedero_van_claros_como_en_su_lugar():
     assert DI.CHICOTES["driza-en-la-roldana"] and DI.CHICOTES["tendedero-largo"]        # con su cinta
 
 
+@pytest.mark.parametrize("escena", ["ojal-del-toldo"])
+def test_lo_que_de_lejos_se_perdia_en_la_sombra_va_crema(escena):
+    """Con el sol de hoy, la negra no se veía contra el pasto y los árboles en sombra (la gestora, 24 dic)."""
+    assert DI.ESTILO[escena] == "crema" and DI.CHICOTES[escena]        # con su cinta
+
+
 def test_el_lugar_del_dibujo_no_trae_la_copia_del_nudo():
     l = DI.lugar_sin_su_nudo("perimetro-de-estacas", "ballestrinque")
     assert all(n[1] != "ballestrinque" for n in l.nudos)
