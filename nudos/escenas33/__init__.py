@@ -25,6 +25,7 @@ pide al motor»), con piezas comunes:
 - `arnes`: el arnés de hombre, tres gazas a lo largo de la cuerda de un tronco, que lo arrastran;
 - `espanol`: el as de guía español, que levanta el tronco de 10 cm desde la rama con una gaza en cada punta;
 - `farol`: el ocho doble en el cordel de la cumbrera, con el mosquetón que se engancha y el farol que cuelga y se mece;
+- `eslinga`: la eslinga de barril en el balde lleno del arroyo, unida arriba con un as de guía, que lo sube al puente;
 - `al_dia`: si los cruces del atado guardado son los de la especificación de hoy; una escena no se arma si no lo son;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
 
@@ -132,6 +133,11 @@ def _farol(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
+def _eslinga(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .eslinga import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
 ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
            "viento-a-la-estaca": _tensor, "viento-a-la-anilla": _anilla,
            "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero,
@@ -140,7 +146,8 @@ ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linter
            "rama-alta": _rama, "balde-en-el-poste": _balde,
            "atado-de-lena": _braza, "viento-al-arbol": _arbol,
            "tronco-disparejo": _disparejo, "tronco-entre-varios": _arnes,
-           "tronco-levantado": _espanol, "farol-del-comedor": _farol}
+           "tronco-levantado": _espanol, "farol-del-comedor": _farol,
+           "balde-del-arroyo": _eslinga}
 # La pieza de una escena que no se arma con el atado de su video: su carpeta de `video.carpeta_cuadros`. El video del
 # ballestrinque va con la cola en U (Gabriel, 16 dic: «Sí, apruebo»), y el perímetro que aprobó es el de antes, con la cola
 # que cuelga: se quedan las dos (22 dic). La media llave va en el árbol de la tienda, de 20 cm, con la pieza de
