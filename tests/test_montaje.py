@@ -1283,7 +1283,7 @@ def test_el_quieto_del_error_en_un_nudo_de_dos_cuerdas(slug):
 
 
 # De cada clase: una cuerda, dos cuerdas y una plantilla.
-@pytest.mark.parametrize("slug", ["constrictor", "pescador", "adujado"])
+@pytest.mark.parametrize("slug", ["nudo-aguja", "pescador", "adujado"])
 def test_un_error_se_ve_quieto_en_el_video_y_en_el_reel(slug):
     """Gabriel, 23 dic: «A, quieto», en el constrictor. Con `uso: ninguno`, el paso con el error y la ✗ y, con lo que hay
     que hacer, el mismo paso bien hecho y la ✓, con la misma cámara y sin el aviso de que falta la animación. Sirve para

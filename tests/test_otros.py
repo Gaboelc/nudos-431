@@ -463,11 +463,11 @@ def test_el_paso_con_el_error_lleva_la_cola_del_bien_hecho(modelos):
     from dataclasses import replace
 
     from nudos.animar import pose_error
-    modelo = modelos("simple")
+    modelo = modelos("nudo-aguja")
     p, n = pose_error(modelo)[1], modelo.spec.error.paso
     q = next(x for x in poses_atado(modelo) if x.n == n)
     X, fin = O.con_su_cola(p, q), q.tramo_ficha()[1]
-    assert np.array_equal(X[:fin + 1], p.puntos[:fin + 1])                       # lo atado, con su error
+    assert len(X) > fin + 50 and np.array_equal(X[:fin + 1], p.puntos[:fin + 1])      # lo atado, con su error
     assert np.abs(np.diff(X[fin:], axis=0) - np.diff(q.puntos[fin:], axis=0)).max() < 1e-9
     assert np.linalg.norm(X[-1] - q.puntos[-1]) < O.MISMO_LUGAR
     # Si termina en otro lugar, su cola es la suya.
