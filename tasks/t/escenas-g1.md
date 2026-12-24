@@ -66,6 +66,8 @@ Está en la rama `claude/dibujo-grosor-y-lona`, que sale de `claude/escenas-33-s
 
 ## Los otros errores (24 dic)
 
+**Aprobados por Gabriel** (24 dic, 15:29; `docs/decisiones.md`): los cinco quietos, los cuatro animados y el trípode quieto. El ballestrinque doble va quieto, y su texto se decide cuando él lo pruebe con cuerda.
+
 En la rama `claude/otros-errores`, desde `claude/suite-24dic` (`e3e8c617`). Eran once los que salían con el aviso «Pendiente»: cinco van quietos, con la ✗ y el paso correcto con la ✓, y seis, animados. Los textos, la voz y las tomas no cambian. Los reels no dicen estos errores.
 
 **Quietos:** arnés de hombre, as de guía español, mariposa alpina, puño de mono y cabeza de turco. Los aceptó la gestora mientras Gabriel dormía; él los ve en el informe. El video de la cabeza de turco todavía no existe (`animar.poses_video` no sabe pasar al anillo): su forma queda lista.
@@ -85,9 +87,21 @@ En la rama `claude/otros-errores`, desde `claude/suite-24dic` (`e3e8c617`). Eran
 - **Salen en el video desde `7c622072`.** `video.errores` trae solo `otras` cuando el principal es `uso: ninguno` (`_solo_otros`), y el montaje deja el principal quieto. El balde que se mueve es el de la ficha (`cuerpos_video.balde`), y el tensor se ve desde 0,6 s antes de soltar. Cómo sale cada uno, con su cámara y su voz escrita, en líneas: `animados/en-video/` (`en_video.py <nudo> <salida> --mp4`).
   - **Comprobado:** con lo guardado en `D:/nudos/cuadros`, el cuadrado, el as de guía, el ballestrinque, la eslinga de andamio y la vuelta de braza se montan igual que con el código de antes, cuadro por cuadro, en el video y en el reel. La huella del atado sigue en `a065faabdc5b65a0`.
   - **Al armar el video de verdad se atan otra vez,** de 5 a 11 minutos cada uno: su huella lleva el nudo apretado y el código, y las piezas de `D:/nudos/cuadros` se atan de nuevo antes.
-- **Los cuatro atados, para la ventana del sello:** `D:/nudos/escenas-33/g1/animados/cuadros/<nudo>/otros.npz` y `otros.json`, del tensor, el fugitivo, la eslinga de barril y el amarre redondo, atados con el código de `7e778ab5`. **Valen también con la junta `60d55d55` dentro:** la huella que pide ese código coincide con la guardada en los cuatro (24 dic, `animados/lee.py`). Van en `D:/nudos/cuadros/<nudo>/`. Si faltan ahí, o si su huella no coincide, el 4K ata ese error con el motor en medio del video.
+- **Los cuatro atados, para la ventana del sello:** `D:/nudos/escenas-33/g1/animados/cuadros/<nudo>/otros.npz` y `otros.json`, del tensor, el fugitivo, la eslinga de barril y el amarre redondo, atados con el código de `7e778ab5`. **Valen también con la junta `60d55d55` dentro:** la huella que pide ese código coincide con la guardada en los cuatro, y también con `048cecf6` (24 dic). Van en `D:/nudos/cuadros/<nudo>/`. Si faltan ahí, o si su huella no coincide, el 4K ata ese error con el motor en medio del video.
   - El del redondo sale del amarre bien hecho de su último paso: sirve mientras no cambien el código ni su especificación.
   - Los otros tres salen del nudo apretado que hay hoy en `D:/nudos/cuadros`. Si al sellar ese nudo sale distinto, hay que atarlos otra vez (5, 11 y 7 min).
+  - **Para comprobarlos después de sellar**, desde la raíz del código con el que se sella y con `PYTHONPATH` ahí. No ata ni escribe nada:
+
+    ```bash
+    PYTHONPATH="$(pwd)" PYTHONUTF8=1 NUDOS_MOTOR=1 NUDOS_CUADROS=D:/nudos/cuadros bash D:/nudos/escenas-33/g1/py.sh D:/nudos/escenas-33/g1/animados/comprueba.py D:/nudos/escenas-33/g1/animados/cuadros
+    ```
+
+    Dice «SIRVE», «HAY QUE ATARLO OTRA VEZ» o «FALTA» de cada uno, y sale con 1 si alguno no sirve. Sin la carpeta del final, mira los que ya se copiaron en `NUDOS_CUADROS`. Probado con las tres respuestas (24 dic): con 0,0001 d de cambio en un punto del tensor, pide atarlo.
+  - **Para atar uno otra vez** (el tensor, el fugitivo o la eslinga; sin tarjeta), y después copiarlo. Al redondo no le hace falta por el sello; si cambia el código, `ata_palos.py amarre-redondo`:
+
+    ```bash
+    PYTHONPATH="$(pwd)" PYTHONUTF8=1 OMP_NUM_THREADS=2 NUDOS_MOTOR=1 NUDOS_CUADROS=D:/nudos/escenas-33/g1/animados/cuadros bash D:/nudos/escenas-33/g1/py.sh D:/nudos/escenas-33/g1/animados/ata.py tensor
+    ```
   - Vencen si cambia `otros_en_uso.py`, `otros.py`, `en_su_poste.py`, `dos_manos.py`, `tira_del_chicote.py`, `fallas.py` o el texto del error; el del redondo, también con `palos_en_uso.py`.
 - **El prusik revisó `7c622072`** (24 dic): las huellas de sus nueve errores no cambian y no vio nada mal en `video.py` ni en `montaje.py`. No corrió las pruebas ni miró los videos.
 - **Trípode, «Las vueltas demasiado apretadas»: quieto** (la gestora, 24 dic; `7e778ab5`). En la ✗, el amarre cerrado; en la ✓, el bien hecho con las patas abiertas, que es el último cuadro del uso de su error principal: no pide motor. Las tarjetas dicen «Otro error: no abre», con «Las vueltas demasiado apretadas» debajo, y «Abre», con «Termina el ballestrinque». La forma, `specs/otros/amarre-tripode.yaml`, con `bien: usado` y `letreros`, nuevos en `docs/formato-spec.md`. La lámina: `animados/previas/tripode-en-el-video.png`.
