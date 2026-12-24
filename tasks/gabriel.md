@@ -12,7 +12,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **La previa del paso a paso de la vuelta de braza** (23 dic; `D:/nudos/atar-33/sesion/sello-23dic/previas/vuelta-de-braza-pasos-previa-corta.mp4`, 72 s, revisada en doce cuadros, bien). Se muestra con `puntas-corridas.png`: corriendo la cámara, se aleja un 18 % en los pasos 1 y 2, dentro de lo aprobado. Recomendación: aprobarla.
 - **La cumbrera tensa, con los dos cotes del final** (24 dic): la escena y sus tomas ya están aprobadas; falta que vea los cotes. Espera la previa del grupo 1.
 - **El cordel del farol del comedor, de 18 a 21 cm más corto** en las escenas con viento (24 dic): si no, el farol llega a la mesa cuando la cumbrera baja. Espera la lámina del grupo 1.
 - **El tronco disparejo, la escena de la silla de bombero** (23 dic; `D:/nudos/escenas-33/g3/salidas/tronco-disparejo-h.mp4` y `-v.mp4`, revisada entera, bien). Espera dos tomas verticales más abiertas, porque hoy cortan las puntas del tronco. Recomendación: aprobarla con ellas.
