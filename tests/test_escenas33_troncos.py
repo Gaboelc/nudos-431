@@ -349,13 +349,27 @@ def test_en_el_horizontal_el_tronco_se_ve_entero_mientras_sube(lena, espanol):
         assert _adentro(_en_el_cuadro(lena, "tronco-sube", piel @ M[:3, :3].T + M[:3, 3], ANCHO)).all(), k
 
 
-def test_bajar_la_mira_del_horizontal_no_mueve_el_vertical(lena, monkeypatch):
-    hoy = PL.tomas(lena, None, ALTO, (0.05, 0.22, 0.95, 0.62))["tronco-sube"]
-    sin = {k: x for k, x in PL.TOMAS["lena"]["tronco-sube"].items() if k != "ancho"}
-    monkeypatch.setitem(PL.TOMAS["lena"], "tronco-sube", sin)
-    antes = PL.tomas(lena, None, ALTO, (0.05, 0.22, 0.95, 0.62))["tronco-sube"]
-    assert np.allclose(hoy["pos"], antes["pos"]) and np.allclose(hoy["target"], antes["target"])
-    assert sin["mira"] == (130.0, 150.0, 100.0) and sin["pos"] == (-120.0, -60.0, 130.0) and sin["alto"] == 1.5
+def _detras_de_la_caja(ojo, Q, lo, hi) -> np.ndarray:
+    """Qué puntos Q quedan detrás de la caja [lo, hi], vistos desde `ojo`."""
+    d = np.asarray(Q, float) - ojo
+    a, b = (lo - ojo) / d, (hi - ojo) / d
+    entra, sale = np.minimum(a, b).max(axis=1), np.maximum(a, b).min(axis=1)
+    return (entra < sale) & (sale > 0) & (entra < 1)
+
+
+@pytest.mark.parametrize("toma, fin", [("tronco-sube", False), ("rama-lejos", True)])
+def test_en_el_vertical_la_pila_no_tapa_el_nudo_ni_el_tronco(lena, espanol, toma, fin):
+    """La cámara del reel quedaba detrás de la pila de leña, que la previa en líneas no dibuja (24 dic)."""
+    c, m = (np.asarray(lena.objeto("pila").datos[k], float) for k in ("centro", "medidas"))
+    borde = np.array([20.0, 32.0])                      # lo que la lona cae por fuera de la pila
+    lo, hi = np.r_[c - m[:2] / 2 - borde, 0.0], np.r_[c + m[:2] / 2 + borde, m[2] + 5.0]
+    ojo = np.asarray(PL.tomas(lena, None, ALTO, (0.05, 0.22, 0.95, 0.62))[toma]["pos"], float)
+    i0, i1 = espanol.fases["levantar"]
+    for k in (i1,) if fin else range(i0, i1 + 1, 10):
+        Q = np.vstack([_eje(espanol, "tronco-10", k, lena.objeto("tronco-10").datos), espanol.X[k][::10]])
+        Q = Q[np.isfinite(Q).all(axis=1)]
+        assert not _detras_de_la_caja(ojo, Q, lo, hi).any(), k
+        assert _adentro(_en_el_cuadro(lena, toma, Q[:41], ALTO), 0.05).all(), k
 
 
 @pytest.mark.parametrize("asp", [ANCHO, ALTO])
