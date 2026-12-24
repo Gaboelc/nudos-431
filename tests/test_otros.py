@@ -122,6 +122,43 @@ def test_los_cotes_flojos_se_comparan_con_el_nudo_apretado(modelos):
     assert mal.camara == bien.camara
 
 
+def _apretado_en_el_video(m, p):
+    """El nudo apretado de la ficha con los nodos de la pose p, como el del video: el firme y la cola siguen derechos."""
+    F, hf, partes = np.asarray(m.apretado.puntos, float), float(m.apretado.h), []
+    for q, (a, b) in zip(p.cuerdas, m.apretado.reparto.tramos):
+        Y, L = F[a:b + 1], (b - a) * hf
+        s = L - (q.tramo_ficha()[1] - np.arange(len(q.X))) * p.h
+        X = np.column_stack([np.interp(s, np.arange(len(Y)) * hf, Y[:, i]) for i in range(3)])
+        for fuera, punta, dentro, d in ((s < 0, 0, 5, -s), (s > L, -1, -6, s - L)):
+            u = Y[punta] - Y[dentro]
+            X[fuera] += d[fuera, None] * u / np.linalg.norm(u)
+        partes.append(X)
+    return np.vstack(partes)
+
+
+def test_los_chicotes_del_pescador_doble_se_cortan_con_el_nudo_apretado(modelos):
+    """Es el nudo del final del video, con cada punta a 0,6 d de su último cruce, y al lado, ese mismo nudo entero (Gabriel,
+    23 dic: en el último paso, los chicotes bien hechos también se ven cortos)."""
+    m = modelos("pescador-doble")
+    o, p = _otro(m.spec, "Los chicotes muy cortos"), poses_atado(m)[-1]
+    with pytest.raises(ValueError, match="hace falta su cuerda del video"):
+        O.pose(m, o)
+    X_f = _apretado_en_el_video(m, p)
+    q = O.pose(m, o, X_f)
+    assert q.n == len(m.spec.pasos) and q.bien == O.TERMINADO and len(q.puntos) == len(X_f)
+    validos = np.ones(len(X_f) - 1, bool)
+    validos[p.cortes[1:-1] - 1] = False
+    assert _secuencia(q.puntos, p.h, validos) == _secuencia(X_f, p.h, validos)
+    pasadas = np.array([s for c in encontrar_cruces(q.puntos, p.h, validos) for s in (c.sa, c.sb)]) / p.h
+    for a, b in zip(p.cortes[:-1], p.cortes[1:]):
+        en = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(q.puntos[a:b], axis=0), axis=1))]
+        ultima = pasadas[(pasadas >= a) & (pasadas < b)].max() - a
+        assert en[-1] - np.interp(ultima, np.arange(b - a), en) == pytest.approx(0.6, abs=0.1)
+        assert np.allclose(q.puntos[a], X_f[a])
+    mal, bien = (_quieto(m, clave, q, X_f) for clave in ("otro-1", "otro-1-bien"))
+    assert np.array_equal(mal.X, q.puntos) and np.array_equal(bien.X, X_f) and mal.camara == bien.camara
+
+
 def _quieto(m, clave, q, X_f):
     P = {p.n: p for p in poses_atado(m)}
     vistos = []

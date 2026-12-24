@@ -1147,7 +1147,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     def otros_errores(tt: float, ultima: float) -> tuple[float, float]:
         """Pone los «otros errores» desde tt (`_otros_errores`). Da cuándo terminan y cuándo calla la voz."""
         otros.update(_otros_errores(spec, errores, [k for k in por_clave if k.startswith("otro-")], voces,
-                                    lambda o: _otro_quieto(modelo, o), tt, ultima))
+                                    lambda o: _otro_quieto(modelo, o, X_f), tt, ultima))
         for desde_, tipo, kw in otros["planos"]:
             plano("errores", "estudio", tipo, desde_, **kw)
         dichos.extend(Dicho(round(t_, 4), clave, "errores", L) for t_, clave, L in otros["dichos"])
@@ -1776,10 +1776,11 @@ def _modo_de_otro(spec, o, err) -> tuple[str, str | None]:
     return "hueco", None
 
 
-def _otro_quieto(modelo, o):
-    """La pose de un «otro error» que se ve quieto: su forma (nudos/otros.py) o su variante."""
+def _otro_quieto(modelo, o, X_f):
+    """La pose de un «otro error» que se ve quieto: su forma (nudos/otros.py), que puede salir del nudo apretado X_f, o su
+    variante."""
     from . import otros
-    return otros.pose(modelo, o) if otros.tiene(modelo.spec, o) else _variante_quieta(modelo, o.variante)
+    return otros.pose(modelo, o, X_f) if otros.tiene(modelo.spec, o) else _variante_quieta(modelo, o.variante)
 
 
 def _variante_quieta(modelo, variante: str):
