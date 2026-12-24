@@ -25,11 +25,14 @@ from .previa import FPS_PREVIA, camaras, linea
 
 # El estilo de la cuerda de cada escena: el de la copia de su lugar. El viento de la tienda, crema en el tensor y en la
 # liberación (Gabriel, 22 dic: «Crema»): es la misma cuerda, y los otros siete ya son así. La driza de la roldana y la cuerda del
-# tendedero, claras (Gabriel, 23 dic: «Claras las dos»).
+# tendedero, claras (Gabriel, 23 dic: «Claras las dos»). Crema, lo que de lejos se perdía contra la sombra (la gestora, 24 dic;
+# falta que Gabriel lo vea): la del ojal del toldo, la del puño de mono en la rama, la de los arneses y la del tronco levantado.
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema", "viento-a-la-estaca": "crema",
           "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "viento-roto": "crema", "driza-en-la-roldana": "crema",
           "driza-en-la-cornamusa": "crema", "destorcedor-de-la-bandera": "crema",
           "tendedero-largo": "real-claro", "tendedero-de-argollas": "real-claro",
+          "ojal-del-toldo": "crema", "rama-alta": "crema", "tronco-entre-varios": "crema",
+          "tronco-levantado": "crema",
           "anillo-de-panoleta": "real-claro"}      # el anillo, claro: la negra se pierde en el rojo y el azul de la pañoleta
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.

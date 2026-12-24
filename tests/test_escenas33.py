@@ -530,6 +530,12 @@ def test_la_driza_de_la_roldana_y_el_tendedero_van_claros_como_en_su_lugar():
     assert DI.CHICOTES["driza-en-la-roldana"] and DI.CHICOTES["tendedero-largo"]        # con su cinta
 
 
+@pytest.mark.parametrize("escena", ["ojal-del-toldo", "rama-alta", "tronco-entre-varios", "tronco-levantado"])
+def test_lo_que_de_lejos_se_perdia_en_la_sombra_va_crema(escena):
+    """Con el sol de hoy, la negra no se veía contra el pasto y los árboles en sombra (la gestora, 24 dic)."""
+    assert DI.ESTILO[escena] == "crema" and DI.CHICOTES[escena]        # con su cinta
+
+
 def test_el_lugar_del_dibujo_no_trae_la_copia_del_nudo():
     l = DI.lugar_sin_su_nudo("perimetro-de-estacas", "ballestrinque")
     assert all(n[1] != "ballestrinque" for n in l.nudos)
@@ -1232,6 +1238,24 @@ def test_lo_que_ya_cayo_en_la_tierra_no_se_mueve(roldana):
     assert np.allclose(T[:, :n], T[0, :n], atol=0.02) and np.allclose(T[0, :n, 2], P.SUELO, atol=0.02)
     D = ER.monton([0.0, 0.0, 130.0])
     assert P.quiebre(P.remuestrear(D, 0.2))[0] < 10.0
+
+
+def test_el_monton_de_la_driza_cae_flojo_y_pasa_por_encima_de_si_mismo():
+    """Las idas parejas se veían como una parrilla (24 dic). La driza se cruza, sin meterse en sí misma: ni la que ya está
+    en la tierra ni la que va cayendo encima."""
+    from scipy.spatial import cKDTree
+    h, m = 0.25, np.array([0.0, 0.0, 130.0])
+    D = P.remuestrear(ER.monton(m), h)
+    pares = np.array([(i, j) for i, j in cKDTree(D[:, :2]).query_pairs(0.5) if (j - i) * h > 4.0])
+    assert len(pares) > 20 and np.all(D[pares[:, 1], 2] > D[pares[:, 0], 2])       # se cruza, y la de después va arriba
+    assert min(np.linalg.norm(D[i] - D[j]) for i, j in cKDTree(D).query_pairs(1.5) if (j - i) * h > 4.0) > 0.97
+    assert D[:, 2].min() > P.SUELO - 1e-9 and D[:, 2].max() < 4.0
+    baja = ER.BajoLaMano(m)
+    for u in np.arange(40.0, baja.u[-1] - 5.0, 9.0):
+        C = P.remuestrear(baja._cae(u), h)
+        lejos, i = cKDTree(D[:int(u / h)]).query(C)
+        otra = (np.arange(len(C))[::-1] * h + u - i * h) > 4.0
+        assert lejos[otra].min() > 0.97
 
 
 def test_la_mano_jala_a_brazadas_y_el_ocho_aguanta_el_segundo_tiron(roldana):

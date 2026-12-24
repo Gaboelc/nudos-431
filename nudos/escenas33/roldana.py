@@ -40,7 +40,12 @@ ACELERA = 0.8           # s: lo que tarda la mano en tomar su ritmo
 VEL = 120.0             # d/s: lo más rápido de cada brazada
 BRAZADA = 0.8           # s: de una brazada a la siguiente
 MENGUA = 0.5            # la parte de la velocidad que baja al cambiar de mano
-FILA = (13.0, 6.0, 18)  # d: cómo cae la driza en la tierra: la mitad de cada ida, de una ida a la otra y cuántas
+PASADAS = ((1, -0.25, 13), (-1, 0.45, 13))    # cómo cae la driza en la tierra: hacia dónde va, cuánto va girada y sus idas
+MONTON = 4              # la semilla de lo desparejo: de cien, la que menos se encima y dobla más abierto
+APARTA = 6.0            # d: lo que el montón queda más afuera del asta que la mano
+GRUESA = 1.12           # d: de eje a eje donde una pasa por encima de otra; lo que suaviza `REDONDO` se come un poco
+PASA = 5.0              # d: en lo que sube a pasar por encima
+REDONDO = 1.0           # d: lo que se suaviza esa subida
 CAE = 10.0              # d: el asa con que la driza llega a la tierra
 NUCLEO_R = 2.5          # d: del centro del ocho a donde empieza su firme
 REDONDEA = 12           # nodos del firme, antes del ocho, en que se reparte lo que dobla al entrar al nudo
@@ -107,20 +112,49 @@ def jalado(d: dict) -> tuple[np.ndarray, float]:
 
 
 def monton(en) -> np.ndarray:
-    """La driza que ya bajó a la tierra, como queda ahí, desde su punta: idas y vueltas flojas alrededor de `en` (la
-    vertical de la mano), sin pasar por encima de sí misma."""
-    ancho, paso, filas = FILA
-    x0, y0 = float(en[0]), float(en[1]) - paso * (filas - 1) / 2
-    a = np.linspace(0.0, np.pi, 24)
-    partes, antes = [], np.array([x0 + ancho, y0, P.SUELO])
-    for k in range(filas):
-        lado = -1.0 if k % 2 == 0 else 1.0
-        fin = np.array([x0 + lado * (ancho + 3.0 * np.sin(2.1 * k)), y0 + k * paso, P.SUELO])
-        r = paso / 2
-        partes += [np.linspace(antes, fin, 40),
-                   fin + np.column_stack([lado * r * np.sin(a), r * (1 - np.cos(a)), np.zeros(len(a))])]
-        antes = partes[-1][-1]
-    return P.unir(*partes)
+    """La driza que ya bajó a la tierra, como queda ahí, desde su punta: idas y vueltas flojas y desparejas alrededor de
+    `en` (la vertical de la mano), en dos pasadas (`PASADAS`): la segunda cae girada sobre la primera y le pasa por encima
+    (`_encima`). Las idas parejas y paralelas se veían como una parrilla (24 dic)."""
+    from scipy.interpolate import CubicSpline
+    from scipy.ndimage import gaussian_filter1d
+    r = np.random.default_rng(MONTON)
+    Q, lado = [], -1
+    for sube, giro, idas in PASADAS:
+        for j in range(idas):
+            y, ancho = sube * (-30.0 + 60.0 * j / (idas - 1)) + r.uniform(-3, 3), r.uniform(11, 18)
+            g = giro + r.uniform(-0.25, 0.25)
+            a_lo_ancho, avanza = np.array([np.cos(g), np.sin(g)]), sube * np.array([-np.sin(g), np.cos(g)])
+            medio, w = np.array([r.uniform(-3, 3), y]), r.uniform(2.2, 3.8)
+            Q += [medio + lado * (ancho - (3 if k else 0)) * a_lo_ancho + k * w * avanza for k in (-1, 0, 1)]
+            lado = -lado
+    Q = np.array(Q)
+    u = np.r_[0.0, np.cumsum(np.sqrt(np.linalg.norm(np.diff(Q, axis=0), axis=1)))]
+    X = P.remuestrear(np.column_stack([CubicSpline(u, Q)(np.linspace(0.0, u[-1], 20000)), np.zeros(20000)]), 0.25)
+    X = P.remuestrear(gaussian_filter1d(X, 11, axis=0, mode="nearest"), 0.25)
+    X[:, 2] = P.SUELO + _encima(X[:, :2], 0.25)
+    return X + np.array([float(en[0]) - APARTA, float(en[1]), 0.0])
+
+
+def _encima(X, h: float) -> np.ndarray:
+    """Lo que sube cada nodo de la cuerda acostada X (en planta, cada h d) para pasar por encima de lo que cayó antes que
+    él: sube y baja en `PASA` d, sin meterse."""
+    from scipy.ndimage import gaussian_filter1d
+    from scipy.spatial import cKDTree
+    pares = np.array([(j, i) for i, j in cKDTree(X).query_pairs(GRUESA) if (j - i) * h > 4.0], int).reshape(-1, 2)
+    alto = np.sqrt(np.maximum(GRUESA ** 2 - np.sum((X[pares[:, 0]] - X[pares[:, 1]]) ** 2, axis=1), 0.0))
+    n = int(PASA / h)
+    forma = (1 + np.cos(np.linspace(-np.pi, np.pi, 2 * n + 1))) / 2
+    z = np.zeros(len(X))
+    for _ in range(12):                         # cada vuelta sube una capa más
+        pide, antes, z = np.zeros(len(X)), z, np.zeros(len(X))
+        np.maximum.at(pide, pares[:, 0], antes[pares[:, 1]] + alto)
+        for i in np.nonzero(pide)[0]:
+            a, b = max(0, i - n), min(len(X), i + n + 1)
+            z[a:b] = np.maximum(z[a:b], pide[i] * forma[a - i + n:b - i + n])
+        z = gaussian_filter1d(z, REDONDO / h, mode="nearest")          # sin quiebre entre una subida y la siguiente
+        if np.abs(z - antes).max() < 1e-3:
+            break
+    return z
 
 
 class BajoLaMano:
