@@ -667,7 +667,9 @@ def _sueltas(l, cuerdas: dict, copias: dict, cerca: float = 1.6) -> tuple[list[s
     ("tripode-del-fogon", ["lena-fogon", "pila"]), ("cumbrera-tensa", ["farol"]), ("esquina-en-la-cumbrera", ["farol"])])
 def test_nada_del_lugar_flota_en_la_escena(preparado, escena, sin_forma):
     """La tabla de la repisa, con su olla y sus dos tazas, flotaba: sus eslingas solo las traía el motor de la eslinga de
-    andamio (24 dic)."""
+    andamio (24 dic). No mira la leña y la pila del fogón ni el farol del comedor (`sin_forma`): se midieron a mano. La leña
+    apoya su punta de afuera en la tierra y la de adentro sube a las brasas; el farol cuelga de su asa, que toca el mosquetón;
+    y entre los pedazos de la pila queda aire, hasta 2,5 d."""
     from nudos.escenas33 import dibujo as D
     l, _, cuerdas, copias = preparado(D.lugar_sin_su_nudo(escena, ""))
     assert _sueltas(l, cuerdas, copias) == ([], sin_forma)
