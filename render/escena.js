@@ -23,6 +23,9 @@ const FLECHA_RADIO = 4.6, FLECHA_PUNTA = 1.35, FLECHA_ABRE = 1.3, FLECHA_SUBE = 
 const FLECHA_DESDE = -45, FLECHA_HASTA = 278;
 // Donde se busca el nombre de un firme si junto a él no hay lugar: a qué distancias de la cuerda, cada cuánto
 // a lo largo de ella y hasta dónde, en diámetros.
+// Los nombres que se estorban (colocarNombres, `estorba`): hasta dónde llega el extremo que nombra cada uno (d), cuánto
+// tiene que separarse la línea de otro de la punta del chicote y cuánto se puede tapar de una cuerda ajena (radios).
+const EXTREMO = 12, LEJOS_DE_PUNTA = 1.5, TAPA_AJENA = 0.5, LEJOS_DEL_FIRME = 0.6;
 const OTROS_RADIOS = [2.8, 4.5, 6.5, 8.5, 10.5, 12.5], OTRO_PASO = 2.5, OTRO_MAX = 30;
 // Colores de cuerda (los de nudos/spec.py COLORES): claro, medio y oscuro de la trenza, y el
 // hilo trazador. En gris, la crema queda clara, el ámbar del resaltado medio y el azul oscuro.
@@ -696,13 +699,15 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
 
   function construirPaso(paso) {
     const grupo = new THREE.Group();
-    const tubos = [], todos = [], nombres = {}, geos = [];
+    const tubos = [], todos = [], nombres = {}, geos = [], ejes = [];
     const ejesDedos = paso.dedos ? dedos(paso.dedos, grupo) : [];
     let chicote = null;
     cuerdasDe(modelo, paso).forEach((c, n) => {
       const pts = puntos(c);
       let L = 0;
-      for (let k = 1; k < pts.length; k++) L += pts[k].distanceTo(pts[k - 1]);
+      const s = [0];   // lo andado por la cuerda hasta cada punto
+      for (let k = 1; k < pts.length; k++) s.push(L += pts[k].distanceTo(pts[k - 1]));
+      ejes.push({ desde: todos.length, s, grosor: c.grosor });
       const curva = new THREE.CatmullRomCurve3(pts, false, "centripetal");
       curva.arcLengthDivisions = Math.max(200, pts.length * 4);
       const T = Math.ceil(L / 0.08);
@@ -750,7 +755,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
         // Cada lugar lleva su punto de la cuerda, para que la línea hasta el nombre sea corta.
         const otros = (i, dir) => {
           for (const c of alrededor(pts[i], dir, OTROS_RADIOS, [90, -90, 45, -45, 135, -135])) {
-            candidatos.push(Object.assign(c, { ancla: pts[i].clone() }));
+            candidatos.push(Object.assign(c, { ancla: pts[i].clone(), i }));
           }
         };
         otros(k, t);
@@ -763,7 +768,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
             meta += OTRO_PASO;
           }
         }
-        const f = { punto: pts[k].clone(), firme: pts[k].clone(), candidatos };
+        const f = { punto: pts[k].clone(), firme: pts[k].clone(), candidatos, cuerda: n, i: k };
         f.etiqueta = f.candidatos[0];
         return f;
       };
@@ -780,6 +785,9 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
         const fin = curva.getPointAt(1), tanFin = plano(curva.getTangentAt(1));
         chicote = { punto: fin.clone(), candidatos: alrededor(fin, tanFin, [2.2, 3.2, 4.4, 5.6, 7.0], [0, 45, -45, 90, -90, 135, -135, 180]) };
         chicote.etiqueta = chicote.candidatos[0];
+        // Los que se suman si los nombres se estorban: más ángulos y más lejos.
+        Object.assign(chicote, { cuerda: n, i: pts.length - 1,
+          mas: alrededor(fin, tanFin, [2.2, 3.2, 4.4, 5.6, 7.0, 8.5, 10.5, 12.5], Array.from({ length: 24 }, (_, g) => 15 * g)) });
       }
     });
     if (chicote) nombres.chicote = chicote;
@@ -788,7 +796,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
       const punto = new THREE.Vector3(...x.p);
       return { texto: x.texto, nuevo: x.nuevo, punto, lugar: punto.clone() };
     });
-    return { grupo, tubos, pts: todos, nombres, marcas: { numeros, flecha: paso.flecha || null } };
+    return { grupo, tubos, pts: todos, ejes, nombres, marcas: { numeros, flecha: paso.flecha || null } };
   }
 
   function mostrarPaso(n) {
@@ -965,7 +973,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
       }
       if (!mejor) continue;
       n.lugar = n.punto.clone().addScaledVector(derecha, mejor.l.x).addScaledVector(arriba, mejor.l.y);
-      puestos.push({ x: mejor.q.x, y: mejor.q.y, hw, hh });
+      puestos.push({ x: mejor.q.x, y: mejor.q.y, hw, hh, marca: true });
     }
   }
 
@@ -981,7 +989,9 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
   /* Elige en pantalla dónde va cada nombre: el primer lugar, de cerca hacia afuera, donde la
      etiqueta entra completa en el escenario, fuera de las zonas reservadas, sin tapar ningún
      tramo. Si no hay ninguno, el menos tapado. Se recalcula cuando la cámara se queda quieta, no mientras se mueve, para
-     que los nombres no salten. «medidasNombres» devuelve el tamaño de cada etiqueta en px. */
+     que los nombres no salten. «medidasNombres» devuelve el tamaño de cada etiqueta en px.
+     Cada nombre se pone sin saber dónde irán los siguientes. Si al final alguno estorba a otro, buscan lugar
+     juntos (`colocarJuntos`); si ninguno estorba, se quedan donde estaban. */
   function colocarNombres() {
     if (!activo || !medidasNombres) return;
     const medidas = medidasNombres();
@@ -992,7 +1002,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
       tmp.copy(v).project(camera);
       return { x: ((tmp.x + 1) / 2) * w, y: ((1 - tmp.y) / 2) * h, z: tmp.z };
     };
-    const P = activo.pts.map(pantalla).filter((p) => p.z <= 1);
+    const eje = activo.pts.map(pantalla), P = eje.filter((p) => p.z <= 1);
     const derecha = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
     const a = pantalla(centroFit), b = pantalla(centroFit.clone().addScaledVector(derecha, RADIO * grosorMax));
     const r = Math.hypot(b.x - a.x, b.y - a.y);   // radio de la cuerda más gruesa en px
@@ -1031,7 +1041,92 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
       if (nom.firme) nom.punto = (nom.etiqueta.ancla || nom.firme).clone();
       if (mejorQ) puestos.push({ x: mejorQ.x, y: mejorQ.y, hw, hh });
     }
+    colocarJuntos({ medidas, pantalla, eje, P, r, w, h, marcas: puestos.filter((o) => o.marca) });
     pedirCuadro();
+  }
+
+  /* Si dos nombres se estorban, un lugar para todos a la vez: el chicote primero, porque su punta no se mueve, y
+     después los firmes, que pueden nombrar su cuerda más afuera. Cada uno prefiere la línea más corta que no pase por
+     encima de otra cuerda. Si no hay manera, se quedan como estaban. */
+  function colocarJuntos({ medidas, pantalla, eje, P, r, w, h, marcas }) {
+    const noms = Object.entries(activo.nombres).filter(([clave]) => medidas[clave] && medidas[clave].w)
+      .map(([clave, nom]) => ({ clave, nom, hw: medidas[clave].w / 2, hh: medidas[clave].h / 2 }));
+    if (noms.length < 2) return;
+    const puesto = (t, c) => {
+      const q = pantalla(c);
+      return { ...t, c, x: q.x, y: q.y, z: q.z, a: pantalla(c.ancla || t.nom.firme || t.nom.punto), i: c.i ?? t.nom.i };
+    };
+    const fuera = (p, o) => Math.hypot(Math.max(Math.abs(p.x - o.x) - o.hw, 0), Math.max(Math.abs(p.y - o.y) - o.hh, 0));
+    const alSegmento = (p, a, b) => {
+      const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(a.x + t * dx - p.x, a.y + t * dy - p.y);
+    };
+    const lado = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+    const cruzan = (a, b, c, d) => lado(a, b, c) * lado(a, b, d) < 0 && lado(c, d, a) * lado(c, d, b) < 0;
+    const pasaPor = (a, b, o, x) => {   // si la línea de a a b pasa por la caja de o, con x px de más
+      const X = o.hw + x, Y = o.hh + x, e = [[-X, -Y], [X, -Y], [X, Y], [-X, Y]].map(([u, v]) => ({ x: o.x + u, y: o.y + v }));
+      return [a, b].some((p) => Math.abs(p.x - o.x) < X && Math.abs(p.y - o.y) < Y) || e.some((p, k) => cruzan(a, b, p, e[(k + 1) % 4]));
+    };
+    // Si la caja de A tapa el extremo que nombra B: la cuerda a EXTREMO d o menos de su punto, o de donde entra al
+    // encuadre, y más cerca de él que del de A.
+    const tapaExtremo = (A, B, cuanto) => {
+      const { desde, s, grosor } = activo.ejes[B.nom.cuerda], radio = (r * grosor) / grosorMax, suya = A.nom.cuerda === B.nom.cuerda;
+      for (let k = 0; k < s.length; k++) {
+        const db = Math.min(Math.abs(s[k] - s[B.i]), Math.abs(s[k] - s[B.nom.i]));
+        if (db <= EXTREMO && !(suya && Math.abs(s[k] - s[A.i]) <= db) && fuera(eje[desde + k], A) < radio * (1 - cuanto)) return true;
+      }
+      return false;
+    };
+    // Con holgura (al buscar) se pide un poco más que sin ella (al mirar si algo estorba).
+    const estorba = (A, B, holgura) => {
+      const x = holgura ? 5 : 0;
+      if (Math.abs(A.x - B.x) < A.hw + B.hw + x && Math.abs(A.y - B.y) < A.hh + B.hh + x) return true;
+      if (pasaPor(A.a, A, B, x) || pasaPor(B.a, B, A, x) || cruzan(A.a, A, B.a, B)) return true;
+      const lejos = LEJOS_DE_PUNTA * (holgura ? 2 : 1) * r;
+      if ((B.clave === "chicote" && alSegmento(B.a, A.a, A) < lejos) || (A.clave === "chicote" && alSegmento(A.a, B.a, B) < lejos)) return true;
+      const cuanto = holgura ? 0 : TAPA_AJENA;
+      return tapaExtremo(A, B, cuanto) || tapaExtremo(B, A, cuanto);
+    };
+    const hoy = noms.map((t) => puesto(t, t.nom.etiqueta));
+    if (!hoy.some((A, i) => hoy.some((B, j) => j < i && estorba(A, B, false)))) return;
+
+    const u = r / (RADIO * grosorMax), punta = hoy.find((o) => o.clave === "chicote");
+    const lugares = (t) => [...t.nom.candidatos, ...(t.nom.mas || [])].map((c) => {
+      const o = puesto(t, c), x = o.hw + 3, y = o.hh + 3;
+      if (o.z > 1 || o.x - x < 0 || o.x + x > w || o.y - y < 0 || o.y + y > h) return null;
+      if (reservado.some((z) => o.x + x > z.x0 && o.x - x < z.x1 && o.y + y > z.y0 && o.y - y < z.y1)) return null;
+      if (marcas.some((m) => Math.abs(m.x - o.x) < m.hw + x && Math.abs(m.y - o.y) < m.hh + y)) return null;
+      const { s } = activo.ejes[t.nom.cuerda];
+      // El firme se nombra donde entra al encuadre, no en el nudo; y el que no estorba no se mueve porque sí.
+      o.costo = Math.hypot(o.x - o.a.x, o.y - o.a.y) / u + LEJOS_DEL_FIRME * Math.abs(s[o.i] - s[t.nom.i]) + (c === t.nom.etiqueta ? 0 : 2);
+      return o;
+    }).filter(Boolean).sort((a, b) => a.costo - b.costo).slice(0, 400).map((o) => {
+      let libre = Infinity, encima = 0;
+      for (const p of P) {
+        libre = Math.min(libre, fuera(p, o) - (p.r ?? r));
+        if (Math.hypot(p.x - o.a.x, p.y - o.a.y) > 2.2 * r && alSegmento(p, o.a, o) < r) encima++;
+      }
+      o.costo += (libre < 0 ? 12 - (4 * libre) / r : 0) + (encima ? 5 : 0);
+      if (punta && t.clave !== "chicote") {   // lejos de la punta del chicote, él y el punto de donde sale su línea
+        if (fuera(punta.a, o) < fuera(o.a, o)) o.costo += 4;
+        o.costo += Math.max(0, 8 - Math.hypot(punta.a.x - o.a.x, punta.a.y - o.a.y) / r);
+      }
+      return o;
+    }).sort((a, b) => a.costo - b.costo);
+    const orden = [...noms].sort((a, b) => (b.clave === "chicote") - (a.clave === "chicote")).map(lugares);
+    const elegir = (n, ya) => {
+      if (n === orden.length) return ya;
+      for (const o of orden[n]) {
+        if (ya.some((p) => estorba(o, p, true))) continue;
+        const todos = elegir(n + 1, [...ya, o]);
+        if (todos) return todos;
+      }
+      return null;
+    };
+    for (const o of elegir(0, []) || []) {
+      o.nom.etiqueta = o.c;
+      if (o.nom.firme) o.nom.punto = (o.c.ancla || o.nom.firme).clone();
+    }
   }
 
   function renderizar() {

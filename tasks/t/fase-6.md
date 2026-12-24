@@ -12,7 +12,7 @@ T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/l
 
 ## Para la próxima sesión
 
-1. Arreglar los nombres encimados de siete imágenes (abajo, «T13: la prueba con Blender»), en `colocarNombres` de `render/escena.js`. No usa la tarjeta.
+1. Los nombres encimados ya están arreglados (abajo, «T13: los nombres que se estorban»). Falta que Gabriel confirme la lámina, `D:/nudos/libro/prueba-3/nombres-arreglados.pdf`.
 2. Con las fichas ya sin cambios y el turno de la gestora, traer lo último de `main` y dibujar los 36 de una vez: `powershell -ExecutionPolicy Bypass -File D:\nudos\libro\dibujar-36.ps1`. Usa la tarjeta unos 31 minutos y hasta 1,8 GB de memoria; las medidas, en `D:/nudos/libro/imagenes-por-dibujar.md`. Arma también el libro.
 3. Mirar las páginas que cambiaron, contra `D:/nudos/libro/edicion-1-borrador.pdf`.
 4. Con la respuesta de la imprenta, cambiar `config/libro.yaml` y volver a armarlo. Si piden CMYK o PDF/X, hay que programarlo.
@@ -109,6 +109,18 @@ Gabriel: «Sí, las cinco», a «¿Dejo las cinco decisiones del libro como las 
 3. **La fecha** de la edición 1 es el mes en que se pida el primer ejemplar.
 4. **La edición 2** empieza cuando cambie un texto o una imagen; con el mismo archivo sigue siendo la 1, aunque se pida varias veces.
 5. **Por fuera:** quedan las 80 páginas, con tapa transparente adelante y cartón o plástico atrás.
+
+## T13: los nombres que se estorban (24 dic)
+
+- **El arreglo, general,** en `render/escena.js` (`colocarJuntos`, que llama `colocarNombres`). Los nombres se ponen como antes; solo si al final dos se estorban, buscan lugar juntos, el chicote primero. Estorbarse es taparse, que la línea de uno pase por el otro o por la punta del chicote, que se crucen las líneas, o tapar el extremo que nombra el otro. Ninguna especificación cambió.
+- **La prueba,** `tests/test_nombres.py`: mide en pantalla las 340 imágenes de los 36 nudos (unos 4 min, sin la tarjeta). Con la escena de antes falla en diez imágenes; con el arreglo, en ninguna.
+- **Eran diez y no siete.** La revisión a ojo no vio `vuelta-de-escota` paso 3 («Delgada» tapaba la mitad de «Chicote»), ni `as-de-guia` paso 4 y `amarre-diagonal` paso 1 («Chicote» tapaba el firme).
+- **Las otras 330 salen iguales:** el mismo lugar de cada nombre, línea y número. La escena que recibe Blender es la misma en las 340.
+- **En el tensor 6,** «Chicote» tapa un poco su propia cuerda: junto a la punta no hay ningún hueco donde quepa sin tapar algo, y antes tapaba el firme.
+- **Quedan como estaban,** porque tapan su propia cuerda o las vueltas del nudo y no el extremo de otro: `puno-de-mono` pasos 4 y 5; `amarre-diagonal` pasos 5 y 7, y el terminado; y `eslinga-de-andamio` por detrás.
+- **Las huellas no se mueven:** la del atado sigue en `a065faabdc5b65a0` sobre `claude/suite-24dic`, y `escena.js` no entra en ella, ni en la de los errores, «En la práctica» o las tarjetas.
+- **El visor,** en 375 × 812 (sin publicar): los nombres solo se recolocan cuando la cámara se detiene, como antes. En seis nudos girados en diez paradas, 49 recolocaciones de más de 40 px contra 50 de antes, y ninguna parada con nombres tapados (antes, 3 de 60).
+- **Pruebas:** `test_nombres.py`, `test_imprimir.py`, `test_visor.py` y `test_sitio.py` (72, sin las de Blender), y `test_libro.py` y `test_ficha.py` (32), en verde. La suite entera no se corrió.
 
 ## T13: la prueba con Blender (24 dic)
 
