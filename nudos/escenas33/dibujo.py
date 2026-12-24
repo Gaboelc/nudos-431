@@ -47,7 +47,8 @@ CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
                                            for i in (0, -1))),
             "rama-alta": (("X", -1), ("larga", -1)), "balde-en-el-poste": (("X", -1), ("firme", -1)),
             "atado-de-lena": (("X", -1), ("firme", -1)), "driza-en-la-cornamusa": (("driza", 0), ("punta", -1)),
-            "destorcedor-de-la-bandera": (("driza", 0), ("cola", -1))}
+            "destorcedor-de-la-bandera": (("driza", 0), ("cola", -1)), "lona-de-la-lena": (("X", 0), ("linea", -1)),
+            "punta-por-el-ojal": (("X", 0), ("X", -1), ("algodon", -1))}
 
 
 def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
@@ -60,15 +61,16 @@ def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
     return [t for t in ([0, i, 2], [i, j, 0], [j, T, 2]) if t[1] > t[0]]
 
 
-def malla(nombre: str, P, antes: float, carpeta: Path, estilo: str, cintas=(False, False)) -> dict:
+def malla(nombre: str, P, antes: float, carpeta: Path, estilo: str, cintas=(False, False), grosor: float = 1.0) -> dict:
     """La malla de una cuerda, como `utileria.malla_cuerda`, con la trenza contada desde `antes`: así va pegada a la cuerda
-    del nudo, aunque la línea que lleva unida se acorte. `cintas`: si lleva cinta su primera punta y la última."""
+    del nudo, aunque la línea que lleva unida se acorte. `cintas`: si lleva cinta su primera punta y la última. `grosor`: el de
+    la cuerda, en d; una más delgada que las demás lleva los nodos más juntos."""
     from ..blender import guardar_trenza, malla_trenza
     from ..trenza import ESTILOS
     from ..utileria import remuestrear
-    X = remuestrear(P, MALLA["h"])
+    X = remuestrear(P, MALLA["h"] * min(grosor, 1.0))
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))] - antes
-    m = malla_trenza(X, radio=0.5, grosor=1.0, tramos=tramos_con_cinta(len(X), MALLA["h"], cintas), s=s,
+    m = malla_trenza(X, radio=0.5 * grosor, grosor=grosor, tramos=tramos_con_cinta(len(X), MALLA["h"], cintas), s=s,
                      sub=MALLA["sub"], lados=MALLA["lados"], mosaico=ESTILOS[estilo].mosaico)
     ruta = carpeta / f"{nombre}.npz"
     guardar_trenza(m, ruta)
@@ -106,9 +108,12 @@ def lugar_sin_su_nudo(escena: str, slug: str):
 
 
 def chicotes(e, k: int, cuales) -> list[np.ndarray]:
-    """Dónde están, en el cuadro k, las puntas `cuales` (`CHICOTES`) de las cuerdas que ya se ven."""
+    """Dónde están, en el cuadro k, las puntas `cuales` (`CHICOTES`) de las cuerdas que ya se ven. Las de un cordel recién cortado
+    (`datos["cortada"]`, desde qué cuadro) no llevan cinta."""
     out = []
     for nombre, i in cuales:
+        if nombre == "X" and k >= e.datos.get("cortada", k + 1):
+            continue
         if nombre == "X":
             P = e.cuerda(k)
         else:
@@ -126,6 +131,7 @@ def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict, cuales=()) -
     out = []
     puntas = chicotes(e, k, cuales)
     estilos = e.datos.get("estilos", {})        # el de cada cuerda, si no es el de la escena
+    grosores = {"cuerda" if n == "X" else n: g for n, g in e.datos.get("grosores", {}).items()}
     for nombre, P, antes in e.piezas(k):
         if len(P) < 2:
             continue
@@ -133,7 +139,8 @@ def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict, cuales=()) -
         cintas = tuple(any(np.linalg.norm(P[i] - q) < 1e-6 for q in puntas) for i in (0, -1))
         clave = (nombre, P.tobytes(), cintas)
         if clave not in hechas:
-            hechas[clave] = malla(f"{nombre}-{k:05d}", P, antes, carpeta, estilos.get(nombre, estilo), cintas)
+            hechas[clave] = malla(f"{nombre}-{k:05d}", P, antes, carpeta, estilos.get(nombre, estilo), cintas,
+                                  grosores.get(nombre, 1.0))
         out.append(hechas[clave])
     return out
 

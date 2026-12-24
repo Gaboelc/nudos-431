@@ -280,7 +280,7 @@ def test_las_escenas_armadas_dan_su_viento():
     for escena in armadas:
         assert P.viento(escena, e).velocidad(np.zeros((2, 3)), 1.0).shape == (2, 3), escena
     with pytest.raises(ValueError, match="todavía no está armada"):
-        P.viento("lona-de-la-lena", e)
+        P.viento("tendedero-de-argollas", e)
 
 
 def _izada(baja: float, cuadros: int = 40):

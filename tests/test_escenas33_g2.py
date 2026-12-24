@@ -1,5 +1,5 @@
-"""Las escenas de «En la práctica» del grupo 2 (plan del 25 dic): la driza en la cornamusa y el destorcedor de la
-bandera, con cuerdas de mentira.
+"""Las escenas de «En la práctica» del grupo 2 (plan del 25 dic): la driza en la cornamusa, el destorcedor de la bandera, la lona
+de la leña y la punta por el ojal, con cuerdas de mentira.
 
 El atado de verdad, con el motor, se revisa al armar cada escena; aquí se cuida lo que pone la escena.
 """
@@ -9,7 +9,8 @@ from scipy.interpolate import CubicSpline
 
 from nudos import lugares as L
 from nudos import planos as PL
-from nudos.escenas33 import aguja as EA, cornamusa as EC, dibujo as DI, previa as EPv, puesto as P, redondo as RE
+from nudos.escenas33 import (aguja as EA, cornamusa as EC, dibujo as DI, fugitivo as EF, previa as EPv, puesto as P,
+                             redondo as RE, refuerzo as ER)
 
 CALLA = lambda *a: None         # noqa: E731
 
@@ -326,3 +327,261 @@ def test_el_dibujo_el_viento_y_la_previa_del_destorcedor(aguja):
     P0 = np.array([[-20.0, 0.0, 500.0]])
     assert TE.TELAS[E] == ("bandera", "aguja")
     assert np.allclose(mece33.VIENTOS[E](None).velocidad(P0, 3.0), TE.viento(E, None).velocidad(P0, 3.0))
+
+
+# --------------------------------------------------------------------------
+# El fugitivo que sostiene la lona de la leña
+# --------------------------------------------------------------------------
+def tirado(W, palo, d, cae, T, aviso=print):
+    """Lo que hace la cuerda al soltar el nudo, sin motor: nada, y al final la esquina se va hacia `cae`."""
+    n = {"cuelga": 5, "viento": 30, "tirón": 10, "cae": 20}
+    X = [W]
+    for k in range(1, 66):
+        f = max(k - 45, 0) / 20
+        w = np.linspace(0.0, 1.0, len(W))[:, None] ** 4
+        X.append(W + f * w * (np.asarray(cae) - W[-1]))
+    return {"X": X, "partes": n, "fallas": [], "medidas": {}}
+
+
+@pytest.fixture(scope="module")
+def lona():
+    l = L.lugar("lena")
+    p = next(q for _, slug, q in l.nudos if slug == "fugitivo")
+    o, T = l.objeto("poste").datos, np.asarray(p["esquina"], float)
+    M, d = EF.en_el_poste(o, 70.0, T, 5.5)
+    # El firme, el seno alrededor del poste y el chicote que cuelga; al tomar cuerda el nudo, el firme se acorta 20 d.
+    X = por([(1.6, -44, .5), (1.6, -20, .5), (1.6, -8, 1), (1, -5, 5), (0, 0, 10.5), (-1, 5, 5.5), (-1.5, 0, .5), (-3, -5, 5), (-5, -6, 6), (-20, -6.5, 6), (-40, -6.5, 6)])
+    n = len(X) - 100
+    toma = [X[round(100 * k / 60):][:n] for k in range(61)]
+    Xs = [X[:n]] * 40 + toma + [toma[-1]] * 60
+    fases = {"paso 1": (0, 10), "paso 2": (10, 40), "paso 3": (40, 100), "paso 4": (100, 130), "apretar": (130, 160)}
+    mundo = [EF.colgado(P.en_el_mundo(M, x)[::-1], np.array([*o["en"], 70.0])) for x in Xs]
+    palo = EF.Palo(tuple(o["en"]), o["r"], o["alto"])
+    pila = l.objeto("lona-pila").datos["pila"]
+    return EF.armar(mundo, fases, [], palo, d, T, np.array([-.5, -.2, .8]), EF.cae_la_esquina(pila, T), 0.2, motor=tirado, aviso=CALLA), T, pila
+
+
+def test_la_lona_tiene_las_fases_que_piden_sus_planos(lona):
+    e, _, _ = lona
+    orden = [*(f"paso {k}" for k in range(1, 5)), "apretar", "viento", "soltar"]
+    assert list(e.fases) == orden and all(e.fases[a][1] == e.fases[b][0] for a, b in zip(orden, orden[1:]))
+    assert e.fases["soltar"][1] == len(e.X) - 1 == len(e.cuerdas["linea"]["pos"]) - 1
+    for p in PL.PLANOS[EF.ESCENA]:
+        for m in p.motor:
+            assert m.de in e.fases and (m.a or m.de) in e.fases
+    assert e.fallas == []
+
+
+def test_la_amarra_apunta_a_donde_va_su_cuerda():
+    """Cuando la cuerda pasa de tirante a colgar, la amarra gira con ella: la junta no se quiebra."""
+    s = np.arange(0.0, 20.0, 0.15)[:, None]
+    van = [_dir(np.radians(a)) for a in np.r_[np.zeros(30), np.linspace(0.0, 80.0, 90), np.full(30, 80.0)]]
+    R = EF.como_tira([(s * v)[::-1] for v in van], 0.15)
+    assert np.allclose(R[0], np.eye(3)) and np.allclose(R @ np.swapaxes(R, 1, 2), np.eye(3))
+    assert max(np.degrees(np.arccos(min(1.0, float(r @ van[0] @ v)))) for r, v in zip(R, van)) < 4.0
+
+
+def _dir(a):
+    return np.array([-np.cos(a), 0.0, -np.sin(a)])
+
+
+def test_la_cuerda_de_la_lona_va_del_nudo_a_la_esquina_y_cuelga_lo_que_le_sobra(lona):
+    e, T, _ = lona
+    for k in range(0, e.fases["viento"][1], 11):
+        Q = e.cuerdas["linea"]["pos"][k]
+        Q = Q[np.isfinite(Q).all(1)]
+        assert np.allclose(Q[0], e.X[k][-1], atol=0.03), k
+        assert np.linalg.norm(Q - T, axis=1).min() < 1.2, k                    # la amarra rodea la esquina
+    baja = [float(np.nanmin(e.cuerdas["linea"]["pos"][k][:, 2])) for k in (0, 100, e.fases["apretar"][1])]
+    assert 3.0 < baja[0] < baja[1] - 5.0 and baja[1] <= baja[2] + 1.0
+
+
+def test_la_esquina_de_la_lona_esta_quieta_hasta_que_el_nudo_se_suelta(lona):
+    e, T, pila = lona
+    q = e.datos["esquina"]
+    E = np.asarray(q["pos"])
+    assert q["desde"] == e.fases["viento"][0] and len(E) == len(e.X) - q["desde"]
+    n = e.fases["viento"][1] - q["desde"]
+    assert np.allclose(E[:n + 1], T, atol=1e-3)
+    assert np.linalg.norm(E[-1] - T) > 10.0 and E[-1][2] < T[2]
+    fuera = np.abs(E[:, :2] - pila["centro"]) - np.asarray(pila["medidas"][:2]) / 2
+    assert np.all(fuera.max(1) > 0.5)                                          # nunca dentro de la pila
+
+
+def test_la_lona_solo_tira_mas_y_nunca_menos():
+    F = EF.tira_la_lona(np.array([-104.0, 27.0, 52.0]), 85.0, EF.VIENTO_S)
+    assert len(F) == round(EF.VIENTO_S * 60) + 1
+    assert np.all(np.diff(F) >= -1e-9) and F[-1] == pytest.approx(EF.TIRA) and 0.5 < F[0] < 4.0
+
+
+def test_la_punta_que_la_mano_dobla_no_cuelga():
+    F = np.array([0.0, 0.0, 70.0])
+    recta = np.linspace([80.0, 0.0, 70.0], [0.0, 0.0, 70.0], 400)
+    assert EF.colgado(recta, F)[0, 2] < 45.0 and P.quiebre(EF.colgado(recta, F))[0] < 5.0
+    s = np.linspace(0.0, 1.0, 400)[:, None]
+    doblada = np.where(s < 0.5, [[20.0, 0.0, 70.0]] + s * [[80.0, 0.0, 0.0]], [[60.0, 3.0, 70.0]] + (s - 0.5) * [[-120.0, 0.0, 0.0]])
+    C = EF.colgado(doblada, F)
+    assert np.linalg.norm(C - doblada, axis=1).max() < 4.0 and abs(C[0, 2] - 70.0) < 0.1
+
+
+def test_el_codo_de_la_ficha_se_redondea_sin_cambiar_de_largo():
+    F = np.zeros(3)
+    codo = P.remuestrear(np.array([[40.0, 12.0, 0.0], [14.0, 0.0, 0.0], [5.0, 0.0, 0.0]]), 0.2)
+    C = EF.redondo(codo, F)
+    assert P.quiebre(codo)[0] > 15.0 and P.quiebre(C)[0] < 4.0
+    assert P.largo(C) == pytest.approx(P.largo(codo), abs=1e-6)
+    assert np.allclose(C[np.linalg.norm(codo, axis=1) < 6.0], codo[np.linalg.norm(codo, axis=1) < 6.0])
+
+
+def test_el_motor_de_la_lona_tira_de_la_cuerda_y_la_mano_suelta_el_chicote():
+    """Una cuerda corta que solo pasa por delante del poste: la lona se la lleva hacia `cae` y nada la detiene."""
+    palo = EF.Palo((0.0, 0.0), 4.5, 150.0)
+    W = np.linspace([8.0, 12.0, 20.0], [8.0, -28.0, 20.0], 101)
+    q = EF.Tirada(W, palo, [0.0, -1.0, 0.0], W[-1] + [0.0, -10.0, -3.0])
+    assert q.sigue(0.1, lambda t: EF.SOSTIENE, 0.0) == 6
+    assert np.linalg.norm(q.x[-1] - W[-1]) < 0.1 and np.allclose(q._giro(), np.eye(3), atol=0.05)
+    q.sigue(0.5, lambda t: 15.0, 45.0)
+    assert len(q.out.X) == 37
+    assert 2.0 < q.lleva <= q.recorre + 1e-9 and (q.x[-1] - W[-1]) @ q.va > 1.5
+    assert not q.abraza()
+
+
+def test_el_dibujo_el_viento_y_la_previa_de_la_lona(lona):
+    from nudos import mece33
+    from nudos.telas33 import pieza as TE
+    e, T, _ = lona
+    E = EF.ESCENA
+    assert DI.ESTILO.get(E, "real") == L.LENA_ESTILO
+    assert "fugitivo" not in [n[1] for n in DI.lugar_sin_su_nudo(E, "fugitivo").nudos]
+    lin = EPv.linea(e, E)
+    assert {t for _, t in lin} == {t for p in PL.PLANOS[E] for _, t in p.camara}
+    k = len(e.X) - 1
+    assert len(DI.chicotes(e, k, DI.CHICOTES[E])) == 2
+    objetos = EPv.objetos_previa(E, e, [0, k])
+    assert [o["tipo"] for o in objetos[:2]] == ["cilindro", "caja"] and len(objetos) > 50
+    P0 = np.array([[-90.0, 60.0, 60.0]])
+    assert TE.TELAS[E] == ("lona-pila", "fugitivo")
+    assert np.allclose(mece33.VIENTOS[E](None).velocidad(P0, 3.0), TE.viento(E, None).velocidad(P0, 3.0))
+    # La tela sigue a la esquina, y la huella cambia si la esquina va por otra parte.
+    va, k0 = TE._esquina(e, e.fases["viento"][0]), e.fases["viento"][0]
+    assert np.allclose(va(0.0), T, atol=1e-3) and np.allclose(va((k - k0) / 60), e.datos["esquina"]["pos"][-1])
+
+
+# --------------------------------------------------------------------------
+# La punta con su refuerzo, que pasa por el ojal
+# --------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def punta():
+    """La escena con un cordel de mentira: una hélice en el cabo de la ficha, de radio 3, con sus dos puntas."""
+    from nudos import utileria as U
+    l = L.lugar("comedor")
+    z = l.lona
+    V, _, _ = U.toldo(z["esquinas"], z["lado"], z["n"], z["cumbrera"], z["ancho"])
+    G, N = U.punto_uv(V, z["n"], *U.uv_ojales(z["lado"])[L.OJAL_ALGODON])
+    N = N if N[2] >= 0 else -N
+    a = np.linspace(0.0, 18 * np.pi, 3000)
+    vueltas = np.column_stack([-12.5 + a / (2 * np.pi), -3.5 * np.sin(a), 4.0 + 3.5 * np.cos(a)])
+    X = P.unir(np.linspace([-25.0, 0.0, 7.5], vueltas[0], 60), vueltas, np.linspace(vueltas[-1], [5.0, 0.0, 7.5], 60))
+    h = P.largo(X) / round(P.largo(X) / 0.2)
+    X = P.remuestrear(X, h)
+    fases = {f"paso {k}": (10 * (k - 1), 10 * k) for k in range(1, 7)}
+    t = PL.TOMAS["comedor"]["algodon-cerca"]
+    e = ER.armar([X] * 61, list(np.linspace(60.0, (len(X) - 1) * h, 61)), fases, [], X[60:-60], 4.0, G, N,
+                 l.objeto("estaca").datos, U.OJAL_BORDE, t["mira"], t["pos"], h, aviso=CALLA)
+    return e, G, N, np.asarray(t["mira"], float), h
+
+
+def _fuera_del_ojal(C, G, N):
+    """La cuerda de algodón, de su punta a donde pasa por el ojal: vacía si la punta está debajo."""
+    d = np.linalg.norm(C - G, axis=1)
+    i = int(np.argmin(d))
+    return C[:i] if i > 3 else C[:0]
+
+
+def test_la_punta_tiene_las_fases_que_piden_sus_planos_y_ninguna_falla(punta):
+    e, _, _, _, _ = punta
+    assert list(e.fases) == [*(f"paso {k}" for k in range(1, 7)), "pasar"]
+    assert e.fases["pasar"] == (61, len(e.X) - 1) and len(e.cuerdas["algodon"]["pos"]) == len(e.X) == len(e.visible)
+    for p in PL.PLANOS[ER.ESCENA]:
+        for m in p.motor:
+            assert m.de in e.fases and (m.a or m.de) in e.fases
+    assert 5.5 < (e.fases["pasar"][1] - e.fases["pasar"][0]) / P.FPS < 8.0       # sus planos esperan unos 6 s
+    assert e.fallas == []
+
+
+def test_el_refuerzo_se_ata_en_la_mira_de_sus_tomas_y_a_lo_ancho_del_cuadro(punta):
+    e, _, _, mira, _ = punta
+    X = np.asarray(e.X[0])
+    assert np.linalg.norm(X.mean(0) - mira) < 1.5
+    v = mira - np.asarray(PL.TOMAS["comedor"]["algodon-cerca"]["pos"])
+    eje = X[-1] - X[0]
+    assert abs(eje @ v) / np.linalg.norm(eje) / np.linalg.norm(v) < 0.05
+    assert np.cross(v, [0.0, 0.0, 1.0]) @ eje > 0.0                              # la punta, a la derecha, como en la ficha
+
+
+def test_el_cordel_ya_esta_cortado_desde_el_primer_cuadro_de_la_toma_nueva(punta):
+    e, _, _, _, h = punta
+    n = e.fases["pasar"][0]
+    s = ER.GROSOR / 6
+    assert P.largo(e.cuerda(n)) == pytest.approx(P.largo(e.cuerda(n - 1)) - 120 * h * s, abs=0.1)
+    assert np.allclose(e.cuerdas["algodon"]["pos"][n], e.cuerdas["algodon"]["pos"][n - 1])      # y nada más se mueve
+    assert len(DI.chicotes(e, n - 1, DI.CHICOTES[ER.ESCENA])) == 3
+    assert len(DI.chicotes(e, n, DI.CHICOTES[ER.ESCENA])) == 1                   # sin cinta: solo la del nudo de la estaca
+
+
+def test_la_punta_pasa_por_el_ojal_varias_veces_y_al_final_cuelga(punta):
+    e, G, N, _, _ = punta
+    A = e.cuerdas["algodon"]["pos"]
+    arriba = np.array([(C[0] - G) @ N > 0.0 or np.linalg.norm(C[0] - G) > 6.0 for C in A[e.fases["pasar"][0]:]])
+    assert np.count_nonzero(~arriba[:-1] & arriba[1:]) == ER.PASADAS + 1
+    fin = A[-1]
+    assert np.allclose((fin[0] - fin[10]) / np.linalg.norm(fin[0] - fin[10]), [0.0, 0.0, -1.0], atol=0.02)
+    largos = [P.largo(C) for C in A]
+    assert max(largos) - min(largos) < 0.3
+    assert min(C[:, 2].min() for C in A) > 2.0                                   # nunca llega a la tierra
+
+
+def test_la_cuerda_de_algodon_no_se_mete_en_la_lona(punta):
+    e, G, N, _, _ = punta
+    f = G * [1.0, 1.0, 0.0]
+    f = f - (f @ N) * N
+    f /= np.linalg.norm(f)
+    borde = 3.5
+    for C in e.cuerdas["algodon"]["pos"][::4]:
+        Q = _fuera_del_ojal(C, G, N) - G
+        al_borde, alto = Q @ f, Q @ N
+        encima = (al_borde < borde) & (np.linalg.norm(Q, axis=1) > 2.4)
+        assert np.all(alto[encima] > ER.GROSOR / 2)
+        assert np.all(np.hypot(al_borde - borde, alto)[~encima & (np.linalg.norm(Q, axis=1) > 2.4)] > ER.GROSOR / 2)
+        # Por el aro, casi derecha: su hueco es apenas más ancho que la cuerda.
+        aro = np.abs(alto) < 0.3
+        assert np.all(np.linalg.norm(Q[aro] - alto[aro, None] * N, axis=1)[np.linalg.norm(Q[aro], axis=1) < 1.5] < 0.3)
+
+
+def test_el_refuerzo_va_pegado_a_la_punta_y_no_se_estira(punta):
+    e, _, _, _, h = punta
+    n = e.fases["pasar"][0]
+    t0 = np.linalg.norm(np.diff(e.cuerda(n), axis=0), axis=1)
+    assert np.median(t0) == pytest.approx(h * ER.GROSOR / 6, rel=0.01)
+    for k in range(n, len(e.X), 5):
+        X, C = e.cuerda(k), e.cuerdas["algodon"]["pos"][k]
+        t = np.linalg.norm(np.diff(X, axis=0), axis=1)
+        assert abs(t - t0).max() < 0.01, k
+        d = np.linalg.norm(X[::20, None] - C[None, :40], axis=2).min(1)
+        assert 0.8 < d.min() and d.max() < 0.95, k                               # sobre la cuerda, ni adentro ni en el aire
+
+
+def test_el_dibujo_y_la_previa_de_la_punta(punta, tmp_path):
+    e, _, _, _, _ = punta
+    E = ER.ESCENA
+    s = ER.GROSOR / 6
+    assert e.datos["grosores"] == {"X": s, "algodon": ER.GROSOR} and L.ALGODON == ER.GROSOR
+    assert not [n for n in DI.lugar_sin_su_nudo(E, "refuerzo-de-cabo").nudos if n[1] == "refuerzo-de-cabo"]
+    ancho = {}
+    for m in DI.cuadros_de(e, len(e.X) - 1, tmp_path, "real", {}, DI.CHICOTES[E]):
+        V = np.load(m["malla"])
+        ancho[m["nombre"].rsplit("-", 1)[0]] = (m["estilo"], V[V.files[0]].shape)
+    assert ancho["algodon"][0] == "real-claro" and ancho["cuerda"][0] == "real"
+    lin = EPv.linea(e, E)
+    assert {t for _, t in lin} == {t for p in PL.PLANOS[E] for _, t in p.camara}
+    assert len(EPv.objetos_previa(E, e, [0])) > 50

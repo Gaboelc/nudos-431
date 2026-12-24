@@ -22,6 +22,8 @@ pide al motor»), con piezas comunes:
 - `arbol`: la media llave y dos cotes en el árbol de atrás de la tienda, con el viento que cambia de lado;
 - `cornamusa`: la vuelta de cornamusa en el asta, con la bandera que sube, el viento, y la driza que se suelta y baja;
 - `aguja`: el nudo aguja en el destorcedor de la bandera, que sube y gira con el viento sin torcer la driza;
+- `fugitivo`: el fugitivo que sostiene la lona de la leña con el viento, y se suelta de un tirón;
+- `refuerzo`: la punta de la cuerda de algodón, con su refuerzo de cabo, que pasa por el ojal del toldo;
 - `al_dia`: si los cruces del atado guardado son los de la especificación de hoy; una escena no se arma si no lo son;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
 
@@ -119,6 +121,16 @@ def _aguja(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
+def _fugitivo(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .fugitivo import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
+def _refuerzo(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .refuerzo import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
 ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
            "viento-a-la-estaca": _tensor, "viento-a-la-anilla": _anilla,
            "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero,
@@ -126,7 +138,8 @@ ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linter
            "ojal-del-toldo": _ojal, "asta-de-dos-palos": _redondo,
            "rama-alta": _rama, "balde-en-el-poste": _balde,
            "atado-de-lena": _braza, "viento-al-arbol": _arbol,
-           "driza-en-la-cornamusa": _cornamusa, "destorcedor-de-la-bandera": _aguja}
+           "driza-en-la-cornamusa": _cornamusa, "destorcedor-de-la-bandera": _aguja,
+           "lona-de-la-lena": _fugitivo, "punta-por-el-ojal": _refuerzo}
 # La pieza de una escena que no se arma con el atado de su video: su carpeta de `video.carpeta_cuadros`. El video del
 # ballestrinque va con la cola en U (Gabriel, 16 dic: «Sí, apruebo»), y el perímetro que aprobó es el de antes, con la cola
 # que cuelga: se quedan las dos (22 dic). La media llave va en el árbol de la tienda, de 20 cm, con la pieza de

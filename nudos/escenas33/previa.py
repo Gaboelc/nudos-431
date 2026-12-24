@@ -142,6 +142,11 @@ LINEAS["lona-de-la-lena"] = {
     "cortes": {"viento": ((0.0, "lona-viento"), (5.0, "poste-cerca"))},      # los de sus planos
     "final": ["lona-viento", "pila-lona"],
 }
+LINEAS["punta-por-el-ojal"] = {
+    "lugar": "comedor",
+    "fases": [(("paso 1", "paso 5"), 4.0, "algodon"), ("paso 6", 1.0, "algodon-cerca"), ("pasar", 1.0, "ojal-algodon")],
+    "final": ["algodon-cerca", "algodon", "toldo-a"],
+}
 DEL_ASTA = ("asta-de-dos-palos", "driza-en-la-cornamusa", "destorcedor-de-la-bandera")       # las que llevan el asta con su bandera
 MANTA = (0.80, 0.74, 0.62)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
@@ -501,6 +506,30 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             en = np.asarray(o["en"], float)
             out.append({"tipo": "cilindro", "a": en.tolist(), "b": (en + [0.0, 0.0, o.get("alto", 6.0)]).tolist(),
                         "r": o["r"], "color": BANDERA, "matriz": np.asarray(mov)[cuadros]})
+    if escena == "punta-por-el-ojal":
+        # La estaca, la cumbrera, el aro del ojal y el toldo quieto, en palitos.
+        from .. import lugares as L
+        from .. import utileria as U
+        l = L.lugar("comedor")
+        q, z = l.objeto("estaca").datos, l.lona
+        out.append({"tipo": "cilindro", "a": list(q["a"]), "b": list(q["b"]), "r": q["r"], "color": MADERA, "matriz": quieto})
+        G, N = (np.asarray(e.datos["ojal"][k], float) for k in ("pos", "nor"))
+        u = np.cross(N, [1.0, 0.0, 0.0])
+        u /= np.linalg.norm(u)
+        g = np.linspace(0.0, 2 * math.pi, 17)
+        A = G + U.OJAL_R * (np.cos(g)[:, None] * u + np.sin(g)[:, None] * np.cross(N, u))
+        for a, b in zip(A[:-1], A[1:]):
+            out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": U.OJAL_TUBO, "color": ALAMBRE, "matriz": quieto})
+        n = z["n"]
+        V = U.toldo(z["esquinas"], z["lado"], n, z["cumbrera"], z["ancho"])[0].reshape(n, n, 3)
+        for i in range(0, n, 2):
+            for j in range(0, n, 2):
+                for a, b in (((i, j), (i + 2, j)), ((i, j), (i, j + 2))):
+                    if b[0] < n and b[1] < n:
+                        # El borde, más grueso: por ahí pasa la cuerda.
+                        canto = a[0] == b[0] in (0, n - 1) or a[1] == b[1] in (0, n - 1)
+                        out.append({"tipo": "cilindro", "a": V[a].tolist(), "b": V[b].tolist(), "r": 0.6 if canto else 0.3,
+                                    "color": LONA, "matriz": quieto})
     if escena == "lona-de-la-lena":
         # El poste, la pila y la lona como está quieta: su malla en palitos, con la esquina que se lleva el viento.
         from .. import lugares as L
