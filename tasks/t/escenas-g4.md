@@ -53,6 +53,17 @@ Los midió la sesión de las telas con el horario y la cámara del video. Quitad
 
 Los pasos 2 y 4, arreglados por el atado y aprobados por Gabriel («Sí, cámbialos», 24 dic). La pieza está en `D:/nudos/atar-33/sesion/sello-23dic/cuadros-aparte/rizo-24dic`, mientras no pase a `D:/nudos/cuadros/rizo`. La escena se armó con ella (`rizo-3.pkl`), sin fallas. La onda de la punta derecha ya no está, y en el paso 5 no se ven ondas entre los cuadros 183 y 244. En el paso 4, unos 3 cuadros de la previa, la punta izquierda se dobla en gancho para dejar pasar a la otra: viene del atado (`rizo-3-paso4.png`).
 
+## La forma nueva de la pañoleta (24 dic): espera a Gabriel
+
+Gabriel no aprobó la pañoleta: «La pañoleta se ve rara, no tiene forma de pañoleta scout». La que está en `panoleta.py` (enrollada entera, una tira doblada sobre el gancho) es la que no aprobó; no se rehace hasta que apruebe la forma nueva. La lámina: `D:/nudos/escenas-g4/panoleta-forma.png` (de frente, de lado, por detrás y de cerca del anillo), en líneas.
+
+- **La forma:** enrollada desde la orilla larga solo hasta dejar suelto un triángulo de 20 cm, con su ribete azul y el cuadro blanco sin emblema. Cuelga de una percha corta de madera (23 cm) en el gancho del palo: el cuello redondo, los dos lados en V hasta el anillo, el triángulo detrás y las dos puntas abiertas debajo.
+- **La medida:** 110 cm de orilla larga y 40 cm de alto. El escaneo solo trae la punta de atrás: de ahí salen su ángulo (107°, y con él el alto), el ribete (2,4 cm) y el cuadro blanco (12,6 cm de lado a lado), con la escala de una hoja entera de escáner. El largo no sale del escaneo: es el de una pañoleta juvenil corriente (106 cm en la guía canadiense; 120 en un cuaderno español). Gabriel lo puede medir con una cinta; es un solo número (`B`). La del tendedero de los árboles no cambia (80 × 40 cm).
+- **El anillo** es el aprobado y sube lo mismo (11 d). Con él abajo, las puntas salen 7 cm; arriba, 14,6 cm. Queda 2 cm más lejos del palo, porque el triángulo cuelga entre los dos.
+- **Medido con el anillo arriba:** nada se mete en el cordón, en el palo ni en la percha. El triángulo es una tela que cae con su peso y se queda quieta; su malla se estira hasta un 9 % en algún punto.
+- **Lo que cambia al rehacer la escena:** la V se cierra mientras el anillo sube, así que la tela de los dos lados va con él en cada cuadro; el triángulo y el cuello se quedan quietos.
+- Los guiones: `panoleta_forma.py` (la forma) y `panoleta_lamina.py <salida.png>` (la lámina, 1 min), en `D:/nudos/escenas-g4/guiones/`.
+
 ## La pañoleta y su anillo
 
 - **El anillo es el último paso de la ficha,** a la mitad: cordón de 4 mm y 2,8 cm de hueco (Gabriel, 30 nov). La tela lo llena y no lo atraviesa. Va con la cuerda clara, para que se vea sobre el rojo y el azul.
