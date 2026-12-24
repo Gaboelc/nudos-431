@@ -8,7 +8,7 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
 
 | Escena | Módulo (`nudos/escenas33/`) | Pruebas | Previa (`D:/nudos/escenas-33/g1/`) | Qué falta decidir |
 |---|---|---|---|---|
-| `cumbrera-tensa` | `cumbrera.py` | `test_escenas33_comedor.py` | `cumbrera-tensa-cotes-h/-v.mp4` | Aprobada con sus tres tomas y con los dos cotes al final (Gabriel, 24 dic: «Sí, con los cotes»). Falta que vea los cotes |
+| `cumbrera-tensa` | `cumbrera.py` | `test_escenas33_comedor.py` | `cumbrera-tensa-cotes-h/-v.mp4` | Nada: aprobada con sus tres tomas y, ya vistos, los dos cotes del final (Gabriel, 24 dic: «Apruebo») |
 | `viento-roto` | `roto.py` | `test_escenas33_roto.py` | `viento-roto-h/-v.mp4` | Nada: aprobada con sus dos tomas (Gabriel, 23 dic) |
 | `cuerda-del-toldo` | `escota.py` | `test_escenas33_escota.py` | `cuerda-del-toldo-h/-v.mp4` | Nada: aprobada con su toma vertical (Gabriel, 24 dic) |
 | `esquina-en-la-cumbrera` | `esquina.py` | `test_escenas33_esquina.py` | `esquina-en-la-cumbrera-h/-v.mp4` | Nada: aprobada con sus dos tomas verticales (Gabriel, 24 dic) |
