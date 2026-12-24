@@ -60,8 +60,10 @@ LINEAS["anillo-del-prusik"] = {
 }
 LINEAS["cuerda-en-el-gancho"] = {
     "lugar": "almacen",
-    "fases": [(("paso 1", "paso 2"), 4.0, "aduja-suelo"), ("colgar", 1.0, "aduja-cae"), ("sacar el seno", 1.0, "aduja-cae"),
-              ("deshacer", 1.0, "aduja-cae"), ("caer", 1.0, "aduja-cae")],
+    "fases": [(("paso 1", "paso 2"), 4.0, "aduja-suelo"), ("colgar", 1.0, "aduja-cerca"), ("sacar el seno", 1.5, "aduja-cerca"),
+              ("deshacer", 2.0, "aduja-cerca"), ("caer", 1.0, "aduja-cae"), ("quedar", 1.0, "cuerda-suelo")],
+    "cortes": {"deshacer": ((0.0, "aduja-cerca"), (0.9, "aduja-cae")), "caer": ((0.0, "aduja-cae"), (1.1, "cuerda-suelo"))},
+    "cortes_vertical": {"caer": ((0.0, "aduja-cae"),)},
     "final": ["cuerda-suelo", "almacen-lejos"],
 }
 LINEAS["colchoneta-enrollada"] = {
@@ -163,17 +165,18 @@ ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, 
 def linea(e, escena: str, vertical: bool = False) -> list[tuple[int, str]]:
     """El cuadro de la escena y la toma de cada cuadro de la previa. En el vertical, las tomas de `vertical` se parten en
     dos: la primera, `planos.AL_PIE` s, y la segunda, lo que queda. Una fase con `cortes` cambia de toma en esos segundos
-    de la previa."""
+    de la previa; con `cortes_vertical`, en el vertical en otros."""
     from ..planos import AL_PIE
     L = LINEAS[escena]
     en_dos = L.get("vertical", {}) if vertical else {}
+    corta = {**L.get("cortes", {}), **(L.get("cortes_vertical", {}) if vertical else {})}
     out = []
     for fase, vel, toma in L["fases"]:
         de, a = (fase, fase) if isinstance(fase, str) else fase
         f0, f1 = e.fases[de][0], e.fases[a][1]
         n = int(round((f1 - f0) / FPS / vel * FPS_PREVIA))
         una, otra = en_dos.get(toma, (toma, toma))
-        cortes = L.get("cortes", {}).get(fase) or ((0.0, una), (AL_PIE, otra))
+        cortes = corta.get(fase) or ((0.0, una), (AL_PIE, otra))
         out += [(int(round(f0 + (f1 - f0) * i / max(n, 1))), [t for s, t in cortes if s * FPS_PREVIA <= i][-1])
                 for i in range(n)]
     ultimo = len(e.X) - 1
