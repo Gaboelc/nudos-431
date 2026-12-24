@@ -45,6 +45,7 @@ DERIVA_PLANO = 1.0      # la cámara nunca se queda quieta: gira como en las pau
 ALEJA_PLANO = 0.008     # por segundo, en el logaritmo: lo que se aleja en un plano abierto
 SILENCIO = 2.5          # s sin voz al final de una prueba: se ve que el nudo no se corre
 QUIETO_MOTOR = 0.05     # d: una cuerda que se mueve menos que esto en el viento está quieta
+TERMINA_QUIETO = 0.3    # d: si en su último segundo se mueve menos que esto, la ráfaga ya terminó
 OLLAS_MIN = 3.0         # s: las ollas, una tras otra, duran más que esto (hoy caen juntas en 1,5)
 FPS_MOTOR = 60.0
 
@@ -718,7 +719,9 @@ REEL.update({
     "driza-en-la-cornamusa": _reel_33(_VIENTO, "bandera-medio", "cornamusa-cerca", "asta-entera", "viento"),
     "asta-de-dos-palos": _reel_33((Motor("izar", 2.0, espera=0.1), *_VIENTO), "asta-medio", "amarres-cerca",
                                   "asta-entera", "viento"),
-    "ojal-del-toldo": _reel_33(_VIENTO, "esquina-poste", "ojal-cerca",
+    # Con la voz de verdad, el reel con «por-que» pide 15,6 s y el viento del toldo dura 15: el toldo espera quieto antes de
+    # la primera ráfaga, y no se detiene de golpe al final (23 dic).
+    "ojal-del-toldo": _reel_33((Motor("viento", 1.0, sigue=True, espera=0.7),), "esquina-poste", "ojal-cerca",
                                "poste-lejos", "viento"),
     "farol-del-comedor": _reel_33((Motor("colgar", 1.0, espera=0.1),), "mesa-farol", "farol-cerca", "comedor-mesa"),
     "cuerda-del-toldo": _reel_33(_VIENTO, "esquina-c", "escota-cerca", "arbol-c", "viento"),
@@ -835,17 +838,36 @@ def cuando(segmentos: list, cuadro: int) -> float | None:
     return None
 
 
+def _lo_que_mueve(cuadros: list) -> float:
+    """Lo más que un punto de una cuerda se aparta de su primer cuadro, sin los que todavía no se ven."""
+    P = np.asarray(cuadros, float)
+    if not len(P):
+        return 0.0
+    d = np.abs(P - P[0])
+    return float(d[np.isfinite(d)].max(initial=0.0))
+
+
+def _se_mueve(ap: dict, ks) -> float:
+    """Lo más que se mueve en los cuadros `ks` una cuerda de la escena: la del nudo o las demás."""
+    otras = (ap.get("cuerdas") or {}).values()
+    return max(_lo_que_mueve([ap["X"][k] for k in ks]),
+               *(_lo_que_mueve([c["pos"][k - int(c["desde"])] for k in ks if 0 <= k - int(c["desde"]) < len(c["pos"])])
+                 for c in otras), 0.0)
+
+
 def falta(ap: dict, pide: str | None, hasta: float | None = None) -> bool:
     """Si al motor le falta lo que pide un plano: que el viento mueva la cuerda y dure hasta `hasta` s de
-    la fase, o que las ollas bajen una tras otra."""
+    la fase, o que las ollas bajen una tras otra. En una de los 33 puede mover otra cuerda de la escena y no la del
+    nudo, que está quieta en su anilla (la línea de la tienda, en la liberación). Y si la ráfaga termina quieta,
+    puede durar menos: lo que falta es su último cuadro, y no se ve que se detuvo."""
     if pide == "viento":
         f = fase(ap, "viento")
         if f is None:
             return True
-        X = ap["X"]
-        mueve = max(float(np.abs(np.asarray(X[k], float) - np.asarray(X[f[0]], float)).max())
-                    for k in range(f[0], f[1] + 1, 15))
-        return mueve < QUIETO_MOTOR or (hasta is not None and (f[1] - f[0]) / FPS_MOTOR < hasta - 0.5)
+        if _se_mueve(ap, range(f[0], f[1] + 1, 15)) < QUIETO_MOTOR:
+            return True
+        corto = hasta is not None and (f[1] - f[0]) / FPS_MOTOR < hasta - 0.5
+        return corto and _se_mueve(ap, range(max(f[0], f[1] - int(FPS_MOTOR)), f[1] + 1, 5)) > TERMINA_QUIETO
     if pide == "ollas":
         f = fase(ap, "ollas")
         return f is None or (f[1] - f[0]) / FPS_MOTOR < OLLAS_MIN
