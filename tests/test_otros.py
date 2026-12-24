@@ -305,6 +305,7 @@ CRUCES_MAL = [
     ("prusik", "Vueltas montadas", "", "25", ""),                               # la segunda vuelta, sobre la primera
     ("rizo", "Las puntas en lados opuestos", "", "", ""),
     ("tensor", "El nudo muy cerca del palo", "", "", ""),
+    ("tensor", "Soltar el chicote", "", "", ""),
     ("tensor-ajustable", "El remate dentro de la gaza", "", "9 10", "5 6 7 8"),
     ("vuelta-de-cornamusa", "Empezar por el cuerno cercano", "", "", ""),
     ("vuelta-de-cornamusa", "Llenarla de vueltas", "", "11 12 13 14 15 16 17 18 19 20", ""),
@@ -447,6 +448,21 @@ def test_el_nudo_del_tensor_queda_junto_al_palo(modelos):
         X = np.asarray(r.puntos, float)[:int(r.resaltado[0] / r.h)]
         return X[:, 1].min() - 0.5 - m.spec.anfitrion.radio
     assert luz(O.construida(m.spec, f)) < 1.7 and luz(m.pasos[f.paso - 1]) > 3.5
+
+
+def test_al_soltar_el_chicote_del_tensor_el_firme_se_afloja(modelos):
+    """El firme, de la punta a su primer lazo: derecho en el paso, y ondulado en el error. El chicote no llega a dar la otra
+    vuelta al palo."""
+    m = modelos("tensor")
+    f = O.formas(m.spec)["Soltar el chicote"]
+    mal, bien = O.construida(m.spec, f), m.pasos[f.paso - 1]
+
+    def onda(r):
+        X = np.asarray(r.puntos, float)
+        X = X[:int(np.argmax(X[:, 1] < 21.6))]
+        return np.ptp(X[:, 0])
+    assert onda(bien) < 0.5 and onda(mal) > 3.0
+    assert np.asarray(bien.puntos)[-1][1] > 20 > 8 > np.asarray(mal.puntos)[-1][1]
 
 
 def test_las_vueltas_del_ballestrinque_doble_van_del_otro_lado(modelos):

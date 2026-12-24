@@ -23,3 +23,13 @@ formas:
       sube-5: [[-1.65, 3], [-1.97, 4.6], [-2, 5.7], [-2.15, 6.7], [-2.55, 7.5], [-3.05, 8], [-3.7, 8.25],
                [-4.4, 8.35]]
       cola-5: [[-5.2, 8.7], [-6, 9.4], [-6.7, 10.4], [-7.2, 11.7]]
+  # Sin la mano que lo sujetaba, el chicote cae y el firme queda ondulado; en el paso bien hecho va derecho. Los cruces son los mismos.
+  - titulo: Soltar el chicote
+    paso: 6
+    trazado: [firme, anillo, bajada, sube-4, baja, vuelta-1, sube-5, suelto]
+    secuencia: "1O 6U 3U 4O 5O 1U 8U 7O 2O 3O 4U 5U 6O 2U 7U 8O"
+    resaltar: {desde: "sube-5[0]", hasta: fin}
+    segmentos:
+      firme: [[-3.2, 31.8], [-2.2, 30.6], [-1.3, 29.2], [-1.3, 27.7], [-2.4, 26.4], [-3.9, 25.4], [-4.7, 24.1], [-4.5, 22.7],
+              [-3.7, 21.6]]
+      suelto: [[-5.2, 10.9], [-6, 10.5], [-6.6, 9.7], [-6.8, 8.6], [-7.2, 7.5], [-8, 6.8], [-9, 6.7]]
