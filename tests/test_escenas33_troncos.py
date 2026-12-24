@@ -172,7 +172,8 @@ def test_la_vuelta_de_braza_abraza_el_tronco_y_sale_por_arriba(lena, apretado):
     assert T.al_tronco(W, d) > 0.45 and T.entre_cuerdas(W, A.H) > T.CERCA and P.quiebre(W)[0] < P.QUIEBRE
     x, z = W[:, 0] - d["a"][0], W[:, 2] - d["a"][2]
     assert min(-x.min(), x.max(), -z.min(), z.max()) > d["r"][0]              # le da toda la vuelta
-    assert W[-1, 1] < d["a"][1] and abs(x[-1]) < d["r"][0] / 2 and z[-1] > d["r"][0]    # y el firme pasa la testa por arriba
+    # Y el firme pasa la testa por arriba, sobre la corteza.
+    assert W[-1, 1] < d["a"][1] and np.hypot(x[-1], z[-1]) > d["r"][0] + 0.45 and z[-1] > 0.9 * d["r"][0]
 
 
 def test_la_gaza_sale_sin_mover_el_nudo(apretado):
