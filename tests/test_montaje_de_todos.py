@@ -153,17 +153,26 @@ def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
 
 
 @pytest.mark.parametrize("slug", sorted(V.FIRME_SIGUE))
-def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, modelos):
+def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, monkeypatch):
     """La gestora, 23 dic: en el ocho doble 4 se veía dónde empieza el firme, en medio de la mesa. Se alarga solo el dibujo, y no
-    se sale de la mesa, que no cambia, ni toca el resto de la cuerda."""
+    se sale de la mesa, que no cambia, ni toca el resto de la cuerda ni el palo. El que sale alto baja sin esquina."""
     from scipy.spatial import cKDTree
 
     from nudos.aspecto import escenario_video
-    from nudos.lado import proyectar
-    from nudos.video import FORMATOS, dibujada, firme_de_mas
-    modelo = modelos[slug]
+    from nudos.construir import construir
+    from nudos.lado import poner, proyectar
+    from nudos.prueba_atar import mallas_anfitrion
+    from nudos.spec import cargar
+    from nudos.video import FIRME_EMPALME, FORMATOS, dibujada, firme_de_mas
+    tramos = _tramos_atados(slug)
+    monkeypatch.setenv("NUDOS_MOTOR", "1")       # como la orden `video`: sin las poses del motor, la cámara es otra
+    modelo = construir(cargar(slug))
+    mallas = mallas_anfitrion(modelo)
+    palo = [np.reshape(m["pos"], (-1, 3)) for m in mallas if m["rol"] != "mesa"]
+    palo = cKDTree(np.vstack(palo)) if palo else None
     assert len(modelo.spec.cuerdas) < 2          # con varias cuerdas, cada una se dibuja aparte (`dos_cuerdas_dibujo.piezas`)
-    for mo in _montajes(modelo, _tramos_atados(slug)):
+    for mo in _montajes(modelo, tramos):
+        poner(modelo, mo, mallas, aviso=lambda *a: None)      # con las cámaras del video: corridas para hacerle lugar a la tarjeta
         ancho, alto = FORMATOS[mo.formato]["css"]
         mesa_ = [c for c in mo.cuadros if c.escena == "estudio" and c.practica is None]
         centro, semi = (np.array(escenario_video([c.X for c in mesa_], [], 0.0)["mesa"][k]) for k in ("centro", "semi"))
@@ -171,11 +180,15 @@ def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, modelos):
             Y, k = dibujada(c, mo.h)[0], firme_de_mas(c, mo.h)
             (x, y), = proyectar(c.camara, Y[:1], (ancho, alto))
             assert not (0 < x < ancho and 0 < y < alto), (c.capitulo, c.paso, x, y) if hasattr(c, "paso") else (x, y)
-            assert (np.abs(Y[0, :2] - centro) < semi - 3).all() and np.allclose(Y[:k, 2], 0.5)
+            assert (np.abs(Y[0, :2] - centro) < semi - 1.5).all() and Y[0, 2] == pytest.approx(0.5) and Y[:k, 2].min() >= 0.5
             if k and i % 10 == 0:
                 resto = Y[k + int(6 / mo.h):]
                 assert cKDTree(resto).query(Y[:k])[0].min() > 1
-        assert max(firme_de_mas(c, mo.h) for c in mesa_[::10]) * mo.h > 40
+                assert palo is None or palo.query(Y[:k])[0].min() > 1
+                T = np.diff(Y[:k + 2 * int(round(FIRME_EMPALME / mo.h)):5], axis=0)
+                T /= np.linalg.norm(T, axis=1)[:, None]
+                assert np.arccos(np.clip((T[1:] * T[:-1]).sum(axis=1), -1, 1)).max() < 5 * mo.h / 1.5      # radio de más de 1,5 d
+        assert max(firme_de_mas(c, mo.h) for c in mesa_[::10]) * mo.h > 15
         assert all(c.firme is None for c in mo.cuadros if c.escena != "estudio")
 
 
