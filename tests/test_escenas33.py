@@ -1439,6 +1439,18 @@ def test_la_olla_baja_al_final_y_se_llena(tripode):
     assert e.datos["agua"][b] == 0.0 and e.datos["agua"][-1] == pytest.approx(1.0)
 
 
+def test_la_olla_del_tripode_aparece_fuera_del_cuadro():
+    """Con 150 d aparecía de golpe arriba del trípode (24 dic)."""
+    from nudos import lugares as L, montaje as MO, planos as PL
+    l = L.lugar("fogon")
+    cam = PL.tomas(l, None, 16 / 9)["tripode"]          # en los reels ya está colgada
+    for nombre in ETr.COLGADO:
+        d = l.objeto(nombre).datos
+        Q = np.vstack([np.asarray(d[c], float).reshape(-1, 3) for c in ("eslabones", "puntos", "en") if c in d])
+        for q in Q[::20] + [0.0, 0.0, ETr.CUELGA_SUBE]:
+            assert MO._proyectar(cam, q, (1920, 1080))[1] < 0, nombre
+
+
 def test_la_cuerda_acostada_no_pasa_bajo_la_tierra():
     X = np.column_stack([np.linspace(0.0, 10.0, 101), np.zeros(101), np.linspace(-2.0, 6.0, 101)])
     Y = ETr.al_suelo(X, 1.0)
