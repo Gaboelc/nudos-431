@@ -86,7 +86,8 @@ ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-do
                   ("as-de-guia-espanol", 4), ("as-de-guia-espanol", 6), ("as-de-guia-espanol", 7), ("as-de-guia-espanol", 8),
                   ("mariposa-alpina", 8), ("tensor", 5), ("tensor", 6), ("tensor", 7),
                   ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4),
-                  ("vuelta-de-cornamusa", 4)}      # para su `ENCUADRE_PARTE`: el nudo entero ya va cerca
+                  ("vuelta-de-cornamusa", 4),      # para su `ENCUADRE_PARTE`: el nudo entero ya va cerca
+                  ("vuelta-de-escota", 3)}
 ENCUADRE_MARGEN = 3.0      # d
 # Los nudos de una cuerda en que el firme se dibuja más largo de lo que se ató, sobre la mesa: al atar, el firme entra al nudo
 # y su comienzo quedaba a la vista en medio de la mesa (el ocho doble 4, 9 s del video y 6 del reel; la gestora, 23 dic). Es
@@ -106,10 +107,12 @@ FIRME_BAJA = 4.0           # d, el radio con que baja el que sale alto: en la vu
 # Cuánto se acerca la toma al empezar y al terminar el paso, cuando entera (1) no se puede; 0 es la de antes. En la silla 7 y el
 # tensor 5 y 6, más cerca, la punta se salía mientras se mueve (y en la silla, la tarjeta tapaba el firme todo el paso); la
 # mariposa crecía de golpe al apretarla. En la cornamusa 4, que se cierra sin enroscarse (24 dic), la toma se arrimaba al lazo,
-# que sube menos, y lo dejaba fuera la mitad del paso: con 0,6 queda a los 58 a 55 d de antes, y el lazo cabe entero. Con el
-# formato, solo en ese.
+# que sube menos, y lo dejaba fuera la mitad del paso: con 0,6 queda a los 58 a 55 d de antes, y el lazo cabe entero. La escota 3
+# (24 dic) iba a 113 d, y el nudo se veía chico; llega a donde empieza el paso 4, con la punta a la vista por `ENCUADRE_PUNTA`.
+# Con el formato, solo en ese.
 ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (0.5, 1.0),
                   ("vuelta-de-cornamusa", 4): (0.6, 0.6),
+                  ("vuelta-de-escota", 3): (0.0, 0.5), ("vuelta-de-escota", 3, "vertical"): (0.0, 0.8),
                   ("tensor", 5): (0.0, 0.5), ("tensor", 6): (0.5, 1.0),
                   ("tensor", 5, "vertical"): (0.0, 0.0), ("tensor", 6, "vertical"): (0.25, 1.0)}
 # En las pausas, la punta de la cuerda se ve entera (Gabriel, 24 dic: «Sí, en todos»). Por nudo, paso y formato, cuánto se corre la
@@ -124,7 +127,8 @@ ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
     ("pescador", "vertical", {1: 0.35}), ("pescador-doble", "vertical", {4: 0.75}), ("presilla-de-alondra", "vertical", {4: 0.15}),
     ("rizo", "horizontal", {1: 0.75, 2: 0.6}), ("silla-de-bombero", "vertical", {3: 0.25, 4: 0.15, 5: 0.25}),
     ("tensor", "horizontal", {5: 0.2}), ("tensor", "vertical", {5: 0.5}),
-    ("vuelta-de-escota", "horizontal", {2: 0.55}), ("vuelta-de-escota", "vertical", {2: 0.8}), ("margarita", "horizontal", {1: 0.75}),
+    ("vuelta-de-escota", "horizontal", {2: 0.55, 3: 0.3}), ("vuelta-de-escota", "vertical", {2: 0.8, 3: 0.8}),
+    ("margarita", "horizontal", {1: 0.75}),
     ("vuelta-de-braza", "horizontal", {1: 0.85, 2: 0.65, 4: 0.35}), ("vuelta-de-braza", "vertical", {4: 0.4}),
 ) for paso, parte in partes.items()}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
