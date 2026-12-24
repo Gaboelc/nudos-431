@@ -1031,10 +1031,13 @@ TOMAS = {
         # sus esquinas, en la cumbrera hacia A (−265, 0) y hacia B (265, 0), hacia el poste (0, −240) y hacia el árbol C
         # (0, 240), a 1,4 m.
         # El ocho doble y el farol, sobre la mesa (en el centro).
-        "farol": {"mira": (0.0, 0.0, 138.0), "pos": (92.0, 60.0, 150.0), "alto": 1.3},
-        "farol-cerca": {"mira": (0.0, 0.0, 153.0), "pos": (28.0, 38.0, 158.0), "alto": 1.3},
+        # El atado del video tiene la gaza más larga que la copia del lugar, y su nudo queda más arriba: las dos lo miran a él
+        # (Gabriel, 24 dic).
+        "farol": {"mira": (0.0, 0.0, 148.0), "pos": (92.0, 60.0, 160.0), "alto": 1.3},
+        "farol-cerca": {"mira": (0.0, 0.0, 159.0), "pos": (35.0, 47.5, 165.25), "alto": 1.3},
         "mesa-farol": {"mira": (0.0, 0.0, 115.0), "pos": (190.0, 150.0, 150.0), "alto": 1.5},
-        "comedor-mesa": {"mira": (0.0, 0.0, 120.0), "pos": (120.0, 430.0, 190.0), "alto": 1.6},
+        # En el vertical, desde el otro lado del árbol C, que tapaba la mesa (Gabriel, 24 dic).
+        "comedor-mesa": {"mira": (0.0, 0.0, 120.0), "pos": (120.0, 430.0, 190.0), "alto": 1.6, "lado": (0.608, 0.778, 0.156)},
         # El nudo simple en el ojal de la esquina del poste. Desde arriba (Gabriel, 21 dic: de canto no se leían el lazo
         # ni los cruces), con el firme hacia arriba a la izquierda, casi como en la ficha.
         "ojal": {"mira": (3.0, -228.0, 138.0), "pos": (24.0, -210.5, 202.4), "alto": 1.3,

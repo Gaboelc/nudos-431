@@ -42,9 +42,6 @@ SUELTA = (3.6, 2.6)     # d: lo que la mano tiene corrido el farol al soltarlo, 
 FRENA = 0.11            # la parte del amortiguamiento crítico: el vaivén se acaba en unos 8 s
 CARGA_S = 0.25          # s: lo que tarda la mano en soltar
 MECE_S = 9.0            # s
-# Las tomas de cerca cortaban el nudo: el atado del video tiene la gaza más larga que la copia del lugar, y su nudo queda más
-# arriba. Cuántos d más arriba van, y a cuántas veces su distancia; el ángulo es el mismo.
-TOMAS = {"farol": (10.0, 1.0), "farol-cerca": (6.0, 1.25)}
 JUNTA = 0.12            # d: lo más que se separan la cuerda, el mosquetón y el asa donde se apoyan
 
 
@@ -201,10 +198,10 @@ def subir(de, a, vuelca, n_traer: int, n_pasa: int, n_baja: int) -> list[np.ndar
     return out
 
 
-def armar(Xs, fases: dict, fallas: list, cordel: Cordel, mosq: dict, farol: dict, mesa_z: float, camaras: dict,
+def armar(Xs, fases: dict, fallas: list, cordel: Cordel, mosq: dict, farol: dict, mesa_z: float,
           aviso=None) -> Escena33:
-    """La escena con los cuadros del atado (en la ficha, con sus fases y fallas), el cordel, el mosquetón y el farol del lugar, la
-    altura de la mesa y las tomas del horizontal (`planos.tomas`)."""
+    """La escena con los cuadros del atado (en la ficha, con sus fases y fallas), el cordel, el mosquetón y el farol del lugar, y la
+    altura de la mesa."""
     from .. import lugares as L
     a4, fin = fases["paso 4"][1], len(cordel.X) - 1
     arriba = np.asarray(mosq["puntos"], float)[0]                           # lo más alto del mosquetón en el lugar
@@ -289,11 +286,7 @@ def armar(Xs, fases: dict, fallas: list, cordel: Cordel, mosq: dict, farol: dict
                "entre": [round(entre[0], 3), entre[1]], "juntas": {a: [round(x, 3) for x in b] for a, b in juntas.items()},
                "quiebres": peor, "mece": [round(float(np.abs(np.degrees(x)).max()), 2) for x in (A, B)],
                "dura": {f: round((b - a) / P.FPS, 1) for f, (a, b) in out.items()}}
-    sigue = {}
-    for toma, (sube_, veces) in TOMAS.items():
-        pos, mira = (np.asarray(camaras[toma][k], float) for k in ("pos", "target"))
-        sigue[toma] = np.tile(np.r_[mira + veces * (pos - mira) + sube_ * Z, mira + sube_ * Z], (F, 1))
-    return Escena33(X, out, fallas, medidas, {}, {"mosqueton": Mm, "farol": Mf}, {"mosqueton": mosq, "farol": farol, "sigue": sigue})
+    return Escena33(X, out, fallas, medidas, {}, {"mosqueton": Mm, "farol": Mf}, {"mosqueton": mosq, "farol": farol})
 
 
 def arco_del_asa(farol: dict) -> np.ndarray:
@@ -319,7 +312,6 @@ def apoyado(cuerdas, barras, Ms, junto: float) -> tuple[float, float]:
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     """La escena del ocho doble con los tramos del atado del video (`video.atar`)."""
     from .. import lugares as L
-    from .. import planos as PL
     l = L.lugar("comedor")
     h = float(modelo.pasos[-1].h)
     Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), h)
@@ -328,4 +320,4 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     C = next(c for c in l.cuerdas if c.nombre == "cumbrera").puntos
     cordel = Cordel(Xs, p["gaza"], p["giro"], C, p["x"], lona["z"] + lona["r"] - 0.55)
     return armar(Xs, fases, fallas, cordel, l.objeto("mosqueton").datos, l.objeto("farol").datos,
-                 float(l.objeto("taza-1").datos["en"][2]), PL.tomas(l, None, 16 / 9), aviso)
+                 float(l.objeto("taza-1").datos["en"][2]), aviso)
