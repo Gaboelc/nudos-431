@@ -92,8 +92,11 @@ class PiezaCerrada(PiezaLona):
         return aire_en_cuerpo(self.lona.normales(X), self.lona.area_m2, V, W, rho, self.cn, self.ct, self.capa)
 
 
-def ya_sopla(campo: Campo) -> Campo:
-    """El mismo viento, que ya soplaba mucho antes del primer cuadro."""
+def ya_sopla(campo):
+    """El mismo viento, que ya soplaba mucho antes del primer cuadro. El que cambia de lado (`escenas33.viento.Gira`, en el nudo
+    aguja) empieza a girar en su fase, como el destorcedor de la escena; antes sopla de frente."""
+    if hasattr(campo, "angulo"):
+        return type(campo)(ya_sopla(campo.campo), lambda t: campo.angulo(max(t, 0.0)))
     return replace(campo, desde=-1000.0)
 
 

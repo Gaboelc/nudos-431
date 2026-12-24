@@ -328,6 +328,17 @@ def test_la_bandera_movida_por_el_motor_no_toca_el_suelo_al_izarla(monkeypatch, 
     assert np.array_equal(p["movimientos"]["bandera"][0], np.eye(4))
 
 
+@pytest.mark.parametrize("escena", [s for s, (objeto, _) in P.TELAS.items() if objeto == "bandera"])
+def test_la_bandera_vuela_con_el_viento_de_cada_una_de_sus_escenas(escena):
+    """El del nudo aguja cambia de lado y no es un `Campo`: su bandera no se podía mover (24 dic)."""
+    campo, Q = P.viento(escena, None), np.array([[-20.0, 0.0, 500.0]])
+    aire = S.ya_sopla(campo)
+    assert np.linalg.norm(aire.velocidad(Q, -3.0)) > 1.0
+    assert np.allclose(aire.velocidad(Q, 5.0), campo.velocidad(Q, 5.0))
+    p = P.mover(escena, _izada(_lo_mas_abajo()), CALLA, n=(17, 13), previo=0.2)
+    assert len(p["X"]) == 40 and np.isfinite(p["X"]).all()
+
+
 def test_una_bandera_en_el_suelo_no_se_guarda(monkeypatch, tmp_path):
     d = L.lugar("asta").objeto("bandera").datos
     V = np.asarray(L.malla_bandera(d)["V"], float)
