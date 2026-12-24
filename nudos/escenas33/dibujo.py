@@ -153,12 +153,16 @@ def la_colchoneta():
 
 
 def la_panoleta() -> list:
-    """El gancho del palo de la entrada y la pañoleta enrollada que cuelga de él (su malla la trae la escena, `panoleta_de`)."""
+    """La percha en el gancho del palo de la entrada, y la pañoleta torcida que cuelga de ella (su malla la trae la escena,
+    `panoleta_de`)."""
     from .. import lugares as L
     from . import panoleta as PN
     ancho, alto, color = PN.prenda()
-    return [L.Objeto("gancho-panoleta", "gancho", {"puntos": PN.gancho_en_la_tienda().tolist(), "r": PN.ALAMBRE}),
-            L.Objeto("panoleta", "panoleta-enrollada", {"ancho": ancho, "alto": alto, "color": list(color), "ribete": list(L.RIBETE)})]
+    return [*(L.Objeto(f"{n}-panoleta", "percha" if n == "madera" else "gancho", {"puntos": Q.tolist(), "r": r})
+              for n, (Q, r) in PN.percha_en_la_tienda().items()),
+            L.Objeto("panoleta", "panoleta-enrollada",
+                     {"ancho": ancho, "alto": alto, "color": list(color), "ribete": list(L.RIBETE), "ribete_ancho": PN.RIBETE,
+                      "cuadro": [list(q) for q in PN.CUADRO]})]
 
 
 def chicotes(e, k: int, cuales) -> list[np.ndarray]:

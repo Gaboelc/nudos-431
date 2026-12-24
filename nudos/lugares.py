@@ -59,8 +59,9 @@ TIPOS = {
     "asa": "asa de alambre de acero (la del balde): un barrido",
     "saco": "saco de manta de 30 × 45 cm, lleno y cerrado arriba; su boca fruncida, un cilindro",
     "colchoneta": "colchoneta de espuma de 60 × 15 cm, enrollada y acostada en la tierra: una malla de numpy, sin choque",
-    "panoleta-enrollada": "la pañoleta de la ropa, enrollada y colgada de un gancho por el medio de su cuello: la malla la trae su "
-                          "escena en cada cuadro (nudos/escenas33/panoleta.py), sin choque",
+    "panoleta-enrollada": "la pañoleta torcida, colgada de una percha como iría en el cuello: la malla la trae su escena en cada "
+                          "cuadro (nudos/escenas33/panoleta.py), sin choque",
+    "percha": "percha de madera de 23 cm, donde cuelga la pañoleta torcida: un barrido, sin choque",
     "tienda": "tienda canadiense de lona caqui (2,2 × 1,8 m y 1,5 m de alto), con la puerta recogida: una malla de numpy, "
               "sin choque",
     "estaca": "estaca de 2,4 cm clavada, inclinada contra lo que tira de ella, con la cabeza aplastada: un cilindro",

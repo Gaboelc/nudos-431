@@ -135,6 +135,13 @@ def _curva() -> tuple[float, float]:
     return R, math.asin(PERCHA / R)
 
 
+def _doblado(P, veces: int = 3) -> np.ndarray:
+    """Un alambre con sus dobleces redondos: en cada vuelta se corta cada esquina."""
+    for _ in range(veces):
+        P = np.vstack([P[:1], np.stack([0.75 * P[:-1] + 0.25 * P[1:], 0.25 * P[:-1] + 0.75 * P[1:]], axis=1).reshape(-1, 3), P[-1:]])
+    return P
+
+
 def percha(palo: dict) -> dict:
     """La percha y su gancho, cada uno con la línea de su centro y su radio: la madera, el alambre que la cuelga y el gancho del palo."""
     x, y = donde(palo)
@@ -147,18 +154,13 @@ def percha(palo: dict) -> dict:
                           [x + 0.5, y, PERCHA_ALTO + 5.6], [x + 0.2, y, z - 2.9]],
                          np.column_stack([np.full(18, x + 0.2), y + 1.7 * np.sin(u), z - 1.15 - 1.7 * np.cos(u)])])
     gancho = np.array([[palo["a"][0] + palo["r"] - 0.5, y, z], [x + 1.0, y, z], [x + 1.6, y, z + 0.4], [x + 1.8, y, z + 1.1]])
-    return {"madera": (madera, MADERA - 0.25), "alambre": (alambre, 0.24), "gancho": (gancho, ALAMBRE)}
+    return {"madera": (madera, MADERA - 0.25), "alambre": (_doblado(alambre), 0.24), "gancho": (_doblado(gancho), ALAMBRE)}
 
 
 def percha_en_la_tienda() -> dict:
     """La percha en el palo de la entrada."""
     from .. import lugares as L
     return percha(L.lugar("tienda").objeto("palo-adelante").datos)
-
-
-def gancho_en_la_tienda() -> np.ndarray:
-    """El gancho del palo de la entrada, para `dibujo`: la percha todavía no se dibuja con luz (`tasks/t/escenas-g4.md`)."""
-    return percha_en_la_tienda()["gancho"][0]
 
 
 def prenda() -> tuple[float, float, tuple]:

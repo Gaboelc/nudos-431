@@ -137,7 +137,7 @@ def test_el_dibujo_pone_la_panoleta_y_quita_la_linterna(escena, tmp_path):
     l = DI.lugar_sin_su_nudo(N.ESCENA, "cabeza-de-turco")
     nombres = {o.nombre: o for o in l.objetos}
     assert "linterna" not in nombres and not any(n[0] == "presilla" for n in l.nudos)
-    assert all(nombres[n].tipo in L.TIPOS for n in ("panoleta", "gancho-panoleta"))
+    assert all(nombres[n].tipo in L.TIPOS for n in ("panoleta", "madera-panoleta", "alambre-panoleta", "gancho-panoleta"))
     assert {o.nombre for o in L.lugar("tienda").objetos} >= {"linterna"} and "panoleta" not in {o.nombre for o in L.lugar("tienda").objetos}
     json.dumps([o.datos for o in l.objetos if "panoleta" in o.nombre])
     json.dumps(escena.datos)
