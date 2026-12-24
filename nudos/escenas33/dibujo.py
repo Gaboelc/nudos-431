@@ -26,7 +26,7 @@ from .previa import FPS_PREVIA, camaras, linea
 # tendedero, claras (Gabriel, 23 dic: «Claras las dos»).
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema", "viento-a-la-estaca": "crema",
           "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "driza-en-la-roldana": "crema",
-          "tendedero-largo": "real-claro"}
+          "tendedero-largo": "real-claro", "tendedero-de-argollas": "real-claro"}
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
 MALLA = {"h": 0.2, "sub": 3, "lados": 64}
@@ -45,7 +45,7 @@ CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
             "asta-de-dos-palos": (*_DOS, *((c, i) for c in ("amarre-2", "viento-1", "viento-2", "viento-3", "driza")
                                            for i in (0, -1))),
             "rama-alta": (("X", -1), ("larga", -1)), "balde-en-el-poste": (("X", -1), ("firme", -1)),
-            "atado-de-lena": (("X", -1), ("firme", -1))}
+            "atado-de-lena": (("X", -1), ("firme", -1)), "tendedero-de-argollas": (("nudo-a", 0), ("nudo-b", 0))}
 
 
 def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:

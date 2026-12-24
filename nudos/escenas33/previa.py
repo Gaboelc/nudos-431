@@ -44,6 +44,14 @@ LINEAS = {
         "final_con": "viento",      # la lona se ve moverse en todo el plano (Gabriel, 21 dic)
     },
 }
+LINEAS["tendedero-de-argollas"] = {
+    "lugar": "arboles",
+    "fases": [(("paso 1", "paso 7"), 4.0, "mariposa"), ("apretar", 1.0, "mariposa-cerca"), ("las otras argollas", 4.0, "argollas"),
+              ("tensar el tendedero", 2.0, "argollas"), ("colgar", 1.0, "carga"), ("viento", 1.0, "carga")],
+    "cortes": {"viento": ((0.0, "carga"), (3.0, "farol-viento"), (6.0, "mariposa-viento"), (9.0, "tendedero-a"),
+                          (13.0, "tendedero-b"))},      # los de sus planos
+    "final": [],
+}
 LINEAS["colchoneta-enrollada"] = {
     "lugar": "tienda",
     "fases": [(("paso 1", "paso 5"), 4.0, "colchoneta"), ("apretar", 1.0, "colchoneta-arriba"),
@@ -347,6 +355,8 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             T[:3, 3] = c
             out.append({"tipo": "caja", "centro": [0.0, 0.0, 0.0], "medio": medio, "color": color,
                         "matriz": np.asarray([np.asarray(mov)[k] @ T @ G for k in cuadros])})
+    if escena == "tendedero-de-argollas":
+        out += _argollas(e, cuadros, quieto)
     if escena == "driza-en-la-roldana":
         # El asta (sus dos palos), la roldana y la cornamusa. La driza va sola: la bandera ya está guardada.
         from .. import lugares as L
@@ -495,6 +505,53 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
                             "color": MADERA, "matriz": quieto})
         out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [137.5, 112.5, 90.0], "color": LONA,
                     "matriz": quieto})
+    return out
+
+
+def _argollas(e, cuadros: list[int], quieto) -> list[dict]:
+    """Los árboles A y B, y lo que cuelga de cada mariposa, que se mueve: su gancho en S en palitos, y la bolsa, la taza y el farol en
+    cilindros de su tamaño."""
+    from .. import lugares as L
+    from .. import utileria as U
+    l = L.lugar("arboles")
+    p = next(q for nombre, slug, q in l.nudos if slug == "mariposa-alpina")
+    METAL = (0.30, 0.31, 0.33)
+    out = []
+    for nombre in p["arboles"]:
+        T = U.Tronco(l.objeto(nombre).datos)
+        x, y = (float(v) for v in T.eje(p["alto"]))
+        r = min(float(T.radio(a, p["alto"])) for a in np.linspace(0.0, 2 * np.pi, 72))
+        out.append({"tipo": "cilindro", "a": [x, y, 0.0], "b": [x, y, 400.0], "r": r, "color": MADERA, "matriz": quieto})
+
+    def barra(nombre, a, b, r, color):
+        out.append({"tipo": "cilindro", "a": list(map(float, a)), "b": list(map(float, b)), "r": float(r), "color": color,
+                    "matriz": np.asarray(e.movimientos[nombre])[cuadros]})
+    for k, q in enumerate(p["argollas"], 1):
+        g = l.objeto(f"gancho-{k}").datos
+        Q = np.asarray(g["puntos"], float)[::6]
+        for a, b in zip(Q[:-1], Q[1:]):
+            barra(f"gancho-{k}", a, b, g["r"], METAL)
+        W = Q[np.argmin(Q[:, 2])]
+        o = l.objeto(q["que"]).datos
+        if q["que"] == "bolsa":
+            en = np.asarray(o["en"], float)
+            perfil = np.asarray(o["perfil"], float)
+            for (r0, z0), (r1, z1) in zip(perfil[:-1], perfil[1:]):
+                if z1 - z0 > 0.2:
+                    barra("bolsa", en + [0, 0, z0], en + [0, 0, z1], (r0 + r1) / 2, LONA)
+            barra("bolsa", en + [0, 0, o["boca"][0]], W, 0.4, LONA)
+        elif q["que"] == "taza":
+            M, r = np.asarray(o["matriz"], float), o["r"]
+            barra("taza", M[:3, 3], M[:3, 3] + 2.1 * r * M[:3, 2], r, ESPUMA)
+        else:
+            asa = np.asarray(o["asa"], float)
+            barra("farol", [asa[0], asa[1], o["pie"]], [asa[0], asa[1], o["pie"] + 5.0], 7.5, METAL)
+            barra("farol", [asa[0], asa[1], o["pie"] + 5.0], [asa[0], asa[1], o["pie"] + 20.0], 5.0, (0.85, 0.80, 0.55))
+            barra("farol", [asa[0], asa[1], o["pie"] + 20.0], [asa[0], asa[1], asa[2] - 5.0], 4.0, METAL)
+            f = np.linspace(0.0, np.pi, 9)
+            A = asa + np.column_stack([L.FAROL_ASA * np.cos(f), 0 * f, L.FAROL_ASA * (np.sin(f) - 1)])
+            for a, b in zip(A[:-1], A[1:]):
+                barra("farol", a, b, 0.25, METAL)
     return out
 
 
