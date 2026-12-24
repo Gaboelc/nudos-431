@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 24 dic de 2026, 08:52. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 24 dic de 2026, 09:13. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5. Los tres pilotos están terminados y en el sitio. De los otros 33, los lugares y los planos están en `main`; ahora se termina de atar cada nudo y de armar su escena de «En la práctica», y después vienen las previas enteras y los 4K.
 
@@ -11,6 +11,7 @@ Al 24 dic de 2026, 08:52. Lo edita solo la gestora, y al cerrar lo pone al día,
 - **PARA MOSTRARLE A GABRIEL AL VOLVER** (24 dic, 08:19), ya revisado por la gestora:
   - **Previas cortas con la mesa grande,** en `D:/nudos/atar-33/sesion/sello-23dic/previas/`: `tensor-ajustable-24dic-previa-corta.mp4`, `fugitivo-24dic-previa-corta.mp4` y `vuelta-de-escota-24dic-previa-corta.mp4`; la de la cornamusa se repite con otra cámara, porque la tarjeta tapaba el lazo del paso 4. Recomiendo aprobarlas.
   - **Hojas con luz,** en `D:/nudos/escenas-33/luz/<nudo>/hoja.png`: ballestrinque doble, constrictor, diagonal, ocho y presilla, bien. En `D:/nudos/escenas-g4/luz/anillo-del-prusik/hoja.png`, bien; el tendedero de argollas, el primer cuadro muy bien (08:49).
+  - **Los tres amarres flojos, ya atados:** `D:/nudos/prusik/amarres/videos-tres-amarres/` (redondo, trípode y diagonal, 11 a 14 s cada uno) y sus láminas en `D:/nudos/prusik/amarres/laminas-definitivas/`. El error se entiende. En el redondo y el trípode, los ahorcados del bien hecho se levantan en arco y parecen flojos: el prusik prueba uno más apretado en el redondo, para que Gabriel compare. En el diagonal, el bien hecho va quieto.
   - **La cuerda oscura que se pierde en la sombra:** el simple y el puño de mono van con la cuerda crema (`D:/nudos/escenas-33/luz/lamina-cuerda-y-sol.png`, la B; la tomó la gestora). La colchoneta (de cerca) se prueba con el sol girado. El sol es el mismo para todas las escenas de un lugar: si gusta girado, recomiendo girarlo solo en esas escenas.
 - **LA FILA DE LOS 4K:** amarre cuadrado, ballestrinque y as de guía, en ese orden. Revisada entera el 24 dic, 05:17: los tres, listos, ya con el arreglo del corte del as de guía. La lanza Gabriel con `D:/nudos/4k/fila.ps1`. El ensayo del grupo 2 terminó bien (sus 13 comprobaciones, y mirado en cuadros por la gestora); el código está en `claude/as-de-guia-corte` (19c786c3). Al integrarla con `claude/escenas-g2`, se quita `as-de-guia` de `YA_VISTOS`, en `tests/test_saltos.py`.
 - **EL COMANDO DEL AS DE GUÍA NO USA `main`:** la fila llama a `D:/nudos/escenas-g2/corte-asg/4k-as-de-guia.ps1`, que dibuja 487 cuadros con su propio código fijo (el corte de 2:35 y el prusik de 2:41) y copia lo demás del 4K aprobado. El de `D:/nudos/prusik/` ya no se usa.
