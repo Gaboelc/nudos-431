@@ -108,11 +108,11 @@ FIRME_BAJA = 4.0           # d, el radio con que baja el que sale alto: en la vu
 # tensor 5 y 6, más cerca, la punta se salía mientras se mueve (y en la silla, la tarjeta tapaba el firme todo el paso); la
 # mariposa crecía de golpe al apretarla. En la cornamusa 4, que se cierra sin enroscarse (24 dic), la toma se arrimaba al lazo,
 # que sube menos, y lo dejaba fuera la mitad del paso: con 0,6 queda a los 58 a 55 d de antes, y el lazo cabe entero. La escota 3
-# (24 dic) iba a 113 d, y el nudo se veía chico; llega a donde empieza el paso 4, con la punta a la vista por `ENCUADRE_PUNTA`.
+# (24 dic) iba a 113 d, y el nudo se veía chico; empieza ahí, donde cabe la tarjeta, y llega a 58, donde empieza el paso 4.
 # Con el formato, solo en ese.
 ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (0.5, 1.0),
                   ("vuelta-de-cornamusa", 4): (0.6, 0.6),
-                  ("vuelta-de-escota", 3): (0.0, 0.5), ("vuelta-de-escota", 3, "vertical"): (0.0, 0.8),
+                  ("vuelta-de-escota", 3): (0.0, 0.7),
                   ("tensor", 5): (0.0, 0.5), ("tensor", 6): (0.5, 1.0),
                   ("tensor", 5, "vertical"): (0.0, 0.0), ("tensor", 6, "vertical"): (0.25, 1.0)}
 # En las pausas, la punta de la cuerda se ve entera (Gabriel, 24 dic: «Sí, en todos»). Por nudo, paso y formato, cuánto se corre la
@@ -129,7 +129,7 @@ ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
     ("pescador", "vertical", {1: 0.35}), ("pescador-doble", "vertical", {4: 0.75}), ("presilla-de-alondra", "vertical", {4: 0.15}),
     ("rizo", "horizontal", {1: 0.75, 2: 0.6}), ("silla-de-bombero", "vertical", {3: 0.25, 4: 0.15, 5: 0.25}),
     ("tensor", "horizontal", {5: 0.2}), ("tensor", "vertical", {5: 0.5}),
-    ("vuelta-de-escota", "horizontal", {2: 0.55, 3: 0.3}), ("vuelta-de-escota", "vertical", {2: 0.8, 3: 0.8}),
+    ("vuelta-de-escota", "horizontal", {2: 0.55, 3: 0.3}), ("vuelta-de-escota", "vertical", {2: 0.8, 3: 0.3}),
     ("margarita", "horizontal", {1: 0.75}),
     ("vuelta-de-braza", "horizontal", {1: 0.85, 2: 0.65, 4: 0.35}), ("vuelta-de-braza", "vertical", {4: 0.4}),
 ) for paso, parte in partes.items()}
@@ -932,19 +932,22 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
                 for a, b in firmes_sujetos(pb):
                     for x in Xs:
                         x[a:b] = pb.X[a:b]
+
+            def lo_de(sB):
+                """Lo que cuenta en las dos pausas y mientras se mueve, si la toma empieza en el cruce sB."""
+                ia, ib = _nudo_del_video(pa, sB), _nudo_del_video(pb, sB)
+                i0, i1 = min(ia[0], ib[0]), max(ia[1], ib[1])
+                return (np.vstack([pa.X[ia[0]:ia[1] + 1], pb.X[ib[0]:ib[1] + 1]]),
+                        np.vstack([np.asarray(x)[i0:i1 + 1] for x in Xs[::10]]))
+
             sB = _sigma_primer_cruce(pb)
+            if (spec.slug, n) in ENCUADRE_CERCA:        # la toma de antes, también si el paso no tiene cruces propios
+                enteros[n] = _con_minimo(np.vstack(lo_de(sB)))
             cerca = spec.slug in ENCUADRE_CERCA or (spec.slug, n) in ENCUADRE_CERCA
             if sB is None and cerca:
                 sB = next((x for k in sorted(P) if k > pb.n and (x := _sigma_primer_cruce(P[k])) is not None),
                           None)
-            ia = _nudo_del_video(pa, sB)
-            ib = _nudo_del_video(pb, sB)
-            i0, i1 = min(ia[0], ib[0]), max(ia[1], ib[1])
-            partes = [pa.X[ia[0]:ia[1] + 1], pb.X[ib[0]:ib[1] + 1]]
-            pausas = np.vstack(partes)
-            mov = np.vstack([np.asarray(x)[i0:i1 + 1] for x in Xs[::10]])
-            if (spec.slug, n) in ENCUADRE_CERCA:
-                enteros[n] = _con_minimo(np.vstack([pausas, mov]))
+            pausas, mov = lo_de(sB)
             if cerca:
                 lo, hi = pausas[:, :2].min(axis=0) - ENCUADRE_MARGEN, pausas[:, :2].max(axis=0) + ENCUADRE_MARGEN
                 mov = mov[np.all((mov[:, :2] >= lo) & (mov[:, :2] <= hi), axis=1)]
