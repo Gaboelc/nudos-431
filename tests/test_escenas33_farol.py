@@ -121,3 +121,41 @@ def test_de_lejos_en_el_vertical_el_arbol_no_tapa_la_mesa(comedor, farol):
     assert not ((q > 0) & (q < 1)).all(axis=1).any()
     q = _en_el_cuadro(comedor, "comedor-mesa", [farol.datos["farol"]["asa"], [0.0, 0.0, 78.0]], asp, area)
     assert ((q > 0.05) & (q < 0.95)).all()
+
+
+@pytest.fixture(scope="module")
+def lona(comedor):
+    """Los triángulos del toldo puesto del lugar."""
+    from nudos.utileria import toldo
+    z = comedor.lona
+    X, caras, _ = toldo(z["esquinas"], z["lado"], z["n"], z["cumbrera"], z["ancho"])
+    F = np.asarray(caras)
+    return X[np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]])]
+
+
+def _tapados(ojo, Q, T) -> np.ndarray:
+    """Cuáles de los puntos Q quedan detrás de los triángulos T, vistos desde `ojo`."""
+    a, e1, e2 = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    w, out = ojo - a, []
+    g = np.cross(w, e1)
+    for d in np.asarray(Q, float) - ojo:
+        h = np.cross(d, e2)
+        det = (e1 * h).sum(1)
+        det = np.where(np.abs(det) < 1e-12, np.nan, det)
+        u, v, t = (w * h).sum(1) / det, (g @ d) / det, (e2 * g).sum(1) / det
+        out.append(((u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0) & (t < 1)).any())
+    return np.array(out)
+
+
+@pytest.mark.parametrize("asp, area", FORMATOS)
+def test_el_toldo_no_tapa_el_nudo_ni_el_farol(farol, comedor, lona, asp, area):
+    """Los tapaba al colgarlo y de lejos: la previa en líneas no dibuja el toldo (24 dic). También mientras la cámara se aleja."""
+    X = farol.X[-1]
+    X = X[np.isfinite(X).all(axis=1)]
+    asa = np.asarray(farol.datos["farol"]["asa"], float)
+    Q = np.vstack([X[(X[:, 2] > 144.0) & (X[:, 2] < 172.0)][::20], asa - np.outer(np.linspace(4.0, 34.0, 6), [0.0, 0.0, 1.0])])
+    t = PL.tomas(comedor, None, asp, area)
+    de, a = (np.asarray(t[n]["pos"], float) for n in ("farol", "comedor-mesa"))
+    ojos = [np.asarray(t["mesa-farol"]["pos"], float), a, *([de + (a - de) * s for s in np.linspace(0.0, 1.0, 7)] if area is None else [])]
+    for ojo in ojos:
+        assert not _tapados(ojo, Q, lona).any(), ojo.round()

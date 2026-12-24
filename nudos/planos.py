@@ -1135,9 +1135,10 @@ TOMAS = {
         # (Gabriel, 24 dic).
         "farol": {"mira": (0.0, 0.0, 148.0), "pos": (92.0, 60.0, 160.0), "alto": 1.3},
         "farol-cerca": {"mira": (0.0, 0.0, 159.0), "pos": (35.0, 47.5, 165.25), "alto": 1.3},
-        "mesa-farol": {"mira": (0.0, 0.0, 115.0), "pos": (190.0, 150.0, 150.0), "alto": 1.5},
-        # En el vertical, desde el otro lado del árbol C, que tapaba la mesa (Gabriel, 24 dic).
-        "comedor-mesa": {"mira": (0.0, 0.0, 120.0), "pos": (120.0, 430.0, 190.0), "alto": 1.6, "lado": (0.608, 0.778, 0.156)},
+        # «mesa-farol» y «comedor-mesa», desde el lado del árbol B y más abajo: desde el del árbol C, la lona tapaba el nudo al
+        # colgar el farol, y el nudo y el farol de lejos (24 dic; propuesta, falta que Gabriel la vea).
+        "mesa-farol": {"mira": (0.0, 0.0, 122.0), "pos": (226.0, 82.0, 130.0), "alto": 1.5},
+        "comedor-mesa": {"mira": (0.0, 0.0, 122.0), "pos": (437.0, 125.0, 132.0), "alto": 1.6, "lado": (0.94, 0.342, 0.03)},
         # El nudo simple en el ojal de la esquina del poste. Desde arriba (Gabriel, 21 dic: de canto no se leían el lazo
         # ni los cruces), con el firme hacia arriba a la izquierda, casi como en la ficha.
         "ojal": {"mira": (3.0, -228.0, 138.0), "pos": (24.0, -210.5, 202.4), "alto": 1.3,
