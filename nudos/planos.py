@@ -457,9 +457,10 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True),),
               ((0.0, "tensor-b"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("paso 5", 3.0),), ((0.0, "tensor-b-cerca"),), minimo=5.0, cola=0.4),
-        Plano("tensar", (Voz("uso"),),
-              (Motor("paso 6", 1.0, con=("uso", 1, 0)), Motor("viento", 1.0, con=("uso", 2, 0), sigue=True, espera=0.0)),
-              ((0.0, "cumbrera-b"),), minimo=6.0, sigue=True, pide="viento"),
+        # «Sopla el viento» espera a que terminen los dos cotes, que la voz no nombra.
+        Plano("tensar", (Voz("uso", 0), Voz("uso", 1), Voz("uso", 2, con="viento")),
+              (Motor("paso 6", 1.0, con=("uso", 1, 0)), Motor("viento", 1.0, sigue=True, espera=0.0)),
+              ((0.0, "cumbrera-b"),), minimo=14.9, sigue=True, pide="viento"),
         Plano("tensor-en-el-viento", (), (), ((0.0, "tensor-b-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "cumbrera-b"), (1.0, "toldo-b")), minimo=6.0, cola=FIN_CAPITULO,
               pide="viento"),

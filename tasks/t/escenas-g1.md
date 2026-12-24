@@ -35,7 +35,7 @@ En la rama `claude/escenas-juntas`, desde `claude/escenas-33-sigue` (`ca92983c`)
 - **Alrededor de una sola cuerda,** la que vuelve al seno, a 42 d del árbol: ahí se ven en `tensor-b-cerca`, también en vertical. Los cruces son los de la ficha, vistos desde la cámara, pero en espejo: aquí el chicote llega por arriba de la cuerda.
 - **Solo se mueve el chicote** mientras se atan: el nudo, las líneas, las vueltas y la cumbrera quedan quietos.
 - **La toma «tensar»** pasa de 9,1 a unos 15 s. Al terminar, el plano siguiente ya es `tensor-b-cerca`, 4 s: no hay que tocar `planos.py` para verlos de cerca.
-- **La voz se adelanta:** «Sopla el viento» se dice a los 24,8 s y el viento llega a los 34 (antes de los cotes, a los 28,5). Se arregla en `planos.py`, sin tocar el texto: en «tensar», `(Voz("uso", 0), Voz("uso", 1), Voz("uso", 2, con="viento"))`. Falta que se decida.
+- **«Sopla el viento» espera al viento** (Gabriel, 24 dic: «Sí, que espere»): en «tensar», `Voz("uso", 2, con="viento")`. Se dice a los 35,6 s y el viento llega a los 35,4; antes se decía a los 25,8. La voz calla casi 10 s mientras se atan los cotes, y la escena dura 1 s más. Los reels no dicen esa frase.
 - La copia del tensor de las demás escenas (`utileria.TensorEnArbol`) sigue sin cotes.
 - **La pieza y las previas con los cotes:** `cumbrera-tensa-cotes.pkl` (3841 cuadros, 0 fallas), `-h.mp4` y `-v.mp4`. La pieza se armó por el camino del video (`escenas33.aplicacion`), con la corrida del motor de `tensar` ya guardada, que los cotes no cambian; es idéntica a la de las previas. Las `cumbrera-tensa.*` son las de antes, sin cotes.
 

@@ -171,7 +171,8 @@ def _prusik(mueve: bool = True) -> dict:
 
 
 def _tensor(mueve: bool = True) -> dict:
-    return _viento_desde(_pasos(6), 720, mueve)
+    """El paso 6 dura unos 13 s: la cumbrera sube y se atan los dos cotes."""
+    return _viento_desde({**_pasos(5), "paso 6": [600, 1380]}, 1380, mueve)
 
 
 def _fugitivo(mueve: bool = True) -> dict:
@@ -1000,7 +1001,11 @@ def test_en_el_tensor_la_cumbrera_sube_y_sopla_cuando_la_voz_lo_dice():
     s = _segmentos(hp)
     assert s["paso 5"][1][3] <= 3.0 and s["paso 6"][1][3] == 1.0
     assert s["paso 6"][0] >= _palabra(hp, "Tiras del chicote,") - PL.CON_LA_VOZ - 1e-3
-    assert s["viento"][0] >= _palabra(hp, "Sopla el viento,") - PL.CON_LA_VOZ - 1e-3
+    # La voz no nombra los cotes: calla hasta que terminan, y su frase empieza con el viento.
+    assert s["viento"][0] <= _palabra(hp, "Sopla el viento,") <= s["viento"][0] + 0.3
+    # Los reels no la dicen: llevan solo «para» y, si cabe, «por-que».
+    for reel in (_reel("tensor", _tensor(), 20.0), _reel("tensor", _tensor(), 5.0, t0=25.0)):
+        assert "Sopla" not in " ".join(L.texto for _, _, L in reel.frases)
 
 
 def test_el_de_liberacion_rapida_aguanta_y_despues_se_suelta_con_el_tiron():
