@@ -258,12 +258,13 @@ def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cu
     assert hp.planos[0].desde == pytest.approx(CORTE)
     assert all(a.hasta == pytest.approx(b.desde) and a.hasta > a.desde for a, b in zip(hp.planos, hp.planos[1:]))
     assert hp.planos[-1].hasta == pytest.approx(hp.fin)
-    # Cada fase termina en su plano; solo siguen en el siguiente el viento, la carga de la repisa y lo que se corta a ver de
-    # lejos mientras cae o baja: la cuerda de la lona y la bandera de la cornamusa.
-    siguen = {"viento", "taza-2", "caer la cuerda"} | ({"bajar"} if slug == "vuelta-de-cornamusa" else set())
+    # Cada fase termina en su plano; solo siguen en el siguiente el viento, la carga de la repisa y la cuerda de la lona, que
+    # se corta a verla mientras cae. La bandera de la cornamusa, solo de «soltar» a «baja», donde termina de bajar.
     for t, s in hp.segmentos:
         e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta - 1e-6)
-        assert s[0] in siguen or t + PL.dura(s) <= e.hasta + 1e-6, s
+        if (slug, e.clave, s[0]) == ("vuelta-de-cornamusa", "soltar", "bajar"):
+            e = _plano(hp, "baja")
+        assert s[0] in ("viento", "taza-2", "caer la cuerda") or t + PL.dura(s) <= e.hasta + 1e-6, s
 
 
 @pytest.mark.parametrize("slug", CON_PLANOS)
@@ -528,7 +529,8 @@ def test_en_el_vertical_la_toma_se_aleja_y_lo_que_mira_sube_al_medio_de_su_area(
     for nombre, t in PL.TOMAS["comedor"].items():
         d = [np.linalg.norm(np.subtract(c[nombre]["pos"], c[nombre]["target"])) for c in (h, v)]
         assert d[1] == pytest.approx(d[0] * t["alto"])
-        _, y = MO._proyectar(v[nombre], np.asarray(h[nombre]["target"]), (1080, 1920))
+        # Lo que mira: en las que en el vertical miran a otro punto, ese.
+        _, y = MO._proyectar(v[nombre], np.asarray(t.get("angosto", h[nombre]["target"]), float), (1080, 1920))
         assert y / 1920 == pytest.approx(0.42, abs=0.02), nombre
 
 
@@ -880,8 +882,10 @@ def test_en_los_33_se_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real(slug)
     claves = [e.clave for e in hp.planos]
     assert claves[1] == "por-que" and len(claves) == len(set(claves))
     uso = next(t + MO._fin_palabras(L) for t, c, L in hp.frases if c == "aplicacion-uso")
-    # El cierre de la cornamusa va en dos planos: la vuelta que se suelta y, de lejos, la bandera que baja.
-    prueba = hp.planos[-3 if slug == "vuelta-de-cornamusa" else -2]
+    # El final va en el último plano; el de la cornamusa, en dos: la vuelta que se suelta y, de lejos, la bandera que baja.
+    final = ["soltar", "baja"] if slug == "vuelta-de-cornamusa" else claves[-1:]
+    assert claves[-len(final):] == final
+    prueba = hp.planos[-len(final) - 1]
     assert prueba.clave not in ("atar", "por-que") and prueba.hasta >= uso + 2.0 - 1e-3
     assert all(t >= prueba.hasta for t, c, _ in hp.frases if c == "aplicacion-cierre")
     assert hp.planos[-1].hasta - hp.planos[-1].desde >= 3.0
