@@ -475,3 +475,22 @@ def test_la_hoja_dice_lo_que_falta(tmp_path, monkeypatch):
     monkeypatch.setattr("nudos.spec.cargar", lambda slug: spec)
     pagina = G.hoja("eslinga-de-andamio").read_text(encoding="utf-8")
     assert "Le falta para el video" in pagina and "falta «video.cierre»" in pagina
+
+
+def test_la_tarjeta_del_tripode_dice_menos_que_su_ficha_y_nada_mas_cambia(modelo_amarre_tripode):
+    """Gabriel, 24 dic: el paso 7 del trípode dice solo «Termina el ballestrinque» en el video y en el reel, con su voz; la
+    ficha, el visor y la voz del video siguen explicando cómo abrir las patas."""
+    import inspect
+    from nudos import exportar, ficha, montaje
+    from nudos import SPECS
+    largo, corto = "Termina el ballestrinque y abre las patas", "Termina el ballestrinque"
+    s = modelo_amarre_tripode.spec
+    assert s.pasos[6].titulo == largo and f">{largo}<" in ficha.html_ficha(modelo_amarre_tripode)
+    assert "titulo_en_video" not in inspect.getsource(ficha) + inspect.getsource(exportar)
+    video, rl = ({p.clave: p for p in f(s)} for f in (G.partes, G.reel))
+    assert video["paso-7"].tarjeta["titulo"] == rl["paso-7"].tarjeta["titulo"] == corto and rl["paso-7"].voz == corto + "."
+    assert video["paso-7"].voz == s.pasos[6].voz and "abre la del medio" in s.pasos[6].voz
+    # Las dos tarjetas de paso del montaje, la del video y la del reel, salen de ahí.
+    assert inspect.getsource(montaje).count('"total": total, "titulo": G.titulo_en_video(spec, p.n)') == 2
+    otros = [(t.slug, p.n) for t in map(cargar, sorted(SPECS.glob("*.yaml"))) for p in t.pasos if G.titulo_en_video(t, p.n) != p.titulo]
+    assert otros == [("amarre-tripode", 7)] == list(G.TITULO_EN_VIDEO)

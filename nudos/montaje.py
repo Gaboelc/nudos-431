@@ -1233,7 +1233,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         decir(f"paso-{p.n}", p.voz)
         hasta = (pasos[k + 1].voz - TARJETA_ANTES - ENTRE_TARJETAS) if k + 1 < len(pasos) else p.fin - 0.3
         tarjeta({"tipo": "paso", "desde": round(p.voz - TARJETA_ANTES, 3), "hasta": round(hasta, 3), "n": p.n,
-                 "total": total, "titulo": spec.pasos[p.n - 1].titulo})
+                 "total": total, "titulo": G.titulo_en_video(spec, p.n)})
     plano("pasos", "estudio", "pasos", t0)
     if pasos[-1].corta:
         plano("pasos", "estudio", "corte", pasos[-1].entra)
@@ -2685,7 +2685,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         decir(f"paso-{p.n}", p.voz)
         hasta = (pasos[k + 1].voz - TARJETA_ANTES - ENTRE_TARJETAS) if k + 1 < len(pasos) else p.fin - 0.3
         tarjetas.append({"tipo": "paso", "desde": round(p.voz - TARJETA_ANTES, 3), "hasta": round(hasta, 3), "n": p.n,
-                         "total": total, "titulo": spec.pasos[p.n - 1].titulo})
+                         "total": total, "titulo": G.titulo_en_video(spec, p.n)})
         eventos.append(Evento("tarjeta", round(p.voz - TARJETA_ANTES + CLIC, 4), X_TARJETA_VERTICAL))
     plano("pasos", "estudio", "pasos", t0)
     if pasos[-1].corta:
