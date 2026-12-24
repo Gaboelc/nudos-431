@@ -278,7 +278,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
               ((0.0, "arbol"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "arbol-cerca"),), minimo=5.0, cola=0.4),
-        Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "arbol-viento"),), minimo=3.0, sigue=True, pide="viento"),
+        # «La tienda se mueve, la cuerda cambia de dirección» espera a que el viento cambie de lado (`arbol.CAMBIA`).
+        Plano("rafaga", (Voz("uso", 0), Voz("uso", 1, con=("viento", 3.4))), _VIENTO, ((0.0, "arbol-viento"),), minimo=3.0,
+              sigue=True, pide="viento"),
         # De los 3 a los 12 s de viento: la línea se corre para un lado y, a los 11 s, da su tirón más grande para el otro.
         Plano("arbol-en-el-viento", (), (), ((0.0, "arbol-rafaga"),), minimo=9.0, silencio=SILENCIO, pide="viento"),
         Plano("lejos", (), (), ((0.0, "arbol-lejos"),), minimo=3.0, aleja=ALEJA_PLANO, pide="viento"),
