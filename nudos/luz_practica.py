@@ -58,15 +58,21 @@ def factores(brillo: np.ndarray, k: float) -> np.ndarray:
     return 1.0 + (ganancia(brillo, k) - 1.0) * lejos_del_sol(brillo)
 
 
-# Los nudos de los 33 que se atan acostados en la tierra, fuera de la mesa: por lugar, su sitio en planta (nudos/pasto.CUBRE
-# cubre su cuerda en todos los pasos), hacia dónde mira la cámara y desde dónde, en el horizontal y en el vertical. Sin esto, las
+# Los nudos de los 33 que se atan acostados en la tierra, fuera de la mesa. Por lugar, sus nudos, y de cada uno: su sitio en
+# planta (nudos/pasto.CUBRE cubre su cuerda en todos los pasos), hacia dónde mira la cámara y desde dónde. Sin esto, las
 # matas les crecían delante y el suelo de cerca se quedaba sin césped fino. Van aquí porque nudos/pasto.py y nudos/escenas.py
 # están en la huella de los pilotos, y por lugar, no por lote: un video se dibuja en pedazos y el pasto es el mismo en todos.
 ACOSTADAS_33 = {
-    "asta": (((158.0, -279.0),), (158.0, -273.7), ((128.1, -290.9, 47.6), (135.6, -286.6, 36.6), (119.2, -296.1, 60.9), (121.1, -295.0, 58.1))),
-    "fogon": (((-62.0, 326.0), (-64.0, 342.0)), (-59.5, 335.5), ((-113.1, 356.0, 37.7), (-98.6, 339.5, 26.2), (-129.1, 362.1, 49.8), (-116.9, 339.3, 42.1))),
-    # El arnés: con luz, una hoja seca tapaba medio nudo (24 dic).
-    "lena": (((130.0, -282.0),), (130.0, -282.5), ((85.0, -300.0, 40.0), (100.0, -292.0, 22.0), (71.5, -305.2, 51.4), (91.0, -294.8, 28.0))),
+    "asta": ((((158.0, -279.0),), (158.0, -273.7), ((128.1, -290.9, 47.6), (135.6, -286.6, 36.6), (119.2, -296.1, 60.9), (121.1, -295.0, 58.1))),),
+    "fogon": ((((-62.0, 326.0), (-64.0, 342.0)), (-59.5, 335.5), ((-113.1, 356.0, 37.7), (-98.6, 339.5, 26.2), (-129.1, 362.1, 49.8), (-116.9, 339.3, 42.1))),),
+    "lena": (
+        # El arnés: con luz, una hoja seca tapaba medio nudo (24 dic).
+        (((130.0, -282.0),), (130.0, -282.5), ((85.0, -300.0, 40.0), (100.0, -292.0, 22.0), (71.5, -305.2, 51.4), (91.0, -294.8, 28.0))),
+        # La vuelta de braza: una brizna borrosa tapaba el borde de abajo del nudo (24 dic). Las cámaras, al empezar y al
+        # terminar la toma, porque derivan.
+        (((51.0, 150.0), (47.0, 172.0)), (51.4, 150.3), ((-12.1, 110.2, 47.4), (-8.2, 104.6, 47.4), (20.0, 130.0, 25.0),
+                                                         (21.1, 128.4, 25.0), (-18.5, 129.4, 43.2), (-17.6, 127.9, 43.2))),
+    ),
 }
 ANCHO = 29.0                  # grados: la mitad de lo que ve una cámara a lo ancho, como en nudos/escenas.MIRAN
 
@@ -75,6 +81,6 @@ def despejar(clave: str, acostadas: dict, miran: dict) -> None:
     """Suma a las tablas del pasto (nudos/pasto.ACOSTADAS y nudos/escenas.MIRAN) los nudos acostados de un lugar de los 33."""
     if clave not in ACOSTADAS_33 or clave in acostadas:
         return
-    sitios, (mx, my), camaras = ACOSTADAS_33[clave]
-    acostadas[clave] = tuple((x, y, camaras) for x, y in sitios)
-    miran[clave] = [*miran[clave], *((x, y, z, math.degrees(math.atan2(my - y, mx - x)), ANCHO) for x, y, z in camaras)]
+    acostadas[clave] = tuple((x, y, camaras) for sitios, _, camaras in ACOSTADAS_33[clave] for x, y in sitios)
+    miran[clave] = [*miran[clave], *((x, y, z, math.degrees(math.atan2(my - y, mx - x)), ANCHO)
+                                     for _, (mx, my), camaras in ACOSTADAS_33[clave] for x, y, z in camaras)]
