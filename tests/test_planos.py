@@ -1122,6 +1122,25 @@ def test_en_el_vertical_el_tendedero_termina_con_sus_dos_arboles_y_sus_tres_carg
             assert 0.05 < x / 1080 < 0.95 and 0.22 < y / 1920 < 0.62, (q["que"], x, y)
 
 
+def test_la_colchoneta_termina_entera_junto_a_su_tienda():
+    """De lejos, aprobada por Gabriel (24 dic): la colchoneta y la entrada, del suelo a la cumbrera, enteras en los dos
+    formatos. Es solo suya: la linterna y la pañoleta siguen en «entrada»."""
+    from nudos import lugares as L
+    from nudos.escenas33 import colchoneta as C
+    lugar = _de_los_33("tienda")
+    p = lugar.objeto("palo-adelante").datos
+    puntos = [np.asarray(p["a"], float), np.asarray(p["b"], float) - [0.0, 0.0, L.ESPIGA]]
+    puntos += [np.array([C.EN[0] + dx, C.EN[1] + dy, z]) for dx in (-27, 27) for dy in (-27, 27) for z in (0.0, 18.0)]
+    for asp, tam, area in ((16 / 9, (1920, 1080), None), (9 / 16, (1080, 1920), (0.05, 0.22, 0.95, 0.62))):
+        T = PL.tomas(lugar, None, asp, area)["colchoneta-lejos"]
+        q = np.array([MO._proyectar(T, x, tam) for x in puntos]) / tam
+        assert 0.02 < q.min() and q.max() < 0.98, (asp, q.min(axis=0), q.max(axis=0))
+    usa = {e: {t for v in (PL.PLANOS[e], *PL.REEL[e]) for x in v for _, t in x.camara} for e in
+           ("colchoneta-enrollada", "linterna-en-la-entrada", "anillo-de-panoleta")}
+    assert "entrada" not in usa["colchoneta-enrollada"]
+    assert all("entrada" in usa[e] and "colchoneta-lejos" not in usa[e] for e in ("linterna-en-la-entrada", "anillo-de-panoleta"))
+
+
 def test_un_nudo_de_los_33_va_en_su_lugar():
     assert PL.lugar_de(cargar("margarita")).clave == "arboles"
     assert PL.lugar_de(cargar("as-de-guia")).clave == "comedor"
@@ -1162,7 +1181,7 @@ CERCA = {
                "pescador": ("pescador", "pescador-cerca", "viento-roto"),
                "media-llave-y-dos-cotes": ("arbol", "arbol-cerca", "arbol-rafaga", "arbol-viento"),
                "presilla-de-alondra": ("palo", "palo-cerca", "linterna"),
-               "rizo": ("colchoneta", "colchoneta-arriba"),
+               "rizo": ("colchoneta", "colchoneta-arriba", "colchoneta-lejos"),
                "cabeza-de-turco": ("panoleta", "anillo-a", "anillo-b", "anillo-c")},
     "asta": {"ocho": ("ocho", "ocho-cerca"), "nudo-aguja": ("aguja", "aguja-cerca"),
              "vuelta-de-cornamusa": ("cornamusa", "cornamusa-cerca"),

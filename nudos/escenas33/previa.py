@@ -55,7 +55,7 @@ LINEAS["tendedero-de-argollas"] = {
 LINEAS["anillo-del-prusik"] = {
     "lugar": "comedor",
     "fases": [(("paso 1", "paso 6"), 4.0, "anillo"), ("apretar", 1.0, "anillo-cerca"), ("viento", 1.0, "esquina-a")],
-    "cortes": {"viento": ((0.0, "esquina-a"), (3.0, "anillo-cerca"), (7.0, "esquina-a"), (9.0, "toldo-a"))},
+    "cortes": {"viento": ((0.0, "esquina-a"), (3.0, "anillo-viento"), (7.0, "esquina-a"), (9.0, "toldo-a"))},
     "final": [],
 }
 LINEAS["cuerda-en-el-gancho"] = {
@@ -70,7 +70,7 @@ LINEAS["colchoneta-enrollada"] = {
     "lugar": "tienda",
     "fases": [(("paso 1", "paso 5"), 4.0, "colchoneta"), ("apretar", 1.0, "colchoneta-arriba"),
               ("empujar", 1.0, "colchoneta")],
-    "final": ["colchoneta-arriba", "entrada"],
+    "final": ["colchoneta-arriba", "colchoneta-lejos"],
 }
 LINEAS["anillo-de-panoleta"] = {
     "lugar": "tienda",
