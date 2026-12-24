@@ -12,7 +12,7 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **El tronco levantado, la toma en que sube, en horizontal** (24 dic; `D:/nudos/escenas-33/g3/salidas/tomas-levantado-h.png`): la escena ya está aprobada, pero al empezar a subir la punta del tronco queda fuera del cuadro; la propuesta baja un poco la cámara y se ve entero. Recomendación: la propuesta.
+- **«Sopla el viento», en la cumbrera tensa** (24 dic): la voz lo dice unos 9 s antes de que llegue el viento, mientras se hacen los cotes. Se arregla sin tocar el texto. Recomendación: que espere al viento.
 - **Un cambio chico en el tendedero de argollas** (24 dic; `D:/nudos/escenas-g4/cargas-entran-h.png` y `-v.png`): la taza y el farol entran desde un lado, porque en los reels aparecían de la nada; en el horizontal suben un poco inclinados. Recomendación: sí.
 - **La forma de la pañoleta, en la escena de la cabeza de turco** (24 dic): no aprobó la de hoy («no tiene forma de pañoleta scout»). El grupo 4 prepara una lámina con el cuello abierto, el triángulo de atrás y las dos puntas bajo el anillo. Espera la lámina.
 - **La punta a la vista cuando la cámara se aleja más de un 30 %** (24 dic; `D:/nudos/atar-33/sesion/sello-23dic/puntas-aguja.png`, `mas30-video-1.png`, `mas30-video-2.png` y `mas30-reel-*-hoja.png`; la tabla, en `puntas-tabla.md`). Son 28 pausas. Recomendación: alejarla solo en las pausas 1 y 2 del nudo aguja, y dejar como hoy la silla de bombero, el tensor, el fugitivo, la media llave, el pescador doble, el rizo, la braza y la mariposa, porque el nudo quedaría muy chico.
