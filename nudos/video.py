@@ -115,6 +115,7 @@ ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
     ("pescador", "vertical", {1: 0.35}), ("pescador-doble", "vertical", {4: 0.75}), ("presilla-de-alondra", "vertical", {4: 0.15}),
     ("rizo", "horizontal", {1: 0.75, 2: 0.6}), ("silla-de-bombero", "vertical", {3: 0.25, 4: 0.15, 5: 0.25}),
     ("tensor", "horizontal", {5: 0.2}), ("tensor", "vertical", {5: 0.5}),
+    ("vuelta-de-escota", "horizontal", {2: 0.55}), ("vuelta-de-escota", "vertical", {2: 0.8}), ("margarita", "horizontal", {1: 0.75}),
     ("vuelta-de-braza", "horizontal", {1: 0.85, 2: 0.65, 4: 0.35}), ("vuelta-de-braza", "vertical", {4: 0.4}),
 ) for paso, parte in partes.items()}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
@@ -1023,6 +1024,8 @@ def lo_atado(P: dict, k: int, X, plantilla: bool) -> np.ndarray:
         return cuerda_visible(X, p.h, getattr(p, "visible", None))[0] if k in P else np.asarray(X, float)
     s = next((x for m in sorted(P) if m >= p.n and (x := _sigma_primer_cruce(P[m])) is not None), None)
     a, b = _nudo_del_video(p, s)
+    if a >= b:          # el primer cruce que viene queda más allá de la punta de este paso (la margarita, 1)
+        a, b = p.tramo_ficha()
     return np.asarray(X, float)[a:b + 1]
 
 
