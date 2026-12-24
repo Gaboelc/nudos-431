@@ -306,6 +306,17 @@ def _frase(texto: str, dos_puntos: bool = False) -> str:
     return frase if frase[-1:] in ".!?" else frase + "."
 
 
+# El título de un paso que en la ficha dice más de lo que cabe en el video (Gabriel, 24 dic: la tarjeta del trípode dice
+# solo «Termina el ballestrinque», y su ficha sigue igual). Va aquí y no en la especificación, como `montaje.CORRECTO`.
+TITULO_EN_VIDEO = {("amarre-tripode", 7): "Termina el ballestrinque"}
+
+
+def titulo_en_video(spec, n: int) -> str:
+    """El título del paso `n` en las tarjetas del video y del reel, y en la voz del reel: el de `TITULO_EN_VIDEO` o el
+    de su ficha."""
+    return TITULO_EN_VIDEO.get((spec.slug, n)) or spec.pasos[n - 1].titulo
+
+
 def _de_la_ficha(p, total: int) -> str:
     return f"Paso {p.n} de {total}. {p.titulo.rstrip('.')}. {' '.join(p.texto.split())}"
 
@@ -325,7 +336,7 @@ def partes(spec) -> list[Parte]:
                          {"tipo": "materiales", "texto": spec.materiales or ""}, MARGEN["materiales"]))
     for p in spec.pasos:
         out.append(Parte("pasos", f"paso-{p.n}", p.voz or _de_la_ficha(p, total),
-                         {"tipo": "paso", "n": p.n, "total": total, "titulo": p.titulo}, MARGEN["pasos"],
+                         {"tipo": "paso", "n": p.n, "total": total, "titulo": titulo_en_video(spec, p.n)}, MARGEN["pasos"],
                          falta=not p.voz))
     for i, r in enumerate(v.verificacion, 1):
         out.append(Parte("verificacion", f"revisa-{i}", r.voz,
@@ -390,8 +401,8 @@ def reel(spec, por_que: bool | None = None) -> list[Parte]:
     out.append(Parte("apertura", "gancho", gancho, {"tipo": "nombre", "nombre": spec.nombre},
                      MARGEN_REEL["apertura"]))
     for p in spec.pasos:
-        out.append(Parte("pasos", f"paso-{p.n}", p.titulo.rstrip(".") + ".",
-                         {"tipo": "paso", "n": p.n, "total": total, "titulo": p.titulo}, MARGEN_REEL["pasos"]))
+        out.append(Parte("pasos", f"paso-{p.n}", titulo_en_video(spec, p.n).rstrip(".") + ".",
+                         {"tipo": "paso", "n": p.n, "total": total, "titulo": titulo_en_video(spec, p.n)}, MARGEN_REEL["pasos"]))
     if spec.error is not None:
         t = spec.error.titulo.rstrip(".")
         out.append(Parte("errores", "error", f"El error más común: {t[:1].lower()}{t[1:]}.",
