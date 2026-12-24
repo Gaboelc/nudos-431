@@ -12,11 +12,10 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **El tendedero con la margarita, tenso** (23 dic, en líneas, revisado): `D:/nudos/escenas-33/lineas/tendedero-h.mp4` y `D:/nudos/escenas-33/lineas/tendedero-v.mp4`. Recomendación: aprobarlo.
 - **El toldo del comedor, con la cuerda jalada desde el poste** (23 dic, en líneas, revisado): `D:/nudos/escenas-33/lineas/toldo-h.mp4`; y en vertical, ¿la cámara de hoy o la propuesta, donde se ve el poste? `D:/nudos/escenas-33/lineas/toldo-v-hoy-y-propuesta.mp4`. Recomendación: la propuesta.
 - **La luz de la apertura del ballestrinque, con el sol de lado** (23 dic): `D:/nudos/escenas-33/lamina-5-sol.png`. **Espera** a que las escenas digan si se puede cambiar solo la apertura.
-- **El borrador del libro completo** (23 dic, 80 páginas): `D:/nudos/libro/edicion-1-borrador.pdf`. Se le muestra cuando la sesión termine de revisar las páginas y traiga su lista de decisiones; faltan imágenes nuevas de una docena de nudos.
-- **Correr el 4K del as de guía con el prusik corregido** (23 dic, listo; lo lanzó a las 21:04 y no dibujó nada: pedía 12 GB libres y había 11,6; lo corre luego, mejor antes de dormir y con Brave y Spotify cerrados. Nada depende de él, salvo borrar `ensayo-corte`): `powershell -ExecutionPolicy Bypass -File D:\nudos\prusik\4k-as-de-guia.ps1`. Unos 25 minutos; se corta con Ctrl+C y sigue donde quedó. Cambia solo de 2:41 a 2:47. La prueba de 8 cuadros salió bien (el prusik viejo, igual al 4K aprobado). El video nuevo queda en `D:/nudos/prusik/4k-cumbrera/as-de-guia-4k-prusik-corregido.mp4`; el aprobado no se toca. Al terminar, preguntarle si el de antes ya está en YouTube.
+- **Las cinco decisiones del libro** (23 dic; `D:/nudos/libro/decisiones.md`, con recomendación en cada una): qué imágenes dibujar, el colofón, la fecha, cuándo pasa a edición 2 y las tapas. El borrador, revisado página por página: `D:/nudos/libro/edicion-1-borrador.pdf` (80 páginas). Faltan imágenes nuevas de 13 nudos.
+- **Lanzar la fila de los 4K esta noche** (23 dic): el as de guía y el amarre cuadrado, listos (cerca de 1 h 30). `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. Pide 12 GB libres: que avise antes, para parar lo de las sesiones. Al terminar el as de guía, preguntarle si el anterior ya está en YouTube.
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
 - **Los videos en 4K, nudo por nudo** (23 dic: «Necesito empezar a sacar los 4K lo antes posible»): **los finales los corre él, con un comando**; las pruebas, las sesiones. Primero el pedazo del as de guía con el prusik corregido (la sesión del prusik prueba el comando); después, cada nudo en cuanto apruebe su previa entera, con `D:/nudos/render-4k-nudo.ps1`, que se está escribiendo.
 
@@ -26,7 +25,6 @@ Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
 ## Cuando estén
 
 - **La media llave del árbol, con la línea ya tensa** (23 dic, «Sí, ya tensa»): se rehace la previa.
-- **Correr el tramo corregido del 4K del amarre cuadrado** (23 dic, «Rehacer el tramo»): `powershell -ExecutionPolicy Bypass -File D:\nudos\aspecto-videos\4k-amarre-cuadrado.ps1` (`-Revisar` comprueba sin dibujar). **Todavía no:** faltan los cuadros de prueba en 4K, que el aspecto dibuja cuando termine la suite; sin ellos, el comando se niega. Son 895 cuadros del horizontal (3:20,65 a 3:35,57) y 339 del vertical (0:43,92 a 0:49,57); los nuevos quedan al lado, terminados en `-asa-corregida.mp4`.
 - **La promoción pagada en YouTube** (`tasks/t/youtube.md`, «La promoción pagada»): con 5 a 10 videos y la prueba A/B del as de guía terminada, una prueba de $100 ($50 el mejor largo y $50 su short, 7 días, crecimiento del público, español). Lo decide y lo paga él.
 - Los tres pilotos en 4K y en vertical.
 
