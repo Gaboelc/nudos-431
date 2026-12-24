@@ -332,28 +332,36 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),), ((0.0, "aguja"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "aguja-cerca"),), minimo=5.0, cola=0.4),
-        Plano("bandera", (Voz("uso"),), (Motor("izar", 1.0, espera=0.4), *_VIENTO), ((0.0, "bandera-medio"),),
-              minimo=3.0, sigue=True, pide="viento"),
+        # Los cortes de la previa que aprobó Gabriel (24 dic). La izada (3,6 s) empieza desde más lejos, porque desde
+        # «bandera-driza» la bandera todavía no se ve; se corta a los 2 s, y el viento sopla cuando termina de subir. La
+        # bandera aparece en el corte: si la izada esperara, se vería el nudo sin ella, donde se ató, lejos del asta.
+        Plano("sube", (Voz("uso"),), (Motor("izar", 1.0, espera=0.0, sigue=True),), ((0.0, "asta-medio"),), minimo=2.0,
+              sigue=True, pide="viento"),
+        Plano("bandera", (), (Motor("viento", 1.0, espera=1.6, sigue=True),), ((0.0, "bandera-driza"),), minimo=2.7,
+              pide="viento"),
         Plano("aguja-en-el-viento", (), (), ((0.0, "aguja-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
-        Plano("lejos", (), (), ((0.0, "aguja"), (1.0, "bandera")), minimo=5.0, pide="viento"),
+        Plano("nudo-entero", (), (), ((0.0, "aguja"),), minimo=2.0, pide="viento"),
+        Plano("lejos", (), (), ((0.0, "bandera-aguja"),), minimo=3.0, pide="viento"),
     ),
     # La vuelta de cornamusa (el ejemplo 2 de la regla): la bandera sube en cámara rápida y la vuelta queda hecha, la
-    # driza tira, el viento, y la vuelta que se suelta con el cierre, la bandera que baja y la cámara que se aleja.
+    # driza tira, el viento, la vuelta que se suelta con el cierre y, de lejos, la bandera que baja.
     "driza-en-la-cornamusa": (
         Plano("atar", (Voz("para"), Voz("hace")),
               (Motor("izar", 4.0, rampa=True), Motor("paso 1", 4.0, a="paso 6", rampa=True, espera=0.0)),
               ((0.0, "cornamusa"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("tirar", 1.0),), ((0.0, "cornamusa-cerca"),), minimo=5.0,
               cola=0.4),
-        Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "bandera-medio"),), minimo=3.0, sigue=True, pide="viento"),
+        Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "bandera-driza"),), minimo=3.0, sigue=True, pide="viento"),
         Plano("cornamusa-en-el-viento", (), (), ((0.0, "cornamusa-cerca"),), minimo=4.0, silencio=SILENCIO,
               pide="viento"),
         # La ráfaga ya pasó; con «sacas el cote y las diagonales», la vuelta se suelta y la bandera baja.
         Plano("soltar", (Voz("cierre"),),
               (Motor("viento", 1.0, fin=True, espera=0.0), Motor("soltar", 1.0, con=("cierre", 0, 1)),
-               Motor("bajar", 1.0, espera=0.0)),
-              ((0.0, "cornamusa"), (0.3, "cornamusa"), (1.0, "asta-baja")), minimo=8.0, cola=FIN_CAPITULO,
-              pide="viento"),
+               Motor("bajar", 1.0, espera=0.0, sigue=True)),
+              ((0.0, "cornamusa"),), minimo=5.4, sigue=True, pide="viento"),
+        # Se corta a verla bajar, entera, como en la previa que aprobó Gabriel (24 dic): con la cámara alejándose desde la
+        # cornamusa, la bandera bajaba la mitad del camino fuera del cuadro.
+        Plano("baja", (), (), ((0.0, "asta-baja"),), minimo=3.6, silencio=FIN_CAPITULO, pide="viento"),
     ),
     # El amarre redondo: las vueltas del primer amarre, los ahorcados con «y los ahorcados» (a 3 veces), el otro
     # amarre y el asta que se para (no hay idea «arma»: se ve al abrir), la bandera que sube y el viento, y de lejos,
@@ -456,8 +464,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
               ((0.0, "algodon"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("paso 6", 1.0),), ((0.0, "algodon-cerca"),), minimo=5.0, cola=0.4),
-        # La punta pasa por el ojal unas cuantas veces: unos 6 s.
-        Plano("pasar", (Voz("uso"),), (Motor("pasar", 1.0, espera=0.4),), ((0.0, "ojal-algodon"),), minimo=6.5,
+        # La punta pasa por el ojal unas cuantas veces: unos 6 s. Empieza en el corte, donde el cordel ya está cortado: si
+        # esperara, sus puntas largas desaparecerían a la vista.
+        Plano("pasar", (Voz("uso"),), (Motor("pasar", 1.0, espera=0.0),), ((0.0, "ojal-algodon"),), minimo=6.5,
               sigue=True),
         Plano("punta-entera", (), (), ((0.0, "algodon-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (), (), ((0.0, "algodon"), (1.0, "toldo-a")), minimo=7.5),
@@ -528,8 +537,11 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("aguanta", (), (), ((0.0, "poste-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
         # El viento queda en su último cuadro, donde empieza el tirón; la lona sigue tirando en «soltar».
         Plano("soltar", (Voz("uso", 1),),
-              (Motor("viento", 1.0, fin=True, espera=0.0), Motor("soltar", 1.0, con=("uso", 1, 1))),
-              ((0.0, "poste"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+              (Motor("viento", 1.0, fin=True, espera=0.0), Motor("soltar", 1.0, con=("uso", 1, 1)),
+               Motor("caer la cuerda", 1.0, espera=0.0, sigue=True)),
+              ((0.0, "poste"),), minimo=6.0, sigue=True, pide="viento"),
+        # La cuerda sale del cuadro del poste y se corta a verla caer (Gabriel, 24 dic), aunque la voz no haya terminado.
+        Plano("cae", (), (), ((0.0, "lona-viento"),), minimo=2.5, pide="viento"),
         Plano("lejos", (), (), ((0.0, "lona-viento"), (1.0, "pila-lona")), minimo=6.0, pide="viento"),
     ),
     # El fogón. El amarre trípode: las vueltas (a 4 veces), los ahorcados con «Lo que aprieta son los ahorcados» (a 3)
@@ -714,9 +726,9 @@ REEL.update({
                                      "entrada"),
     "anillo-de-panoleta": _reel_33((Motor("subir", 1.0, espera=0.1),), "panoleta", "anillo-b", "entrada"),
     "driza-en-la-roldana": _reel_33((Motor("correr", 1.0, espera=0.1),), "roldana", "roldana-cerca", "asta-entera"),
-    "destorcedor-de-la-bandera": _reel_33((Motor("izar", 1.0, espera=0.1), *_VIENTO), "bandera-medio", "aguja-cerca",
-                                          "bandera", "viento"),
-    "driza-en-la-cornamusa": _reel_33(_VIENTO, "bandera-medio", "cornamusa-cerca", "asta-entera", "viento"),
+    "destorcedor-de-la-bandera": _reel_33((Motor("izar", 1.0, espera=0.1), *_VIENTO), "bandera-driza", "aguja-cerca",
+                                          "bandera-aguja", "viento"),
+    "driza-en-la-cornamusa": _reel_33(_VIENTO, "bandera-driza", "cornamusa-cerca", "asta-entera", "viento"),
     "asta-de-dos-palos": _reel_33((Motor("izar", 2.0, espera=0.1), *_VIENTO), "asta-medio", "amarres-cerca",
                                   "asta-entera", "viento"),
     # Con la voz de verdad, el reel con «por-que» pide 15,6 s y el viento del toldo dura 15: el toldo espera quieto antes de
@@ -1097,8 +1109,11 @@ TOMAS = {
         # unos 1,5 m, y la punta con su refuerzo cuelga unos 15 d más abajo: el foco del lugar (175) es el del toldo
         # sin relajar.
         "algodon": {"mira": (-134.0, 123.0, 142.0), "pos": (-120.0, 188.0, 150.0), "alto": 1.3},
-        "algodon-cerca": {"mira": (-134.0, 123.0, 142.0), "pos": (-127.0, 154.0, 146.0), "alto": 1.3},
-        "ojal-algodon": {"mira": (-134.0, 123.0, 150.0), "pos": (-100.0, 245.0, 168.0), "alto": 1.4},
+        # Con el ojal y la punta enteros, también en el vertical (Gabriel, 24 dic).
+        "algodon-cerca": {"mira": (-134.0, 123.0, 142.0), "pos": (-127.0, 154.0, 146.0), "alto": 1.9,
+                          "angosto": (-130.2, 120.0, 143.5)},
+        "ojal-algodon": {"mira": (-129.5, 99.0, 137.5), "pos": (-113.0, 158.0, 150.5), "alto": 1.5,
+                         "angosto": (-134.0, 103.5, 138.0)},
     },
     "cocina": {
         # La junta de la pata explicada, acostada: su `mira` la da el cuadro (`_mira_junta`).
@@ -1274,11 +1289,18 @@ TOMAS = {
         "roldana": {"mira": (-8.7, 3.0, 604.0), "pos": (-60.0, 55.0, 616.0), "alto": 1.3},
         "roldana-cerca": {"mira": (-8.7, 3.0, 606.0), "pos": (-35.0, 30.0, 610.0), "alto": 1.3},
         "asta-entera": {"mira": (-20.0, 0.0, 345.0), "pos": (-460.0, 1100.0, 330.0), "alto": 1.2},
-        "aguja": {"mira": (-9.7, 0.8, 567.4), "pos": (-49.7, 16.8, 565.4), "alto": 1.3},
-        "aguja-cerca": {"mira": (-9.7, 0.8, 565.0), "pos": (-36.0, 11.0, 566.0), "alto": 1.3},
+        # Con el nudo y el ojo del destorcedor enteros (Gabriel, 24 dic).
+        "aguja": {"mira": (-9.7, 0.8, 570.0), "pos": (-54.3, 18.6, 568.5), "alto": 1.3},
+        "aguja-cerca": {"mira": (-9.7, 0.8, 567.6), "pos": (-45.7, 14.6, 569.0), "alto": 1.3},
         "bandera-medio": {"mira": (-45.0, 0.0, 515.0), "pos": (-150.0, 330.0, 470.0), "alto": 1.4},
+        # La misma, con la bandera entera en el vertical, también cuando el viento la mueve (Gabriel, 24 dic).
+        "bandera-driza": {"mira": (-45.0, 0.0, 515.0), "pos": (-150.0, 330.0, 470.0), "alto": 1.6,
+                          "angosto": (-69.0, 0.0, 515.0)},
         # La de la página tiene un teleobjetivo (8,5°): aquí, con el mismo campo que las demás, más cerca.
         "bandera": {"mira": (-59.7, 0.8, 516.6), "pos": (-122.0, 236.0, 520.0), "alto": 1.4},
+        # La misma, con la bandera entera en el vertical.
+        "bandera-aguja": {"mira": (-59.7, 0.8, 516.6), "pos": (-122.0, 236.0, 520.0), "alto": 2.05,
+                          "angosto": (-69.5, 0.8, 516.6)},
         "cornamusa": {"mira": (-4.5, -3.0, 150.0), "pos": (-54.5, -35.0, 156.0), "alto": 1.3},
         "cornamusa-cerca": {"mira": (-4.5, -3.0, 150.0), "pos": (-34.0, -22.0, 154.0), "alto": 1.3},
         "amarre": {"mira": (2.0, 0.0, 266.0), "pos": (49.0, 30.0, 272.0), "alto": 1.3},
@@ -1292,8 +1314,8 @@ TOMAS = {
         # fondo (22 dic).
         "asta-se-para": {"mira": (0.0, -180.0, 280.0), "pos": (1211.0, 695.0, 433.0), "angosto": (65.4, -147.8, 320.5),
                          "lado": (-65.4, 1597.8, 359.7), "alto": 1.0914},
-        # La parte de abajo del asta, con la cornamusa y la bandera que baja, del lado de la cornamusa.
-        "asta-baja": {"mira": (-10.0, 0.0, 235.0), "pos": (-400.0, -255.0, 215.0), "alto": 1.5},
+        # El asta con la cornamusa y la bandera que baja, entera desde que empieza, del lado de la cornamusa (Gabriel, 24 dic).
+        "asta-baja": {"mira": (-20.0, 0.0, 365.0), "pos": (-731.0, -453.0, 256.0), "alto": 1.08},
     },
     "lena": {
         # La leña (nudos/lugares.py, `lena`), con el sol de −x. La rama del árbol, a 3 m, va de x = 271 a −77 en
@@ -1331,8 +1353,11 @@ TOMAS = {
         # Desde −x +y, para que el árbol no quede detrás del poste.
         "poste": {"mira": (-50.0, 95.0, 70.0), "pos": (-112.0, 125.0, 88.0), "alto": 1.3},
         "poste-cerca": {"mira": (-50.0, 95.0, 70.0), "pos": (-88.0, 113.0, 80.0), "alto": 1.3},
-        "lona-viento": {"mira": (-90.0, 60.0, 60.0), "pos": (-260.0, 140.0, 140.0), "alto": 1.5},
-        "pila-lona": {"mira": (-180.0, -20.0, 60.0), "pos": (-520.0, -150.0, 160.0), "alto": 1.6},
+        # Gabriel, 24 dic: en el vertical, el poste, la cuerda y más lona; y la pila, del lado del poste, con la cuerda caída.
+        "lona-viento": {"mira": (-90.0, 60.0, 60.0), "pos": (-260.0, 140.0, 140.0), "alto": 2.8,
+                        "angosto": (-118.0, 34.0, 62.0)},
+        "pila-lona": {"mira": (-170.0, 5.0, 45.0), "pos": (-500.0, 270.0, 190.0), "alto": 2.65,
+                      "angosto": (-155.0, 25.0, 50.0)},
     },
     "fogon": {
         # El fogón (nudos/lugares.py, `fogon`): el amarre trípode en (0, 0, 195), sobre el aro de piedras. Todas con el

@@ -27,6 +27,7 @@ from .previa import FPS_PREVIA, camaras, linea
 # tendedero, claras (Gabriel, 23 dic: «Claras las dos»).
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema", "viento-a-la-estaca": "crema",
           "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "viento-roto": "crema", "driza-en-la-roldana": "crema",
+          "driza-en-la-cornamusa": "crema", "destorcedor-de-la-bandera": "crema",
           "tendedero-largo": "real-claro"}
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
@@ -58,7 +59,10 @@ CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
             "viento-roto": (("linea", 0), ("X", -1), ("otra", 0), ("otra", -1)),
             "cuerda-del-toldo": (("X", 0), ("X", -1), ("gruesa", -1), ("nudo-a", -1)),
             # Del cordino del prusik, las dos puntas de su pescador doble: lo demás es un anillo.
-            "esquina-en-la-cumbrera": (("X", -1), *((b, -1) for b in ("barril-1", "barril-2", "barril-b1", "barril-b2")))}
+            "esquina-en-la-cumbrera": (("X", -1), *((b, -1) for b in ("barril-1", "barril-2", "barril-b1", "barril-b2"))),
+            "driza-en-la-cornamusa": (("driza", 0), ("punta", -1)),
+            "destorcedor-de-la-bandera": (("driza", 0), ("cola", -1)), "lona-de-la-lena": (("X", 0), ("linea", -1)),
+            "punta-por-el-ojal": (("X", 0), ("X", -1), ("algodon", -1))}
 
 
 def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
@@ -98,7 +102,7 @@ SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "dest
        "asta-de-dos-palos": {"nudos": ("driza", "vientos")},
        **dict.fromkeys(("viento-a-la-estaca", "viento-a-la-anilla"), {"vientos": ("viento-alero-1",)}),
        "viento-al-arbol": {"vientos": ("viento-palo-atras",)},
-       "viento-roto": {"vientos": ("viento-alero-2",)}}
+       "viento-roto": {"vientos": ("viento-alero-2",)}, "destorcedor-de-la-bandera": {"nudos": ("driza",)}}
 
 
 def _sin_nan(P) -> np.ndarray:
@@ -123,9 +127,12 @@ def lugar_sin_su_nudo(escena: str, slug: str):
 
 
 def chicotes(e, k: int, cuales) -> list[np.ndarray]:
-    """Dónde están, en el cuadro k, las puntas `cuales` (`CHICOTES`) de las cuerdas que ya se ven."""
+    """Dónde están, en el cuadro k, las puntas `cuales` (`CHICOTES`) de las cuerdas que ya se ven. Las de un cordel recién cortado
+    (`datos["cortada"]`, desde qué cuadro) no llevan cinta."""
     out = []
     for nombre, i in cuales:
+        if nombre == "X" and k >= e.datos.get("cortada", k + 1):
+            continue
         if nombre == "X":
             P = e.cuerda(k)
         else:

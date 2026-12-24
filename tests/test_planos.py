@@ -139,13 +139,13 @@ def _pasos_desde(a: int, n: int) -> dict:
 
 
 def _aguja(mueve: bool = True) -> dict:
-    return _viento_desde({**_pasos(5), "apretar": [600, 780], "izar": [780, 1080]}, 1080, mueve)
+    return _viento_desde({**_pasos(5), "apretar": [600, 780], "izar": [780, 996]}, 996, mueve)
 
 
 def _cornamusa(mueve: bool = True) -> dict:
     """La bandera sube, la vuelta, la driza que tira, el viento, y la vuelta que se suelta y la bandera que baja."""
     return _viento_desde({"izar": [0, 300], **_pasos_desde(300, 6), "tirar": [1020, 1200]}, 1200, mueve,
-                         {"soltar": [3000, 3120], "bajar": [3120, 3420]})
+                         {"soltar": [3000, 3246], "bajar": [3246, 3462]})
 
 
 def _redondo(mueve: bool = True) -> dict:
@@ -175,8 +175,8 @@ def _tensor(mueve: bool = True) -> dict:
 
 
 def _fugitivo(mueve: bool = True) -> dict:
-    """La lona que levanta el viento y, al final, el tirón del chicote."""
-    return _viento_desde({**_pasos(4), "apretar": [480, 660]}, 660, mueve, {"soltar": [2460, 2580]})
+    """La lona que levanta el viento y, al final, el tirón del chicote y la cuerda que cae."""
+    return _viento_desde({**_pasos(4), "apretar": [480, 660]}, 660, mueve, {"soltar": [2460, 2780], "caer la cuerda": [2780, 2930]})
 
 
 def _braza() -> dict:
@@ -258,10 +258,17 @@ def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cu
     assert hp.planos[0].desde == pytest.approx(CORTE)
     assert all(a.hasta == pytest.approx(b.desde) and a.hasta > a.desde for a, b in zip(hp.planos, hp.planos[1:]))
     assert hp.planos[-1].hasta == pytest.approx(hp.fin)
-    # Cada fase termina en su plano; solo el viento y la carga de la repisa siguen en el plano siguiente.
+    # Cada fase termina en su plano; solo siguen en el siguiente el viento, la carga de la repisa y la cuerda de la lona, que
+    # se corta a verla mientras cae. Las banderas, solo en su corte (CORTADAS): terminan de moverse en el segundo plano.
     for t, s in hp.segmentos:
         e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta - 1e-6)
-        assert s[0] in ("viento", "taza-2") or t + PL.dura(s) <= e.hasta + 1e-6, s
+        if (slug, e.clave, s[0]) in CORTADAS:
+            e = _plano(hp, CORTADAS[slug, e.clave, s[0]])
+        assert s[0] in ("viento", "taza-2", "caer la cuerda") or t + PL.dura(s) <= e.hasta + 1e-6, s
+
+
+# La bandera que se corta a ver mientras se mueve: (nudo, plano en el que empieza, fase) → el plano en el que termina.
+CORTADAS = {("vuelta-de-cornamusa", "soltar", "bajar"): "baja", ("nudo-aguja", "sube", "izar"): "bandera"}
 
 
 @pytest.mark.parametrize("slug", CON_PLANOS)
@@ -879,7 +886,10 @@ def test_en_los_33_se_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real(slug)
     claves = [e.clave for e in hp.planos]
     assert claves[1] == "por-que" and len(claves) == len(set(claves))
     uso = next(t + MO._fin_palabras(L) for t, c, L in hp.frases if c == "aplicacion-uso")
-    prueba = hp.planos[-2]
+    # El final va en el último plano; el de la cornamusa, en dos: la vuelta que se suelta y, de lejos, la bandera que baja.
+    final = ["soltar", "baja"] if slug == "vuelta-de-cornamusa" else claves[-1:]
+    assert claves[-len(final):] == final
+    prueba = hp.planos[-len(final) - 1]
     assert prueba.clave not in ("atar", "por-que") and prueba.hasta >= uso + 2.0 - 1e-3
     assert all(t >= prueba.hasta for t, c, _ in hp.frases if c == "aplicacion-cierre")
     assert hp.planos[-1].hasta - hp.planos[-1].desde >= 3.0
@@ -935,9 +945,34 @@ def test_la_cornamusa_aguanta_y_despues_se_suelta_y_la_bandera_baja():
     s = _segmentos(hp)
     t, soltar = s["soltar"]
     assert soltar[3] == 1.0 and t >= _palabra(hp, "sacas el cote") - PL.CON_LA_VOZ - 1e-3
-    assert s["bajar"][0] == pytest.approx(t + PL.dura(soltar)) and s["bajar"][0] + PL.dura(s["bajar"][1]) <= hp.fin
+    baja = _plano(hp, "baja")
+    assert s["bajar"][0] == pytest.approx(t + PL.dura(soltar)) and s["bajar"][0] + PL.dura(s["bajar"][1]) <= baja.hasta == hp.fin
+    # Se corta a verla apenas empieza a bajar: desde la cornamusa no se ve.
+    assert s["bajar"][0] < baja.desde <= s["bajar"][0] + 0.2 and [n for _, n in baja.camara] == ["asta-baja"]
     # La bandera sube en cámara rápida antes de la vuelta.
     assert s["izar"][1][3] > 1 and s["izar"][0] + PL.dura(s["izar"][1]) <= s["paso 1"][0] + 1e-6
+
+
+def test_la_bandera_del_destorcedor_sube_en_dos_tomas_y_el_viento_empieza_cuando_llega():
+    from nudos.escenas33 import redondo as RE
+    ap = _aguja()
+    assert ap["fases"]["izar"][1] - ap["fases"]["izar"][0] == round(RE.IZA * 60)      # lo que dura de verdad
+    hp = _horario("nudo-aguja", ap)
+    s = _segmentos(hp)
+    t, izar = s["izar"]
+    sube, bandera = _plano(hp, "sube"), _plano(hp, "bandera")
+    # La bandera aparece en el corte: antes, el nudo está donde se ató, lejos del asta.
+    assert PL.motor_en(hp.segmentos, sube.desde + 1e-4) == (ap["fases"]["izar"][0], "izar")
+    assert bandera.desde == sube.hasta == pytest.approx(t + 2.0)
+    assert s["viento"][0] == pytest.approx(t + PL.dura(izar)) and bandera.hasta >= s["viento"][0] + 0.5
+    assert [n for e in hp.planos[2:] for _, n in e.camara] == ["asta-medio", "bandera-driza", "aguja-cerca", "aguja", "bandera-aguja"]
+
+
+def test_el_cordel_ya_esta_cortado_cuando_se_corta_a_ver_la_punta_que_pasa():
+    hp = _horario("refuerzo-de-cabo", AP["refuerzo-de-cabo"]())
+    # Desde el primer cuadro del plano: antes, las puntas del cordel todavía están largas.
+    assert _segmentos(hp)["pasar"][0] == pytest.approx(_plano(hp, "pasar").desde, abs=1e-4)
+    assert PL.motor_en(hp.segmentos, _plano(hp, "pasar").desde + 1e-4) == (720, "pasar")
 
 
 def test_en_el_amarre_redondo_los_ahorcados_van_con_su_palabra():
@@ -990,6 +1025,11 @@ def test_el_fugitivo_aguanta_la_lona_y_se_suelta_con_el_tiron_del_chicote():
     t, soltar = s["soltar"]
     assert soltar[3] == 1.0 and t >= _palabra(hp, "un tirón del chicote:") - PL.CON_LA_VOZ - 1e-3
     assert t >= _plano(hp, "aguanta").hasta and t + PL.dura(soltar) <= _plano(hp, "soltar").hasta + 1e-6
+    # La cuerda que cae ya va cayendo cuando se corta a verla, y termina en ese plano: ni se detiene en el corte ni queda el
+    # poste solo.
+    cae, (t, caer) = _plano(hp, "cae"), s["caer la cuerda"]
+    assert t == pytest.approx(s["soltar"][0] + PL.dura(soltar)) and t < cae.desde <= t + 0.2
+    assert cae.desde < t + PL.dura(caer) <= cae.hasta + 1e-6
 
 
 def test_en_la_silla_de_bombero_se_ajustan_las_gazas_antes_de_trabarlas():
