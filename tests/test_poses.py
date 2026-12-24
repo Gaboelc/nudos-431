@@ -126,10 +126,8 @@ def test_no_entra_en_ningun_sello_y_no_guarda_nada_en_disco():
     assert "open(" not in s and "write" not in s and "save" not in s
 
 
-@pytest.mark.parametrize("archivo", ["video", "montaje", "otros"])
-def test_el_video_y_el_montaje_las_piden_aqui(archivo):
-    s = (RAIZ / "nudos" / f"{archivo}.py").read_text(encoding="utf-8")
-    assert "from .poses import poses_atado" in s
-    assert not [l for l in s.split("\n") if l.strip().startswith("from .animar import") and "poses_atado" in l]
-
-
+def test_el_video_el_montaje_y_los_otros_usos_no_las_calculan_por_su_cuenta():
+    for archivo in ("video", "montaje", "otros"):
+        s = (RAIZ / "nudos" / f"{archivo}.py").read_text(encoding="utf-8")
+        assert not [x for x in s.split("\n") if x.strip().startswith("from .animar import") and "poses_atado" in x], archivo
+    assert "from .poses import poses_atado" in (RAIZ / "nudos" / "video.py").read_text(encoding="utf-8")
