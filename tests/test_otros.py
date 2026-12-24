@@ -470,15 +470,28 @@ def test_el_paso_con_el_error_lleva_la_cola_del_bien_hecho(modelos):
     assert len(X) > fin + 50 and np.array_equal(X[:fin + 1], p.puntos[:fin + 1])      # lo atado, con su error
     assert np.abs(np.diff(X[fin:], axis=0) - np.diff(q.puntos[fin:], axis=0)).max() < 1e-9
     assert np.linalg.norm(X[-1] - q.puntos[-1]) < O.MISMO_LUGAR
+    # Si termina cerca, su cola se junta con la del bien hecho, sin quebrarse (el ballestrinque doble, 24 dic).
+    alli = p.X - p.puntos[fin] + q.puntos[fin]
+    cerca = replace(p, X=alli + 0.7)
+    Y = O.con_su_cola(cerca, q)
+    assert np.array_equal(Y[:fin + 1], cerca.puntos[:fin + 1]) and np.abs(Y[-1] - q.puntos[-1]).max() < 1e-9
+    assert np.abs(np.diff(Y[fin:], axis=0) - np.diff(q.puntos[fin:], axis=0)).max() < 0.2 * q.h
+    # Y sin hundirse en la mesa si el error termina más abajo: el nudo aguja, con el motor.
+    for z in (-0.3, -1.0):
+        baja = O.con_su_cola(replace(p, X=alli + [0.0, 0.5, z]), q)
+        assert baja[fin + 1:, 2].min() >= min(baja[fin, 2], q.puntos[fin + 1:, 2].min()) and np.abs(baja[-1] - q.puntos[-1]).max() < 1e-9
+        assert np.linalg.norm(np.diff(baja[fin:], axis=0), axis=1).max() < 1.2 * q.h      # sin quebrarse: el prusik
     # Si termina en otro lugar, su cola es la suya.
-    lejos = replace(p, X=p.X + 1.0)
+    lejos = replace(p, X=alli + 1.0)
     assert np.array_equal(O.con_su_cola(lejos, q), lejos.puntos)
 
 
 def test_el_error_principal_quieto_se_puede_mirar_de_otra_manera(monkeypatch, tmp_path):
-    """La cornamusa, del otro lado, y el tensor ajustable, de cerca (Gabriel, 23 dic). Sin `error`, como en la ficha."""
+    """La cornamusa, del otro lado y de cerca, y el tensor ajustable, de cerca (Gabriel, 23 dic). Sin `error`, como en la ficha."""
     from dataclasses import replace
-    assert O.vista_del_error(cargar("vuelta-de-cornamusa")) == (None, 180.0, None)
+    cornamusa = cargar("vuelta-de-cornamusa")
+    cerca, giro, vertical = O.vista_del_error(cornamusa)
+    assert (giro, vertical) == (180.0, None) and np.ptp(cerca.x) < 0.5 * np.ptp(cornamusa.encuadre.x)
     cerca, giro, vertical = O.vista_del_error(cargar("tensor-ajustable"))
     assert (giro, vertical) == (0.0, 34.0) and cerca.x[1] - cerca.x[0] < 0.5 * np.ptp(cargar("tensor-ajustable").encuadre.x)
     simple = cargar("simple")
