@@ -761,6 +761,14 @@ def test_el_firme_pasa_por_el_ojal_y_baja_al_poste(simple):
         assert np.linalg.norm(Q[-1][:2] - [0.0, -430.0]) < 6.0    # termina dando la vuelta al poste
 
 
+def test_la_cuerda_de_abajo_se_tensa_sin_cambiar_de_golpe(simple):
+    """Pasaba de floja a tensa en un solo cuadro, 23 d (24 dic)."""
+    from scipy.spatial import cKDTree
+    Q = [q[np.isfinite(q).all(axis=1)] for q in simple.cuerdas["firme"]["pos"]]
+    salta = [max(cKDTree(a).query(b)[0].max(), cKDTree(b).query(a)[0].max()) for a, b in zip(Q, Q[1:])]
+    assert max(salta) < 3.0, int(np.argmax(salta))
+
+
 def test_el_nudo_trabado_va_con_el_ojal(simple):
     f0, f1 = simple.fases["viento"][0], len(simple.X) - 1
     c0, c1 = np.array(simple.datos["ojal"]["c"][f0]), np.array(simple.datos["ojal"]["c"][f1])
@@ -1816,7 +1824,8 @@ def test_el_asta_tiene_las_fases_que_piden_sus_planos(redondo):
     e, _ = redondo
     orden = [f"paso {k}" for k in range(1, 8)] + ["el otro amarre", "parar el asta", "izar", "viento"]
     assert list(e.fases) == orden
-    assert all(e.fases[a][1] == e.fases[b][0] for a, b in zip(orden, orden[1:]))
+    # «izar» empieza un cuadro después: con el último de «parar el asta», la bandera aparecía antes del corte (24 dic).
+    assert all(e.fases[b][0] - e.fases[a][1] == (b == "izar") for a, b in zip(orden, orden[1:]))
     assert e.fases["viento"][1] == len(e.X) - 1
     for nombre, c in e.cuerdas.items():
         assert int(c["desde"]) + len(c["pos"]) == len(e.X), nombre

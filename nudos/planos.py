@@ -57,7 +57,8 @@ FPS_MOTOR = 60.0
 class Motor:
     """Un pedazo de lo que mueve el motor: de su fase `de` a su fase `a` (la misma, sin decirla), a `vel`
     veces su velocidad (con `rampa`, más lenta al empezar y al terminar). `con` (idea, frase, cláusula): no
-    empieza antes de esas palabras; `espera`, ni antes de esos segundos del plano. Con `sigue`, el plano no
+    empieza antes de esas palabras; `espera`, ni antes de esos segundos del plano: mientras tanto se ve el último
+    cuadro de la fase anterior, así que va en 0 si la escena cambia de golpe entre las dos. Con `sigue`, el plano no
     lo espera y el siguiente lo continúa. Con `fin`, se queda en su último cuadro."""
     de: str
     vel: float
@@ -203,7 +204,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         # «Apruebo»). La última toma empieza en «rama-baja», con el puño entero desde el primer cuadro (Gabriel, 23 dic:
         # «La nueva»).
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 3.0),), ((0.0, "puno-cerca"),), minimo=5.0, cola=1.0),
-        Plano("lanzar", (Voz("uso"),), (Motor("lanzar", 1.0, espera=0.2),), ((0.0, "lanzar"), (1.0, "rama")),
+        Plano("lanzar", (Voz("uso"),), (Motor("lanzar", 1.0, espera=0.0),), ((0.0, "lanzar"), (1.0, "rama")),
               minimo=5.0, cola=0.0, sigue=True),
         Plano("colgada", (), (Motor("cuelga", 1.0, espera=0.0),), ((0.0, "puno-colgado"),), minimo=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "rama-baja"), (1.0, "rama-lejos")), minimo=4.0, cola=FIN_CAPITULO),
@@ -367,7 +368,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "amarre-cerca"), (("por-que", 1, 0), "amarres")), minimo=8.0, cola=0.4),
         # De lejos (Gabriel, 21 dic): el asta se para y los vientos llegan a sus estacas.
         Plano("parar", (), (Motor("parar el asta", 2.0, espera=0.0),), ((0.0, "asta-se-para"),), minimo=4.0),
-        Plano("viento", (Voz("uso"),), (Motor("izar", 2.0, espera=0.4), *_VIENTO), ((0.0, "asta-medio"),),
+        Plano("viento", (Voz("uso"),), (Motor("izar", 2.0, espera=0.0), *_VIENTO), ((0.0, "asta-medio"),),
               minimo=3.0, sigue=True, pide="viento"),
         Plano("amarres-en-el-viento", (), (), ((0.0, "amarres-cerca"),), minimo=4.0, silencio=SILENCIO,
               pide="viento"),
@@ -383,7 +384,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         # el corte llega con las vueltas puestas, y los dos cotes van callados, unos 5 s (Gabriel, 23 dic: «La B»).
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0, a="correr"),), ((0.0, "ojal-cerca"),), minimo=7.5,
               cola=0.4),
-        Plano("al-poste", (), (Motor("atar al poste", 5.0), Motor("apretar en el poste", 1.0, espera=0.0)),
+        Plano("al-poste", (), (Motor("atar al poste", 5.0, espera=0.0), Motor("apretar en el poste", 1.0, espera=0.0)),
               ((0.0, "poste-nudo"),), minimo=5.0),
         Plano("viento", (Voz("uso"),), _VIENTO, ((0.0, "esquina-poste"),), minimo=3.0, sigue=True, pide="viento"),
         Plano("topado", (), (), ((0.0, "ojal-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
@@ -481,7 +482,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),), ((0.0, "braza"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "braza-cerca"),), minimo=5.0, cola=0.4),
-        Plano("subir", (Voz("uso", 0),), (Motor("subir", 1.0, espera=0.4),), ((0.0, "atado-sube"),), minimo=8.0,
+        Plano("subir", (Voz("uso", 0),), (Motor("subir", 1.0, espera=0.0),), ((0.0, "atado-sube"),), minimo=8.0,
               sigue=True),
         Plano("atado-en-el-aire", (), (Motor("en el aire", 1.0, espera=0.0),), ((0.0, "braza-arriba"),), minimo=4.0,
               silencio=SILENCIO),
@@ -569,7 +570,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "poste-balde"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "poste-balde-cerca"),), minimo=5.0,
               cola=0.4),
-        Plano("llenar", (Voz("uso"),), (Motor("llenar", 1.0, espera=0.4),), ((0.0, "balde-colgado"),), minimo=5.0,
+        Plano("llenar", (Voz("uso"),), (Motor("llenar", 1.0, espera=0.0),), ((0.0, "balde-colgado"),), minimo=5.0,
               sigue=True),
         Plano("nudo-quieto", (), (), ((0.0, "poste-balde-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "balde-colgado"), (1.0, "balde-lejos")), minimo=7.0,
