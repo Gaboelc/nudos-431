@@ -60,8 +60,8 @@ Gabriel no aprobó la pañoleta: «La pañoleta se ve rara, no tiene forma de pa
 - **La forma:** enrollada desde la orilla larga solo hasta dejar suelto un triángulo de 20 cm, con su ribete azul y el cuadro blanco sin emblema. Cuelga de una percha corta de madera (23 cm) en el gancho del palo: el cuello redondo, los dos lados en V hasta el anillo, el triángulo detrás y las dos puntas abiertas debajo.
 - **La medida:** 110 cm de orilla larga y 40 cm de alto. El escaneo solo trae la punta de atrás: de ahí salen su ángulo (107°, y con él el alto), el ribete (2,4 cm) y el cuadro blanco (12,6 cm de lado a lado), con la escala de una hoja entera de escáner. El largo no sale del escaneo: es el de una pañoleta juvenil corriente (106 cm en la guía canadiense; 120 en un cuaderno español). Gabriel lo puede medir con una cinta; es un solo número (`B`). La del tendedero de los árboles no cambia (80 × 40 cm).
 - **El anillo** es el aprobado y sube lo mismo (11 d). Con él abajo, las puntas salen 7 cm; arriba, 14,6 cm. Queda 2 cm más lejos del palo, porque el triángulo cuelga entre los dos.
-- **Medido con el anillo arriba:** nada se mete en el cordón, en el palo ni en la percha. El triángulo es una tela que cae con su peso y se queda quieta; su malla se estira hasta un 9 % en algún punto.
-- **Lo que cambia al rehacer la escena:** la V se cierra mientras el anillo sube, así que la tela de los dos lados va con él en cada cuadro; el triángulo y el cuello se quedan quietos.
+- **Medido con el anillo arriba:** nada se mete en el cordón, en el palo ni en la percha. El triángulo contra los dos lados no está medido, solo mirado. El triángulo es una tela que cae con su peso y se queda quieta; su malla se estira hasta un 9 % en algún punto.
+- **Lo que cambia al rehacer la escena:** la V se acorta y se abre un poco mientras el anillo sube, así que los dos lados van con él en cada cuadro, y las esquinas del triángulo, que nacen de ellos, los siguen. El cuello y el medio del triángulo se quedan quietos.
 - Los guiones: `panoleta_forma.py` (la forma) y `panoleta_lamina.py <salida.png>` (la lámina, 1 min), en `D:/nudos/escenas-g4/guiones/`.
 
 ## La pañoleta y su anillo
