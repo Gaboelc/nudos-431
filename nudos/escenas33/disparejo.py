@@ -44,8 +44,6 @@ FLOJO = 19.0            # d: y antes de tensar, acostado en la tierra
 COMBA = ((1.0, 0.0), (0.4, -0.2))      # hacia dónde se comba la pata floja de arriba y la de abajo: hacia donde se tira, y abajo
 TOCA = 110.0            # d: del nudo a donde el firme tenso llega a la tierra
 ONDA, ONDA_CADA = 5.0, 58.0     # d: las curvas del firme flojo
-DOBLA_MAX = 32.0        # grados: lo más que dobla la cuerda entre dos tramos al atar encima del tronco (en el atado, 29)
-ESPERA_S, TENSA_S, AVANZA_S, QUEDA_S = 0.25, 1.1, 3.9, 0.35     # s: del arrastre
 AVANZA = 75.0           # d: lo que avanza el tronco (60 cm)
 
 
@@ -217,13 +215,6 @@ class Brida:
         return T.desde(C, s0, H, m, m)
 
 
-def arrastre(t: float) -> tuple[float, float]:
-    """A los t segundos del arrastre: cuánto se tensó la cuerda (0 a 1) y lo que avanzó el tronco (d)."""
-    from .levantar import suave
-    tensa = float(P.suave((t - ESPERA_S) / TENSA_S))
-    return tensa, AVANZA * float(suave((t - ESPERA_S - 0.9 * TENSA_S) / AVANZA_S))
-
-
 def armar(Xs, fases: dict, fallas: list, d: dict, tira, camara=None, aviso=None) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en la ficha, con sus fases y fallas), el tronco `d` del lugar y hacia dónde se
     tira. `camara`: la de cerca del plano quieto (posición y mira), que después del arrastre sigue al nudo."""
@@ -259,8 +250,7 @@ def armar(Xs, fases: dict, fallas: list, d: dict, tira, camara=None, aviso=None)
     out["paso 6"], out["paso 7"] = (out["ajustar"][1], corte6), (corte6, len(X) - 1)
     n_atado = len(X)
     # El arrastre.
-    dura = _q(ESPERA_S + 0.9 * TENSA_S + AVANZA_S + QUEDA_S)
-    hecha, pasos = {}, [arrastre(i / P.FPS) for i in range(dura + 1)]
+    hecha, pasos = {}, T.arrastre(AVANZA)
     for tensa, avanza in pasos:
         if tensa not in hecha:
             hecha[tensa] = brida.cuerda(tensa)
@@ -272,7 +262,7 @@ def armar(Xs, fases: dict, fallas: list, d: dict, tira, camara=None, aviso=None)
     malas, juntas = T.juntas(X, H, d, Ms)
     dobla, peor = P.quiebres(X, {}, F, [("X", False)], atado=n_atado)
     en_el_atado = peor["X" + P.EN_EL_ATADO]
-    if en_el_atado[0] > DOBLA_MAX:
+    if en_el_atado[0] > T.DOBLA_MAX:
         dobla.append(f"quiebre de {en_el_atado[0]:.0f}° al atar encima del tronco, en el cuadro {en_el_atado[1]}")
     medidas = {"cuadros": F, "segundos": round(F / P.FPS, 2), "cuadros_atado": n_atado, "gazas": [round(m, 1) for m in brida.mide],
                "crece": [round(float(x), 1) for x in D], "avanza": AVANZA, "quiebres": peor, "juntas": juntas,

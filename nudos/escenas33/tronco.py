@@ -27,6 +27,8 @@ CANTO = 8.0             # d: el radio con que dobla la que pasa el canto de la t
 CAE = math.radians(40)  # y lo más que se inclina ahí
 DOBLA = 2.5             # d: el radio con que dobla la pata tensa de una gaza al salir del nudo y al llegar a la corteza
 CERCA = 0.93            # d: lo menos que puede haber entre dos cuerdas o entre una cuerda y el tronco (el motor deja 0,95)
+DOBLA_MAX = 32.0        # grados: lo más que dobla la cuerda entre dos tramos al atar en su lugar (en los atados, 29)
+ESPERA_S, TENSA_S, AVANZA_S, QUEDA_S = 0.25, 1.1, 3.9, 0.35     # s: del arrastre
 
 
 def al_lado(C, k: int = 3) -> np.ndarray:
@@ -44,6 +46,13 @@ def desde(C, s0: float, h: float, antes: int, despues: int) -> np.ndarray:
     if q[0] < -1e-6 or q[-1] > s[-1] + 1e-6:
         raise ValueError(f"la cuerda no alcanza: va de 0 a {s[-1]:.0f} d y se piden de {q[0]:.0f} a {q[-1]:.0f}")
     return np.column_stack([np.interp(q, s, C[:, k]) for k in range(3)])
+
+
+def parejos(C, n: int) -> np.ndarray:
+    """La curva C con `n` nodos parejos, de punta a punta."""
+    C = np.asarray(C, float)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+    return np.column_stack([np.interp(np.linspace(0.0, s[-1], n), s, C[:, k]) for k in range(3)])
 
 
 class Lomo:
@@ -172,9 +181,19 @@ def aro(lomo: Lomo, s: float, nudo, n: int = 160) -> np.ndarray:
     return C + R * (np.cos(t) * lomo.u + np.sin(t) * lomo.n)
 
 
-def pata(p, tp, q, tq, largo: float | None = None, comba=(0.0, 0.0, -1.0), radio: float = DOBLA, n: int = 200) -> np.ndarray:
+def apoyada(z, ancho: float) -> np.ndarray:
+    """La altura de una cuerda que no baja de la tierra: la que llegaría a menos de `ancho` se acuesta doblando, sin esquina (con
+    0, en seco)."""
+    a = np.asarray(z, float) - SUELO
+    if ancho <= 0:
+        return SUELO + np.maximum(a, 0.0)
+    return SUELO + np.where(a > ancho, a, np.maximum(a + ancho, 0.0) ** 2 / (4 * ancho))
+
+
+def pata(p, tp, q, tq, largo: float | None = None, comba=(0.0, 0.0, -1.0), radio: float = DOBLA, n: int = 200,
+         apoya: float = 0.0) -> np.ndarray:
     """La pata de una gaza, de p (saliendo hacia tp) a q (llegando hacia tq): derecha, con las puntas dobladas con `radio`.
-    Con `largo`, floja: con ese largo, combada hacia `comba`. Nunca baja de la tierra."""
+    Con `largo`, floja: con ese largo, combada hacia `comba`. Nunca baja de la tierra (`apoyada`, con `apoya`)."""
     p, tp, q, tq = (np.asarray(x, float) for x in (p, tp, q, tq))
     d = (q - p) / np.linalg.norm(q - p)
     for _ in range(12):
@@ -194,7 +213,9 @@ def pata(p, tp, q, tq, largo: float | None = None, comba=(0.0, 0.0, -1.0), radio
 
     def con(k):
         C = recta + k * forma
-        C[:, 2] = np.maximum(C[:, 2], SUELO)
+        C[:, 2] = apoyada(C[:, 2], apoya)
+        # Las puntas ya están donde van: no se alzan por apoyarse.
+        C[:, 2] += (recta[:, 2] - C[:, 2]) * (1.0 - P.suave(s / 6.0) * P.suave((s[-1] - s) / 6.0)) if apoya else 0.0
         return C
     a, b = 0.0, 2.0
     while P.largo(con(b)) < largo and b < 200:
@@ -203,6 +224,14 @@ def pata(p, tp, q, tq, largo: float | None = None, comba=(0.0, 0.0, -1.0), radio
         m_ = (a + b) / 2
         a, b = (m_, b) if P.largo(con(m_)) < largo else (a, m_)
     return con(a)
+
+
+def arrastre(avanza: float) -> list[tuple[float, float]]:
+    """El arrastre del tronco, cuadro por cuadro: cuánto se tensó la cuerda (0 a 1) y lo que avanzó el tronco, hasta `avanza` d."""
+    from .levantar import suave
+    n = int(round((ESPERA_S + 0.9 * TENSA_S + AVANZA_S + QUEDA_S) * P.FPS))
+    return [(float(P.suave((t - ESPERA_S) / TENSA_S)), avanza * float(suave((t - ESPERA_S - 0.9 * TENSA_S) / AVANZA_S)))
+            for t in np.arange(n + 1) / P.FPS]
 
 
 # --------------------------------------------------------------------------

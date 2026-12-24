@@ -1,6 +1,5 @@
-"""Los troncos de la leña en «En la práctica» (nudos/escenas33): la pieza común (`tronco`) y la escena del tronco disparejo.
-Sin el motor: los cuadros del atado son todos el nudo apretado de su ficha, guardado en `tests/datos` (lo hizo
-`utileria.apretado`)."""
+"""Los troncos de la leña en «En la práctica» (nudos/escenas33): la pieza común (`tronco`) y las escenas del tronco disparejo y
+del tronco entre varios. Sin el motor: los cuadros del atado son todos el nudo ya apretado, guardado en `tests/datos`."""
 from pathlib import Path
 
 import numpy as np
@@ -8,7 +7,7 @@ import pytest
 
 from nudos import lugares as L
 from nudos import planos as PL
-from nudos.escenas33 import ESCENAS, disparejo as D, puesto as P, tronco as T
+from nudos.escenas33 import ESCENAS, arnes as A, disparejo as D, puesto as P, tronco as T
 
 DATOS = Path(__file__).parent / "datos"
 TRONCO = {"a": [0.0, -60.0, 8.0], "b": [0.0, 60.0, 4.5], "r": [7.5, 4.0]}
@@ -146,3 +145,76 @@ def test_el_tronco_avanza_con_la_cuerda_ya_tensa_y_su_camara_sigue_al_nudo(silla
     assert np.abs(corre).max() < 1e-3                                     # ya tensa, la silla no cambia de forma
     cam = silla.datos["sigue"]["silla-cerca"]
     assert len(cam) == len(silla.X) and np.abs(cam[i1, [1, 4]] - cam[k, [1, 4]] - (y[i1] - y[k])).max() < 1e-6
+
+
+# --------------------------------------------------------------------------
+# El tronco entre varios
+# --------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def apretado():
+    with np.load(DATOS / "arnes-apretado.npz") as z:
+        return np.asarray(z["X"], float), (np.asarray(z["braza"], float), float(z["r"]))
+
+
+@pytest.fixture(scope="module")
+def tres(lena, apretado):
+    """El arnés ya apretado en todos los cuadros: lo que se prueba es lo que la escena le hace."""
+    X, braza = apretado
+    p = next(q for _, slug, q in lena.nudos if slug == "arnes-de-hombre")
+    toma = PL.tomas(lena, None, 16 / 9)["arnes-cerca"]
+    return A.armar([X] * 101, {"paso 1": (0, 10), "paso 5": (10, 90)}, [], lena.objeto(p["tronco"]).datos, braza, p["arneses"],
+                   (toma["pos"], toma["target"]))
+
+
+def test_la_vuelta_de_braza_abraza_el_tronco_y_sale_por_arriba(lena, apretado):
+    d = lena.objeto(A.TRONCO).datos
+    W = A.cabo(apretado[1], d)
+    assert T.al_tronco(W, d) > 0.45 and T.entre_cuerdas(W, A.H) > T.CERCA and P.quiebre(W)[0] < P.QUIEBRE
+    x, z = W[:, 0] - d["a"][0], W[:, 2] - d["a"][2]
+    assert min(-x.min(), x.max(), -z.min(), z.max()) > d["r"][0]              # le da toda la vuelta
+    assert W[-1, 1] < d["a"][1] and abs(x[-1]) < d["r"][0] / 2 and z[-1] > d["r"][0]    # y el firme pasa la testa por arriba
+
+
+def test_la_gaza_sale_sin_mover_el_nudo(apretado):
+    X = apretado[0]
+    Y = A.sacada(X, 40.0, A.SUBE)
+    quieto = X[:, 0] > A.GAZA
+    assert np.abs(X[quieto][:, None] - Y).sum(axis=2).min(axis=1).max() < 1e-9
+    assert X[:, 0].min() - Y[:, 0].min() == pytest.approx(40.0 * np.cos(A.SUBE), abs=1e-6)
+    Y = T.desde(Y, 0.0, A.H, 0, int(P.largo(Y) / A.H) - 1)
+    assert T.entre_cuerdas(Y, A.H) > T.CERCA and P.quiebre(Y)[0] < P.QUIEBRE
+
+
+def test_el_arnes_esta_en_ESCENAS_con_las_fases_que_piden_sus_planos(tres):
+    assert "tronco-entre-varios" in ESCENAS
+    planos = list(PL.PLANOS["tronco-entre-varios"]) + [p for r in PL.REEL["tronco-entre-varios"] for p in r]
+    for m in (m for p in planos for m in p.motor):
+        assert PL.fase({"fases": tres.fases}, m.de) is not None, m.de
+    fin = 0
+    for f in ("paso 5", "apretar", "arrastrar"):
+        assert tres.fases[f][0] >= fin and tres.fases[f][1] > tres.fases[f][0]
+        fin = tres.fases[f][1]
+    assert fin == len(tres.X) - 1 and len({len(x) for x in tres.X}) == 1
+
+
+def test_el_arnes_no_tiene_fallas(tres):
+    assert tres.fallas == []
+
+
+def test_las_tres_gazas_tiran_del_tronco_con_la_cuerda_tensa(tres):
+    i0, i1 = tres.fases["arrastrar"]
+    y = tres.movimientos[A.TRONCO][:, 1, 3]
+    assert (y[:i0 + 1] == 0).all() and y[i1] == pytest.approx(-A.AVANZA) and (np.diff(y) <= 0).all()
+    k = i0 + int(np.argmax(y[i0:] < -5.0))
+    va = [0.0, y[i1] - y[k], 0.0]
+    for nombre in ("arnes-2", "arnes-3"):
+        c = tres.cuerdas[nombre]
+        assert c["desde"] == i0 and len(c["pos"]) == len(tres.X) - i0
+        assert np.abs(c["pos"][-1] - c["pos"][k - i0] - va).max() < 1e-3      # ya tensa, no cambia de forma
+    assert np.abs(tres.X[i1] - tres.X[k] - va).max() < 1e-3
+    # Cada cuerda sigue donde termina la anterior, y las tres van seguidas hacia donde se tira.
+    X, dos, tercera = tres.X[i1], tres.cuerdas["arnes-2"]["pos"][-1], tres.cuerdas["arnes-3"]["pos"][-1]
+    assert np.linalg.norm(X[-1] - dos[0]) < 0.06 and np.linalg.norm(dos[-1] - tercera[0]) < 0.06
+    assert X[-1, 1] > dos[-1, 1] > tercera[:, 1].min()
+    cam = tres.datos["sigue"]["arnes-cerca"]
+    assert len(cam) == len(tres.X) and np.abs(cam[i1] - cam[k] - np.tile(va, 2)).max() < 1e-6
