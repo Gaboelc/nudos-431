@@ -138,6 +138,12 @@ LINEAS["tronco-levantado"] = {
               ("levantar", 1.0, "tronco-sube")],
     "final": ["espanol-arriba", "tronco-sube", "rama-lejos"],
 }
+LINEAS["farol-del-comedor"] = {
+    "lugar": "comedor",
+    "fases": [(("paso 1", "paso 4"), 4.0, "farol"), ("enganchar", 2.0, "farol"), ("apretar", 1.0, "farol-cerca"),
+              ("colgar", 1.0, "mesa-farol")],
+    "final": ["farol-cerca", "comedor-mesa"],
+}
 MANTA = (0.80, 0.74, 0.62)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
@@ -507,6 +513,31 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         from .. import lugares as L
         (nombre, M), = e.movimientos.items()
         out += _lena(L.lugar("lena"), quieto, nombre) + _tronco(e.datos["tronco"], np.asarray(M)[cuadros])
+    if escena == "farol-del-comedor":
+        # La mesa con el poste, los árboles y la cumbrera; el mosquetón en tramos y el farol en dos cilindros, con su asa.
+        from .. import lugares as L
+        from .farol import arco_del_asa
+        l = L.lugar("comedor")
+        for o in l.objetos:
+            q = o.datos
+            if o.tipo in ("palo", "tronco"):
+                out.append({"tipo": "cilindro", "a": q["a"], "b": q["b"], "r": float(np.max(q["r"])), "color": MADERA, "matriz": quieto})
+            elif o.tipo in ("arbol", "poste"):
+                x, y = (float(v) for v in q["en"][:2])
+                out.append({"tipo": "cilindro", "a": [x, y, 0.0], "b": [x, y, float(q.get("alto", 700.0))], "r": float(q["r"]),
+                            "color": MADERA, "matriz": quieto})
+        C = np.asarray(next(c for c in l.cuerdas if c.nombre == "cumbrera").puntos, float)
+        out.append({"tipo": "cilindro", "a": C[0].tolist(), "b": C[-1].tolist(), "r": 0.5, "color": LONA, "matriz": quieto})
+        mov = {k: np.asarray(e.movimientos[k])[cuadros] for k in ("mosqueton", "farol")}
+        fa, mo = e.datos["farol"], np.asarray(e.datos["mosqueton"]["puntos"], float)[::4]
+        asa = np.asarray(fa["asa"], float)
+        A = arco_del_asa(fa)[::12]
+        for P_, r, nombre in ((np.vstack([mo, mo[:1]]), L.MOSQ_R, "mosqueton"), (A, 2 * L.FAROL_ALAMBRE, "farol")):
+            for a, b in zip(P_[:-1], P_[1:]):
+                out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": r, "color": ALAMBRE, "matriz": mov[nombre]})
+        for z0, z1, r in ((fa["pie"], fa["pie"] + 7.0, 6.1), (fa["pie"] + 7.0, asa[2] - L.FAROL_ASA - 2.0, 4.2),
+                          (asa[2] - L.FAROL_ASA - 2.0, asa[2] - L.FAROL_ASA + 1.0, 5.0)):
+            out.append({"tipo": "cilindro", "a": [*asa[:2], z0], "b": [*asa[:2], z1], "r": r, "color": BANDERA, "matriz": mov["farol"]})
     if escena == "rama-alta":
         # El árbol A y su rama, con su grosor.
         from .. import lugares as L
