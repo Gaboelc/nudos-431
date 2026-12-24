@@ -1540,7 +1540,7 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
             vistas = [cuerda_visible(np.asarray(p.puntos, float), P[otro.n].h, getattr(p, "visible", None))[0]
                       for p in (otro, P[otro.n])]
         region = np.vstack([_dentro(X, e) for X in vistas])
-        c = toma_nudo(region, POLAR, az_base, area, 6.0, region)
+        c = toma_nudo(region, POLAR, az_base + math.radians(getattr(otro, "giro", 0.0)), area, 6.0, region)
         if clave.endswith("-bien") and getattr(otro, "bien", None) is not None:
             return Quieto(X_f, c, "estudio", None, vis_f, centro_f, float(sube[-1])), sube
         pose = P[otro.n] if clave.endswith("-bien") else otro
@@ -1900,20 +1900,22 @@ def _error_quieto(modelo, P):
     video, por paso."""
     from .animar import _paso_de_variante, pose_error
     from .dos_cuerdas import es_de_varias
-    from .otros import Quieta, con_su_cola
+    from .otros import Quieta, con_su_cola, vista_del_error
     spec = modelo.spec
     e = spec.error
+    cerca, giro = vista_del_error(spec)
+    vista = {"encuadre": cerca or e.encuadre, "giro": giro}
     if spec.plantilla is not None:
         p, bien = _paso_de_variante(spec, e.variante, e.paso), P[e.paso]
         # La cuerda sale de la mano tan cerca de lo atado como en el paso bien hecho (como `otros._pose`).
         sale = getattr(bien, "visible", None)
         visible = float(p.resaltado[1] + sale - bien.resaltado[1]) if sale is not None and p.resaltado else None
-        return Quieta(e.paso, np.asarray(p.puntos, float), p.resaltado, visible, encuadre=e.encuadre)
+        return Quieta(e.paso, np.asarray(p.puntos, float), p.resaltado, visible, **vista)
     if es_de_varias(modelo):
         from .dos_cuerdas_dibujo import pose_error_cuerdas
-        return Quieta(e.paso, *pose_error_cuerdas(modelo, P[e.paso]), encuadre=e.encuadre)
+        return Quieta(e.paso, *pose_error_cuerdas(modelo, P[e.paso]), **vista)
     p = pose_error(modelo)[1]
-    return Quieta(e.paso, con_su_cola(p, P[e.paso]), p.resaltado, encuadre=e.encuadre)
+    return Quieta(e.paso, con_su_cola(p, P[e.paso]), p.resaltado, **vista)
 
 
 def _horario_quieto(spec, L, t0: float) -> dict:

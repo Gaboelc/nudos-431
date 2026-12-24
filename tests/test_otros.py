@@ -442,3 +442,42 @@ def test_el_encuadre_propio_acerca_las_dos_tarjetas(modelos):
     entero = np.vstack([MO._dentro(x, e) for x in (q.puntos, p.puntos)])
     mal, bien = _quieto(m, "otro-1", q, p.puntos), _quieto(m, "otro-1-bien", q, p.puntos)
     assert mal.camara == bien.camara and mal.camara["pts"] == pytest.approx(np.ptp(entero[:, 0]))
+
+
+def test_el_paso_con_el_error_lleva_la_cola_del_bien_hecho(modelos):
+    """Las dos cuerdas terminan en el mismo lugar, así que lo que sigue es la cola del paso bien hecho. Acostada derecho, la
+    de la azul del pescador pasaba por dentro de la vuelta de la crema (23 dic)."""
+    from dataclasses import replace
+
+    from nudos.animar import pose_error
+    modelo = modelos("simple")
+    p, n = pose_error(modelo)[1], modelo.spec.error.paso
+    q = next(x for x in poses_atado(modelo) if x.n == n)
+    X, fin = O.con_su_cola(p, q), q.tramo_ficha()[1]
+    assert np.array_equal(X[:fin + 1], p.puntos[:fin + 1])                       # lo atado, con su error
+    assert np.abs(np.diff(X[fin:], axis=0) - np.diff(q.puntos[fin:], axis=0)).max() < 1e-9
+    assert np.linalg.norm(X[-1] - q.puntos[-1]) < O.MISMO_LUGAR
+    # Si termina en otro lugar, su cola es la suya.
+    lejos = replace(p, X=p.X + 1.0)
+    assert np.array_equal(O.con_su_cola(lejos, q), lejos.puntos)
+
+
+def test_el_error_principal_quieto_se_puede_mirar_de_otra_manera(monkeypatch, tmp_path):
+    """La cornamusa, del otro lado, y el tensor ajustable, de cerca (Gabriel, 23 dic). Sin `error`, como en la ficha."""
+    from dataclasses import replace
+    assert O.vista_del_error(cargar("vuelta-de-cornamusa")) == (None, 180.0)
+    cerca, giro = O.vista_del_error(cargar("tensor-ajustable"))
+    assert giro == 0.0 and cerca.x[1] - cerca.x[0] < 0.5 * np.ptp(cargar("tensor-ajustable").encuadre.x)
+    simple = cargar("simple")
+    assert O.vista_del_error(simple) == (None, 0.0)
+    monkeypatch.setattr(O, "CARPETA", tmp_path)
+    escribe = lambda e: (tmp_path / "simple.yaml").write_text(yaml.safe_dump({"error": e}), encoding="utf-8")   # noqa: E731
+    escribe({"giro": 90})
+    assert O.vista_del_error(simple) == (None, 90.0) and O.formas(simple) == {}
+    movido = replace(simple, error=replace(simple.error, uso="tirar-del-firme"))
+    with pytest.raises(SpecError, match="se ve quieto"):
+        O.vista_del_error(movido)
+    for mal, pista in (({"giro": 270}, "de -180 a 180"), ({"polar": 3}, "«encuadre», «giro»"), ({}, "«encuadre», «giro»")):
+        escribe(mal)
+        with pytest.raises(SpecError, match=pista):
+            O.vista_del_error(simple)

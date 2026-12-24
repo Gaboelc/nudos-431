@@ -196,9 +196,10 @@ error:
     vez por debajo, y una por encima.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    El nudo se termina con una vuelta que no rodea el firme, y la tienda tira del viento: el
-    nudo no se traba, se corre por el firme hacia la estaca, y el viento se afloja. Después, el
-    tensor ajustable bien hecho se traba con el mismo tirón.
+    El segundo paso, quieto, con el chicote dos veces seguidas por debajo del firme.
+    Después, el mismo paso bien hecho, con el chicote una vez por debajo y una por encima en
+    cada vuelta.
+  uso: ninguno
   otros:
     - titulo: El remate dentro de la gaza
       texto: >-

@@ -7,6 +7,8 @@ en docs/formato-spec.md, «Las formas de los otros errores».
 
 Una forma no se guarda: se arma al montar el video, y la huella de la imagen de un cuadro quieto (`armado.rutas`) es
 la de su cuerda. Por eso cambiar una vuelve a dibujar solo ese error. Unidades: diámetros (8 mm).
+
+El archivo también puede llevar `error`: desde dónde se mira el error principal si se ve quieto (`vista_del_error`).
 """
 from __future__ import annotations
 
@@ -51,6 +53,36 @@ class Quieta:
     bien: str | None = None
     mallas: list | None = None      # lo que se dibuja en lugar del anfitrión
     encuadre: object | None = None  # lo que se ve, si no es el nudo entero
+    giro: float = 0.0               # grados que gira la cámara alrededor del nudo, desde donde lo mira el video
+
+
+def _datos(spec) -> dict:
+    """Lo que trae `specs/otros/<slug>.yaml`; vacío si no hay archivo."""
+    ruta = CARPETA / f"{spec.slug}.yaml"
+    if not ruta.exists():
+        return {}
+    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
+    if (not isinstance(datos, dict) or not datos or not set(datos) <= {"formas", "error"}
+            or not isinstance(datos.get("formas", []), list)):
+        raise SpecError(f"specs/otros/{ruta.name}: lleva «formas», una lista, y, si quiere, «error»")
+    return datos
+
+
+def vista_del_error(spec) -> tuple[object | None, float]:
+    """Lo que se ve y cuánto gira la cámara en el error principal que va quieto (`uso: ninguno`), si no alcanza con el
+    encuadre de la ficha: en la vuelta de cornamusa, la diagonal tapaba el cruce que cambia (Gabriel, 23 dic)."""
+    d = _datos(spec).get("error")
+    falla = lambda msg: SpecError(f"specs/otros/{spec.slug}.yaml: «error»: {msg}")   # noqa: E731
+    if d is None:
+        return None, 0.0
+    if not isinstance(d, dict) or not d or not set(d) <= {"encuadre", "giro"}:
+        raise falla("lleva «encuadre», «giro» o los dos")
+    giro = d.get("giro", 0)
+    if isinstance(giro, bool) or not isinstance(giro, (int, float)) or not -180 <= giro <= 180:
+        raise falla("«giro» son grados, de -180 a 180")
+    if spec.error is None or spec.error.uso != "ninguno":
+        raise falla("es de un error que se ve quieto (`uso: ninguno`)")
+    return (None if d.get("encuadre") is None else _encuadre(d["encuadre"], falla)), float(giro)
 
 
 def formas(spec) -> dict[str, Forma]:
@@ -63,12 +95,9 @@ def formas(spec) -> dict[str, Forma]:
     def falla(msg: str) -> SpecError:
         return SpecError(f"specs/otros/{ruta.name}: {msg}")
 
-    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
-    if not isinstance(datos, dict) or set(datos) != {"formas"} or not isinstance(datos["formas"], list):
-        raise falla("lleva solo «formas», una lista")
     titulos = [o.titulo for o in spec.error.otros] if spec.error is not None else []
     out: dict[str, Forma] = {}
-    for d in datos["formas"]:
+    for d in _datos(spec).get("formas", []):
         titulo = d.get("titulo") if isinstance(d, dict) else None
         if titulo not in titulos:
             raise falla(f"«{titulo}» no es el título de un error de «otros» en specs/{spec.slug}.yaml, que tiene: "
