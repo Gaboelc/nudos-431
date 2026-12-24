@@ -3,12 +3,15 @@ la misma cuerda, las mismas dos puntas sostenidas y la misma tensión en lo atad
 
 - **El redondo** (`tirar_a_lo_largo`): una mano tira a lo largo del palo de atrás, que se corre y gira sobre sí mismo. El de delante, el del
   ballestrinque del comienzo y el del cierre, queda quieto.
+- **El trípode** (`abrir_las_patas`): una mano empuja el pie de la pata del medio, como la olla empuja las patas hacia afuera. Se mueve acostado, desde
+  las dos patas de afuera, y se muestra `parado`: en cada cuadro, las patas apoyadas en la mesa y el amarre arriba, que baja cuando se abren.
 
 Unidades: diámetros (8 mm), newtons y segundos.
 """
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -20,6 +23,10 @@ from .fisica.integrador import GRAVEDAD
 from .fisica.usar import Mano
 
 FLOJO_SE_CORRE, BIEN_SE_CORRE = 2.0, 0.2    # d: lo menos que se corre el palo con el amarre flojo y lo más, con el bien hecho
+# El trípode, fijado antes de correrlo (23 dic). Con el amarre bien hecho, la pata no resbala y deja de abrirse; con el flojo, resbala y el trípode baja.
+RESBALA, NO_RESBALA = 0.5, 0.2      # d
+AGUANTA, SE_DETIENE = 0.5, 1.0      # los últimos s del bien hecho, y los grados que se abre como mucho en ellos
+BAJA = 1.0                          # d: lo menos que baja el amarre flojo, comparado con el bien hecho
 
 
 def _palos(anfitrion):
@@ -65,7 +72,8 @@ def tirar_a_lo_largo(X, anfitrion, tension: float = 0.0, maximo: float = F.TOTAL
     return F._usado(m, c, "palo-2", fases, medidas, comprobar(m, [c], quieto, mesa=0.0))
 
 
-def abrir_las_patas(X, anfitrion, tension: float = 0.0, maximo: float = F.TOTAL_EMPUJE, registro=None, recorrido: float = 16.0, fuerza: float = F.FUERZA_EMPUJE):
+def abrir_las_patas(X, anfitrion, tension: float = 0.0, maximo: float = F.TOTAL_EMPUJE, registro=None, recorrido: float = 16.0,
+                    fuerza: float = F.FUERZA_EMPUJE):
     """El trípode, visto desde los dos palos de afuera, que se abren juntos hacia un lado: la pata del medio se abre hacia el otro, alrededor del
     amarre, y puede resbalar a lo largo y de costado. La mano empuja su pie, como la olla empuja las patas hacia afuera."""
     X, p = np.asarray(X, float), _palos(anfitrion)
@@ -77,9 +85,38 @@ def abrir_las_patas(X, anfitrion, tension: float = 0.0, maximo: float = F.TOTAL_
     M = np.asarray(m.matrices[0], float); k = min(len(M) - 1, round(F.EMPUJA[0] * FPS)); O = np.array([0.0, p.ys[1], p.zc, 1.0])
     abre, donde = np.degrees(np.unwrap(np.arctan2(M[k:, 2, 0], M[k:, 0, 0]))), M[k:] @ O
     resbala = np.einsum("ij,ij->i", donde[:, :3] - O[:3], M[k:, :3, 0])
-    medidas = {"abre": round(float(abre[-1] - abre[0]), 1), "abre_max": round(float(np.abs(abre - abre[0]).max()), 1), "resbala_max": round(float(np.abs(resbala - resbala[0]).max()), 2)}
+    medidas = {"abre": round(float(abre[-1] - abre[0]), 1), "abre_max": round(float(np.abs(abre - abre[0]).max()), 1),
+               "sigue": round(float(np.ptp(abre[-round(AGUANTA * FPS) - 1:])), 1), "resbala_max": round(float(np.abs(resbala - resbala[0]).max()), 2)}
     q = lambda s: min(len(m.X) - 1, round(s * FPS))   # noqa: E731
     return F._usado(m, c, "palo-2", {"quieto": (0, q(F.EMPUJA[0])), "empujar": (q(F.EMPUJA[0]), len(m.X) - 1)}, medidas, comprobar(m, [c], quietos))
+
+
+def de_pie(p, M) -> np.ndarray:
+    """La matriz que para el trípode con la pata del medio en M: el amarre arriba, las patas de afuera hacia un lado, la del medio hacia el otro y los
+    tres pies en la mesa. Las patas son las mitades de los palos hacia -x."""
+    afuera, medio = np.array([1.0, 0.0, 0.0]), np.asarray(M, float)[:3, 0]
+    arriba = (afuera + medio) / np.linalg.norm(afuera + medio)
+    fondo = np.array([0.0, 1.0, 0.0])
+    fondo = fondo - arriba * (fondo @ arriba)
+    fondo /= np.linalg.norm(fondo)
+    G = np.array([np.cross(fondo, arriba), fondo, arriba])
+    pie = lambda c, d: G @ (np.asarray(c, float)[:3] - p.largo / 2 * d)   # noqa: E731
+    pies = [pie((0.0, p.ys[0], p.zc), afuera), pie(np.asarray(M, float) @ (0.0, p.ys[1], p.zc, 1.0), medio)]
+    amarre = G @ np.array([0.0, p.ys[1], p.zc])
+    T = np.eye(4)
+    T[:3, :3], T[:3, 3] = G, [-amarre[0], -amarre[1], p.radio - min(q[2] for q in pies)]
+    return T
+
+
+def parado(u, anfitrion):
+    """El uso del trípode, `de_pie` en cada cuadro: se mueven los tres palos. `alto`: a qué altura queda el amarre al final."""
+    p = _palos(anfitrion)
+    medio = np.asarray(u.movimientos["palo-2"], float)
+    T = np.array([de_pie(p, M) for M in medio])
+    lleva = lambda i, P: np.asarray(P, float) @ T[i][:3, :3].T + T[i][:3, 3]   # noqa: E731
+    alto = float((T[-1] @ (0.0, p.ys[1], p.zc, 1.0))[2])
+    return replace(u, X=[lleva(i, x) for i, x in enumerate(u.X)], manos=[[m if m is None else lleva(i, m) for m in ms] for i, ms in enumerate(u.manos)],
+                   movimientos={"palo-1": T, "palo-2": T @ medio, "palo-3": T}, medidas={**u.medidas, "alto": round(alto, 2)})
 
 
 # --------------------------------------------------------------------------
@@ -100,13 +137,23 @@ def falla_del_redondo(bien, flojo, anfitrion):
     return ub, um
 
 
+def falla_del_tripode(bien, flojo, anfitrion):
+    """`abrir_las_patas` con el amarre bien hecho y con el flojo, y los dos `parado`: (bien, flojo)."""
+    ub, um = (parado(abrir_las_patas(X, anfitrion, tension=s), anfitrion) for X, s in ((bien, F.TENSION_AMARRE), (flojo, 0.0)))
+    if ub.medidas["resbala_max"] > NO_RESBALA or ub.medidas["sigue"] > SE_DETIENE:
+        ub.fallas.append(f"bien hecho, el trípode no aguanta ({ub.medidas})")
+    if um.medidas["resbala_max"] < RESBALA or ub.medidas["alto"] - um.medidas["alto"] < BAJA:
+        um.fallas.append(f"flojo, la pata no resbala o el trípode no baja ({um.medidas}): la falla no se ve")
+    return ub, um
+
+
 def falla(spec, modelo, terminado, visible=None):
     """El uso del error con los dos nudos: (bien, mal). Como `fallas.falla`."""
     from .animar import cuerda_visible
     mal = np.asarray(terminado, float)
     if visible is not None:
         mal = cuerda_visible(mal, float(np.linalg.norm(np.diff(mal, axis=0), axis=1).mean()), visible)[0]
-    return {2: falla_del_redondo}[spec.anfitrion.cantidad](F.bien_hecho(spec, modelo), mal, spec.anfitrion)
+    return {2: falla_del_redondo, 3: falla_del_tripode}[spec.anfitrion.cantidad](F.bien_hecho(spec, modelo), mal, spec.anfitrion)
 
 
 def cuerpos_de(spec) -> list[dict]:

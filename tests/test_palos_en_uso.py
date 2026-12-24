@@ -63,6 +63,56 @@ def test_la_falla_del_redondo_tiene_que_verse(redondo, monkeypatch):
     assert "se corre con el tirón" in bien.fallas[0] and "la falla no se ve" in mal.fallas[0]
 
 
+def _abierta(p, grados, x=0.0):
+    """La matriz de la pata del medio abierta esos grados alrededor del amarre y corrida x a lo largo."""
+    a = np.radians(grados)
+    M = np.eye(4)
+    M[:3, :3] = [[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]]
+    O = np.array([0.0, p.ys[1], p.zc])
+    M[:3, 3] = O - M[:3, :3] @ O + x * M[:3, 0]
+    return M
+
+
+@pytest.mark.parametrize("grados", [0, 30, 60, -60])
+def test_el_tripode_se_para(tripode, grados):
+    """Con los pies en la mesa, el amarre arriba, y las patas abiertas hacia los dos lados."""
+    p = P._palos(tripode.anfitrion)
+    M = _abierta(p, grados)
+    T = P.de_pie(p, M)
+    assert T[:3, :3] @ T[:3, :3].T == pytest.approx(np.eye(3)) and np.linalg.det(T[:3, :3]) == pytest.approx(1.0)
+    pie = lambda y, N: (T @ N @ (-p.largo / 2, y, p.zc, 1.0))[:3]   # noqa: E731
+    pies = np.array([pie(p.ys[0], np.eye(4)), pie(p.ys[1], M), pie(p.ys[2], np.eye(4))])
+    assert pies[:, 2] == pytest.approx(p.radio, abs=1e-9) and pies[0, 0] == pytest.approx(pies[2, 0]) == pytest.approx(-pies[1, 0])
+    assert (T @ (0.0, p.ys[1], p.zc, 1.0))[:3] == pytest.approx([0, 0, p.radio + p.largo / 2 * np.cos(np.radians(grados / 2))])
+
+
+def test_al_pararlo_nada_se_deforma(tripode):
+    """La cuerda va con los palos: entre ellos, nada cambia; y al abrirse las patas, el amarre baja."""
+    p = P._palos(tripode.anfitrion)
+    X = np.random.default_rng(1).normal(size=(50, 3)) * 6
+    Ms = np.array([_abierta(p, g) for g in (0, 25, 70)])
+    u = P.parado(Usado([X, X, X], [[X[0], None]] * 3, None, {}, [], {}, [], {"palo-2": Ms}), tripode.anfitrion)
+    assert sorted(u.movimientos) == ["palo-1", "palo-2", "palo-3"] and u.manos[1][1] is None and u.manos[2][0] == pytest.approx(u.X[2][0])
+    for i, M in enumerate(Ms):
+        T = u.movimientos["palo-1"][i]
+        assert (u.X[i] - T[:3, 3]) @ T[:3, :3] == pytest.approx(X) and np.linalg.inv(T) @ u.movimientos["palo-2"][i] == pytest.approx(M)
+    assert u.medidas["alto"] == pytest.approx(p.radio + p.largo / 2 * np.cos(np.radians(35)), abs=0.01)
+
+
+def test_la_falla_del_tripode_tiene_que_verse(tripode, monkeypatch):
+    p = P._palos(tripode.anfitrion)
+    hace = {98.0: (30, 0.1, 0.0), 0.0: (65, 1.0, 3.0)}           # cuánto se abre, cuánto resbala y cuánto sigue abriéndose
+
+    def abre(X, a, tension=0.0):
+        g, x, sigue = hace[tension]
+        return Usado([X], [[]], None, {}, [], {"resbala_max": x, "sigue": sigue}, [], {"palo-2": np.array([_abierta(p, g, x)])})
+    monkeypatch.setattr(P, "abrir_las_patas", abre)
+    assert [u.fallas for u in P.falla_del_tripode(_lejos(), _lejos(), tripode.anfitrion)] == [[], []]
+    hace.update({98.0: (30, 0.1, 4.0), 0.0: (35, 1.0, 0.0)})
+    bien, mal = P.falla_del_tripode(_lejos(), _lejos(), tripode.anfitrion)
+    assert "no aguanta" in bien.fallas[0] and "la falla no se ve" in mal.fallas[0]
+
+
 def test_los_palos_para_dibujar(redondo, tripode):
     from nudos import cuerpos_video as C
     assert [c["nombre"] for c in C.cuerpos_de(redondo)] == ["palo-1", "palo-2"] and len(C.cuerpos_de(tripode)) == 3
