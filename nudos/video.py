@@ -107,11 +107,11 @@ FIRME_BAJA = 4.0           # d, el radio con que baja el que sale alto: en la vu
 # Cuánto se acerca la toma al empezar y al terminar el paso, cuando entera (1) no se puede; 0 es la de antes. En la silla 7 y el
 # tensor 5 y 6, más cerca, la punta se salía mientras se mueve (y en la silla, la tarjeta tapaba el firme todo el paso); la
 # mariposa crecía de golpe al apretarla. En la cornamusa 4, que se cierra sin enroscarse (24 dic), la toma se arrimaba al lazo,
-# que sube menos, y lo dejaba fuera la mitad del paso: con 0,6 queda a los 58 a 55 d de antes, y el lazo cabe entero. La escota 3
+# que sube menos, y lo dejaba fuera la mitad del paso: queda en la más cercana (53 a 50 d) que no lo saca más rato que antes. La escota 3
 # (24 dic) iba a 113 d, y el nudo se veía chico; empieza ahí, donde cabe la tarjeta, y llega a 58, donde empieza el paso 4.
 # Con el formato, solo en ese.
 ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (0.5, 1.0),
-                  ("vuelta-de-cornamusa", 4): (0.6, 0.6),
+                  ("vuelta-de-cornamusa", 4): (0.75, 0.75), ("vuelta-de-cornamusa", 4, "vertical"): (0.7, 0.7),
                   ("vuelta-de-escota", 3): (0.0, 0.7),
                   ("tensor", 5): (0.0, 0.5), ("tensor", 6): (0.5, 1.0),
                   ("tensor", 5, "vertical"): (0.0, 0.0), ("tensor", 6, "vertical"): (0.25, 1.0)}
