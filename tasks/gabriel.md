@@ -12,7 +12,7 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **¿Los errores principales de 26 nudos van quietos,** mal y bien lado a lado, para llegar al 25? (23 dic; `D:/nudos/prusik/usos/constrictor-quieto.png` es el ejemplo). Recomendación: sí. Los que se vean mal quietos van con movimiento. La primera lámina, con ocho que se entienden bien: `D:/nudos/prusik/principales/principales-1.png`.
+- **¿Los errores principales de 26 nudos van quietos, y los de los tres amarres flojos (redondo, diagonal y trípode) con movimiento?** (23 dic; láminas `D:/nudos/prusik/principales/principales-1.png` a `-4.png`, revisadas por la gestora). Recomendación: sí. En los tres amarres, el error es que el palo se corre, y quieto no se ve. La cornamusa, con la cámara del otro lado.
 - **La previa de la silla de bombero, con el firme largo** (23 dic, revisada por la gestora): `D:/nudos/atar-33/sesion/sello-23dic/previas/silla-de-bombero-firme-largo-previa-corta.mp4`. Recomendación: aprobarla.
 - **El tendedero con la margarita, tenso** (23 dic, en líneas, revisado): `D:/nudos/escenas-33/lineas/tendedero-h.mp4` y `D:/nudos/escenas-33/lineas/tendedero-v.mp4`. Recomendación: aprobarlo.
 - **El toldo del comedor, con la cuerda jalada desde el poste** (23 dic, en líneas, revisado): `D:/nudos/escenas-33/lineas/toldo-h.mp4`; y en vertical, ¿la cámara de hoy o la propuesta, donde se ve el poste? `D:/nudos/escenas-33/lineas/toldo-v-hoy-y-propuesta.mp4`. Recomendación: la propuesta.
