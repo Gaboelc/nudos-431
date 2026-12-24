@@ -76,6 +76,12 @@ ACOSTADAS_33 = {
     # El tensor ajustable, que se ata bajo junto a la estaca de adelante: el pasto tapaba un tercio de la cuerda al empezar (24 dic).
     "tienda": ((((137.5, -270.0), (138.0, -247.0)), (137.5, -272.0), ((94.9, -305.9, 28.0), (97.7, -309.1, 28.0), (111.2, -279.8, 16.8),
                                                                       (112.0, -269.5, 19.2), (110.9, -268.2, 19.2))),),
+    "almacen": (
+        # El adujado, en la tierra: el pasto tapaba una cuarta parte mientras se ata (24 dic).
+        (((0.0, -40.0), (10.0, -40.0)), (0.0, -40.0), ((-57.8, -77.6, 59.9), (-55.6, -80.8, 59.9), (-15.8, -50.3, 53.7), (-15.2, -51.0, 53.7))),
+        # Y su cuerda, cuando cae del gancho y queda regada: la tapaban el pasto y una hoja.
+        (((10.0, -8.0), (33.0, -34.0)), (0.0, -30.0), ((-54.1, -102.0, 68.1), (-52.3, -103.4, 68.1))),
+    ),
 }
 ANCHO = 29.0                  # grados: la mitad de lo que ve una cámara a lo ancho, como en nudos/escenas.MIRAN
 
