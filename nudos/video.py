@@ -1833,9 +1833,9 @@ def ya_armado(salida: Path, sello: dict, firma: str, n_cuadros: int) -> bool:
 def ondas_del_atado(slug: str, tramos: list[Tramo]) -> list[str]:
     """Los pasos del atado donde la cuerda se arruga en ondas (`prueba_atar.fallas_de_ondas`): el nudo, el
     paso y los cuadros de cada uno."""
-    from .prueba_atar import fallas_de_ondas
+    from .prueba_atar import fallas_de_ondas, tope_de_ondas
     return [f"{slug}, {'el apretado' if t.modo == 'apretar' else f'paso {t.n}'}: {f}"
-            for t in tramos for f in fallas_de_ondas(t.X, t.visible)]
+            for t in tramos for f in fallas_de_ondas(t.X, t.visible, tope=tope_de_ondas(t.modo))]
 
 
 def video(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False,

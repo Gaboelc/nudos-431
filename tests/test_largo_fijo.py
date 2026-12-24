@@ -12,7 +12,7 @@ import types
 import numpy as np
 import pytest
 
-from nudos.animar import (ALCANCE_FRENO, ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RADIO_GUIA,
+from nudos.animar import (ALCANCE_FRENO, ALTO_MANO, BARRER, BOLSA_RAMPA, GAZA_ARRIBA, RADIO_GUIA,
                           TOL_FICHA, _al_alcance, _bajo_solido, _cola, _entrada, _inflar, _mapa_pose,
                           _par_imposible, _por_largo, _recorrido_largo, _solido_libre,
                           _tramo_largo_enhebrar, _tramo_largo_firme, _tramo_largo_gaza,
@@ -20,7 +20,7 @@ from nudos.animar import (ALCANCE_FRENO, ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RA
                           poses_video, radio_minimo, SENO_GOTA_R, SENO_PASO, _patas,
                           _punta_derecha, _tramo_largo_vuelta, _vuelta_y_seno, VUELTA_NUDOS,
                           SENO_CRUCE, _seno_en_poste, _tramo_largo_seno_poste, GAZA_QUIETO,
-                          _entra_por_el_chicote, _tramo_largo_meter)
+                          _entra_por_el_chicote, _tramo_atado, _tramo_largo_meter)
 from nudos.cruces import encontrar_cruces, secuencia_obtenida
 from nudos.fisica.asentar import separar
 from nudos.fisica.atar import FPS
@@ -242,6 +242,10 @@ def test_acercar_el_chicote_lo_lleva_la_mano(modelo_as_de_guia):
     recta = (A.X[-1] + B.X[-1]) / 2
     assert medio[-1, 2] > recta[2] + 0.8 * ALTO_MANO          # la punta va levantada
     assert np.allclose(tr.guia[f1].G, B.X)
+    # La guía que lleva es esa, y no la que gira la cola del rizo (`BARRER`): ya está dibujado en 4K.
+    assert B.barre is None and not any(slug == "as-de-guia" for slug, _ in BARRER)
+    va, _ = _tramo_atado(A, B)
+    assert len(va.guia) == len(tr.guia) and all(np.array_equal(p.G, q.G) for p, q in zip(va.guia, tr.guia))
 
 
 def _sin_saltos(tr, A, B, fin: str):
