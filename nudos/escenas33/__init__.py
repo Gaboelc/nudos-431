@@ -23,7 +23,7 @@ pide al motor»), con piezas comunes:
 - `colchoneta`: el rizo alrededor de la colchoneta enrollada, que lo aprieta cuando empuja, con el motor;
 - `anillo_prusik`: el pescador doble que cierra el anillo del prusik en la cumbrera, con el toldo del as de guía (`comedor`);
 - `aduja`: la cuerda adujada del almacén, que la mano descuelga, deshace y suelta en la tierra, con el motor;
-- `panoleta`: el anillo de la cabeza de turco, que sube por las dos puntas de la pañoleta colgada en la entrada de la tienda;
+- `panoleta`: el anillo de la cabeza de turco, que sube por los dos brazos de la pañoleta torcida, en la entrada de la tienda;
 - `arbol`: la media llave y dos cotes en el árbol de atrás de la tienda, con el viento que cambia de lado;
 - `tronco`: la pieza de los troncos que se arrastran: el nudo atado encima de uno acostado, y la gaza que lo abraza y tira;
 - `disparejo`: la silla de bombero, con una gaza en cada punta del tronco disparejo, que se arrastra;

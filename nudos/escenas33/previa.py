@@ -243,7 +243,8 @@ LINEAS["punta-por-el-ojal"] = {
 DEL_ASTA = ("asta-de-dos-palos", "driza-en-la-cornamusa", "destorcedor-de-la-bandera")       # las que llevan el asta con su bandera
 MANTA = (0.80, 0.74, 0.62)
 ESPUMA = (0.24, 0.36, 0.50)      # la colchoneta
-PANOLETA, ALAMBRE_GANCHO = (0.69, 0.11, 0.13), (0.30, 0.31, 0.33)
+PANOLETA, RIBETE_PANOLETA = (0.69, 0.11, 0.13), (0.13, 0.25, 0.51)
+PERCHA, ALAMBRE_GANCHO = (0.62, 0.47, 0.30), (0.30, 0.31, 0.33)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
@@ -840,14 +841,20 @@ def _almacen(quieto) -> list[dict]:
 
 
 def _panoleta(e, cuadros: list[int], quieto) -> list[dict]:
-    """El gancho en palitos, el palo de la entrada, la tienda como una caja, y la pañoleta: sus dos mitades en rodajas, cada una con el
-    grueso y el lugar que tiene en cada cuadro."""
+    """La percha y su gancho en palitos, el palo de la entrada, la tienda como una caja, y la pañoleta: sus dos brazos en rodajas, cada
+    una con el grueso y el lugar que tiene en cada cuadro, y las dos orillas del triángulo de atrás."""
     from .. import lugares as L
-    from .panoleta import ALAMBRE, gancho_en_la_tienda, tela_de
-    out, Q, T = [], gancho_en_la_tienda()[::2], tela_de(e)
-    for a, b in zip(Q[:-1], Q[1:]):
-        out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": ALAMBRE, "color": ALAMBRE_GANCHO, "matriz": quieto})
-    V = np.stack([T.V(k)[::2, :-1] for k in cuadros])                                       # (cuadros, filas, lados, 3)
+    from .panoleta import percha_en_la_tienda, tela_de
+    out, T = [], tela_de(e)
+    for nombre, (Q, r) in percha_en_la_tienda().items():
+        for a, b in zip(Q[:-1], Q[1:]):
+            out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": r,
+                        "color": PERCHA if nombre == "madera" else ALAMBRE_GANCHO, "matriz": quieto})
+    for q in T.orillas():
+        for i, j in zip(q[:-1], q[1:]):
+            a, b = (T.atras[0][k] for k in (i, j))
+            out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": 0.3, "color": RIBETE_PANOLETA, "matriz": quieto})
+    V = np.stack([T.rollo(k)[::4, :-2] for k in cuadros])                                   # (cuadros, filas, lados, 3)
     C = V.mean(axis=2)
     r = np.sqrt(np.prod(np.ptp(V[..., :2], axis=2) / 2, axis=-1))
     for i in range(V.shape[1] - 1):
