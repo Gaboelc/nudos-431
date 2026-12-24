@@ -3097,6 +3097,16 @@ def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp
     assert not sin_dibujo, f"en EN_EL_VIDEO sin que el video las sepa dibujar en su lugar: {sin_dibujo}"
 
 
+@pytest.mark.parametrize("escena", sorted(set(ESCENAS) - {"perimetro-de-estacas"}))
+def test_las_escenas_apagadas_ya_saben_dibujarse_en_su_lugar(escena, monkeypatch, tmp_path):
+    """Para que encender una sea solo ponerla en `EN_EL_VIDEO`: su nudo, su lugar, sus planos y los de su reel."""
+    slug = _nudo_de(escena)
+    assert _lugar_que_dibuja(slug, monkeypatch, tmp_path) == PL.LUGAR[escena]
+    tomas = PL.TOMAS[PL.LUGAR[escena]]
+    for planos in (PL.PLANOS[escena], *PL.REEL[escena]):
+        assert planos and not [n for p in planos for _, n in p.camara if n not in tomas]
+
+
 def test_la_prueba_del_dibujo_conectado_distingue(monkeypatch, tmp_path):
     """El piloto pide su lugar de la utilería; una de los 33, el de su escena, y una que no tiene lugar, ninguno."""
     assert _lugar_que_dibuja("as-de-guia", monkeypatch, tmp_path) == "comedor"
