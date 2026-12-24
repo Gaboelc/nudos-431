@@ -8,7 +8,7 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
 
 | Escena | Módulo (`nudos/escenas33/`) | Pruebas | Previa (`D:/nudos/escenas-33/g1/`) | Qué falta decidir |
 |---|---|---|---|---|
-| `cumbrera-tensa` | `cumbrera.py` | `test_escenas33_comedor.py` | `cumbrera-tensa-h/-v.mp4` | Aprobada con sus tres tomas y con los dos cotes al final (Gabriel, 24 dic: «Sí, con los cotes»). Falta que vea los cotes |
+| `cumbrera-tensa` | `cumbrera.py` | `test_escenas33_comedor.py` | `cumbrera-tensa-cotes-h/-v.mp4` | Aprobada con sus tres tomas y con los dos cotes al final (Gabriel, 24 dic: «Sí, con los cotes»). Falta que vea los cotes |
 | `viento-roto` | `roto.py` | `test_escenas33_roto.py` | `viento-roto-h/-v.mp4` | Nada: aprobada con sus dos tomas (Gabriel, 23 dic) |
 | `cuerda-del-toldo` | `escota.py` | `test_escenas33_escota.py` | `cuerda-del-toldo-h/-v.mp4` | Nada: aprobada con su toma vertical (Gabriel, 24 dic) |
 | `esquina-en-la-cumbrera` | `esquina.py` | `test_escenas33_esquina.py` | `esquina-en-la-cumbrera-h/-v.mp4` | Nada: aprobada con sus dos tomas verticales (Gabriel, 24 dic) |
@@ -43,7 +43,7 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
 - **La toma «tensar»** pasa de 9,1 a unos 15 s. Al terminar, el plano siguiente ya es `tensor-b-cerca`, 4 s: no hay que tocar `planos.py` para verlos de cerca.
 - **La voz se adelanta:** «Sopla el viento» se dice a los 24,8 s y el viento llega a los 34 (antes de los cotes, a los 28,5). Se arregla en `planos.py`, sin tocar el texto: en «tensar», `(Voz("uso", 0), Voz("uso", 1), Voz("uso", 2, con="viento"))`. Falta que se decida.
 - La copia del tensor de las demás escenas (`utileria.TensorEnArbol`) sigue sin cotes.
-- **Las previas con los cotes:** `cumbrera-tensa-cotes-h.mp4` y `-v.mp4`, de la pieza de desarrollo (`tensor-dev.pkl`, con la corrida del motor ya guardada). **Falta** armarla por el camino del video (`arma_una.py tensor`): `cumbrera-tensa.pkl` es la de antes, sin cotes.
+- **La pieza y las previas con los cotes:** `cumbrera-tensa-cotes.pkl` (3841 cuadros, 0 fallas), `-h.mp4` y `-v.mp4`. La pieza se armó por el camino del video (`escenas33.aplicacion`), con la corrida del motor de `tensar` ya guardada, que los cotes no cambian; es idéntica a la de las previas. Las `cumbrera-tensa.*` son las de antes, sin cotes.
 
 ## El dibujo con luz
 
