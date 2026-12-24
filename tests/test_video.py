@@ -212,9 +212,10 @@ def test_el_firme_se_dibuja_mas_largo_sin_tocar_la_cuerda():
     x = np.arange(n) * h
     X = np.c_[x, np.zeros(n), 0.5 + 0.7 * np.exp(-((x - 1.0) / 0.4) ** 2)]       # la cuerda empujada: se levanta en el arranque
     cs = [Cuadro(X + [0.05 * k, 0, 0], 4, "enhebrar", (12.0, 16.0)) for k in range(3)]
-    assert dibujada(cs[1], h)[0] is not None and np.array_equal(dibujada(cs[1], h)[0], visto(cs[1], h)[0])
+    assert np.array_equal(dibujada(cs[1], h)[0], visto(cs[1], h)[0])
     antes, v = tramos_de(cs[1], n, h, False), velocidad_vista(cs, 1, 60, h)
-    cs[1].firme = 30.0
+    for c in cs:
+        c.firme = np.array([-30.0, 0.0])
     Y, s = dibujada(cs[1], h)
     k, m = 150, int(round(FIRME_EMPALME / h))
     assert len(Y) == n + k and np.array_equal(Y[k + m:], cs[1].X[m:])
@@ -223,4 +224,13 @@ def test_el_firme_se_dibuja_mas_largo_sin_tocar_la_cuerda():
     assert np.allclose(Y[:k, 2], 0.5) and np.abs(np.diff(Y[:, 2], 2)).max() < 0.02
     assert tramos_de(cs[1], len(Y), h, False) == [[0, k, 0]] + [[a + k, b + k, q] for a, b, q in antes]
     w = velocidad_vista(cs, 1, 60, h)
-    assert len(w) == len(Y) and np.array_equal(w[k + m:], v[m:]) and np.allclose(w[:k + m], v[m])
+    assert len(w) == len(Y) and np.array_equal(w[k + m:], v[m:]) and np.allclose(w[:k + m], v[m], atol=0.01)
+    # Si el arranque gira, lo de lejos no se mueve: el firme llega al mismo punto con una curva suave.
+    g = np.radians(30)
+    cs[1].X = np.c_[x * np.cos(g), x * np.sin(g), np.full(n, 0.5)]
+    Z = dibujada(cs[1], h)[0]
+    giro = np.diff(Z[:-m, :2], axis=0) / h
+    assert np.linalg.norm(Z[0, :2] - (-30.0, 0.0)) < h and np.allclose(np.linalg.norm(giro, axis=1), 1, atol=1e-3)
+    assert np.degrees(np.arccos(np.clip((giro[1:] * giro[:-1]).sum(axis=1), -1, 1))).max() < h / 2 * 57.3   # radio de más de 2 d
+    # Con cinta en las dos puntas, la del firme se va con el tramo de más: en medio de la cuerda no queda ninguna.
+    assert [q for *_, q in tramos_de(cs[1], len(Z), h, True)].count(2) == 1

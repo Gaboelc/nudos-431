@@ -291,7 +291,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         from .aspecto import _profundidad
         foco = _profundidad(q.camara, q.foco if q.foco is not None else np.asarray(q.X, float)[-1])
         cinta = () if getattr(q, "cinta", True) else ("sin cinta",)
-        h = _huella(np.round(dibujada(q, mo.h)[0] if getattr(q, "firme", 0) else np.asarray(q.X, float), 5), q.resaltado, q.visible,
+        h = _huella(np.round(dibujada(q, mo.h)[0] if getattr(q, "firme", None) is not None else np.asarray(q.X, float), 5), q.resaltado, q.visible,
                     np.round(np.asarray(q.camara["pos"], float), 6).tolist(),
                     np.round(np.asarray(q.camara["target"], float), 6).tolist(), round(q.camara["fov"], 6),
                     round(foco, 3), escala, escenas[q.escena]["base"], mo.formato, *cinta)
@@ -1079,7 +1079,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         from .video import Cuadro
         pend = [(q["ruta"], Cuadro(q["quieto"].X, 0, "pausa", q["quieto"].resaltado, camara=q["quieto"].camara,
                                    visible=q["quieto"].visible, cinta=getattr(q["quieto"], "cinta", True),
-                                   firme=getattr(q["quieto"], "firme", 0.0)),
+                                   firme=getattr(q["quieto"], "firme", None)),
                  None, 0, q["foco"]) for q in lista]
         blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos, mallas, aviso,
                 f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})", trenza=TRENZA.get(mo.formato))

@@ -87,10 +87,12 @@ ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-do
                   ("mariposa-alpina", 8), ("tensor", 5), ("tensor", 6), ("tensor", 7),
                   ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4)}
 ENCUADRE_MARGEN = 3.0      # d
-# Los nudos de una cuerda en que el firme se dibuja más largo de lo que se ató, recto y sobre la mesa: al apretar, el firme
-# entra al nudo y su comienzo quedaba a la vista en medio de la mesa (el ocho doble 4, 9 s del video y 6 del reel; la gestora,
-# 23 dic). Es solo del dibujo de la mesa del estudio: el atado, el sonido y la mesa quedan igual (`montaje._firme_que_sigue`).
-FIRME_SIGUE = {"ocho-doble"}
+# Los nudos de una cuerda en que el firme se dibuja más largo de lo que se ató, sobre la mesa: al atar, el firme entra al nudo
+# y su comienzo quedaba a la vista en medio de la mesa (el ocho doble 4, 9 s del video y 6 del reel; la gestora, 23 dic). Es
+# solo del dibujo de la mesa del estudio: el atado, el sonido, la mesa y las tarjetas quedan igual (`montaje._firme_que_sigue`).
+# En el tensor no se puede: el chicote se ató pasando por donde iría el firme, y del paso 2 al 6 se meterían uno en otro.
+FIRME_SIGUE = {"ocho-doble", "silla-de-bombero", "as-de-guia-espanol", "mariposa-alpina"}
+FIRME_PASA = 6.0           # d que sigue más allá de donde llegó la cuerda: la mesa tiene 10 (`aspecto._escenario`)
 FIRME_EMPALME = 3.0        # d desde el nodo 0: dan hacia dónde sigue, y en ellos baja hasta quedar apoyado en la mesa
 # Cuánto se acerca la toma al empezar y al terminar el paso, cuando entera (1) no se puede; 0 es la de antes. En la silla 7 y el
 # tensor 5 y 6, más cerca, la punta se salía mientras se mueve (y en la silla, la tarjeta tapaba el firme todo el paso); la
@@ -526,8 +528,9 @@ class Cuadro:
     en_el_motor: dict | None = None
     # Si las puntas llevan la cinta: un cordel recién cortado (nudos/cortado.py), no.
     cinta: bool = True
-    # Cuánto más firme se dibuja antes del nodo 0 (d), para que no se vea dónde empieza (`FIRME_SIGUE`, `dibujada`).
-    firme: float = 0.0
+    # Hasta dónde sigue el firme que se dibuja antes del nodo 0 (x, y), para que no se vea dónde empieza (`FIRME_SIGUE`,
+    # `dibujada`).
+    firme: np.ndarray | None = None
 
     def __post_init__(self):
         # Un anillo, con lo que no se ve recogido en su pescador doble: ningún cuadro lleva cuerda que no se dibuja.
@@ -1142,42 +1145,73 @@ def visto(c: Cuadro, h: float) -> tuple[np.ndarray, np.ndarray]:
     return cuerda_visible(c.X, h, c.visible)
 
 
-def firme_de_mas(c, h: float) -> int:
-    """Los nodos que se dibujan antes del nodo 0 (`Cuadro.firme`)."""
-    return int(round(getattr(c, "firme", 0.0) / h))
-
-
 def rumbo_firme(X, h: float) -> np.ndarray:
     """Hacia dónde sigue el firme más allá del nodo 0, visto desde arriba (unitario)."""
     d = np.asarray(X[0], float)[:2] - np.asarray(X[int(round(FIRME_EMPALME / h))], float)[:2]
     return d / np.linalg.norm(d)
 
 
-def dibujada(c, h: float) -> tuple[np.ndarray, np.ndarray]:
-    """La cuerda que dibuja Blender y el σ de cada punto: lo que se ve (`visto`) y, con `Cuadro.firme`, más firme antes del
-    nodo 0, recto y apoyado en la mesa. Su σ es negativo: la trenza sigue de largo. Los primeros FIRME_EMPALME d van en esa
-    misma recta: ahí el motor sujeta la cuerda, y al empujarla se levantaba en unos pocos cuadros."""
-    X, s = visto(c, h)
-    k = firme_de_mas(c, h)
-    if not k:
-        return X, s
-    m = int(round(FIRME_EMPALME / h))
-    lejos = np.arange(k + m, 0, -1) * h
-    t = np.clip(lejos / FIRME_EMPALME, 0, 1)
+def _firme_que_se_agrega(X, h: float, lejos) -> np.ndarray:
+    """Los nodos del firme que se dibuja más largo, desde el punto `lejos` (x, y) hasta el nodo que está a FIRME_EMPALME d del
+    arranque, sin él: apoyados en la mesa y en la dirección de la cuerda; derecho, si `lejos` queda por ahí, y si no, con una
+    curva suave, para que lo de lejos no se mueva cuando el arranque gira. Ninguno, si el arranque ya llega hasta `lejos`."""
+    X, m = np.asarray(X, float), int(round(FIRME_EMPALME / h))
+    p, d = X[m, :2], rumbo_firme(X, h)
+    v = np.asarray(lejos, float) - p
+    largo = float(v @ d)
+    if largo < FIRME_EMPALME + 1:
+        return np.zeros((0, 3))
+    # Cerca del punto, lo que falta de lado doblaría la cuerda de golpe: ahí sigue derecho.
+    e = p + largo * d + (v - largo * d) * float(np.clip((largo - 5) / 20, 0, 1))
+    q = p + d * 0.4 * min(largo, 25.0)
+    u = np.linspace(0, 1, 400)[:, None]
+    C = (1 - u) ** 2 * p + 2 * (1 - u) * u * q + u ** 2 * e
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+    a = np.arange(int(s[-1] / h), 0, -1) * h
+    t = np.clip(a / FIRME_EMPALME, 0, 1)
     sube = (X[m, 2] - X[m + 1, 2]) / h * FIRME_EMPALME
     z = X[m, 2] * (2 * t ** 3 - 3 * t ** 2 + 1) + sube * (t ** 3 - 2 * t ** 2 + t) + 0.5 * (3 * t ** 2 - 2 * t ** 3)
-    recta = np.c_[X[m, :2] + lejos[:, None] * rumbo_firme(X, h), np.maximum(z, 0.5)]
-    return np.vstack([recta, X[m:]]), np.concatenate([s[m] - lejos, s[m:]])
+    return np.c_[np.interp(a, s, C[:, 0]), np.interp(a, s, C[:, 1]), np.maximum(z, 0.5)]
+
+
+def dibujada(c, h: float) -> tuple[np.ndarray, np.ndarray]:
+    """La cuerda que dibuja Blender y el σ de cada punto: lo que se ve (`visto`) y, con `Cuadro.firme`, más firme antes del
+    nodo 0. Su σ es negativo: la trenza sigue de largo. Los primeros FIRME_EMPALME d van con el tramo de más: ahí el motor
+    sujeta la cuerda, y al empujarla se levantaba en unos pocos cuadros."""
+    X, s = visto(c, h)
+    mas = np.zeros((0, 3)) if getattr(c, "firme", None) is None else _firme_que_se_agrega(X, h, c.firme)
+    if not len(mas):
+        return X, s
+    m = int(round(FIRME_EMPALME / h))
+    return np.vstack([mas, X[m:]]), np.concatenate([s[m] - np.arange(len(mas), 0, -1) * h, s[m:]])
+
+
+def firme_de_mas(c, h: float) -> int:
+    """Los nodos que se dibujan antes del nodo 0 (`Cuadro.firme`)."""
+    if getattr(c, "firme", None) is None:
+        return 0
+    return max(0, len(_firme_que_se_agrega(visto(c, h)[0], h, c.firme)) - int(round(FIRME_EMPALME / h)))
 
 
 def velocidad_vista(cuadros: list[Cuadro], i: int, fps: int, h: float):
-    """La velocidad de cada punto de lo que se dibuja (`_velocidad`); la de la recta de `dibujada`, la del nodo de donde sale."""
+    """La velocidad de cada punto de lo que se dibuja (`_velocidad`); la del firme de más, con lo que se movió él."""
     v = _velocidad(cuadros, i, fps, h)
-    k = firme_de_mas(cuadros[i], h)
-    if v is None or not k:
+    if v is None or getattr(cuadros[i], "firme", None) is None:
+        return v
+    mas = [_firme_que_se_agrega(visto(c, h)[0], h, c.firme) if c is not None and c.firme is not None
+           and len(c.X) == len(cuadros[i].X) else np.zeros((0, 3))
+           for c in (cuadros[i - 1] if i else None, cuadros[i], cuadros[i + 1] if i + 1 < len(cuadros) else None)]
+    if not len(mas[1]):
         return v
     m = int(round(FIRME_EMPALME / h))
-    return np.vstack([np.repeat(np.asarray(v[m:m + 1], float), k + m, axis=0), v[m:]])
+    a, b = (0 if len(mas[0]) else 1), (2 if len(mas[2]) else 1)
+    n = min(len(mas[a]), len(mas[b]))
+    if a == b:
+        w = np.repeat(np.asarray(v[m:m + 1], float), len(mas[1]), axis=0)
+    else:
+        w = (mas[b][-n:] - mas[a][-n:]) * (fps / (b - a))
+        w = np.vstack([np.repeat(w[:1], max(0, len(mas[1]) - n), axis=0), w])[-len(mas[1]):]
+    return np.vstack([w, v[m:]])
 
 
 def _velocidad(cuadros: list[Cuadro], i: int, fps: int, h: float):
@@ -1211,7 +1245,7 @@ def tramos_de(c, n: int, h: float, dos: bool) -> list:
     (`Cuadro.cinta`), las puntas son de cuerda."""
     from .prueba_atar import _tramos
     k = firme_de_mas(c, h)
-    tramos = _tramos(n - k, h, c.resaltado, dos)
+    tramos = _tramos(n - k, h, c.resaltado, dos and not k)
     if k:
         tramos = [[0, k, 0]] + [[a + k, b + k, m] for a, b, m in tramos]
     return tramos if getattr(c, "cinta", True) else [[a, b, 0 if m == 2 else m] for a, b, m in tramos]
