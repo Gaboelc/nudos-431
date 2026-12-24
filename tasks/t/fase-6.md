@@ -12,11 +12,12 @@ T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/l
 
 ## Para la próxima sesión
 
-1. Con las fichas ya sin cambios y el turno de la gestora, traer lo último de `main` y dibujar los 36 de una vez: `powershell -ExecutionPolicy Bypass -File D:\nudos\libro\dibujar-36.ps1`. Usa la tarjeta, de 25 a 35 minutos y unos 2,5 GB; de dónde salen las medidas, en `D:/nudos/libro/imagenes-por-dibujar.md`. Arma también el libro.
-2. Mirar las páginas que cambiaron, contra `D:/nudos/libro/edicion-1-borrador.pdf`.
-3. Con la respuesta de la imprenta, cambiar `config/libro.yaml` y volver a armarlo. Si piden CMYK o PDF/X, hay que programarlo.
-4. Al pedir el primer ejemplar, poner ese mes en `CHANGELOG.md` (hoy, diciembre de 2026) y volver a armarlo.
-5. Con el ejemplar de prueba aprobado y los 36 QR escaneados en el papel, la etiqueta `edicion-1` en git.
+1. Arreglar los nombres encimados de siete imágenes (abajo, «T13: la prueba con Blender»), en `colocarNombres` de `render/escena.js`. No usa la tarjeta.
+2. Con las fichas ya sin cambios y el turno de la gestora, traer lo último de `main` y dibujar los 36 de una vez: `powershell -ExecutionPolicy Bypass -File D:\nudos\libro\dibujar-36.ps1`. Usa la tarjeta unos 31 minutos y hasta 1,8 GB de memoria; las medidas, en `D:/nudos/libro/imagenes-por-dibujar.md`. Arma también el libro.
+3. Mirar las páginas que cambiaron, contra `D:/nudos/libro/edicion-1-borrador.pdf`.
+4. Con la respuesta de la imprenta, cambiar `config/libro.yaml` y volver a armarlo. Si piden CMYK o PDF/X, hay que programarlo.
+5. Al pedir el primer ejemplar, poner ese mes en `CHANGELOG.md` (hoy, diciembre de 2026) y volver a armarlo.
+6. Con el ejemplar de prueba aprobado y los 36 QR escaneados en el papel, la etiqueta `edicion-1` en git.
 
 ## Qué falta
 
@@ -108,6 +109,16 @@ Gabriel: «Sí, las cinco», a «¿Dejo las cinco decisiones del libro como las 
 3. **La fecha** de la edición 1 es el mes en que se pida el primer ejemplar.
 4. **La edición 2** empieza cuando cambie un texto o una imagen; con el mismo archivo sigue siendo la 1, aunque se pida varias veces.
 5. **Por fuera:** quedan las 80 páginas, con tapa transparente adelante y cartón o plástico atrás.
+
+## T13: la prueba con Blender (24 dic)
+
+`dibujar-36.ps1` con `rizo`, un nudo inventado, `prusik` y `amarre-tripode`, dentro del candado (14:57 a 14:59).
+
+- **Tiempos:** rizo, 47 s; prusik, 42 s; trípode, 64 s: 4,9 s por imagen, unos 31 minutos los 36. Blender llegó a 1,8 GB, y la tarjeta usó 1,5 GB más.
+- **Las 28 imágenes** salen a 685 × 756 px y 300 ppp (58 × 64 mm); en el libro van a 57,4 mm, 303 ppp. El libro se arma con ellas (80 páginas). El trípode sale igual que el 22 dic, y del rizo solo cambian los pasos 1, 2 y 5, como decía la lista.
+- **El nudo inventado** falló, los demás siguieron y salió en la lista final. El guion mira además si Gabriel tiene abierto un 4K.
+- **Contra `claude/suite-24dic` (d5459b87):** en los 36 nudos, lo que recibe el dibujo de las 340 imágenes, el código que las dibuja y el texto de las fichas son iguales a los de `main` (bf76fd9f) y a los de esta rama. Las especificaciones solo cambian en lo que va al video.
+- **Siete imágenes con los nombres encimados,** con el código de hoy: `pescador` paso 4, `pescador-doble` paso 4, `rizo` paso 5, `tensor` paso 6, y el terminado por detrás de `tensor`, `fugitivo` y `ocho-doble` (`D:/nudos/libro/prueba-3/nombres-que-se-estorban.png`). `colocarNombres` mira que un nombre no tape la cuerda ni otro nombre, pero no por dónde pasa su línea, y si no hay lugar pone el menos malo aunque se encimen. En el rizo empeoró con 3635b531 (21 dic). La revisión de las 340, sin la tarjeta: `libro-t13/nombres.py`, en las notas de la gestora.
 
 ## T13: lo hecho (23 dic)
 
