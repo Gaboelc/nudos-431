@@ -2,6 +2,12 @@
 
 Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y qué destraba. Lo edita solo la gestora. Con más de 5 pendientes en «Ahora», la gestora no abre sesiones nuevas y se lo dice.
 
+## Decidido mientras duermes (24 dic)
+
+Lo que la gestora elige con la opción recomendada desde las 05:40 («mismo protocolo que ayer, usa la opción que recomiendes y cuando vuelva se hace un informe»), para que lo cambies si quieres. Lo que salga para ver se junta aquí, por grupos.
+
+- **El fugitivo, paso 2, sin el aro de la punta** (la tomó la gestora): se ata otra vez con una curva abierta. Lo ves en su previa.
+
 ## Decidido mientras no estabas (23 dic)
 
 Lo que la gestora elige con la opción recomendada mientras no estás («Me tengo que ir, mismo protocolo que anoche», 10:49), para que lo cambies si quieres. Volviste a las 12:18. Las cinco de la noche ya las aprobaste.
