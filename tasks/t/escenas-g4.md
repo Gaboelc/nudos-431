@@ -8,28 +8,21 @@ Las cinco están armadas y sin fallas. Ninguna está en `EN_EL_VIDEO`: eso lo ha
 
 | Escena | Módulo (`nudos/escenas33/`) | Pruebas | Previa (`D:/nudos/escenas-g4/`) | Qué falta decidir |
 |---|---|---|---|---|
-| `colchoneta-enrollada` | `colchoneta.py` | `test_colchoneta33.py` | `colchoneta-propuesta-h/-v.mp4` | Las tomas `colchoneta` y `entrada`, y el zigzag del atado |
-| `tendedero-de-argollas` | `argollas.py` | `test_argollas33.py` | `tendedero-propuesta-h/-v.mp4` | Las tomas `farol-viento`, `carga` y `argollas` |
-| `cuerda-en-el-gancho` | `aduja.py` | `test_aduja33.py` | `cuerda-en-el-gancho-propuesta-h/-v.mp4` | La toma `aduja-cerca`, la vertical de `cuerda-suelo` y la mano más rápida («Tiempos con la voz») |
+| `colchoneta-enrollada` | `colchoneta.py` | `test_colchoneta33.py` | `colchoneta-propuesta-h/-v.mp4` | Las tomas `colchoneta` y `entrada` |
+| `tendedero-de-argollas` | `argollas.py` | `test_argollas33.py` | `tendedero-propuesta-h/-v.mp4` | Nada: **aprobada por Gabriel** («Apruebo», 24 dic), y ya en `planos.py` |
+| `cuerda-en-el-gancho` | `aduja.py` | `test_aduja33.py` | `cuerda-en-el-gancho-propuesta-h/-v.mp4` | Nada: **aprobada por Gabriel** («Apruebo», 24 dic), y ya en `planos.py` |
 | `anillo-del-prusik` | `anillo_prusik.py` | `test_anillo_prusik33.py` | `anillo-del-prusik-propuesta-h/-v.mp4` | Una toma para el viento y dos en vertical («Tomas propuestas») |
 | `anillo-de-panoleta` | `panoleta.py` | `test_panoleta33.py` | `anillo-de-panoleta-h/-v.mp4` | La toma `panoleta` y tres nuevas para «por-que» («Tomas propuestas») |
 
-Todas llevan las tomas propuestas. Las piezas armadas, en la misma carpeta: `rizo-2.pkl`, `argollas-4.pkl`, `aduja-final-2.pkl` y `anillo-final.pkl`; la pañoleta se arma en segundos.
-
-## Lo que sigue (24 dic, 1:45)
-
-1. **Adujado, aprobado por Gabriel** («Apruebo», 24 dic), con la mano más rápida. Falta pasar a `planos.py` sus tomas y sus velocidades (`tomas-g4.json`: «almacen», «velocidades» y su nota), con sus pruebas y en un commit aparte. En `planos.py` la cámara de un plano no corta: pasa de una toma a otra. Los cortes de la previa piden partir «soltar» en varios planos, con `sigue=True` en su motor. El corte al suelo cambia entre el horizontal (1,1 s de «caer») y el vertical (al terminar), y `horario` no distingue formatos: hay que ver cómo.
-2. **Tendedero,** en la fila de Gabriel. Si se puede, una propuesta para acercar la última toma vertical (`argollas`) sin cortar las tres cargas; no regrabar todo.
-3. **Pañoleta y pescador doble:** mirar sus previas nuevas y mandárselas a la gestora, con `panoleta-aprobadas-propuestas.png`.
-4. **Colchoneta:** armarla con el rizo nuevo, que Gabriel aprobó el 24 dic (la ruta la pasa el atado), y grabar sus dos previas. `rizo-2.pkl` es con el viejo, y no hay previas con las tomas nuevas.
-5. **Las pruebas** de los archivos comunes: el resultado queda en `D:/nudos/escenas-g4/pruebas-g4.log`.
+Todas llevan las tomas propuestas o aprobadas; en la del tendedero, el final vertical es el de antes, y el aprobado está en `tendedero-b-hoy-propuesta-v.png`. Las piezas armadas, en la misma carpeta: `rizo-3.pkl`, `argollas-4.pkl`, `aduja-final-2.pkl` y `anillo-final.pkl`; la pañoleta se arma en segundos.
 
 ## Tomas propuestas
 
-**Todas están en `D:/nudos/escenas-g4/tomas-g4.json`,** por lugar, con sus notas; `planos.py` no se tocó. Las láminas «hoy | propuesta»: `colchoneta-tomas-`, `argollas-tomas-`, `aduja-tomas-` y `anillo-tomas-h/-v.png`. `propone.py` hace una lámina, y `cabe.py` mide si la cuerda cabe en el cuadro.
+**Todas están en `D:/nudos/escenas-g4/tomas-g4.json`,** por lugar, con sus notas. En `planos.py` solo están las aprobadas: las del adujado y las del tendedero. Las láminas «hoy | propuesta»: `colchoneta-tomas-`, `argollas-tomas-`, `aduja-tomas-` y `anillo-tomas-h/-v.png`. `propone.py` hace una lámina, y `cabe.py` mide si la cuerda cabe en el cuadro.
 
-- **Al juntar:** en el tendedero, el plano «atar» de `planos.py` dice `a="paso 6"` y el atado tiene 7: va `a="paso 7"`.
-- **Adujado:** `aduja-cerca` va en «sacar el seno» y hasta 1,8 s de «deshacer», cuando ya bajó la primera vuelta. En el horizontal, `cuerda-suelo` entra a los 1,1 s de «caer», para que el gancho no quede vacío; en el vertical, al terminar.
+- **Tendedero, ya en `planos.py`:** `farol-viento`, `carga`, `argollas` y la última toma vertical, `tendedero-b`, que se mira más a lo largo, desde el lado del árbol A. Caben los dos árboles y las tres cargas en todo el viento, y la cámara queda a 690 d en vez de 1131; el horizontal no cambia. Ninguna otra escena usa esa toma. Los cuadros, con lo de `planos.py`: `tendedero-final-h/-v.png` (`guiones/tendedero_final.py`).
+- **Tendedero, el paso 7:** el plano «atar» llegaba al paso 6 y se saltaba «Saca la gaza». Ahora llega al 7, como en la previa aprobada. `main` y las otras ramas dicen todavía `a="paso 6"`: al juntar, va el 7.
+- **Adujado, ya en `planos.py`:** `aduja-cerca` va en «sacar el seno» y hasta 1,8 s de «deshacer», cuando ya bajó la primera vuelta. En el horizontal, `cuerda-suelo` entra a los 1,1 s de «caer», para que el gancho no quede vacío; en el vertical, al terminar. Los cortes van con la cuerda andando: `Plano.empieza` dice en qué segundo de qué fase del motor empieza el plano, y el motor no se detiene.
 - **Pañoleta:** la toma `panoleta` va 19 d más arriba, para que quepa entera, con su gancho. En «por-que», `anillo-abajo-a`, `-b` y `-c`: las tres `anillo` de hoy, 11 d más abajo. Con las aprobadas, en ese plano el anillo no sale en el cuadro: miran a donde queda después de subir. `panoleta-hoy-h-tira.png` es con las de hoy, y `anillo-de-panoleta-h-tira.png`, con las propuestas.
 
 **El anillo del prusik.** Con las aprobadas, el viento baja la cumbrera y el nudo sale del cuadro por abajo en «anillo-en-el-viento» (22 a 26 s de la previa). Las que lo arreglan, en `D:/nudos/escenas-g4/guiones/anillo_propuesta.py`:
@@ -43,12 +36,13 @@ Con la voz estimada (`planos.horario`; `D:/nudos/escenas-g4/guiones/tiempos.py <
 
 - **Tendedero, 45,3 s:** los pide la voz. Dura lo mismo sin contar el motor.
 - **Rizo, 37 s.**
-- **Adujado, 41 s.** La mano termina 4,4 s después de la última palabra. Con «sacar el seno» a 1,5 y «deshacer» a 2 veces dura 37,9 s, y la espera baja a 1,3 s. Así van sus previas: en los cuadros seguidos (`aduja-seguidos-h/-v.png`) no hay saltos, y la caída va a velocidad real. Las velocidades de `planos.py` son las aprobadas, y lo decide Gabriel; las nuevas están en `tomas-g4.json`, «velocidades».
+- **Adujado, 37,8 s,** con las velocidades aprobadas: «sacar el seno» a 1,5, «deshacer» a 2 y «caer» a velocidad real (`D:/nudos/escenas-g4/guiones/aduja_planos.py`). Todo a velocidad real duraba 41 s, y la mano terminaba 4,4 s después de la última palabra.
+- **Adujado, el sonido de la cuerda:** `Horario.real` solo hace sonar lo que va a velocidad real. «Sacar el seno» y «deshacer» quedan sin el suyo; suena «caer».
 - **Pañoleta, 34,8 s.**
 
-## El zigzag de la punta del rizo
+## El rizo nuevo (24 dic)
 
-Se nota andando: de 3,27 a 3,53 s de la previa, la punta derecha pasa de recta a ondulada. Viene del atado guardado (`D:/nudos/cuadros/rizo`), paso 4, cuadros 44 a 100 de 209, y otro más leve en el paso 5, del 183 al 244. La escena toma esos cuadros tal cual. Lo mira la gestora con el atado.
+Los pasos 2 y 4, arreglados por el atado y aprobados por Gabriel («Sí, cámbialos», 24 dic). La pieza está en `D:/nudos/atar-33/sesion/sello-23dic/cuadros-aparte/rizo-24dic`, mientras no pase a `D:/nudos/cuadros/rizo`. La escena se armó con ella (`rizo-3.pkl`), sin fallas. La onda de la punta derecha ya no está, y en el paso 5 no se ven ondas entre los cuadros 183 y 244. En el paso 4, unos 3 cuadros de la previa, la punta izquierda se dobla en gancho para dejar pasar a la otra: viene del atado (`rizo-3-paso4.png`).
 
 ## La pañoleta y su anillo
 
