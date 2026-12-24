@@ -128,3 +128,91 @@ def test_con_fallas_no_se_guarda(monkeypatch, tmp_path):
     with pytest.raises(VideoError, match="no se ve"):
         O.atado(SimpleNamespace(spec=cargar("tensor")))
     assert not (tmp_path / "tensor").exists()
+
+
+# --------------------------------------------------------------------------
+# En el video
+# --------------------------------------------------------------------------
+LOS_TRES = ["eslinga-de-barril", "fugitivo", "tensor"]
+
+
+def _guardado(monkeypatch, slug, X, fases=None) -> Usado:
+    """Lo que `atado` daría para ese nudo, sin el motor: la cuerda X, que sube, y en la eslinga, el balde con ella."""
+    sube = np.linspace(0, 6, 240)
+    M = np.tile(np.eye(4), (240, 1, 1))
+    M[:, 2, 3] = sube
+    u = Usado([X + (0, 0, z) for z in sube], [], None, fases or {"todo": (0, 239)}, [], {"termina": "tiempo"},
+              movimientos={"balde": M} if slug == "eslinga-de-barril" else {})
+    monkeypatch.setattr(O, "atado", lambda modelo, rehacer=False, solo_guardado=False: u if O.clave(modelo.spec) else None)
+    return u
+
+
+def test_solo_esos_tres_nudos_traen_otro_error_sin_el_principal(monkeypatch):
+    """El error con imagen de los tres se ve quieto. Los demás siguen como estaban: sin errores animados o con los suyos."""
+    from nudos import SPECS, video
+    _guardado(monkeypatch, "tensor", np.zeros((4, 3)))
+    specs = [cargar(p.stem) for p in sorted(SPECS.glob("*.yaml"))]
+    assert [s.slug for s in specs if O.clave(s)] == LOS_TRES
+    quietos = [s for s in specs if s.error is not None and s.error.uso == "ninguno"]
+    assert [s.slug for s in quietos if video.errores(SimpleNamespace(spec=s)) is not None] == LOS_TRES
+
+
+def test_lo_animado_va_en_otras_y_las_piezas_del_error_van_vacias(monkeypatch):
+    from nudos import montaje, video
+    X = np.random.default_rng(1).normal(size=(6, 3))
+    for slug in LOS_TRES:
+        u, s = _guardado(monkeypatch, slug, X), cargar(slug)
+        e, que = video.errores(SimpleNamespace(spec=s)), O.clave(s)
+        assert not (e.error or e.terminar or e.mal or e.bien) and list(e.otras) == [que] and len(e.otras[que]) == len(u.X)
+        assert (e.movimientos.get(que) or {}) == u.movimientos
+        o = s.error.otros[int(que[-1]) - 1]
+        assert montaje._modo_de_otro(s, o, e) == ("falla", que) and montaje._modo_de_otro(s, o, None) == ("hueco", None)
+
+
+def test_el_tensor_se_ve_desde_poco_antes_de_soltar(monkeypatch):
+    """La mano sostiene 3 s, y la voz dice «porque la cuerda se afloja» cuando ya se ve."""
+    from nudos import montaje, video
+    u = _guardado(monkeypatch, "tensor", np.zeros((4, 3)), {"cargar": (0, 180), "soltar": (180, 239)})
+    e = video.errores(SimpleNamespace(spec=cargar("tensor")))
+    assert np.allclose(e.otras["otro-2"][0], u.X[180 - video.ANTES_DE_SOLTAR]) and np.allclose(e.otras["otro-2"][-1], u.X[-1])
+    assert video.ANTES_DE_SOLTAR / 60 / montaje.VEL_FALLA == pytest.approx(montaje.ANTES_DE_MOVER)
+
+
+@pytest.mark.parametrize("slug", LOS_TRES)
+def test_el_error_principal_sigue_quieto_en_el_video_y_en_el_reel(monkeypatch, slug):
+    """Con el otro error animado, los planos y los cuadros del error con imagen son los mismos, el aviso de «Pendiente» se va,
+    y el reel, que no dice los otros errores, no cambia en nada."""
+    from nudos import guion, video
+    from nudos import montaje as MO
+    from nudos.animar import poses_atado
+    from nudos.construir import construir
+    s = cargar(slug)
+    modelo = construir(s)
+    P = {p.n: p for p in poses_atado(modelo)}
+    tramos = [video.Tramo(n, "mano", [np.asarray(P[n].puntos, float)] * 40, {"mano": (0, 39)}, [], {}) for n in P if n > 1]
+    _guardado(monkeypatch, slug, np.asarray(P[max(P)].puntos, float))
+    err, que = video.errores(modelo), O.clave(s)
+    partes, reel = guion.partes(s), guion.reel(s, por_que=True)
+    con, sin = (MO.montar(modelo, tramos, "horizontal", MO.voces_estimadas(partes), partes, errores=e) for e in (err, None))
+    corto, igual = (MO.montar_reel(modelo, tramos, "vertical", MO.voces_estimadas(reel), errores=e) for e in (err, None))
+
+    def suyos(mo, claves):
+        return [(p.clave, p.tipo, p.desde, p.hasta, p.pendiente) for p in mo.planos if p.capitulo == "errores" and p.clave in claves]
+
+    def mismos(a, b, desde, hasta):
+        for x, y in zip(a.cuadros[desde:hasta], b.cuadros[desde:hasta], strict=True):
+            assert np.array_equal(x.X, y.X) and np.array_equal(x.camara["pos"], y.camara["pos"]) and x.zoom == y.zoom and not x.cuerpos
+    planos = suyos(con, ("error", "error-bien"))
+    assert planos == suyos(sin, ("error", "error-bien")) and [p[:2] for p in planos] == [("error", "quieto"), ("error-bien", "quieto")]
+    mismos(con, sin, planos[0][2], planos[1][3])
+    assert suyos(corto, ("error", "error-bien", "correcto")) == suyos(igual, ("error", "error-bien", "correcto")) != []
+    assert corto.tarjetas == igual.tarjetas
+    mismos(corto, igual, 0, None)
+    # Y el otro error, animado, en el lugar de su aviso.
+    aviso = MO.PENDIENTE["errores"]
+    assert [aviso in [t.get("texto") for t in mo.tarjetas] for mo in (con, sin)] == [False, True]
+    plano, = [p for p in con.planos if p.clave == que]
+    cuadros = con.cuadros[plano.desde:plano.hasta]
+    assert plano.tipo == "anima" and not plano.pendiente and plano.cuerpos == (slug == "eslinga-de-barril")
+    assert np.allclose(cuadros[-1].X, err.otras[que][-1]) and not np.allclose(cuadros[0].X, cuadros[-1].X)
+    assert all(set(c.cuerpos or {}) == ({"balde"} if plano.cuerpos else set()) for c in cuadros)

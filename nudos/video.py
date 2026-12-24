@@ -334,11 +334,14 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     el código del atado (codigo_atar(), que tiene también fisica/usar.py, las manos y los sólidos).
     None si el nudo no tiene error con imagen o si el motor todavía no lo arma (un `uso` que no está en
     USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
-    `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
+    `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar). Si el error se ve quieto (`uso:
+    ninguno`) y otro va animado, solo trae `otras` (`_solo_otros`)."""
     from . import fallas as con_cuerpos
     from . import firme_acostado, palos_en_uso
     from .animar import animar_error, falla, pasos_con_error, terminar_con_error
     spec = modelo.spec
+    if spec.error is not None and spec.error.uso == "ninguno":
+        return _solo_otros(modelo, rehacer, solo_guardado)
     if spec.error is None or spec.error.uso not in USOS_DEL_MOTOR:
         return None
     hr = huella_errores(modelo)
@@ -402,6 +405,22 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     aviso(f"  {spec.slug}: el error atado en {medidas['segundos'] / 60:.0f} min "
           f"(bien: {bien.medidas.get('termina')}; mal: {mal.medidas.get('termina')})")
     return errores(modelo, aviso=aviso)
+
+
+ANTES_DE_SOLTAR = 54    # cuadros: lo que se ve la carga sostenida antes de que la mano suelte: 0,6 s a VEL_FALLA (nudos/montaje.py)
+
+
+def _solo_otros(modelo, rehacer: bool, solo_guardado: bool) -> Errores | None:
+    """Lo animado de un nudo cuyo error con imagen se ve quieto: un otro error (nudos/otros_en_uso.py, que lo guarda aparte y
+    con su huella), en `otras`. Las piezas del error van vacías, y el montaje lo muestra quieto. None si no lleva."""
+    from . import otros_en_uso
+    que = otros_en_uso.clave(modelo.spec)
+    u = otros_en_uso.atado(modelo, rehacer, solo_guardado) if que else None
+    if u is None:
+        return None
+    desde = max(0, u.fases["cargar"][1] - ANTES_DE_SOLTAR) if "cargar" in u.fases else 0
+    return Errores([], None, [], [], [], [], None, {que: u.medidas}, movimientos={que: u.movimientos} if u.movimientos else {},
+                   otras={que: u.X[desde:]})
 
 
 def huella_errores(modelo) -> tuple[str, list | None] | None:

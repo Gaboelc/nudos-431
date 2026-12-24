@@ -12,6 +12,7 @@ con la madera del video.
 - `matrices`: dónde está cada cuerpo en un cuadro con decimales del motor.
 - `solidos_movidos`: la superficie de cada cuerpo donde está en el cuadro, para aplastar contra ella la
   cuerda apoyada.
+- `girado`: el balde de la eslinga de barril, el de la ficha.
 - `esquinas`: lo que ocupa un cuerpo, para encuadrarlo.
 - `en_su_marco`: la cuerda y la cámara en el marco del cuerpo que se mueve, como las oye el foley.
 """
@@ -21,7 +22,11 @@ import math
 
 import numpy as np
 
+from .anfitrion import solido
+from .spec import BASE_BARRIL
+
 COLOR_TESTA = "#9c7650"      # la de la tabla en render/escena.js
+COLOR_BALDE, COLOR_TAPA = "#f7d64a", "#f2ecdc"   # y los del barril
 CURVA = 12                   # tramos de cada canto redondo de la tabla
 PARTE_PALO = 0.75            # del largo de un palo, lo que encuadra un uso: sus puntas igual se ven
 CERCA_PUNTA = 32.0           # d: de la tabla, lo que encuadra un uso que se mira en su punta
@@ -102,9 +107,38 @@ def tabla(nombre: str, tab, largo: float, x: float = 0.0) -> list[dict]:
     return [costado, _malla(nombre, P, N, F, "testa")]
 
 
+def girado(nombre: str, perfil, color: str, lados: int = 96) -> dict:
+    """Un perfil [distancia al eje, altura] girado alrededor del eje vertical, de plástico: como la LatheGeometry de
+    render/escena.js, con la normal de cada punto entre las de sus dos lados."""
+    P = np.asarray(perfil, float)
+    d = np.diff(P, axis=0)
+    n = np.column_stack([d[:, 1], -d[:, 0]])
+    n = np.vstack([n[:1], n[:-1] + n[1:], n[-1:]])
+    n /= np.linalg.norm(n, axis=1)[:, None]
+    t = np.linspace(0, 2 * math.pi, lados, endpoint=False)
+    gira = lambda q: np.stack([np.outer(q[:, 0], np.cos(t)), np.outer(q[:, 0], np.sin(t)), np.outer(q[:, 1], np.ones(lados))], axis=2)   # noqa: E731
+    F = np.vstack([np.array(_faja(lados)) + k * lados for k in range(len(P) - 1)])
+    V = gira(P).reshape(-1, 3)
+    F = F[np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) > 1e-9]     # en el eje, la mitad no tiene área
+    return {**_malla(nombre, V, gira(n), F), "rol": "plastico", "color": color, "rugosidad": 0.42}
+
+
+def balde(nombre: str, a) -> list[dict]:
+    """El barril de la ficha, con forma de cubeta: el cuerpo y la tapa, cortados donde los corta render/escena.js."""
+    d = solido(a).datos()
+    P, z = np.array(d["perfil"]), d["tapa"]
+    k = int(np.argmax(P[:, 1] >= z))
+    corte = P[k - 1] + (z - P[k - 1, 1]) / (P[k, 1] - P[k - 1, 1]) * (P[k] - P[k - 1])
+    return [girado(nombre, np.vstack([P[:k], corte]), COLOR_BALDE), girado(nombre, np.vstack([corte, P[k:]]), COLOR_TAPA)]
+
+
 def cuerpos_de(spec) -> list[dict]:
-    """Los cuerpos de las fallas de una especificación: los palos paralelos, de `palos_en_uso`; los demás, de `fallas`."""
+    """Los cuerpos de las fallas de una especificación: el balde de la eslinga de barril, de `otros_en_uso`; los palos
+    paralelos, de `palos_en_uso`; los demás, de `fallas`."""
     from . import fallas, palos_en_uso
+    if spec.anfitrion.tipo == "barril":
+        a = spec.anfitrion
+        return [{"nombre": "balde", "a": [0.0, 0.0, BASE_BARRIL], "b": [0.0, 0.0, BASE_BARRIL + a.alto], "r": a.radio, "entero": True}]
     return (palos_en_uso if palos_en_uso.va_aqui(spec) else fallas).cuerpos_de(spec)
 
 
@@ -114,7 +148,9 @@ def mallas(spec) -> list[dict]:
     from . import fallas
     out = []
     for c in cuerpos_de(spec):
-        if "r" in c:
+        if spec.anfitrion.tipo == "barril":
+            out += balde(c["nombre"], spec.anfitrion)
+        elif "r" in c:
             out.append(cilindro(c["nombre"], c["a"], c["b"], c["r"]))
         else:
             out += tabla(c["nombre"], fallas.tabla(spec.anfitrion).tab, 2 * c["medio"][0])
@@ -169,9 +205,11 @@ def solidos_movidos(solidos: list, nombres: list, cuerpos: dict | None) -> list:
 def esquinas(spec, M: np.ndarray | None = None, nombre: str | None = None, cerca: float | None = None,
              parte: float = 1.0) -> np.ndarray:
     """Lo que ocupa un cuerpo con la matriz M: las ocho esquinas de una tabla (con `cerca`, solo las de ese
-    tramo de su punta) o las dos puntas de un palo, con su radio (con `parte`, las de esa parte de su largo)."""
+    tramo de su punta) o las dos puntas de un palo, con su radio (con `parte`, las de esa parte de su largo; el balde se
+    ve siempre entero)."""
     c = next(x for x in cuerpos_de(spec) if nombre in (None, x["nombre"]))
     if "r" in c:
+        parte = 1.0 if c.get("entero") else parte
         a, b = np.asarray(c["a"], float), np.asarray(c["b"], float)
         a, b = (a + b) / 2 + (a - b) / 2 * parte, (a + b) / 2 + (b - a) / 2 * parte
         v, w = _ejes((b - a) / np.linalg.norm(b - a))

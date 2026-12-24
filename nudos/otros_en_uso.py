@@ -9,8 +9,8 @@ Cada uno se ata con el motor, se usa como dice su `falla` y se compara con el nu
 - **La eslinga de barril, «La cuerda fuera del centro de la base»**: la cuerda y sus dos asas, corridas CORRIDA d hacia un lado. Dos manos levantan el
   balde y se inclina. Por el centro sube derecho. Con 2,0 d se inclinaba 39° y se salía a los 3,3 s, y el texto solo dice que se inclina.
 
-El ballestrinque doble falta: en el motor, con las vueltas del lado equivocado aguanta más que el bien hecho (24 dic). El redondo y el trípode
-esperan que Gabriel elija cómo se comporta su cuerda. Este archivo no lo importa `animar`, así que no cambia la huella del atado.
+El ballestrinque doble va quieto: en el motor, con las vueltas del lado equivocado aguanta más que el bien hecho (24 dic). Quien los pide
+es `video.errores`. Este archivo no lo importa `animar`, así que no cambia la huella del atado.
 
 Unidades: diámetros (8 mm), newtons y segundos.
 """
@@ -36,7 +36,7 @@ A_LA_IZQUIERDA = -5.0               # d: dónde va ese nudo en el poste. Al desh
                                     # se apoyaba 3 d más allá de la punta que se dibuja
 CORRIDA = 1.5                       # d: lo que la cuerda pasa del centro de la base: 1,2 cm en la lata de 10 cm de la ficha
 PESO, FUERZA_BALDE = 20.0, 20.0     # N: el balde, y lo más que tira cada mano
-SUBE, LEVANTA = 8.0, 5.0            # d y s: hasta dónde sube el balde y lo que dura
+SUBE, LEVANTA = 3.0, 5.0            # d y s: cuándo se detienen las manos y lo que dura. Ya se inclinó; más arriba, la cámara tiene que alejarse
 SE_INCLINA, DERECHO = 20.0, 2.0     # grados: lo menos que se inclina con la cuerda corrida, y lo más con ella por el centro
 
 

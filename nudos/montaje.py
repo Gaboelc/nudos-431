@@ -1277,7 +1277,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
                 tarjeta(d_)
         return otros["fin"], otros["ultima_voz"]
 
-    if spec.error is not None and "error" in por_clave and errores is not None:
+    if spec.error is not None and "error" in por_clave and errores is not None and spec.error.uso != "ninguno":
         t0 = capitulo("errores", t, ultima_voz)
         horario_err = _horario_errores(spec, errores, tramos, voces["error"], t0)
         for tt_, fr in horario_err["frases"]:
@@ -2278,9 +2278,9 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
             parte = "error"
         lista.append(Cuadro(np.asarray(X, float), paso, fase, res, 0, visible=visible, cuerpos=cuerpos, en_el_motor=motor))
         partes.append(parte)
-    # Lo que encuadra cada parte, y su foco.
+    # Lo que encuadra cada parte, y su foco. Si el error con imagen se ve quieto, no trae cuadros: solo va el uso.
     regiones = {"error": _con_margen(_dentro(E[-1], spec.error.encuadre or spec.encuadre), 1.5),
-                "terminar": _con_margen(_dentro(T[-1], _encuadre_terminado(spec)), 1.5)}
+                "terminar": _con_margen(_dentro(T[-1], _encuadre_terminado(spec)), 1.5)} if len(E) else {}
     if clave in usos or "pieza" in hz:
         piezas = ("mal", "bien") if clave in usos else (hz["pieza"],)
         con_cuerpos = any(movs.get(p) for p in piezas)
@@ -2302,7 +2302,7 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
     comp = {k: _componentes(c) for k, c in camaras.items()}
     metas = K.Metas(np.array([comp[p][0] for p in metas_de], float), np.array([comp[p][1] for p in metas_de]),
                     np.array([comp[p][2] for p in metas_de]), np.array([comp[p][3] for p in metas_de]),
-                    camaras["error"]["fov"], camaras["error"]["aspecto"])
+                    *(next(iter(camaras.values()))[k] for k in ("fov", "aspecto")))
     if clave in usos or "pieza" in hz:
         K.alejar(metas, 0.01, fps)
     K.deriva(metas, np.ones(n, bool), fps, aleja=False)
@@ -2699,7 +2699,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     t, ultima = pasos[-1].fin, pasos[-1].voz + pasos[-1].dura_voz
     # El error: atado y con el paso correcto (T21e) o, sin él, quieto o su hueco.
     hz_reel = error_quieto = None
-    if spec.error is not None and "error" in rl and errores is not None:
+    if spec.error is not None and "error" in rl and errores is not None and spec.error.uso != "ninguno":
         t0 = _pulso(t, pulso, ultima + 0.2)
         caps.append(["errores", t0])
         hz_reel = _horario_errores_reel(spec, errores, tramos, voces["error"], t0)
