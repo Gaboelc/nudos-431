@@ -1087,24 +1087,26 @@ TOMAS = {
         # La vuelta de escota, en la cuerda de la esquina del árbol C.
         "escota": {"mira": (40.3, 343.1, 109.5), "pos": (-47.5, 376.9, 122.7), "alto": 1.3},
         "escota-cerca": {"mira": (40.3, 343.1, 109.5), "pos": (-12.0, 363.0, 116.0), "alto": 1.3},
-        "esquina-c": {"mira": (30.0, 300.0, 120.0), "pos": (-160.0, 420.0, 170.0), "alto": 1.5},
+        "esquina-c": {"mira": (30.0, 300.0, 120.0), "pos": (-160.0, 420.0, 170.0), "angosto": (22.0, 297.0, 121.0), "alto": 2.5},
         "arbol-c": {"mira": (40.0, 250.0, 130.0), "pos": (-330.0, 700.0, 220.0), "alto": 1.6},
         # El prusik de la esquina de A, a 25 cm de ella en la cumbrera (x = −292), y su anillo con el pescador doble. En
         # «prusik-cerca», el nudo cabe entero quieto y con el viento, que lo baja 7 d, también en el reel; en «anillo», el
         # pescador doble va en el medio y el prusik, entero, a un lado.
-        "prusik": {"mira": (-276.0, 0.0, 237.0), "pos": (-306.8, 58.1, 260.9), "alto": 1.3},
+        "prusik": {"mira": (-276.0, 0.0, 237.0), "pos": (-306.8, 58.1, 260.9), "angosto": (-278.0, 0.0, 237.0), "alto": 1.55},
         "prusik-cerca": {"mira": (-289.0, 0.0, 234.5), "pos": (-305.0, 30.0, 245.5), "alto": 1.3},
         "anillo": {"mira": (-278.0, 0.0, 236.0), "pos": (-298.0, 40.0, 250.0), "alto": 1.3},
         "anillo-cerca": {"mira": (-270.0, 0.0, 236.0), "pos": (-280.0, 22.0, 243.0), "alto": 1.3},
         "esquina-a": {"mira": (-265.0, 0.0, 225.0), "pos": (-240.0, 230.0, 250.0), "alto": 1.5},
         # El toldo de lejos, desde cada lado de la cumbrera: más cerca que «toldo», para que la cámara no se aleje de
         # golpe desde una esquina.
-        "toldo-a": {"mira": (-80.0, 20.0, 170.0), "pos": (-360.0, 520.0, 215.0), "alto": 1.6},
+        "toldo-a": {"mira": (-80.0, 20.0, 170.0), "pos": (-360.0, 520.0, 215.0), "angosto": (-190.0, 20.0, 180.0), "alto": 1.6},
         "toldo-b": {"mira": (80.0, 20.0, 170.0), "pos": (330.0, 530.0, 215.0), "alto": 1.6},
         # El tensor en el árbol B, a 60 cm del tronco.
-        "tensor-b": {"mira": (380.4, 0.0, 230.0), "pos": (293.3, 164.2, 269.5), "alto": 1.3},
-        "tensor-b-cerca": {"mira": (380.4, 0.0, 232.0), "pos": (350.0, 70.0, 245.0), "alto": 1.3},
-        "cumbrera-b": {"mira": (300.0, 0.0, 225.0), "pos": (150.0, 330.0, 240.0), "alto": 1.5},
+        "tensor-b": {"mira": (341.0, 0.0, 226.0), "pos": (301.0, 146.0, 248.0), "angosto": (322.0, 0.0, 222.0), "alto": 1.3},
+        "tensor-b-cerca": {"mira": (355.0, 0.0, 226.0), "pos": (319.0, 118.0, 243.0), "angosto": (347.0, 0.0, 224.0), "alto": 2.3,
+                           "lado": (-0.72, 0.66, 0.2)},
+        "cumbrera-b": {"mira": (300.0, 0.0, 225.0), "pos": (150.0, 330.0, 240.0), "angosto": (322.0, 0.0, 225.0), "alto": 1.8,
+                       "lado": (-0.1, 1.0, 0.05)},
         # La cuerda de algodón con su refuerzo, junto al ojal 7 de la lona. El ojal, con la lona relajada, queda a
         # unos 1,5 m, y la punta con su refuerzo cuelga unos 15 d más abajo: el foco del lugar (175) es el del toldo
         # sin relajar.
@@ -1247,8 +1249,8 @@ TOMAS = {
         "tienda-costado": {"mira": (30.0, -80.0, 70.0), "angosto": (84.2, -112.8, 70.0), "pos": (-260.0, -560.0, 200.0),
                            "alto": 1.6},
         # El viento roto del medio del costado −y, con el pescador a medio camino: cuelga unos 6 d más abajo que su foco.
-        "pescador": {"mira": (-2.0, -199.0, 22.0), "pos": (-52.0, -221.0, 40.0), "alto": 1.3},
-        "pescador-cerca": {"mira": (-2.0, -199.0, 22.0), "pos": (-34.0, -208.0, 32.0), "alto": 1.3},
+        "pescador": {"mira": (-1.0, -195.0, 15.0), "pos": (-52.0, -217.0, 33.0), "angosto": (-1.0, -192.5, 15.5), "alto": 1.9},
+        "pescador-cerca": {"mira": (-1.0, -196.5, 14.5), "pos": (-33.0, -205.5, 24.5), "angosto": (-1.0, -195.5, 14.5), "alto": 2.6},
         "viento-roto": {"mira": (0.0, -165.0, 50.0), "pos": (-200.0, -430.0, 125.0), "alto": 1.5},
         # El viento de atrás va al árbol (−387,5, 0), a 1 m: con el sol de lado, porque el nudo mira a la tienda.
         # En un tronco de 20 cm los cotes quedan a unos 28 d de su eje: caben con las vueltas, y en el vertical se miran de
@@ -1322,7 +1324,7 @@ TOMAS = {
         # y = 150: de ella cuelgan el tronco de 10 cm (el as de guía español, en x = 130) y el atado (la vuelta de braza,
         # en x = 51). Las tomas de cerca van del lado del sol.
         "espanol": {"mira": (130.6, 150.3, 22.0), "pos": (60.0, 175.0, 55.0), "alto": 1.3},
-        "espanol-cerca": {"mira": (130.6, 150.3, 22.0), "pos": (85.0, 165.0, 40.0), "alto": 1.3},
+        "espanol-cerca": {"mira": (130.6, 150.3, 28.5), "pos": (85.0, 165.0, 46.5), "alto": 1.3},
         "tronco-sube": {"mira": (130.0, 150.0, 100.0), "pos": (-120.0, -60.0, 130.0), "alto": 1.5},
         "espanol-arriba": {"mira": (130.6, 150.3, 60.0), "pos": (40.0, 180.0, 80.0), "alto": 1.3},
         # De lejos, la rama se mira de lado, desde −y: de punta no se ve.
@@ -1389,7 +1391,7 @@ TOMAS = {
         "balde": {"mira": (-100.0, -145.0, 31.85), "pos": (-193.0, -258.5, 63.0), "alto": 1.3},
         "balde-cerca": {"mira": (-100.0, -162.5, 27.85), "pos": (-110.0, -223.0, 36.5), "alto": 1.3},
         "balde-sube": {"mira": (-100.0, -145.0, 50.0), "pos": (-305.0, -395.0, 105.0), "alto": 1.5},
-        "balde-aire": {"mira": (-100.0, -145.0, 60.0), "pos": (-150.0, -225.0, 85.0), "alto": 1.3},
+        "balde-aire": {"mira": (-100.0, -145.0, 68.0), "pos": (-150.0, -225.0, 93.0), "angosto": (-100.0, -145.0, 66.0), "alto": 1.3},
         "puente-lejos": {"mira": (-70.0, -140.0, 110.0), "pos": (-330.0, -420.0, 230.0), "alto": 1.6},
     },
 }

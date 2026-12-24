@@ -39,7 +39,6 @@ GIRA_EN, CRECE_DE = 0.4, 0.15           # la parte de ese tiempo en que la gaza 
 CEDE = 1.0              # d: con menos que esto de sobra, la pata floja se va enderezando de a poco, y no de un tirón
 DE_LA_PUNTA = 17.0      # d: de cada punta del tronco a su gaza, como en el disparejo
 BAJO, ALTO = 30.0, 37.0 # d: la altura del nudo colgado, flojo y con las gazas tensas
-CAMARA = 6.5            # d: lo que la toma de cerca va más arriba: en la copia del lugar, el nudo va acostado en el tronco
 DESPACIO = 1.5          # veces lo que tarda el apretado del atado
 TENSA_EN = 0.6          # la parte del apretado en la que las gazas se tensan
 SUBE, SUBE_S, QUEDA_S = 38.0, 4.4, 0.35 # d y s: lo que sube el tronco
@@ -339,7 +338,7 @@ def armar(Xs, fases: dict, fallas: list, d: dict, rama: dict, cuelga: float, cam
                "juntas": juntas, "dura": {f: round((b - a) / P.FPS, 1) for f, (a, b) in out.items()}}
     datos = {"tronco": d, "rama": rama}
     if camara is not None:
-        datos["sigue"] = {"espanol-cerca": np.tile(np.asarray(camara, float).ravel() + np.tile(CAMARA * Z, 2), (F, 1))}
+        datos["sigue"] = {"espanol-cerca": np.tile(np.asarray(camara, float).ravel(), (F, 1))}
     return Escena33([x.astype(np.float32) for x in X], out, list(fallas) + malas + dobla, medidas, cuerdas, {"tronco-10": Ms},
                     datos=datos, h=H)
 
