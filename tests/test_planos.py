@@ -526,7 +526,8 @@ def test_en_el_vertical_la_toma_se_aleja_y_lo_que_mira_sube_al_medio_de_su_area(
     for nombre, t in PL.TOMAS["comedor"].items():
         d = [np.linalg.norm(np.subtract(c[nombre]["pos"], c[nombre]["target"])) for c in (h, v)]
         assert d[1] == pytest.approx(d[0] * t["alto"])
-        _, y = MO._proyectar(v[nombre], np.asarray(h[nombre]["target"]), (1080, 1920))
+        mira = t.get("angosto", h[nombre]["target"])              # el vertical puede mirar a otro punto (el toldo, 23 dic)
+        _, y = MO._proyectar(v[nombre], np.asarray(mira, float), (1080, 1920))
         assert y / 1920 == pytest.approx(0.42, abs=0.02), nombre
 
 
