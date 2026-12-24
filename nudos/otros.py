@@ -33,7 +33,8 @@ class Forma:
     paso: int                              # el paso bien hecho con el que se compara
     bien: str | None = None                # TERMINADO, si se compara con el nudo apretado
     como: tuple[str, int] | None = None    # el paso de otro nudo, o uno del mismo
-    corta: float | None = None             # d que le quedan a cada chicote después de su último cruce
+    corta: float | None = None             # d que le quedan a cada chicote después de su último cruce, en el paso o,
+                                           # con `bien`, en el nudo apretado
     trazado: object | None = None          # un `spec.Paso`, con sus puntos y su secuencia
     metodo: tuple | None = None            # en un nudo de plantilla: la plantilla, hasta dónde llega y qué va mal
     anfitrion: object | None = None        # el de `trazado`, si no es el del nudo: una tabla en vez del palo
@@ -168,12 +169,13 @@ def tiene(spec, o) -> bool:
     return o.titulo in formas(spec)
 
 
-def pose(modelo, o) -> Quieta:
-    """La cuerda del video con el otro error `o`, armada una sola vez por modelo."""
+def pose(modelo, o, terminado=None) -> Quieta:
+    """La cuerda del video con el otro error `o`, armada una sola vez por modelo. `terminado`: la del nudo ya apretado,
+    con los nodos de la última pose, que es la que se corta si la forma lleva `corta` y `bien`."""
     hechas = modelo.__dict__.setdefault("_otros_quietos", {})
     if o.titulo not in hechas:
         f = formas(modelo.spec)[o.titulo]
-        hechas[o.titulo] = replace(_pose(modelo, f), encuadre=f.encuadre)
+        hechas[o.titulo] = replace(_pose(modelo, f, terminado=terminado), encuadre=f.encuadre)
     return hechas[o.titulo]
 
 
@@ -182,7 +184,7 @@ def _otro_modelo(slug: str):
     return construir([slug])[slug]
 
 
-def _pose(modelo, f: Forma, otro_modelo=_otro_modelo) -> Quieta:
+def _pose(modelo, f: Forma, otro_modelo=_otro_modelo, terminado=None) -> Quieta:
     from .animar import poses_atado
     if f.como is not None:
         slug, n = f.como
@@ -191,7 +193,13 @@ def _pose(modelo, f: Forma, otro_modelo=_otro_modelo) -> Quieta:
         return Quieta(f.paso, np.asarray(p.puntos, float), p.resaltado, getattr(p, "visible", None), f.bien)
     p = poses_atado(modelo)[f.paso - 1]
     if f.corta is not None:
-        return Quieta(f.paso, cortada(p, f.corta), None, getattr(p, "visible", None), f.bien)
+        if f.bien is not None:
+            p = poses_atado(modelo)[-1]
+            if terminado is None or len(terminado) != len(p.puntos):
+                raise ValueError(f"{modelo.spec.slug}, «{f.titulo}»: para cortar el nudo apretado hace falta su cuerda del "
+                                 "video, con los nodos de la última pose")
+        return Quieta(f.paso, cortada(p, f.corta, None if f.bien is None else terminado), None,
+                      getattr(p, "visible", None), f.bien)
     r = construida(modelo.spec, f)
     if len(getattr(p, "cuerdas", None) or ()) > 1:
         return Quieta(f.paso, *_trazadas(p, r), f.bien)
@@ -280,12 +288,12 @@ def _trazadas(p, r) -> tuple[np.ndarray, tuple | None, np.ndarray | None]:
     return np.vstack(partes), resaltado, visible
 
 
-def cortada(p, queda: float) -> np.ndarray:
-    """La cuerda de la pose p con cada chicote cortado a `queda` d de su último cruce. Una sola cuerda pierde los
-    nodos de más. Con varias, cada una conserva los suyos, un poco más juntos, porque el video las separa por su
-    cantidad de nodos."""
+def cortada(p, queda: float, X=None) -> np.ndarray:
+    """La cuerda de la pose p, o la de X, que tiene sus mismos nodos, con cada chicote cortado a `queda` d de su último
+    cruce. Una sola cuerda pierde los nodos de más. Con varias, cada una conserva los suyos, un poco más juntos, porque el
+    video las separa por su cantidad de nodos."""
     from .cruces import encontrar_cruces
-    X, h = np.asarray(p.puntos, float), float(p.h)
+    X, h = np.asarray(p.puntos if X is None else X, float), float(p.h)
     cuerdas = getattr(p, "cuerdas", None) or (p,)
     cortes = np.cumsum([0, *(len(q.X) for q in cuerdas)])
     validos = np.ones(len(X) - 1, bool)

@@ -3,6 +3,7 @@ formas:
   # Cada vuelta va casi en la punta de su seno, que sobresale 2 cm en vez de 4. Los cruces son los mismos.
   - titulo: Las puntas muy cortas
     paso: 6
+    encuadre: {x: [-12.5, -2], y: [-4, 4.5]}   # de cerca, la punta de la izquierda: ahí se ve cuánto sobresale
     trazado: [firme-der, vuelta-der, t-medio, t-izq, seno-izq, m-izq, m-medio, m-der, seno-der, b-der, b-medio,
               vuelta-izq, firme-izq]
     secuencia: "6U 7O 8O 9U 10U 6O 2U 3O 4O 5U 7U 10O 9O 8U 1O 4U 3U 2O 5O 1U"

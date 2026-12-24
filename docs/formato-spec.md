@@ -562,7 +562,7 @@ formas:
 | `paso` | El paso bien hecho con el que se compara. Su título es el de la tarjeta con la ✓. |
 | `bien` | Opcional. `terminado`, si se compara con el nudo ya apretado y no con ese paso. |
 | `como` | La forma es la de otro paso: `paso` y, si es de otro nudo, `nudo`. La presilla de alondra con las dos vueltas en el mismo sentido es el ballestrinque terminado. |
-| `corta` | La forma es la del paso, con cada chicote cortado a esos diámetros de su último cruce. |
+| `corta` | La forma es la del paso, con cada chicote cortado a esos diámetros de su último cruce. Con `bien: terminado`, lo que se corta es el nudo ya apretado, y los dos se ven apretados: es la del pescador doble. |
 | `trazado` | La forma tiene su trazado, con su `secuencia` y, si quiere, `resaltar`, como un paso. `segmentos` trae los que no están en la especificación. |
 | `anfitrion` | Con `trazado`, si no va sobre el del nudo: por ahora, un `tablon` en vez del poste, para el constrictor apretado sobre algo plano. Los segmentos conservan sus `[x, ángulo]`, con x = 0 en la mitad de la tabla. |
 | `metodo` | En un nudo de plantilla, una sola de estas, y `hasta`, que por omisión es el del paso: `plantilla`, con otra plantilla sobre el mismo anfitrión (el diagonal que empieza con un ballestrinque es el `inicio` del amarre cuadrado); `juegos`, con las vueltas de cada juego del puño de mono; o `mal`, la misma plantilla con una sola cosa mal hecha, de las de `nudos/plantillas_mal.py`: `vueltas-separadas` y `seno-afuera` en el refuerzo de cabo, y `extremo-adentro` en el adujado. |
