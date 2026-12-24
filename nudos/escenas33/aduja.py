@@ -81,13 +81,17 @@ FRENTE = [(0.0, (3.4, -2.2, -12.0)), (0.3, (4.0, -9.0, -10.5)), (0.5, (4.2, -8.0
 # Y el chicote, cuando el seno ya pasó por delante de él: desde qué hora y en cuánto queda saliendo solo del ojo, y por dónde.
 SOLO = (0.42, 0.12)
 SALE_SOLO = [(0.0, 0.9, -7.5), (-0.3, -1.6, -6.6), (-0.5, -3.6, -8.0), (-0.6, -4.4, -11.0), (-0.6, -4.6, -16.0)]
+# Al caer detrás de la aduja, el seno devuelve cuerda y al final la vuelve a tomar: la punta del chicote bajaba y subía 5 d en tres
+# cuadros. Desde esta hora cae más abierto, lo que haga falta para que la cuerda corra en un solo sentido y llegue despacio.
+DEVUELVE = 0.84
 
 
 def pasar_el_seno(X, a: int, b: int, cuadros: int) -> list:
     """La mano pasa el seno (los nodos de `a` a `b`, de donde entra al ojo a donde sale) por encima de la punta, hacia atrás: X es la
     cuerda antes, con los nodos parejos. Lo que el seno crece lo toma del chicote, que se corre por su propio camino: la cuerda
     mide siempre lo mismo."""
-    from scipy.interpolate import CubicSpline
+    from scipy.interpolate import CubicHermiteSpline, CubicSpline
+    from scipy.optimize import brentq
     X = np.asarray(X, float)
     h, n = P.largo(X) / (len(X) - 1), len(X)
     punta = X[:a + 1, 2].max()
@@ -101,18 +105,27 @@ def pasar_el_seno(X, a: int, b: int, cuadros: int) -> list:
     solo = c + np.array(SALE_SOLO)
     solo[0] = ojo
     solo = np.vstack([solo, solo[-1] + baja_a])
+    puntas = ((1, _u(seno[1] - seno[0]) * 2), (1, _u(seno[-1] - seno[-2]) * 2))
+
+    def en(t: float, abre: float = 0.0) -> np.ndarray:
+        """El seno en t, con el lado y el frente `abre` d más afuera."""
+        def pt(w, lado, x=0.0, y=0.0):
+            q = por_puntos(w, t)
+            return c + (lado * (q[0] + x * abre), q[1] + y * abre, q[2])
+        Q = np.array([seno[0], pt(DETRAS, 1), pt(LADO, 1, 0.5, 0.8), pt(FRENTE, 1, 0.3, 1.0), pt(FRENTE, -1, 0.3, 1.0),
+                      pt(LADO, -1, 0.5, 0.8), pt(DETRAS, -1), ojo])
+        u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1) ** 0.5)]
+        return parejos(CubicSpline(u, Q, bc_type=puntas)(np.linspace(0, u[-1], 400)), 160)
+    antes, despues = (P.largo(en(DEVUELVE + d)) for d in (-0.01, 0.01))
+    toma = CubicHermiteSpline([DEVUELVE, 1.0], [P.largo(en(DEVUELVE)), P.largo(en(1.0))], [(despues - antes) / 0.02, 0.0])
     sale, m = [], None
     for f in range(1, cuadros + 1):
         t = f / cuadros
-
-        def pt(w, lado):
-            q = por_puntos(w, t)
-            return c + (lado * q[0], q[1], q[2])
-        Q = np.array([seno[0], pt(DETRAS, 1), pt(LADO, 1), pt(FRENTE, 1), pt(FRENTE, -1), pt(LADO, -1), pt(DETRAS, -1), ojo])
-        u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1) ** 0.5)]
-        puntas = ((1, _u(seno[1] - seno[0]) * 2), (1, _u(seno[-1] - seno[-2]) * 2))
         e = float(P.suave(t / 0.25))
-        q = (1 - e) * base + e * parejos(CubicSpline(u, Q, bc_type=puntas)(np.linspace(0, u[-1], 400)), 160)
+        q = en(t)
+        if DEVUELVE < t < 1.0 and P.largo(q) < toma(t):
+            q = en(t, brentq(lambda y: P.largo(en(t, y)) - float(toma(t)), 0.0, 8.0))
+        q = (1 - e) * base + e * q
         # El chicote, por encima del frente del seno mientras se abre; después sale solo del ojo hacia adelante.
         if t < SOLO[0]:
             m = q[80]

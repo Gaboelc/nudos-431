@@ -134,3 +134,16 @@ def test_la_escena_esta_en_su_lista_y_en_la_previa():
     assert {t for _, _, t in lin["fases"]} | set(lin["final"]) <= set(tomas)
     cosas = PV._almacen(np.eye(4)[None])
     assert sum(1 for o in cosas if o["color"] == PV.ESPUMA) == 6        # las otras adujas
+
+
+def test_al_caer_detras_el_seno_devuelve_la_cuerda_en_un_solo_sentido():
+    """La punta del chicote bajaba, subía 5 d en tres cuadros y se frenaba en seco (24 dic): a 1,5 veces se veía el tirón."""
+    X = manojo()
+    a = 5 + int(np.argmin(np.linalg.norm(X - [0, -1.3, 207.4], axis=1)))
+    b = a + 5 + int(np.argmin(np.linalg.norm(X[a + 5:] - [0, 1.5, 211], axis=1)))
+    F = 84
+    S = A.pasar_el_seno(X, a, b, F)
+    z = np.array([Y[-1, 2] for Y in S])[int(math.ceil(A.DEVUELVE * F)) - 1:]
+    baja = -np.diff(z)
+    assert baja.min() > -0.05                       # no vuelve a subir
+    assert baja[-1] < 0.35 * baja.max()             # y llega despacio
