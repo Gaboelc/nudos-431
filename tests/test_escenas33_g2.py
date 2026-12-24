@@ -150,6 +150,55 @@ def test_el_seno_del_cote_sale_del_cuerno_sin_mover_lo_demas():
     assert np.allclose(EC.saca_el_cote(C, 10.0, 0.0, 0.0), C)
 
 
+# La vuelta de cornamusa ya floja, sin el cote, del firme a la punta: un punto cada 2 d, en el marco de la ficha.
+ENROLLADA = [(-12, -3.7, .6), (-10, -3.7, .6), (-8, -3.6, .6), (-6, -3.6, .5), (-4, -3.6, .5), (-2, -3.5, .5), (0, -3.4, .6), (1.9, -3, .6),
+             (3.3, -1.6, .6), (3.9, .3, .5), (3.1, 2.1, .6), (1.3, 2.8, .6), (-.7, 2.7, .6), (-2.6, 2.4, .5), (-3.6, .7, .5), (-3.7, -1.2, .8),
+             (-4.2, -3, 1.5), (-4.6, -5, 1.4), (-3.5, -6.5, 1.1), (-1.7, -6.1, 1.1), (-1.3, -4.2, 1.4), (-1.4, -2.4, 2.2), (-.7, -.9, 3.3),
+             (.8, .3, 3.5), (2.3, 1.3, 2.9), (3.9, 1.6, 1.7), (5.2, .6, .6), (5.3, -1.2, 1), (4.3, -1.5, 2.5), (2.9, -.8, 3.7), (1.3, .1, 4.5),
+             (-.4, 1.2, 4.3), (-2.2, 1.9, 3.8)]
+
+
+@pytest.fixture(scope="module")
+def desenvuelta():
+    """Los cuadros en que la mano desenvuelve la driza, en el marco de la ficha, y cuánto queda enrollado en cada uno."""
+    from nudos.anfitrion import Cornamusa
+    from nudos.spec import cargar
+    c = L.lugar("asta").objeto("cornamusa").datos
+    M = P.matriz(np.asarray(c["R"], float), np.asarray(c["base"], float))
+    sol = Cornamusa(cargar("vuelta-de-cornamusa").anfitrion)
+    d = driza_de_mentira(np.linspace([-3.0, 1.0, 174.0], [-3.0, 1.0, 140.0], 200))
+    A = EC.Camino(P.en_el_mundo(M, por(ENROLLADA)))
+    va = EC.a_su_paso(180)
+    Q = EC.desenvuelve(A, va - 6.0, -6.0, M, sol, 160.0, EC.Punta(d["cuelga"], d["ocho"]))
+    return [(q - M[:3, 3]) @ M[:3, :3] for q in Q], va, sol
+
+
+def test_la_mano_desenvuelve_la_driza_por_fuera_de_los_cuernos(desenvuelta):
+    Q, va, sol = desenvuelta
+    assert va[0] < EC.SUELTA[0] and va[-1] == pytest.approx(EC.SUELTA[1]) and np.all(np.diff(va) < 0)
+    assert max(EC.entra_en(q, sol) for q in Q) <= EC.ENTRA_MAX
+    # Al terminar, la driza baja sin dar vueltas: toda queda del mismo lado del hierro.
+    fin = Q[-1][np.abs(Q[-1][:, 0]) < sol.largo / 2]
+    assert np.all(fin[:, 1] < -1.0) or np.all(fin[:, 2] > sol.zc + sol.radio)
+
+
+def test_al_desenvolverla_la_driza_dobla_abierta_y_no_salta(desenvuelta):
+    """Nada de ganchos (Gabriel): la mano la lleva en una curva abierta."""
+    Q, va, _ = desenvuelta
+    antes = None
+    for q, s in zip(Q, va):
+        C = P.remuestrear(q, 0.2)
+        assert P.quiebre(C[:int(140 / 0.2)])[0] < P.QUIEBRE, s
+        libre = C[int((s - 6.0 + 4.0) / 0.2):int(100 / 0.2)]        # de la cornamusa a la mano, y lo que cuelga de ella
+        t = np.array([libre[k + 1] - libre[k] for k in range(len(libre) - 1)])
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        assert np.degrees(np.arccos(np.clip((t[7:] * t[:-7]).sum(1), -1, 1))).max() < 75.0, s     # en 1,4 d, antes 67 a 90
+        if antes is not None:
+            m = min(len(C), len(antes), int(100 / 0.2))
+            assert np.linalg.norm(C[:m] - antes[:m], axis=1).max() < 4.0, s
+        antes = C
+
+
 def test_la_cola_cuelga_o_queda_como_en_la_ficha_sin_estirarse():
     X = por([(-3, 0, 170), (-3, 0, 150), (-3, 3, 140), (-3, 6, 150), (-3, 6, 170), (-3, 9, 175), (-3, 12, 170), (-3, 12, 150)])
     assert np.allclose(EC.colgando(X, 0.0), X)
@@ -157,6 +206,20 @@ def test_la_cola_cuelga_o_queda_como_en_la_ficha_sin_estirarse():
     assert np.allclose(abajo[:, :2], X[0, :2], atol=1e-6) and np.all(np.diff(abajo[:, 2]) < 0)
     for w in (0.2, 0.5, 0.8):
         assert np.allclose(np.linalg.norm(np.diff(EC.colgando(X, w), axis=0), axis=1), np.linalg.norm(np.diff(X, axis=0), axis=1))
+
+
+def test_la_punta_que_la_mano_levanta_sube_en_una_curva_y_no_en_esquinas():
+    X = por([(-3, 0, 170), (-3, 0, 150), (-3, 3, 140), (-3, 6, 150), (-3, 6, 170), (-3, 9, 175), (-3, 12, 170), (-3, 12, 150)])
+
+    def dobla(C) -> float:
+        """Lo que más dobla en 3 d, en grados."""
+        t = np.diff(P.remuestrear(C, 0.2), axis=0)
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        return float(np.degrees(np.arccos(np.clip((t[15:] * t[:-15]).sum(1), -1, 1))).max())
+    # A medio camino, la mitad de lo que dobla la ficha sería una esquina repartida igual: va más abierta que eso.
+    assert dobla(EC.colgando(X, 0.5)) < 0.7 * 0.5 * dobla(X)
+    # Llega a la ficha sin salto.
+    assert np.abs(EC.colgando(X, 0.002) - X).max() < 0.5
 
 
 def test_el_viento_de_la_cornamusa_mueve_el_firme_y_la_punta_y_no_la_vuelta():

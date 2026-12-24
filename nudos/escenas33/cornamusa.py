@@ -8,8 +8,8 @@ En el asta (`lugares.asta`), con la bandera del lugar. Lo que se ve (los planos 
    que cuelga (`RECOGE`) y ata con ella; lo que sigue de la punta, con su ocho, va recogido en la mano, y cae al final.
 3. **Tirar:** la vuelta se cierra desde la punta; el firme no se corre, así que la bandera tampoco.
 4. **Viento:** la bandera tira, el firme vibra y la punta se mece, con el motor. La vuelta no se corre.
-5. **Soltar:** la punta afloja el cote, su seno sale por el cuerno (`saca_el_cote`), y la mano desenvuelve las
-   diagonales y la vuelta, de la última a la primera (`desenvuelta`).
+5. **Soltar** (`suelta`): la punta afloja el cote, su seno sale por el cuerno (`saca_el_cote`), y la mano desenvuelve las
+   diagonales y la vuelta, de la última a la primera, por fuera de los cuernos y en una curva abierta (`desenvuelve`).
 6. **Bajar:** la bandera baja hasta donde empezó, y la punta sube a la mano.
 
 La driza es una sola cuerda y no se estira: cada nodo es siempre el mismo punto suyo, medido desde la bandera. La pieza: el
@@ -34,6 +34,7 @@ H_DRIZA = 0.5           # d: y los demás, hasta la cornamusa
 IZAR_S = 4.8            # s (a 4 veces): la bandera sube
 SE_VE = 138.0           # d: la altura de la punta, con su ocho, al empezar: ya se ve junto a la cornamusa
 SE_ARRIMA = 0.6         # la parte de «izar» en que la punta, que baja por delante, empieza a arrimarse a la cornamusa
+SE_CURVA = 6.0          # d: lo que se reparte cada doblez de la punta mientras la mano la levanta
 RECOGE = 2.2            # s (a 4 veces): la mano levanta la punta que cuelga, antes del paso 2
 RECOGIDA = (0.05, 0.45) # la parte de eso en que lo que sigue de la punta queda en la mano, todavía fuera del cuadro
 CAE = 75                # cuadros antes del final del paso 6 en que la mano suelta lo que sigue de la punta
@@ -46,13 +47,26 @@ CORRE = 3.7             # d: lo que el seno se corre hacia la punta del cuerno, 
 SUBE = 4.0              # d: y lo que se aparta del asta después
 CORRE_S, SUBE_S = 0.3, 0.25     # s
 LISTA = 0.3             # s: la mano pasa de ahí a tener la punta tensa
-DESENVUELVE = 1.9       # s: de la diagonal de arriba al firme
+DESENVUELVE = 3.0       # s: de la diagonal de arriba al firme
 SUELTA = (67.0, 8.0)    # d del nudo: donde la cuerda deja la cornamusa, al empezar a desenvolverla y al terminar
-MANO_R = 8.0            # d: de ahí a la mano que la lleva
-MANO_X = 5.5            # d: lo que la mano queda delante de la cara del asta
-DOBLA = 1.2             # d: el radio con que la cuerda cuelga de la mano
+# Por dónde va la mano que la lleva, según hasta dónde quede enrollada (d del nudo), en el marco de la ficha: hacia abajo,
+# hacia la derecha (vista desde la bandera) y desde la cara del asta. Donde la cuerda sale por detrás de un cuerno, va más allá
+# de su punta, para sacarla por ahí.
+MANO = {67: (-1, 6, 10), 65: (0, 5, 10.5), 63: (3, 2, 11), 61.5: (7, -3, 10.5), 60: (12, -6, 8), 58.5: (16, -4, 6), 57: (17, 0, 5),
+        55: (16, 4, 6), 52: (11, 6, 8), 49: (8, 6, 9), 46: (6, 3, 9), 44: (7, -2, 9), 42: (6, -9, 8), 40: (1, -12, 7.5),
+        37.5: (-8, -8, 6.5), 36: (-14, -4, 5.5), 34: (-15, 0, 5.5), 32.5: (-14, 4, 6), 30.5: (-9, 8, 7.5), 28: (-5, 9, 8),
+        26.5: (-1, 10, 8), 25: (5, 10, 7.5), 24: (12, 7, 6.5), 22.5: (17, 1, 5), 20.5: (16, -3, 5.5), 18: (12, -7, 7), 14: (6, -8, 8),
+        8: (0, -7, 8)}
+# Y por dónde pasa la cuerda, junto a la punta de ese cuerno, y cuánto (0 a 1) la lleva ahí.
+PUNTA = {60.5: (10.5, -2.5, 2, 0), 59: (10.5, -1, 0.8, 1), 58: (10.5, 0, 0.6, 1), 56: (10.5, 2, 1, 1), 53: (10.5, 3, 3, 0),
+         39: (-10.5, -3, 2, 0), 36: (-10.5, -2, 0.8, 1), 34.5: (-10.5, 0, 0.8, 1), 33: (-10.5, 2, 0.8, 1), 30: (-10.5, 3, 2, 0),
+         25: (10.5, 2.5, 1.5, 0), 23.8: (10.5, 1, 0.8, 1), 23: (10.5, 0, 0.6, 1), 21.5: (10.5, -2, 0.8, 1), 18.5: (10.5, -3, 2, 0)}
+ABIERTA = 4.5           # d: lo abierto que dobla la cuerda entre la cornamusa y la mano
+LLEVA = 6.0             # cuánto la lleva la mano hacia la punta del cuerno
+SIN_TOCAR = 0.6         # d: del hierro al eje de la cuerda, que tiene 0,5 de radio
 SE_ABRE = 9.0           # d: lo que el seno del cote, ya fuera del cuerno, se aparta del asta al abrirse
-REDONDEA = 1.0          # d: con lo que se redondea la driza al pasar de una forma a otra
+SIGUE_S = 0.1           # s: lo suave que la mano da la vuelta
+REDONDEA = 1.4          # d: con lo que se redondea la driza al pasar de una forma a otra
 ENTRA_MAX = 0.3         # d: lo que la cuerda, que es blanda, se puede hundir en la cornamusa o en el asta
 SE_APARTA = 0.5         # s: al empezar a bajar la bandera, la driza suelta se aparta de la cornamusa
 
@@ -78,7 +92,9 @@ def junto_a_la_bandera(driza: Driza, d: dict) -> np.ndarray:
 
 def colgando(X, w: float) -> np.ndarray:
     """La cuerda X (en el asta) con su cola más o menos colgando: con w = 1, derecha hacia abajo; con 0, como en la ficha. Cada
-    tramo gira en el plano de la cara del asta, desde el firme, sin dar la vuelta por el otro lado, y conserva su largo."""
+    tramo gira en el plano de la cara del asta, desde el firme, sin dar la vuelta por el otro lado, y conserva su largo. En el
+    camino, los dobleces de la ficha se abren (`SE_CURVA`): la cuerda va en una curva, no en esquinas."""
+    from scipy.ndimage import gaussian_filter1d
     X = np.asarray(X, float)
     if w <= 0.0:
         return X
@@ -86,6 +102,7 @@ def colgando(X, w: float) -> np.ndarray:
     L = np.linalg.norm(v, axis=1)
     fuera = (1.0 - w) * v[:, 0]
     a = (1.0 - w) * np.unwrap(np.arctan2(v[:, 1], -v[:, 2]))
+    a += float(P.suave(2.0 * w)) * (gaussian_filter1d(a, SE_CURVA / L.mean(), mode="nearest") - a)
     r = np.sqrt(np.maximum(L * L - fuera * fuera, 0.0))
     return X[0] + np.vstack([np.zeros(3), np.cumsum(np.column_stack([fuera, r * np.sin(a), -r * np.cos(a)]), axis=0)])
 
@@ -128,7 +145,7 @@ def entre(A, B, u: float, s: float) -> np.ndarray:
     q = np.arange(len(C)) * paso - s
     C = C - (4 * u * (1 - u) * SE_ABRE * P.suave(q / 22.0) * P.suave((60.0 - q) / 30.0))[:, None] * np.array([1.0, 0.0, 0.0])
     L = gaussian_filter1d(C, REDONDEA / paso, axis=0, mode="nearest")
-    w = P.suave(8 * u) * P.suave(4 * (1 - u)) * P.suave(q / 4.0)
+    w = P.suave(14 * u) * P.suave(4 * (1 - u)) * P.suave(q / 4.0)
     return C + w[:, None] * (L - C)
 
 
@@ -145,15 +162,103 @@ def saca_el_cote(C, s0: float, corre: float, sube: float) -> np.ndarray:
     return Q + (P.suave(1.5 * sube) * P.suave((s - a + 2.0) / 6.0) * P.suave((b - s) / 6.0))[:, None] * (L - Q)
 
 
-def desenvuelta(A: Camino, s: float, cara: float, largo: float, punta: Punta) -> np.ndarray:
-    """La driza A enrollada hasta s d; de ahí sigue tensa, derecha por donde iba, hasta la mano, y de ella cuelga."""
-    F, t = A(s)[0], A.tangente(s, 0.4)
-    m = F + MANO_R * t
-    m[0] = min(m[0], cara - MANO_X)
-    v = _u(m - F)
-    recto = P.curva(F, t, m, v, mano=2.5, n=60)
-    dobla, fin, _ = P.arco(m, v, -Z, DOBLA, [-1.0, 0.0, 0.0])
-    return punta.con_ocho(P.unir(P.prefijo(A.G, s), recto, dobla, np.linspace(fin, fin - 400.0 * Z, 400)), largo)
+def camino(claves: dict, s) -> np.ndarray:
+    """Lo que dicen `MANO` o `PUNTA` cuando la cornamusa suelta la driza a s d del nudo."""
+    from scipy.interpolate import PchipInterpolator
+    k = sorted(claves)
+    return PchipInterpolator(k, np.array([claves[q] for q in k], float))(np.clip(s, k[0], k[-1]))
+
+
+def a_su_paso(n: int) -> np.ndarray:
+    """Hasta dónde queda enrollada la driza (d del nudo, de `SUELTA`) en cada uno de los n cuadros: la mano va pareja por su
+    camino, saliendo y llegando suave, y la cuerda se suelta con ella."""
+    s = np.linspace(*SUELTA, 600)
+    va = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(camino(MANO, s), axis=0), axis=1) + 0.5 * np.abs(np.diff(s)))]
+    u = np.linspace(0.0, 1.0, n + 1)[1:]
+    u = 0.5 * u + 0.5 * P.suave(u)
+    return np.interp(u * va[-1], va, s)
+
+
+def libre(p, t, m, pasa, solido, n: int = 60) -> np.ndarray:
+    """La driza de donde la cornamusa la suelta (p, yendo hacia t) a la mano m, de la que cuelga (en el marco de la ficha):
+    tensa y con su rigidez (`ABIERTA`), llevada hacia el punto `pasa` (con su parte, de 0 a 1), y sin entrar en la cornamusa."""
+    D1, D2 = np.diff(np.eye(n), axis=0), np.diff(np.eye(n), 2, axis=0)
+    h = 1.1 * float(np.linalg.norm(m - p)) / (n - 1)
+    K = np.kron(D1.T @ D1 + (ABIERTA / h) ** 2 * D2.T @ D2, np.eye(3))
+    va = np.zeros(3 * n)
+    for j, q in ((0, p), (1, p + h * t), (n - 2, m - [h, 0.0, 0.0]), (n - 1, m)):
+        K[range(3 * j, 3 * j + 3), range(3 * j, 3 * j + 3)] += 1e6
+        va[3 * j:3 * j + 3] = 1e6 * np.asarray(q)
+    peso = LLEVA * pasa[3] * np.exp(-0.5 * ((np.arange(n) - 0.45 * n) / 4.0) ** 2) / 10.0
+    K[range(3 * n), range(3 * n)] += np.repeat(peso, 3)
+    va += (peso[:, None] * pasa[:3]).ravel()
+    x = np.linalg.solve(K, va).reshape(n, 3)
+    toca = solido.radio + SIN_TOCAR
+    for _ in range(12):
+        N, w = K.copy(), va.copy()
+        eje = np.column_stack([np.clip(x[:, 0], solido.radio - solido.largo / 2, solido.largo / 2 - solido.radio), np.zeros(n),
+                               np.full(n, solido.zc)])
+        d = np.linalg.norm(x - eje, axis=1)
+        for j in np.flatnonzero(d < toca + 0.02)[1:]:
+            u = (x[j] - eje[j]) / max(d[j], 1e-6)
+            N[3 * j:3 * j + 3, 3 * j:3 * j + 3] += 1e3 * np.outer(u, u)
+            w[3 * j:3 * j + 3] += 1e3 * (u @ eje[j] + toca) * u
+        x = x + 0.5 * (np.linalg.solve(N, w).reshape(n, 3) - x)
+    return x
+
+
+def redondeada(C, a: float, b: float) -> np.ndarray:
+    """La curva C (un nodo cada 0,1 d) con lo que dobla entre a y b d de su principio redondeado en `REDONDEA` d."""
+    from scipy.ndimage import gaussian_filter1d
+    s = 0.1 * np.arange(len(C))
+    w = P.suave((s - a + 3.0) / 3.0) * P.suave((b + 3.0 - s) / 3.0)
+    return C + w[:, None] * (gaussian_filter1d(C, REDONDEA / 0.1, axis=0, mode="nearest") - C)
+
+
+def desenvuelve(A: Camino, va, s0: float, M, solido, largo: float, punta: Punta) -> list:
+    """La driza en cada cuadro de desenvolverla: enrollada, como en A, hasta cada uno de `va` (d desde los amarres); de ahí a
+    la mano, libre (`libre`), y de la mano cuelga."""
+    from scipy.ndimage import gaussian_filter1d
+    R, o = M[:3, :3], M[:3, 3]
+    sale = [((A(s)[0] - o) @ R, A.tangente(s, 0.4) @ R) for s in va]
+    manos, pasan = (gaussian_filter1d(camino(c, va - s0), SIGUE_S * P.FPS, axis=0, mode="nearest") for c in (MANO, PUNTA))
+    out = []
+    for s, (p, t), m, pasa in zip(va, sale, manos, pasan):
+        x = libre(p, t, m, pasa, solido)
+        va_a = P.en_el_mundo(M, x)
+        C = P.remuestrear(P.unir(P.prefijo(A.G, s), va_a, np.linspace(va_a[-1], va_a[-1] - 400.0 * Z, 400)), 0.1)
+        out.append(punta.con_ocho(redondeada(C, s, s + P.largo(va_a)), largo))
+    return out
+
+
+def suelta(atada, k6: int, n_atado: int, soplada, s0: float, M, solido, largo: float, punta: Punta) -> list:
+    """Los cuadros de soltar la vuelta, cada uno con la driza de los amarres a su punta (`largo` d) en puntos parejos: el cote
+    se afloja desde la última de `soplada`, su seno sale por el cuerno, y la mano desenvuelve la driza hasta el firme.
+    `atada(k)` es la driza en el cuadro k del atado; s0, donde empieza el nudo; M, la matriz de la cornamusa, y `solido`, la de la
+    ficha."""
+    w = np.linspace(0.0, largo + 5.0, 1200)
+    w = w[w <= largo]
+
+    def pareja(C) -> np.ndarray:
+        return Camino(C)(w)
+    antes, D0, out = pareja(soplada), pareja(atada(n_atado)), []
+    n_a = _q(AFLOJA)
+    for f in range(1, n_a + 1):
+        k = int(round(n_atado + (k6 - AFLOJA_HASTA - n_atado) * float(P.suave(f / n_a))))
+        out.append(pareja(atada(k)) + (1.0 - float(P.suave(f / 12))) * (antes - D0))
+    flojo = P.remuestrear(atada(k6 - AFLOJA_HASTA), 0.1)
+    n_c, n_s = _q(CORRE_S), _q(SUBE_S)
+    for f in range(1, n_c + n_s + 1):
+        sacado = saca_el_cote(flojo, s0, float(P.suave(f / n_c)), float(P.suave((f - n_c * 0.8) / (n_s + n_c * 0.2))))
+        out.append(punta.con_ocho(np.vstack([sacado, sacado[-1] - np.linspace(0.1, 12, 40)[:, None] * Z]), largo))
+    A = Camino(flojo)
+    fuera = pareja(P.prefijo(sacado, largo))
+    n_m, n_d = _q(LISTA), _q(DESENVUELVE)
+    va = s0 + a_su_paso(n_d)
+    for f, C in enumerate(desenvuelve(A, va, s0, M, solido, largo, punta), 1):
+        u = float(P.suave(f / n_m))
+        out.append(punta.con_ocho(entre(fuera, pareja(C), u, s0 + 62.0), largo) if u < 1.0 else C)
+    return [pareja(C) for C in out]
 
 
 def con_su_cola(X, fin) -> np.ndarray:
@@ -215,7 +320,6 @@ def armar(Xs: list, fases: dict, fallas: list, d: dict, bandera: dict, cornamusa
     de la ficha. Los nodos del nudo, cada h."""
     from ..lugares import _tramo
     M = P.matriz(np.asarray(cornamusa["R"], float), np.asarray(cornamusa["base"], float))
-    cara = float(np.asarray(cornamusa["base"], float)[0])
     W = [P.en_el_mundo(M, x) for x in Xs]
     driza, punta = Driza(d), Punta(d["cuelga"], d["ocho"])
     K2, baja = driza.K2, np.asarray(d["baja"], float)
@@ -332,27 +436,9 @@ def armar(Xs: list, fases: dict, fallas: list, d: dict, bandera: dict, cornamusa
         cuadro(soplada(f))
     out["viento"] = (out["tirar"][1], len(X) - 1)
 
-    # Soltar: el cote se afloja, su seno sale por el cuerno, y la mano desenvuelve la driza hasta el firme.
-    def pareja(C) -> np.ndarray:
-        return Camino(C)(w_[w_ <= L_libre])
-    antes, D0 = pareja(soplada(n_v)), pareja(D)
-    n_a = _q(AFLOJA)
-    for f in range(1, n_a + 1):
-        k = int(round(n_atado + (k6 - AFLOJA_HASTA - n_atado) * float(P.suave(f / n_a))))
-        cuadro(pareja(atada(k)) + (1.0 - float(P.suave(f / 12))) * (antes - D0))
-    flojo = P.remuestrear(atada(k6 - AFLOJA_HASTA), 0.1)
-    n_c, n_s = _q(CORRE_S), _q(SUBE_S)
-    for f in range(1, n_c + n_s + 1):
-        sacado = saca_el_cote(flojo, s0, float(P.suave(f / n_c)), float(P.suave((f - n_c * 0.8) / (n_s + n_c * 0.2))))
-        cuadro(punta.con_ocho(np.vstack([sacado, sacado[-1] - np.linspace(0.1, 12, 40)[:, None] * Z]), L_libre))
-    A = Camino(flojo)
-    fuera = pareja(P.prefijo(sacado, L_libre))
-    n_m, n_d = _q(LISTA), _q(DESENVUELVE)
-    a, b = (s0 + s for s in SUELTA)
-    for f in range(1, n_d + 1):
-        C = pareja(desenvuelta(A, a + (b - a) * float(P.suave(f / n_d)), cara, L_libre, punta))
-        u = float(P.suave(f / n_m))
-        cuadro(punta.con_ocho(entre(fuera, C, u, s0 + 62.0), L_libre) if u < 1.0 else C)
+    # Soltar.
+    for C in suelta(atada, k6, n_atado, soplada(n_v), s0, M, solido, L_libre, punta):
+        cuadro(C)
     out["soltar"] = (out["viento"][1], len(X) - 1)
     n_soltar = len(X) - 1
 
