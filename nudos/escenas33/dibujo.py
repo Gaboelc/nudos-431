@@ -12,6 +12,7 @@ Usa la tarjeta: se corre dentro del candado de videos-scout.
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import subprocess
 import time
@@ -114,6 +115,11 @@ SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "dest
        "cuerda-en-el-gancho": {"adujas": (3,)}}       # la del medio (`lugares.ADUJA_FOCO`); las otras seis siguen en sus ganchos
 
 
+# Cuántos grados gira el sol del lugar, con sus árboles y su suelo pintado, solo en esa escena; en las demás es el mismo para todo
+# el lugar (`tasks/t/t22c.md`). La colchoneta quedaba entera a la sombra de la tienda, y de cerca la cuerda negra se perdía en la
+# espuma: así el sol le llega a 37° de la cámara, como en los amarres (`montaje.SOL_AMARRE`). La gestora, 24 dic; falta Gabriel.
+SOL = {"colchoneta-enrollada": 83.0}
+
 POR_ADUJA = ("ganchos", "radios", "estilos", "gruesos")        # lo que el lugar dice de cada aduja
 
 
@@ -138,6 +144,11 @@ def lugar_sin_su_nudo(escena: str, slug: str):
     else:
         l.nudos = [n for n in l.nudos if n[1] != slug and n[0] not in sin.get("nudos", ())]
     l.objetos = [o for o in l.objetos if o.nombre not in sin.get("objetos", ())]
+    if escena in SOL:               # la toma de referencia es la que fija el sol (`utileria.aspecto_de`, `sol_en_planta`)
+        g, mira = math.radians(SOL[escena]), np.asarray(l.referencia["mira"], float)
+        x, y, z = np.asarray(l.referencia["pos"], float) - mira
+        gira = [x * math.cos(g) - y * math.sin(g), x * math.sin(g) + y * math.cos(g), z]
+        l.referencia = {**l.referencia, "pos": tuple((mira + gira).tolist())}
     if escena == "colchoneta-enrollada":            # solo en la suya: las demás de la tienda siguen como se aprobaron
         l.objetos.append(la_colchoneta())
     if escena == "anillo-de-panoleta":
