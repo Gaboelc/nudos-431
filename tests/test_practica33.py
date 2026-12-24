@@ -273,6 +273,55 @@ def test_el_pasto_que_se_mece_llega_a_cada_cuadro_y_a_su_huella(monkeypatch, tmp
     assert json.loads(ruta.read_text(encoding="utf-8"))[0]["mece"] == 30
 
 
+def _con_bandera(tmp_path, monkeypatch):
+    """La escena de mentira en el asta, con una bandera de cuatro vértices que se mueve desde el cuadro 3."""
+    from nudos.telas33 import pieza as TE
+    van = []
+
+    def mover(*_, **__):
+        van.append(1)
+        return {"X": np.stack([np.full((4, 3), 50.0 + k) for k in range(3, N)]), "desde": 3, "medidas": {},
+                "movimientos": {"destorcedor": np.stack([np.eye(4) * k for k in range(3, N)])}}
+    monkeypatch.setattr(TE, "huella", lambda escena, e: "la-de-la-tela")
+    monkeypatch.setattr(TE, "mover", mover)
+    monkeypatch.setattr(TE, "revisar", lambda escena, p: ([], {}))
+    PF.guardar("practica", {"aplicacion": _escena().pieza("asta-de-dos-palos")}, destino=tmp_path)
+    return {**PF.cargar("practica", tmp_path)["aplicacion"], "huella": "h"}, tmp_path / "tela", van
+
+
+def test_sin_su_tela_guardada_en_la_practica_no_esta_lista(tmp_path, monkeypatch):
+    """El 24 dic la bandera, la tienda, la toalla y la lona iban a salir quietas en el video: nadie juntaba su pieza."""
+    ap, carpeta, van = _con_bandera(tmp_path, monkeypatch)
+    assert D33.con_tela(ap, carpeta, solo_guardado=True) is None and not van
+    lista = D33.con_tela(ap, carpeta, aviso=lambda *_: None)
+    assert lista["tela"] == {"carpeta": str(carpeta), "huella": "la-de-la-tela", "desde": 3} and len(van) == 1
+    assert D33.con_tela(ap, carpeta, solo_guardado=True)["tela"] == lista["tela"] and len(van) == 1
+    sin = {**ap, "escena": "linterna-en-la-entrada"}
+    assert D33.con_tela(sin, carpeta, solo_guardado=True) is sin
+
+
+def test_la_tela_que_mueve_el_viento_llega_a_cada_cuadro_y_a_su_huella(tmp_path, monkeypatch):
+    from nudos import mece33 as M3
+    from nudos.telas33.pieza import TelaMala
+    ap, carpeta, _ = _con_bandera(tmp_path, monkeypatch)
+    ap = D33.con_tela(ap, carpeta, aviso=lambda *_: None)
+    monkeypatch.setattr(L, "preparar", lambda l, d, aviso=print: {"clave": l.clave, "aspecto": {}, "objetos": []})
+    monkeypatch.setattr(M3, "poner", lambda *_: False)
+    monkeypatch.setitem(D.CHICOTES, "asta-de-dos-palos", ())          # la de mentira no trae los amarres de los palos
+    cam = {"pos": [100.0, 0.0, 50.0], "target": [0.0, 0.0, 20.0], "fov": 34.0}
+    _, fijo, _ = D33.preparar(ap, "asta-de-dos-palos", "amarre-redondo", [(k, cam) for k in (1, 3, 5)], tmp_path / "t", 16 / 9)
+    D33.iniciar(ap, "asta-de-dos-palos", fijo)
+    ts = json.loads(json.dumps(D33.tanda([1, 3, 5], str(tmp_path / "tanda"))))
+    assert "telas_motor" not in ts[0] and set(ts[0]["movimientos"]) == {"linterna"}
+    for t in ts[1:]:                                        # lo de la escena se queda, y se suma lo que va con la tela
+        assert np.allclose(np.load(t["telas_motor"]["bandera"]), 50.0 + t["k"])
+        assert set(t["movimientos"]) == {"linterna", "destorcedor"} and t["movimientos"]["destorcedor"][0][0] == t["k"]
+    assert [D33.clave_tela(ap, SimpleNamespace(practica=k)) for k in (2, 3)] == [None, "la-de-la-tela"]
+    assert D33.clave_tela({"escena": "saco-de-arroz"}, SimpleNamespace(practica=3)) is None
+    with pytest.raises(TelaMala, match="cambió después"):
+        D33._tela_de({**ap, "tela": {**ap["tela"], "huella": "otra"}}, [3], tmp_path / "t")
+
+
 # --------------------------------------------------------------------------
 # La cámara
 # --------------------------------------------------------------------------

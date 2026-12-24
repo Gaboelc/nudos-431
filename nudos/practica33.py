@@ -31,6 +31,42 @@ def escena_de(ap: dict):
     return e
 
 
+def con_tela(ap: dict, carpeta: Path, solo_guardado: bool = False, aviso=print) -> dict | None:
+    """«En la práctica» con la tela que mueve su viento (nudos/telas33: la bandera, la tienda, la toalla o la lona), si su
+    escena lleva una: en «tela», dónde está guardada, su huella y desde qué cuadro se mueve. Si falta, la mueve el motor (de 3 a
+    10 min) o, con `solo_guardado`, da None: sin ella, la tela saldría quieta en el video (24 dic)."""
+    from .telas33 import pieza as T
+    if ap["escena"] not in T.TELAS:
+        return ap
+    p = T.pieza(ap["escena"], escena_de(ap), Path(carpeta), solo_guardada=solo_guardado, aviso=aviso)
+    return None if p is None else {**ap, "tela": {"carpeta": str(carpeta), "huella": p["huella"], "desde": p["desde"]}}
+
+
+def clave_tela(ap: dict, c) -> str | None:
+    """Lo que la tela que mueve el viento le agrega a la huella del cuadro c del video, o None si en él está quieta."""
+    t = ap.get("tela")
+    return t["huella"] if t is not None and c.practica >= t["desde"] else None
+
+
+def _tela_de(ap: dict, ks: list[int], carpeta: Path) -> dict[int, dict]:
+    """De cada cuadro de `ks` en que la tela se mueve, el archivo de sus vértices (render/blender/telas33.py) y lo que va con ella."""
+    from .telas33 import pieza as T
+    if "tela" not in ap:
+        return {}
+    p, nombre, out = T.leer(ap["tela"]["carpeta"]), T.TELAS[ap["escena"]][0], {}
+    if p is None or p["huella"] != ap["tela"]["huella"]:
+        raise T.TelaMala(f"{ap['escena']}: la tela guardada en {ap['tela']['carpeta']} cambió después de montar el video")
+    carpeta.mkdir(parents=True, exist_ok=True)
+    for k in ks:
+        i = k - p["desde"]
+        if i >= 0:
+            ruta = carpeta / f"{nombre}-{k:05d}.npy"
+            np.save(ruta, p["X"][i])
+            out[k] = {"telas_motor": {nombre: str(ruta)},
+                      "movimientos": {n: np.asarray(M[i], float).tolist() for n, M in p["movimientos"].items()}}
+    return out
+
+
 def _mira(camara: dict) -> dict:
     """La cámara del video como la lee el lote de Blender."""
     return {"pos": [float(x) for x in camara["pos"]], "mira": [float(x) for x in camara["target"]], "fov": float(camara["fov"])}
@@ -46,8 +82,9 @@ def preparar(ap: dict, escena: str, slug: str, vistos: list, carpeta: Path, aspe
              aviso=print) -> tuple[dict, dict, list[dict]]:
     """Lo que no cambia entre cuadros: el lugar sin la copia del nudo, como lo lee render/blender/lugares.py. Y lo que ya está
     preparado de `vistos`, los cuadros del video que se dibujan (cuadro de la escena y cámara): por cuadro de la escena, la
-    tela que mueve la cuerda, que se suaviza con los de al lado, y por cuadro del video, el pasto que se mece. Si la escena trae
-    la lona del comedor, el lugar va sin lo que se mueve con ella, que queda en «toldo» para ponerlo en cada cuadro."""
+    tela que mueve la cuerda, que se suaviza con los de al lado, y la que mueve el viento (`con_tela`); y por cuadro del video, el
+    pasto que se mece. Si la escena trae la lona del comedor, el lugar va sin lo que se mueve con ella, que queda en «toldo» para
+    ponerlo en cada cuadro."""
     from . import mece33
     from . import lugares as L
     from .escenas33 import dibujo as D
@@ -63,7 +100,8 @@ def preparar(ap: dict, escena: str, slug: str, vistos: list, carpeta: Path, aspe
     for o in datos["objetos"]:
         if o["nombre"] in telas[0]:
             o["cuello"] = telas[0][o["nombre"]]
-    fijo = {k: {"telas": t} for k, t in zip(ks, telas) if t}
+    motor = _tela_de(ap, ks, Path(carpeta) / "telas")
+    fijo = {k: {**({"telas": t} if t else {}), **motor.get(k, {})} for k, t in zip(ks, telas) if t or k in motor}
     return datos, fijo if toldo is None else {**fijo, "toldo": toldo}, [{"mece": t["mece"]} if "mece" in t else {} for t in trabajos]
 
 
@@ -119,8 +157,9 @@ def tanda(ks: list[int], carpeta: str) -> list[dict]:
     estilo, cuales, hechas = D.ESTILO.get(_ESCENA, "real"), D.CHICOTES.get(_ESCENA, ()), {}
     out = []
     for k in ks:
-        t = {"k": int(k), "toma": "", "titulo": "", "cuerdas": D.cuadros_de(_E, k, carpeta, estilo, hechas, cuales, _TOLDO),
-             "movimientos": {n: np.asarray(M[k], float).tolist() for n, M in _E.movimientos.items()}, **_FIJO.get(k, {})}
+        fijo = _FIJO.get(k, {})
+        t = {"k": int(k), "toma": "", "titulo": "", "cuerdas": D.cuadros_de(_E, k, carpeta, estilo, hechas, cuales, _TOLDO), **fijo,
+             "movimientos": {**{n: np.asarray(M[k], float).tolist() for n, M in _E.movimientos.items()}, **fijo.get("movimientos", {})}}
         if _TOLDO is not None:
             _TOLDO.poner(t, k, carpeta, hechas)
         out.append(t)

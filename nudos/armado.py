@@ -309,7 +309,9 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
             de_33 = modelo.spec.slug not in U.LUGAR_DE
             for j, c in enumerate(lista):
                 pasto = D33.clave_pasto(mo.practica, c, F["tam"][0] / F["tam"][1]) if de_33 else None
-                out[p.desde + j] = carpeta / f"p-{_clave_practica(c, base if pasto is None else _huella(base, pasto))}{EXT}"
+                tela = D33.clave_tela(mo.practica, c) if de_33 else None
+                suya = base if pasto is None else _huella(base, pasto)
+                out[p.desde + j] = carpeta / f"p-{_clave_practica(c, suya if tela is None else _huella(suya, tela))}{EXT}"
             continue
         fs = focos(lista, F["fps"])
         base = _base_plano(escenas, p)

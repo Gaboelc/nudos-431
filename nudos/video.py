@@ -562,9 +562,20 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     dest = carpeta_cuadros(spec.slug)
     carpeta = dest / "practica"
     ruta_huella = carpeta / "huella.txt"
+
+    def lista():
+        """Como quedó guardada y, en los 33, con la tela que mueve su viento (practica33.con_tela)."""
+        ap_ = {**U.cargar_aplicacion(carpeta), "huella": huella}
+        if de_33:
+            from .practica33 import con_tela
+            try:
+                ap_ = con_tela(ap_, dest / "tela", solo_guardado, aviso)
+            except ValueError as x:                 # la tela salió con fallas
+                raise VideoError(f"{spec.slug}: {x}") from x
+        return None if ap_ is None else firme.en_una_curva(ap_)
     if not rehacer and ruta_huella.exists() and ruta_huella.read_text(encoding="utf-8").strip() == huella \
             and (carpeta / "cuadros.npz").exists():
-        return firme.en_una_curva({**U.cargar_aplicacion(carpeta), "huella": huella})
+        return lista()
     if solo_guardado:
         return None
     t = time.time()
@@ -589,7 +600,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     ruta_huella.write_text(huella, encoding="utf-8")
     aviso(f"  {spec.slug}: «En la práctica» atada en {(time.time() - t) / 60:.0f} min, "
           f"{getattr(p, 'cuadros', len(p.X))} cuadros")
-    return firme.en_una_curva({**U.cargar_aplicacion(carpeta), "huella": huella})
+    return lista()
 
 
 # --------------------------------------------------------------------------
