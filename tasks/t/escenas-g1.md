@@ -70,7 +70,7 @@ En la rama `claude/otros-errores`, desde `claude/suite-24dic` (`e3e8c617`). De l
 
 - **Las láminas** (hoy y la propuesta, con la cámara del video, en líneas): `D:/nudos/escenas-33/g1/otros-errores/`, de `1-` a `7-`, y `todas.png`. Las arma `laminas.py`. Nada se ha visto con luz.
 - **Quietos, por aprobar:** arnés de hombre, as de guía español, mariposa alpina, puño de mono y cabeza de turco. El video de la cabeza de turco todavía no existe (`animar.poses_video` no sabe pasar al anillo): su forma queda lista.
-- **Quietos, pero cambian una decisión:** ballestrinque doble y tensor. Gabriel los quiere animados (23 dic, «Quietos, menos los 7»). Se entienden quietos; van cada uno en su commit, para sacarlo con `git revert`.
+- **Quietos, pero cambian una decisión:** ballestrinque doble y tensor. Gabriel los quiere animados (23 dic, «Quietos, menos los 7»). Se entienden quietos, y van aparte para sacarlos con `git revert`: el ballestrinque doble, `bb2113e0` y `95cf47d2`; el tensor, `f2a1ab05`.
   - En el ballestrinque doble, el chicote suelto se dobla como en el paso (`cola: paso`, un campo nuevo que solo usa él). Derecho, se cortaba con el borde.
 - **No se entienden quietos,** y siguen con el aviso hasta que se animen; los cuatro están también en esos 7:
   - Amarre redondo: la voz pide dos amarres, y el paso correcto muestra uno solo.
