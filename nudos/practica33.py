@@ -25,8 +25,10 @@ CODIGO = ("nudos/practica33.py", "nudos/escenas33/dibujo.py", "nudos/escenas33/p
 def escena_de(ap: dict):
     """La escena (`Escena33`), de vuelta de su pieza guardada (`video.practica`)."""
     from .escenas33.pieza import Escena33
-    return Escena33(ap["X"], ap["fases"], ap["fallas"], ap["medidas"], ap.get("cuerdas") or {}, ap.get("movimientos") or {},
-                    ap.get("datos") or {}, ap.get("visible"), ap.get("h"))
+    e = Escena33(ap["X"], ap["fases"], ap["fallas"], ap["medidas"], ap.get("cuerdas") or {}, ap.get("movimientos") or {},
+                 ap.get("datos") or {}, ap.get("visible"), ap.get("h"))
+    e.deformables = ap.get("deformables") or {}         # la lona del comedor que se mueve, si la trae
+    return e
 
 
 def _mira(camara: dict) -> dict:
@@ -44,7 +46,8 @@ def preparar(ap: dict, escena: str, slug: str, vistos: list, carpeta: Path, aspe
              aviso=print) -> tuple[dict, dict, list[dict]]:
     """Lo que no cambia entre cuadros: el lugar sin la copia del nudo, como lo lee render/blender/lugares.py. Y lo que ya está
     preparado de `vistos`, los cuadros del video que se dibujan (cuadro de la escena y cámara): por cuadro de la escena, la
-    tela que mueve la cuerda, que se suaviza con los de al lado, y por cuadro del video, el pasto que se mece."""
+    tela que mueve la cuerda, que se suaviza con los de al lado, y por cuadro del video, el pasto que se mece. Si la escena trae
+    la lona del comedor, el lugar va sin lo que se mueve con ella, que queda en «toldo» para ponerlo en cada cuadro."""
     from . import mece33
     from . import lugares as L
     from .escenas33 import dibujo as D
@@ -53,13 +56,15 @@ def preparar(ap: dict, escena: str, slug: str, vistos: list, carpeta: Path, aspe
     ks, e = sorted({k for k, _ in vistos}), escena_de(ap)
     trabajos = [{"k": k, "camara": _mira(c)} for k, c in vistos]
     datos["cuadros"] = {"toldo": None, "trabajos": trabajos}
+    toldo = D.sin_el_toldo_quieto(datos, e, Path(carpeta) / "mallas")
     mece33.poner(datos, e, escena, Path(carpeta), aspecto, aviso)
-    datos["cuadros"] = {"toldo": None}
+    del datos["cuadros"]["trabajos"]
     telas = D.telas_de(e, escena, ks, Path(carpeta) / "mallas")
     for o in datos["objetos"]:
         if o["nombre"] in telas[0]:
             o["cuello"] = telas[0][o["nombre"]]
-    return datos, {k: {"telas": t} for k, t in zip(ks, telas) if t}, [{"mece": t["mece"]} if "mece" in t else {} for t in trabajos]
+    fijo = {k: {"telas": t} for k, t in zip(ks, telas) if t}
+    return datos, fijo if toldo is None else {**fijo, "toldo": toldo}, [{"mece": t["mece"]} if "mece" in t else {} for t in trabajos]
 
 
 def _pesos(pasos: list, taus) -> list[np.ndarray]:
@@ -95,12 +100,15 @@ def mover_camaras(cams: list[dict], e, planos: list, ks: list[int], taus, ap: di
     return [{**c, "pos": x[:3], "target": x[3:]} for c, x in zip(cams, C)]
 
 
-_E = _ESCENA = _FIJO = None         # en cada proceso que prepara: la escena, su nombre y lo que ya está preparado
+# En cada proceso que prepara: la escena, su nombre, lo que ya está preparado y el toldo, si se mueve.
+_E = _ESCENA = _FIJO = _TOLDO = None
 
 
 def iniciar(ap: dict, escena: str, fijo: dict) -> None:
-    global _E, _ESCENA, _FIJO
+    from .escenas33.dibujo import Toldo
+    global _E, _ESCENA, _FIJO, _TOLDO
     _E, _ESCENA, _FIJO = escena_de(ap), escena, fijo
+    _TOLDO = Toldo(_E, escena, fijo["toldo"]) if "toldo" in fijo else None
 
 
 def tanda(ks: list[int], carpeta: str) -> list[dict]:
@@ -109,6 +117,11 @@ def tanda(ks: list[int], carpeta: str) -> list[dict]:
     carpeta = Path(carpeta)
     carpeta.mkdir(parents=True, exist_ok=True)
     estilo, cuales, hechas = D.ESTILO.get(_ESCENA, "real"), D.CHICOTES.get(_ESCENA, ()), {}
-    return [{"k": int(k), "toma": "", "titulo": "", "cuerdas": D.cuadros_de(_E, k, carpeta, estilo, hechas, cuales),
+    out = []
+    for k in ks:
+        t = {"k": int(k), "toma": "", "titulo": "", "cuerdas": D.cuadros_de(_E, k, carpeta, estilo, hechas, cuales, _TOLDO),
              "movimientos": {n: np.asarray(M[k], float).tolist() for n, M in _E.movimientos.items()}, **_FIJO.get(k, {})}
-            for k in ks]
+        if _TOLDO is not None:
+            _TOLDO.poner(t, k, carpeta, hechas)
+        out.append(t)
+    return out
