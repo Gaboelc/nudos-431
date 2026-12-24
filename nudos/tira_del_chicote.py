@@ -3,7 +3,9 @@
 Su `falla` pide más que el tirón del firme (nudos/en_su_poste.py): el bien hecho aguanta ese tirón «y solo se suelta al
 tirar del chicote». Una mano tira del firme; cuando el nudo aguanta, otra toma el chicote, saca el seno y se abre, y la
 del firme, que sigue tirando, se lleva la cuerda. Con el error, el tirón es el de siempre. Y el otro error, apretarlo
-tirando del chicote, es la mano del chicote sola, con el firme suelto (`otros`).
+tirando del chicote, es la mano del chicote sola, con el firme suelto (`otros`). Esa tira derecho hacia afuera del poste
+(`enfrente`): tirando hacia donde apunta la punta, casi a lo largo del poste, nada sujeta el nudo flojo, y se fue entero por
+el poste, 42 d, sin abrirse. Hacia afuera, el poste lo detiene: el seno sale, y a los 4 s ya no hay nudo (24 dic).
 
 Los dos usos no parten del mismo nudo: el bien hecho parte apretado, como lo deja el video (`apretado`), y el del error,
 flojo, como queda en el último paso, porque con el error el tirón que lo aprieta es el que lo deshace. No es la misma
@@ -44,6 +46,13 @@ def afuera(X, largo: float = 60.0) -> np.ndarray:
     d[2] = 0.0
     p = X[-3:].mean(axis=0)
     return np.array([p, p + largo * d / np.linalg.norm(d)])
+
+
+def enfrente(X, largo: float = 60.0) -> np.ndarray:
+    """Por dónde va la mano del chicote cuando nadie tiene el firme: derecho hacia afuera del poste, como la del firme en
+    `en_su_poste.camino`, desde donde está la punta y hacia el lado en que ya estaba."""
+    p = np.asarray(X, float)[-3:].mean(axis=0)
+    return np.array([p, p + (0.0, np.copysign(largo, p[1]), 0.0)])
 
 
 def deshecho(Xs, h: float) -> int | None:
@@ -140,8 +149,8 @@ def con_el_error(X, anfitrion) -> Usado:
 
 
 def solo_del_chicote(X, anfitrion, saca: float) -> Usado:
-    """Se aprieta tirando del chicote, con el firme suelto."""
-    with con_manos(lambda X, firme: [del_chicote(X, afuera(X), 2 * saca)], MAXIMO):
+    """Se aprieta tirando del chicote hacia afuera del poste, con el firme suelto."""
+    with con_manos(lambda X, firme: [del_chicote(X, enfrente(X), 2 * saca)], MAXIMO):
         return _se_deshace(E.tirar(X, anfitrion), X, anfitrion)
 
 

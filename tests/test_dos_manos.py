@@ -142,6 +142,20 @@ def test_lo_que_la_cuerda_se_corre_por_el_poste_se_mira_en_lo_que_se_ve():
     assert corta(60).fallas == [dice, "otra"] and corta(60).medidas["sobre_el_poste"] == (0.0, 13.5)
 
 
+def test_el_otro_error_tira_hacia_afuera_del_poste(monkeypatch):
+    """No hacia donde apunta la punta, casi a lo largo del poste: así el nudo flojo se iba entero por él, sin abrirse."""
+    X = np.column_stack([np.linspace(0, 10, 51), np.full(51, -12.0), np.full(51, 0.5)])
+    assert np.allclose(C.enfrente(X), [(9.8, -12, 0.5), (9.8, -72, 0.5)])
+    assert np.allclose(C.enfrente(X * (1, -1, 1))[1], (9.8, 72, 0.5))        # hacia el lado en que ya estaba
+    visto = []
+    monkeypatch.setattr(U, "usar", lambda X, manos, poste, maximo: visto.append((manos, maximo)) or "uso")
+    monkeypatch.setattr(E, "tirar", lambda X, anf: E.usar(X, ["la del firme"], "poste", maximo=E.MAXIMO))
+    monkeypatch.setattr(C, "_se_deshace", lambda u, X, anf: u)
+    assert C.solo_del_chicote(X, None, 36.0) == "uso"
+    (((mano,), maximo),) = visto                                             # una sola mano: el firme va suelto
+    assert np.allclose(mano.puntos, C.enfrente(X)) and mano.recorrido == 72.0 and maximo == C.MAXIMO
+
+
 def test_la_falla_de_la_liberacion_rapida(monkeypatch):
     """El bien hecho, ya apretado, del firme y del chicote; con el error, flojo y solo del firme; y el otro error, flojo y
     solo del chicote."""
