@@ -27,12 +27,13 @@ from .previa import FPS_PREVIA, camaras, linea
 # tendedero, claras (Gabriel, 23 dic: «Claras las dos»). Crema, lo que de lejos se perdía contra la sombra (la gestora, 24 dic;
 # falta que Gabriel lo vea): la del ojal del toldo, la del puño de mono en la rama, la de los arneses, la del tronco levantado y la
 # de la silla de bombero, que se perdía en las grietas del tronco. La del farol, porque la lona está oscura por debajo.
+# La cumbrera, solo en la escena del tensor: en la del prusik sigue negra, porque su cordino es blanco.
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema", "viento-a-la-estaca": "crema",
           "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "viento-roto": "crema", "driza-en-la-roldana": "crema",
           "driza-en-la-cornamusa": "crema", "destorcedor-de-la-bandera": "crema",
           "tendedero-largo": "real-claro", "tendedero-de-argollas": "real-claro",
           "ojal-del-toldo": "crema", "rama-alta": "crema", "tronco-entre-varios": "crema",
-          "tronco-levantado": "crema", "tronco-disparejo": "crema", "farol-del-comedor": "crema",
+          "tronco-levantado": "crema", "tronco-disparejo": "crema", "farol-del-comedor": "crema", "cumbrera-tensa": "crema",
           "anillo-de-panoleta": "real-claro"}      # el anillo, claro: la negra se pierde en el rojo y el azul de la pañoleta
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
