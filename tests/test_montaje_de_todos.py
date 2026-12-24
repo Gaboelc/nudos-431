@@ -112,6 +112,11 @@ def test_el_refuerzo_de_cabo_termina_con_las_puntas_cortadas(modelos):
         for c in mo.cuadros:
             if c.capitulo in ("apertura", "verificacion", "seguridad", "cierre"):
                 assert np.array_equal(c.X, corte.puntos), c.capitulo
+        # Un cordel recién cortado no lleva cinta; con las puntas enteras, sí.
+        for c in (*mo.cuadros, *mo.quietos.values()):
+            assert c.cinta == (len(c.X) != len(corte.puntos))
+        assert {m for _, _, m in V.tramos_de(mo.cuadros[q.desde], len(corte.puntos), h, True)} == {0}
+        assert {m for _, _, m in V.tramos_de(mo.cuadros[q.desde - 1], len(Y), h, True)} == {0, 1, 2}
         # El cierre mira el cabo atravesado: de punta se veían los dos cortes.
         cierre = mo.cuadros[next(p.desde for p in mo.planos if p.tipo == "cierre")].camara
         assert abs(cierre["pos"][1] - cierre["target"][1]) > 1.4 * abs(cierre["pos"][0] - cierre["target"][0])

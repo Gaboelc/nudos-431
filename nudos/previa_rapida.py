@@ -190,8 +190,7 @@ def _dibujar(faltan: list, info: dict, tam, muestras: int, fps: int, h: float, d
 
     from . import blender as B
     from .dos_cuerdas_dibujo import lote as lote_cuerdas, piezas, preparar_mallas
-    from .prueba_atar import _tramos
-    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _preparar_malla, _procesos, visto
+    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _preparar_malla, _procesos, tramos_de, visto
     reparto, trenza = info.get("cuerdas"), _trenza(tam)
     estilos = ([{"estilo": info["estilo"], "resaltado": info["resaltado"]}] if reparto is None
                else lote_cuerdas(reparto, info["resaltado"]))
@@ -223,7 +222,7 @@ def _dibujar(faltan: list, info: dict, tam, muestras: int, fps: int, h: float, d
                         salen = [m["malla"] for m in trabajos[k]["cuerdas"]]
                         if reparto is None:
                             f = pool.submit(_preparar_malla, np.asarray(X, np.float32),
-                                            _tramos(len(X), h, c.resaltado, dos), salen[0], h, None, info["estilo"],
+                                            tramos_de(c, len(X), h, dos), salen[0], h, None, info["estilo"],
                                             None if c.visible is None else s, None, trenza)
                         else:
                             f = pool.submit(preparar_mallas, piezas(X, h, c.resaltado, dos, reparto), salen, h, None, trenza)

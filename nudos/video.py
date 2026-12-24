@@ -519,6 +519,8 @@ class Cuadro:
     # el motor, si se ve en otro lugar (una tabla que se zafa se apoya en la mesa): ahí se oye la cuerda.
     cuerpos: dict | None = None
     en_el_motor: dict | None = None
+    # Si las puntas llevan la cinta: un cordel recién cortado (nudos/cortado.py), no.
+    cinta: bool = True
 
     def __post_init__(self):
         # Un anillo, con lo que no se ve recogido en su pescador doble: ningún cuadro lleva cuerda que no se dibuja.
@@ -1159,13 +1161,20 @@ def velocidad_vista(cuadros: list[Cuadro], i: int, fps: int, h: float):
     return out
 
 
-def _clave(c: Cuadro, h: float, dos: bool, formato: str, base: str, foco: float = 0.0, vel=None) -> str:
+def tramos_de(c, n: int, h: float, dos: bool) -> list:
+    """Los tramos de material de los n nodos que se ven de un cuadro (`prueba_atar._tramos`). Sin la cinta (`Cuadro.cinta`), las
+    puntas son de cuerda."""
     from .prueba_atar import _tramos
+    tramos = _tramos(n, h, c.resaltado, dos)
+    return tramos if getattr(c, "cinta", True) else [[a, b, 0 if m == 2 else m] for a, b, m in tramos]
+
+
+def _clave(c: Cuadro, h: float, dos: bool, formato: str, base: str, foco: float = 0.0, vel=None) -> str:
     cam = _datos_camara(c.camara)
     X, s = visto(c, h)
     # La punta que sale de la mano (T21d) se dibuja en su σ: va en la huella con la cuerda. En un anillo, hasta dónde se ve.
     extra = [] if c.visible is None else np.round(c.visible, 4).tolist() if np.ndim(c.visible) else [round(float(s[-1]), 4)]
-    return _huella(np.round(X, 5), _tramos(len(X), h, c.resaltado, dos), *extra,
+    return _huella(np.round(X, 5), tramos_de(c, len(X), h, dos), *extra,
                    np.round(cam["matriz"], 6).tolist(), c.camara["centro"], round(c.camara["extension"], 4),
                    formato, base, round(foco, 3), None if vel is None else np.round(vel, 2))
 
@@ -1322,7 +1331,6 @@ def dibujar(modelo, cuadros: list[Cuadro], formato: str, mallas, aviso=print, so
 
     from . import blender
     from .aspecto import focos
-    from .prueba_atar import _tramos
     F = FORMATOS[formato]
     ancho, alto = F["tam"]
     h = modelo.pasos[-1].h
@@ -1379,7 +1387,7 @@ def dibujar(modelo, cuadros: list[Cuadro], formato: str, mallas, aviso=print, so
                     return
                 X, s = visto(c, h)
                 f = pool.submit(_preparar_malla, np.asarray(X, np.float32),
-                                _tramos(len(X), h, c.resaltado, dos), trabajos[k]["cuerdas"][0]["malla"], h,
+                                tramos_de(c, len(X), h, dos), trabajos[k]["cuerdas"][0]["malla"], h,
                                 velocidad_vista(cuadros, i, F["fps"], h), aspecto["estilo"],
                                 None if c.visible is None else s)
                 f.add_done_callback(revisar)

@@ -97,7 +97,7 @@ def guardar_toma(caso: str, modelo, mo, k: int) -> str:
     from . import blender
     from . import video as V
     from .aspecto import focos
-    from .prueba_atar import _tramos, mallas_anfitrion
+    from .prueba_atar import mallas_anfitrion
     mallas = mallas_anfitrion(modelo)
     p = next(p for p in mo.planos if p.desde <= k < p.hasta)
     lista, j = mo.cuadros[p.desde:p.hasta], k - p.desde
@@ -117,7 +117,7 @@ def guardar_toma(caso: str, modelo, mo, k: int) -> str:
         cuerdas = [{"malla": str(TRABAJO / f"{caso}-cuerda-{i}.npz"), "estilo": p["estilo"]} for i, p in enumerate(ps)]
         D.preparar_mallas(ps, [x["malla"] for x in cuerdas], mo.h)
     else:
-        V._preparar_malla(np.asarray(X, np.float32), _tramos(len(X), mo.h, c.resaltado, dos), str(malla), mo.h, vel, info["estilo"],
+        V._preparar_malla(np.asarray(X, np.float32), V.tramos_de(c, len(X), mo.h, dos), str(malla), mo.h, vel, info["estilo"],
                           None if c.visible is None else s)
     datos = {"nombre": caso, "escena": str(esc), "malla": str(malla), "cuerdas": cuerdas,
              "camara": V._datos_camara(c.camara),

@@ -211,6 +211,7 @@ class Quieto:
     visible: float | None = None
     foco: np.ndarray | None = None
     zoom: float = 1.0       # lo más que se acerca la composición: el render va a esta escala
+    cinta: bool = True      # si las puntas llevan la cinta (`video.Cuadro.cinta`)
 
 
 @dataclass
@@ -1004,6 +1005,13 @@ def metas_pasos(modelo, pasos: list[_Paso], P: dict, ts: dict, cuadros: list, fp
     return metas
 
 
+def _sin_cinta(cuadros: list, quietos: dict, X) -> None:
+    """Les quita la cinta de las puntas a los cuadros con la cuerda recién cortada, X."""
+    for c in (*cuadros, *quietos.values()):
+        if c.X is X:
+            c.cinta = False
+
+
 def _cuadros_corte(pose, previa: dict, n: int, fps: float, asp: float, area, foco, abajo=None) -> list:
     """Los n cuadros del paso que corta las puntas, después del corte de toma: la cuerda quieta y ya cortada, desde el mismo
     lado que `previa`, la última cámara del paso de antes, y más cerca, porque ya no hay puntas que encuadrar. `abajo` baja el
@@ -1374,6 +1382,8 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         poner(pt, lista)
     if any(c is None for c in cuadros):
         raise MontajeError(f"{spec.slug}: quedaron cuadros sin plano")
+    if pasos[-1].corta:
+        _sin_cinta(cuadros, quietos, X_f)
     planos.sort(key=lambda p: p.desde)
     capitulos = [(nombre, t0, caps[k + 1][1] if k + 1 < len(caps) else duracion) for k, (nombre, t0) in enumerate(caps)]
     tarjetas.sort(key=lambda d: d["desde"])
@@ -2669,6 +2679,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
                           visible=quieto.visible, quieto=clave, zoom=float(z)) for z in zooms])
     if any(c is None for c in cuadros):
         raise MontajeError(f"{spec.slug}: quedaron cuadros del reel sin plano")
+    if pasos[-1].corta:
+        _sin_cinta(cuadros, quietos, X_f)
     planos.sort(key=lambda p: p.desde)
     capitulos = [(nombre, t0, caps[k + 1][1] if k + 1 < len(caps) else duracion) for k, (nombre, t0) in enumerate(caps)]
     tarjetas.sort(key=lambda d: d["desde"])
