@@ -164,3 +164,20 @@ def test_parejo_arranca_y_se_detiene_sin_tirones():
     v = np.diff([E._parejo(x) for x in u])
     assert E._parejo(0) == 0 and E._parejo(1) == pytest.approx(1.0) and v.min() >= 0
     assert np.abs(np.diff(v)).max() < 0.0003 and v[0] < 0.1 * v.max() and v[-1] < 0.1 * v.max()
+
+
+@pytest.mark.parametrize("asp, area", [(16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))])
+def test_en_el_aire_el_as_de_guia_no_queda_pegado_al_borde(escena, asp, area):
+    """Con el balde quieto en el aire se ven el as de guía entero, con aire encima, y el medio cote (Gabriel, 24 dic)."""
+    from nudos.lado import proyectar
+    X = np.asarray(escena.X[escena.fases["despegar"][1]], float)
+    toma = PL.tomas(L.lugar("arroyo"), None, asp, area)["balde-aire"]
+    # Lo más alto del nudo: hasta donde, junto a la cuerda que sube, pasan más pedazos que ella.
+    eje = X[np.argmax(X[:, 2])][:1]
+    cerca = np.abs(X[:, 0] - eje) < 4.0
+    alturas = [z for z in np.arange(60.0, 130.0, 0.25)
+               if (cerca[:-1] & ((X[:-1, 2] - z) * (X[1:, 2] - z) < 0)).sum() >= 3]
+    arriba = np.array([[eje[0], X[np.argmax(X[:, 2])][1] - 2.5, max(alturas)]])
+    assert proyectar(toma, arriba, (1.0, 1.0))[0, 1] > 0.08
+    anillo = np.array([[CENTRO[0], CENTRO[1] - 14.0, escena.movimientos["balde"][escena.fases["despegar"][1]][2, 3] + 25.0]])
+    assert proyectar(toma, anillo, (1.0, 1.0))[0, 1] < 0.95

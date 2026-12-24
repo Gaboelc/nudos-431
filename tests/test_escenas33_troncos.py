@@ -229,9 +229,8 @@ def espanol(lena):
     """El as de guía español ya apretado en todos los cuadros: lo que se prueba es lo que la escena le hace."""
     X = np.load(DATOS / "espanol-apretado.npz")["X"].astype(float)
     p = next(q for _, slug, q in lena.nudos if slug == "as-de-guia-espanol")
-    toma = PL.tomas(lena, None, 16 / 9)["espanol-cerca"]
     return E.armar([X] * 81, {f"paso {k}": (2 * k - 2, 2 * k) for k in range(1, 8)}, [], lena.objeto(p["tronco"]).datos,
-                   lena.objeto(p["rama"]).datos, p["cuelga"], (toma["pos"], toma["target"]))
+                   lena.objeto(p["rama"]).datos, p["cuelga"])
 
 
 def test_el_levantado_esta_en_ESCENAS_con_las_fases_que_piden_sus_planos(espanol):
@@ -275,3 +274,64 @@ def test_el_tronco_sube_horizontal_con_las_dos_gazas_iguales_y_los_firmes_con_su
         assert np.allclose(np.linalg.norm(np.diff(pos[-1], axis=0), axis=1).sum(), np.linalg.norm(np.diff(pos[0], axis=0), axis=1).sum(), atol=0.3)
         assert pos[-1][:, 2].max() > espanol.datos["rama"]["a"][2] - 40.0 and pos[-1][-1, 2] == pytest.approx(T.SUELO)
         assert pos[-1][-1, 1] - pos[i0 - espanol.cuerdas[nombre]["desde"]][-1, 1] == pytest.approx(E.SUBE, abs=1.0)
+
+
+# --------------------------------------------------------------------------
+# Las tomas que aprobó Gabriel (23 y 24 dic)
+# --------------------------------------------------------------------------
+ANCHO, ALTO = 16 / 9, 9 / 16
+
+
+def _en_el_cuadro(lugar, toma: str, Q, asp: float) -> np.ndarray:
+    """Dónde cae cada punto en una toma: de 0 a 1, de izquierda a derecha y de arriba a abajo."""
+    from nudos.lado import proyectar
+    return proyectar(PL.tomas(lugar, None, asp, None if asp > 1 else (0.05, 0.22, 0.95, 0.62))[toma], np.asarray(Q, float), (1.0, 1.0))
+
+
+def _adentro(q, borde: float = 0.0) -> np.ndarray:
+    return ((q > borde) & (q < 1 - borde)).all(axis=1)
+
+
+def _eje(e, tronco: str, k: int, d: dict) -> np.ndarray:
+    M = e.movimientos[tronco][k]
+    return np.linspace(d["a"], d["b"], 41) @ M[:3, :3].T + M[:3, 3]
+
+
+def test_en_el_vertical_el_tronco_se_ve_todo_el_arrastre(lena, tres):
+    d = lena.objeto(A.TRONCO).datos
+    i0, i1 = tres.fases["arrastrar"]
+    for k in range(i0, i1 + 1, 20):
+        assert _adentro(_en_el_cuadro(lena, "arneses-tiran", _eje(tres, A.TRONCO, k, d), ALTO)).all(), k
+
+
+@pytest.mark.parametrize("asp", [ANCHO, ALTO])
+def test_de_lejos_no_queda_la_punta_de_la_primera_gaza_en_el_aire(lena, tres, asp):
+    X = tres.X[-1]
+    punta = X[np.argsort(X[:, 0])[:5]]
+    assert not _adentro(_en_el_cuadro(lena, "lena-sur", punta, asp)).any()
+    eje = _eje(tres, A.TRONCO, len(tres.X) - 1, lena.objeto(A.TRONCO).datos)
+    assert _adentro(_en_el_cuadro(lena, "lena-sur", eje, asp), 0.05).all()
+
+
+def test_el_paso_5_del_arnes_va_a_la_mitad_de_rapido():
+    atar = next(p for p in PL.PLANOS["tronco-entre-varios"] if p.clave == "atar")
+    assert [(m.de, m.a or m.de, m.vel) for m in atar.motor] == [("paso 1", "paso 4", 4.0), ("paso 5", "paso 5", 2.0)]
+
+
+def test_la_punta_de_adelante_del_tronco_entra_desde_que_empieza_a_subir(lena, espanol):
+    d = lena.objeto("tronco-10").datos
+    for k in espanol.fases["levantar"]:
+        assert _adentro(_en_el_cuadro(lena, "tronco-sube", _eje(espanol, "tronco-10", k, d), ANCHO)).all(), k
+
+
+@pytest.mark.parametrize("asp", [ANCHO, ALTO])
+def test_el_espanol_apretado_cabe_en_su_toma_de_cerca(lena, espanol, asp):
+    """La toma ya mira el nudo colgado: la escena no la corre."""
+    assert "sigue" not in espanol.datos
+    d = lena.objeto("tronco-10").datos
+    for k, alto in zip(espanol.fases["apretar"], (E.BAJO, E.ALTO)):         # del nudo flojo al apretado, que queda más alto
+        X = np.asarray(espanol.X[k], float)
+        medio = (np.asarray(d["a"]) + d["b"]) / 2 * [1.0, 1.0, 0.0] + [0.0, 0.0, alto]
+        nudo = X[np.linalg.norm(X - medio, axis=1) < 6.0]
+        q = _en_el_cuadro(lena, "espanol-cerca", nudo, asp)
+        assert len(nudo) > 100 and _adentro(q).all(), (k, len(nudo), q.min(axis=0), q.max(axis=0))

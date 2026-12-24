@@ -39,7 +39,6 @@ GIRA_EN, CRECE_DE = 0.4, 0.15           # la parte de ese tiempo en que la gaza 
 CEDE = 1.0              # d: con menos que esto de sobra, la pata floja se va enderezando de a poco, y no de un tirón
 DE_LA_PUNTA = 17.0      # d: de cada punta del tronco a su gaza, como en el disparejo
 BAJO, ALTO = 30.0, 37.0 # d: la altura del nudo colgado, flojo y con las gazas tensas
-CAMARA = 6.5            # d: lo que la toma de cerca va más arriba: en la copia del lugar, el nudo va acostado en el tronco
 DESPACIO = 1.5          # veces lo que tarda el apretado del atado
 TENSA_EN = 0.6          # la parte del apretado en la que las gazas se tensan
 SUBE, SUBE_S, QUEDA_S = 38.0, 4.4, 0.35 # d y s: lo que sube el tronco
@@ -281,11 +280,11 @@ class Colgado:
         return X, [np.column_stack([np.interp(x, s, W[:, i]) for i in range(3)]) for x in (self.largo - q, self.largo + q)]
 
 
-def armar(Xs, fases: dict, fallas: list, d: dict, rama: dict, cuelga: float, camara=None, tira=(1.0, 0.0, 0.0),
+def armar(Xs, fases: dict, fallas: list, d: dict, rama: dict, cuelga: float, tira=(1.0, 0.0, 0.0),
           lado=(0.0, 1.0, 0.0), aviso=None) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en la ficha, con sus fases y fallas), el tronco `d` y la rama del lugar, y a
-    cuántos d del árbol cuelga. `camara`: la de cerca del apretado (posición y mira). `tira`: hacia dónde pasan los firmes el tronco, lejos de la cámara; `lado`: hacia dónde bajan
-    del otro lado de la rama."""
+    cuántos d del árbol cuelga. `tira`: hacia dónde pasan los firmes el tronco, lejos de la cámara; `lado`: hacia dónde
+    bajan del otro lado de la rama."""
     from .levantar import suave
     atado = Atado(Xs)
     a7, fin = fases["paso 7"][1], len(atado.X) - 1
@@ -337,20 +336,15 @@ def armar(Xs, fases: dict, fallas: list, d: dict, rama: dict, cuelga: float, cam
     medidas = {"cuadros": F, "segundos": round(F / P.FPS, 2), "cuadros_atado": n_atado, "sube": SUBE,
                "gazas": [round(m, 1) for m in colgado.mide], "lleva": [round(x, 1) for x in lejos], "quiebres": peor,
                "juntas": juntas, "dura": {f: round((b - a) / P.FPS, 1) for f, (a, b) in out.items()}}
-    datos = {"tronco": d, "rama": rama}
-    if camara is not None:
-        datos["sigue"] = {"espanol-cerca": np.tile(np.asarray(camara, float).ravel() + np.tile(CAMARA * Z, 2), (F, 1))}
     return Escena33([x.astype(np.float32) for x in X], out, list(fallas) + malas + dobla, medidas, cuerdas, {"tronco-10": Ms},
-                    datos=datos, h=H)
+                    datos={"tronco": d, "rama": rama}, h=H)
 
 
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     """La escena del tronco levantado con los tramos del atado del video (`video.atar`)."""
     from .. import lugares as L
-    from .. import planos as PL
     l = L.lugar("lena")
     p = next(q for nombre, slug, q in l.nudos if slug == spec.slug)
     Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), float(modelo.pasos[-1].h))
-    toma = PL.tomas(l, None, 16 / 9)["espanol-cerca"]
     return armar(Xs, fases, fallas, l.objeto(p["tronco"]).datos, l.objeto(p["rama"]).datos, p["cuelga"],
-                 (toma["pos"], toma["target"]), aviso=aviso)
+                 aviso=aviso)
