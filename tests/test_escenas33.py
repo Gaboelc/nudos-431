@@ -3304,6 +3304,20 @@ def test_el_nudo_de_la_lena_va_en_el_medio_y_el_firme_sube_desde_el_por_la_rama(
     assert np.allclose(e.movimientos["atado"][:k], np.eye(4)) and e.movimientos["atado"][k + 7][2, 3] == pytest.approx(36.0)
 
 
+@pytest.mark.parametrize("corre", (-6.0, 6.0))
+def test_el_firme_baja_del_mismo_lado_de_la_rama_aunque_la_lena_se_meza(corre):
+    """La leña se mece y pasa por debajo de la rama: el firme saltaba de un lado al otro en un cuadro (24 dic)."""
+    from nudos.escenas33 import braza as EB
+    _, _, rama = _lena()
+    C, _, u = L.en_la_rama(rama, L.CUELGA["braza"])
+    h = np.cross([0.0, 0.0, 1.0], u) / np.linalg.norm(np.cross([0.0, 0.0, 1.0], u))
+    mano = C * [1.0, 1.0, 0.0] + [0.0, 0.0, 40.0]
+    F = [EB.a_la_rama(mano + x * h, np.array([0.0, 0.0, 1.0]), rama, L.CUELGA["braza"], 1500, lado=mano + corre * h)
+         for x in (-1.0, -0.1, 0.1, 1.0)]
+    assert all((f[-1] - C) @ h * corre < 0 for f in F)          # baja del lado contrario al primer cuadro
+    assert max(np.linalg.norm(b - a, axis=1).max() for a, b in zip(F, F[1:])) < 4.0
+
+
 def test_la_vuelta_de_la_lena_se_deshace_como_se_hizo_al_reves():
     from nudos.escenas33 import braza as EB
     e, _ = _escena_de_la_lena()

@@ -158,14 +158,14 @@ def colgar(fin, atado: dict, r: float, aviso=None) -> dict:
     return {"X": X, "M": Ms, "firme": nf, "fases": fases, "fallas": fallas}
 
 
-def a_la_rama(p, t, rama: dict, cuelga: float, n: int) -> np.ndarray:
+def a_la_rama(p, t, rama: dict, cuelga: float, n: int, lado=None) -> np.ndarray:
     """El firme de la mano (p, con su dirección t) a la punta que queda en la tierra, por encima de la rama: siempre con el
-    mismo largo, así que lo que sube de este lado baja del otro."""
+    mismo largo, así que lo que sube de este lado baja del otro. `lado`: el de `lugares.sobre_la_rama`."""
     from .. import lugares as L
-    cola = FIRME - P.largo(L.sobre_la_rama(rama, cuelga, p, t, cola=0.0))
+    cola = FIRME - P.largo(L.sobre_la_rama(rama, cuelga, p, t, cola=0.0, lado=lado))
     if cola < 10.0:
         raise ValueError(f"el firme no llega a la tierra del otro lado de la rama: le quedan {cola:.0f} d")
-    return P.remuestrear(L.sobre_la_rama(rama, cuelga, p, t, cola=cola), H, n)
+    return P.remuestrear(L.sobre_la_rama(rama, cuelga, p, t, cola=cola, lado=lado), H, n)
 
 
 def no_sube(m: dict, atado: dict) -> list[str]:
@@ -225,7 +225,8 @@ def armar(Xs, fases: dict, fallas: list, atado: dict, rama: dict, zc: float, r: 
     n_f = int(round(FIRME / H)) + 1
     firmes = []
     for x in cuadros:
-        arriba = a_la_rama(x[0], P.salida(x, 0, -1), rama, cuelga, n_f)
+        # El lado, el del primer cuadro: la leña se mece por debajo de la rama, y el firme saltaba al otro lado.
+        arriba = a_la_rama(x[0], P.salida(x, 0, -1), rama, cuelga, n_f, lado=cuadros[0][0])
         firmes.append(np.vstack([x[corte::-1], arriba[1:]]))
     a, b = fases[DESHACE[0]]
     alreves = list(range(a + min(SUELTA, (b - a) // 2), fases[DESHACE[1]][1] + 1))[::-1]
