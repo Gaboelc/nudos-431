@@ -317,12 +317,13 @@ Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_par
 
 ## Revisión de las escenas de «En la práctica» (23 dic, rama `claude/revision-ocho`)
 
-Siete escenas a 1080 con la luz C, la cinta y las 24 muestras. Lámina parcial: `D:/nudos/aspecto-videos/trabajo/ocho/lamina-parcial.png`.
+Siete escenas a 1080 con la luz C, la cinta y las 24 muestras. Lámina: `D:/nudos/aspecto-videos/trabajo/ocho/lamina.png`.
 
 - **Bien:** diagonal, saco, roldana y puño (la copia quieta no sale; la segunda cuerda es la suya, del otro lado de la rama).
 - **Corregido, el asa de la taza** (`b71be8c5`): se quedaba en el pasto cuando la taza bajaba a la mesa.
-- **Corregido, las matas delante de los amarres acostados** (`54077fb1`): 25 en el asta y 39 en el fogón, según la cuenta de la prueba; ahora, 0. De cerca crece además el césped fino. La tabla (`luz_practica.ACOSTADAS_33`) es por lugar y no por lote, para que el pasto sea el mismo en todos los pedazos de un video. Si cambia una cámara de esas tomas, se actualiza ahí. Falta verlo dibujado.
-- **Falta:** el segundo cuadro de la leña (se cortó con 9,0 GB; espera 14 libres), los dos cuadros con el pasto nuevo y el 4K de la leña.
+- **Corregido, las matas delante de los amarres acostados** (`54077fb1`): 25 en el asta y 39 en el fogón, según la cuenta de la prueba; ahora, 0. De cerca crece además el césped fino. La tabla (`luz_practica.ACOSTADAS_33`) es por lugar y no por lote, para que el pasto sea el mismo en todos los pedazos de un video. Si cambia una cámara de esas tomas, se actualiza ahí.
+- **Los amarres acostados, vistos con el pasto corregido (24 dic, 15:16), con el código de la junta:** el redondo a los 185,4 y 190,2 s y el trípode a los 198,6, donde las matas tapaban más. Ninguna queda delante. La cuenta con la cuerda y la cámara del video, cada 1,5 s de «atar» y «por qué»: antes, hasta 17 en el redondo y 28 en el trípode; ahora, 0. En el vertical esas tomas no salen. La cuerda se distingue bien de los palos y del suelo.
+- **Sin corregir:** al quitar las matas, el suelo de delante del trípode queda pelado: el tercio de abajo es la foto del suelo, borrosa. En el redondo casi no se nota. Antes y ahora: `D:/nudos/aspecto-videos/trabajo/ocho/acostados/antes-ahora.png`.
 - **Sin ver:** la cinta azul marino de las cuerdas claras; en estos cuadros sus puntas quedan fuera.
 
 | Escena | Por cuadro | Blender entero | Pico de memoria | Lo menos libre en la tarjeta |
@@ -335,6 +336,33 @@ Siete escenas a 1080 con la luz C, la cinta y las 24 muestras. Lámina parcial: 
 | Redondo | 0,53 a 5,42 s | 42 s | 8,9 GB | 6,1 GB |
 
 El primer cuadro de cada corrida tarda más (1,3 a 2 s) y no está en la tabla.
+
+**La leña en 4K (24 dic, 15:03), con el código de la junta (`d5459b87`) y por el camino del video:** 120 cuadros, 24 seguidos de cada una de cinco tomas, sin cortes. Todo en `D:/nudos/aspecto-videos/trabajo/ocho/lena-junta/` (`lanza.sh`, `dibuja.py`, `sal/`, la curva).
+- **Memoria:** pico de 10,5 GB; empezó con 17,0 libres y lo menos fue 5,5. Los demás programas crecieron hasta 1,2 GB. Con los 14 GB que pide `render-4k-nudo.ps1` quedarían unos 2,5, por debajo de su corte de 3: conviene pedir 15 o más.
+- **Tarjeta:** empezó con 10,3 GB libres y bajó a 0,8 un momento, en «por qué»; el resto, de 1,8 a 3,0. Usó hasta 9,5.
+- **Tiempo:** 1,3 a 1,7 s por cuadro (mediana de cada toma) y 77 s hasta el primero. Los 3830 cuadros de la escena, cerca de 1 h 40, calculado.
+- **En esta escena no hay viento ni cuerda crema:** el pasto que se mece y las telas no están medidos en 4K. A 1080, la tienda con su tela llegó a 10,6 GB de memoria, más que la leña.
+- **Cómo se ve:** bien la cuerda, la corteza, el enfoque y la cinta blanca. Dos detalles: una hoja de pasto borrosa toca el borde de abajo del nudo en «atar», «por qué» y «deshacer»; y en «lejos», una tira clara bajo la esquina de la lona y dos tiras grises lisas en el tronco del árbol.
+
+**El mínimo de `render-4k-nudo.ps1`, por cambiar después de la fila de Gabriel:** `$MemoriaMB`, de 14000 a 15000 (24 dic, la gestora). No se toca antes: Gabriel lo tiene listo para correr, y los tres de la fila no llevan estas escenas.
+
+**En pausa (24 dic, 15:46):** la medida en 4K de la lona al viento (fugitivo) y de la tienda (liberación rápida). No llegó a dibujar: nunca hubo 15 GB libres. Sigue cuando la gestora devuelva la tarjeta: `D:/nudos/aspecto-videos/trabajo/ocho/viento-4k/lanza.sh`.
+
+## La previa más corta: «En la práctica» (24 dic, rama `claude/previa-corta`, desde e684ed09)
+
+Gabriel: «Apruebo todo lo propuesto de Cómo ir más rápido». Va solo en la previa entera, y él la ve antes de que se cambie. **Propuesta, sin medir en la tarjeta.**
+
+- **El tiempo de hoy** (ballestrinque, 23 dic, 68 min): 1332 cuadros a 1,8 s en el horizontal (40 min) y 288 a 2,0 s en el reel (9 min).
+- **En qué se va: en las muestras.** La previa mide 960 × 540, pero va a 64 muestras; la leña en 4K, con 16 veces más píxeles y 24 muestras, tarda de 1,3 a 1,7 s por cuadro. En cada muestra Blender vuelve a pasar por todo el pasto, y eso no depende del tamaño.
+- **Por qué no basta con bajarlas:** están a 64 por el parpadeo del pasto, más fino que un píxel de la previa (Gabriel, 1 dic).
+- **A, la que recomiendo, ya en el código:** dibujar a 1920 × 1080 con 16 muestras y achicar al armar el video, con el enfoque sin temblor del 4K. Cada píxel junta las mismas 64 miradas. Calculado: de 0,6 a 0,8 s por cuadro.
+- **B:** lo mismo con 8 muestras, 32 miradas por píxel. Calculado: de 0,4 a 0,5 s; puede parpadear más.
+- **Para el ballestrinque entero, calculado:** de 68 min a unos 36 a 41 con la A, y a unos 30 a 32 con la B.
+- **El otro límite, medido sin tarjeta:** las mallas de la cuerda, con los dos procesos de hoy, salen a 0,01 s por cuadro en el balde, 0,1 en la lona, 0,24 en el puño y 0,48 en la leña. En la leña la B casi no gana sobre la A.
+- **Descartado:** menos cuadros por segundo (cambia el movimiento que aprueba) y menos pasto (cambia lo que se revisa: las matas delante del nudo).
+- **Qué no cambia:** el 4K, el reel final, los tres pilotos y la huella del atado. Cambia la clave de los cuadros de «En la práctica» de las previas de los 33: una previa ya hecha los dibuja otra vez si se vuelve a correr.
+- **Pruebas:** `test_armado.py` y `test_suelo.py` sin Blender, 159 bien.
+- **La prueba en la tarjeta,** lista y ensayada sin Blender: `bash D:/nudos/aspecto-videos/trabajo/previa-corta/lanza.sh 13`. El fugitivo, 135 cuadros (4,5 s: «atar», «viento» y «aguanta»), hoy, A y B. Después, `lado.py` arma el lado a lado y mide el parpadeo.
 
 ## El asa de la taza en el video del amarre cuadrado (23 dic; Gabriel: «Rehacer el tramo»)
 
@@ -355,4 +383,4 @@ El primer cuadro de cada corrida tarda más (1,3 a 2 s) y no está en la tabla.
 ## Después del reinicio
 
 - Los guiones de la sesión, con copia en `D:/nudos/aspecto-videos/guiones-sesion/`.
-- Falta de la revisión de las siete escenas: `ocho.sh redondo-pasto tripode-pasto lena lena-4k` (en pausa; la quita la gestora), mirarlos y completar la lámina.
+- La revisión de las siete escenas está hecha.
