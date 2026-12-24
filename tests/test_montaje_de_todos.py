@@ -175,38 +175,61 @@ def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
         assert {n: c for n, c in a_medias.items() if n != 5} == {n: c for n, c in entera.items() if n != 5}
 
 
-def test_en_la_pausa_de_la_mariposa_se_ve_la_punta(monkeypatch):
-    """La gestora, 23 dic: en las pausas del 3 y del 4 la punta se salía del cuadro, y en la del 5 quedaba en el borde. La cámara
-    se aleja un poco en esos tres pasos, solo en el video; las demás tomas y las del reel quedan igual."""
+def _donde(t: dict, caja, css) -> list[float]:
+    """La caja de la tarjeta de un paso donde la dejó `lado.poner`."""
+    from nudos.lado import al_otro
+    x0, y0, x1, y1 = al_otro(caja, t["lado"], css)
+    y0, y1 = (css[1] - y1, css[1] - y0) if t.get("arriba") else (y0, y1)
+    return [x0, y0 + t.get("baja", 0), x1, y1 + t.get("baja", 0)]
+
+
+@pytest.mark.parametrize("slug,formato", sorted({(s, f) for s, _, f in V.ENCUADRE_PUNTA}))
+def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_chrome):
+    """Gabriel, 24 dic: «Sí, en todos». En la pausa de cada paso de `ENCUADRE_PUNTA`, la punta queda a 40 px o más del borde y lo
+    atado no se sale; la tarjeta del paso no tapa ni una ni lo otro (la gestora, 24 dic); la cámara no se aleja más de un 30 %, que
+    se le pregunta aparte, y las demás tomas quedan igual."""
+    from nudos import animar, lado
     from nudos.construir import construir
-    from nudos.lado import proyectar
+    from nudos.prueba_atar import mallas_anfitrion
     from nudos.spec import cargar
     from nudos.video import FORMATOS
     # Con todos los cuadros: con uno de cada diez, la cámara llega a la pausa cuando todavía va en camino.
-    tramos, pasos = _tramos_atados("mariposa-alpina", cada=1), {n for _, n in V.ENCUADRE_PUNTA}
+    tramos, pasos = _tramos_atados(slug, cada=1), {n for s, n, f in V.ENCUADRE_PUNTA if (s, f) == (slug, formato)}
     monkeypatch.setenv("NUDOS_MOTOR", "1")       # como la orden `video`: sin las poses del motor, la cámara es otra
-    m = construir(cargar("mariposa-alpina"))
-    h = m.pasos[-1].h
-    sim, css = V.simulacion(m, tramos)[0], FORMATOS["horizontal"]["css"]
-    hoy = {f: V.tomas(m, sim, f)[0] for f in ("horizontal", "vertical")}
-    partes = G.partes(m.spec)
-    mo = M.montar(m, tramos, "horizontal", M.voces_estimadas(partes), partes)
-    pausas = [c for c in mo.cuadros if c.capitulo == "pasos" and c.paso in pasos and c.fase == "pausa"]
-    assert {c.paso for c in pausas} == pasos == {3, 4, 5}
-    for c in pausas:
-        (x, y), = proyectar(c.camara, V.visto(c, h)[0][-1:], css)
-        assert 40 < x < css[0] - 40 and 40 < y < css[1] - 40, (c.paso, x, y)
-    monkeypatch.setattr(V, "ENCUADRE_PUNTA", set())
-    antes = {f: V.tomas(m, sim, f)[0] for f in hoy}
-    iguales = lambda f, n, i: np.allclose(hoy[f][n][i]["pos"], antes[f][n][i]["pos"])   # noqa: E731
+    m = construir(cargar(slug))
+    P, h = {p.n: p for p in animar.poses_atado(m)}, m.pasos[-1].h
+    sim, css = V.simulacion(m, tramos)[0], FORMATOS[formato]["css"]
+    hoy = V.tomas(m, sim, formato)[0]
+    reel = formato == "vertical"
+    partes = G.reel(m.spec, por_que=True) if reel else G.partes(m.spec)
+    voces = M.voces_estimadas(partes)
+    mo = M.montar_reel(m, tramos, formato, voces) if reel else M.montar(m, tramos, formato, voces, partes)
+    lado.poner(m, mo, mallas_anfitrion(m), tmp_path / "cajas.json")
+    cajas = json.loads((tmp_path / "cajas.json").read_text(encoding="utf-8"))[formato]["cajas"]["justa"]
+    tarjetas = [(t["desde"], t["hasta"], _donde(t, caja, css)) for t, caja in
+                zip([t for t in mo.tarjetas if t["tipo"] == "paso"], cajas)]
+    pausas = [(i / mo.fps, c) for i, c in enumerate(mo.cuadros)
+              if c.capitulo == "pasos" and c.paso in pasos and c.fase == "pausa"]
+    assert {c.paso for _, c in pausas} == pasos
+    for s, c in pausas:
+        xy = lado.proyectar(c.camara, V.visto(c, h)[0], css)
+        for caja in (caja for desde, hasta, caja in tarjetas if desde <= s < hasta):
+            assert not lado.dentro(xy, caja).any(), (c.paso, round(s, 1), caja)
+        for X, borde in ((V.puntas_vistas(c.X, h, P[c.paso]), 40), (V.lo_atado(P, c.paso, c.X, m.spec.plantilla is not None), 0)):
+            q = lado.proyectar(c.camara, X, css)
+            assert (q > borde).all() and (np.array(css) - q > borde).all(), (c.paso, borde, q.min(axis=0), q.max(axis=0))
+    monkeypatch.setattr(V, "ENCUADRE_PUNTA", {})
+    antes = V.tomas(m, sim, formato)[0]
     lejos = lambda c: float(np.linalg.norm(np.subtract(c["pos"], c["target"])))         # noqa: E731
-    for n in hoy["horizontal"]:
-        # La partida del 6 ya encuadraba la punta que dejó el 5.
-        assert iguales("horizontal", n, 0) or n - 1 in pasos, n
-        assert iguales("horizontal", n, 1) == (n not in pasos), n
-        assert iguales("vertical", n, 0) and iguales("vertical", n, 1), n
-        if n in pasos:
-            assert 1.0 < lejos(hoy["horizontal"][n][1]) / lejos(antes["horizontal"][n][1]) < 1.35, n
+    for n in hoy:
+        for i, k in enumerate((n - 1, n)):
+            assert np.allclose(hoy[n][i]["pos"], antes[n][i]["pos"]) == (k not in pasos), (n, i)
+            assert 0.99 < lejos(hoy[n][i]) / lejos(antes[n][i]) < 1.31, (n, i)
+
+
+def test_la_regla_de_la_punta_no_toca_los_pilotos():
+    """El as de guía y el amarre cuadrado ya están dibujados en 4K, y la eslinga de andamio se pregunta aparte."""
+    assert not {s for s, _, _ in V.ENCUADRE_PUNTA} & {"as-de-guia", "amarre-cuadrado", "eslinga-de-andamio"}
 
 
 @pytest.mark.parametrize("slug", sorted(V.FIRME_SIGUE))

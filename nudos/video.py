@@ -100,11 +100,14 @@ FIRME_EMPALME = 3.0        # d desde el nodo 0: dan hacia dónde sigue, y en ell
 ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (0.5, 1.0),
                   ("tensor", 5): (0.0, 0.5), ("tensor", 6): (0.5, 1.0),
                   ("tensor", 5, "vertical"): (0.0, 0.0), ("tensor", 6, "vertical"): (0.25, 1.0)}
-# Los pasos del video en que la toma de llegada va a medio camino (PUNTA_PARTE) de la que encuadra también la punta de la cuerda,
-# y no solo la de la ficha: en la pausa se salía del cuadro (la mariposa 3 y 4) o quedaba a 12 px del borde (la 5). El paso que
-# sigue sale de ahí mismo. En el reel no se salía.
-ENCUADRE_PUNTA = {("mariposa-alpina", 3), ("mariposa-alpina", 4), ("mariposa-alpina", 5)}
-PUNTA_PARTE = 0.5
+# En las pausas, la punta de la cuerda se ve entera (Gabriel, 24 dic: «Sí, en todos»). Por nudo, paso y formato, cuánto se corre la
+# toma de llegada hacia la que encuadra lo atado y la punta (1, `_hacia_la_punta`): lo que hace falta para que la punta quede a 40 px
+# o más del borde. El paso que sigue sale de ahí. El que va después del último es el apretado. Medido con el montaje entero (24 dic).
+ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
+    ("mariposa-alpina", "horizontal", {1: 0.65, 2: 0.75, 3: 0.7, 4: 0.4, 5: 0.15}), ("mariposa-alpina", "vertical", {1: 0.75}),
+    ("ocho", "horizontal", {1: 0.5, 2: 0.6}),
+    ("vuelta-de-braza", "horizontal", {1: 0.85, 2: 0.65, 4: 0.35}), ("vuelta-de-braza", "vertical", {4: 0.4}),
+) for paso, parte in partes.items()}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
 RAMPA_VEL = 0.5            # s: lo que tarda un cambio de velocidad
@@ -985,9 +988,10 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             lejos = (toma(enteros[n], POLAR, az + g, asp, area, justa=justa) for g in (-GIRO / 2, GIRO / 2))
             out[n] = (*(_mezclar(a, c, u) for a, c, u in zip(lejos, out[n], parte)), az)
         for i, k in enumerate((n - 1, n)):      # la partida, con la punta donde la dejó el paso de antes; la llegada, con la suya
-            if formato != "vertical" and (spec.slug, k) in ENCUADRE_PUNTA:
-                c = toma(np.vstack([pts, P[k].puntos[-1:]]), POLAR, az + (i - 0.5) * GIRO, asp, area)
-                c = _mezclar(out[n][i], c, PUNTA_PARTE)
+            if parte := ENCUADRE_PUNTA.get((spec.slug, k, "vertical" if asp < 1 else "horizontal")):
+                X = P[k].puntos if k in P else movidos[k][-1]
+                c = _hacia_la_punta(out[n][i], lo_atado(P, k, X, spec.plantilla is not None),
+                                    puntas_vistas(X, h, P.get(k, P[max(P)]), k not in P), az + (i - 0.5) * GIRO, asp, area, parte)
                 out[n] = (c, *out[n][1:]) if i == 0 else (out[n][0], c, az)
         if justa and n not in P and n - 1 in out:       # el apretado de un anillo sale de la toma del último paso
             out[n] = (out[n - 1][1], *out[n][1:])
@@ -999,6 +1003,26 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             if n + 1 in out:       # el siguiente sale de ahí: entre los dos, la cámara no se mueve
                 out[n + 1] = (c, *out[n + 1][1:])
     return {n: v[:2] for n, v in out.items()}, az_libre
+
+
+def lo_atado(P: dict, k: int, X, plantilla: bool) -> np.ndarray:
+    """Lo que hay que ver de la cuerda X en la pausa del paso k (o ya apretada, después del último), sin el camino de la mano:
+    el nudo, como en `tomas`, o en una plantilla todo lo que se ve."""
+    from .animar import cuerda_visible
+    p = P.get(k, P[max(P)])
+    if plantilla:
+        return cuerda_visible(X, p.h, getattr(p, "visible", None))[0] if k in P else np.asarray(X, float)
+    s = next((x for m in sorted(P) if m >= p.n and (x := _sigma_primer_cruce(P[m])) is not None), None)
+    a, b = _nudo_del_video(p, s)
+    return np.asarray(X, float)[a:b + 1]
+
+
+def _hacia_la_punta(c0: dict, nudo: np.ndarray, puntas: np.ndarray, az: float, asp: float, area, parte: float) -> dict:
+    """La toma c0, corrida una parte hacia la que encuadra lo atado y la punta. No se acerca nunca."""
+    c = toma(np.vstack([nudo, puntas]), POLAR, az, asp, area, justa=True)
+    v = c["pos"] - c["target"]
+    c["pos"] = c["target"] + v * max(1.0, float(np.linalg.norm(np.subtract(c0["pos"], c0["target"])) / np.linalg.norm(v)))
+    return _mezclar(c0, c, parte)
 
 
 def _mezclar(c0: dict, c1: dict, u: float) -> dict:
@@ -1169,6 +1193,16 @@ def _servir(raiz: Path):
 # Lo que cambia el dibujo de un cuadro: la escena y los materiales del aspecto de T20b.
 CODIGO_RENDER = ("render/blender/escena.py", "render/blender/aspecto.py", "render/blender/video.py",
                  "render/blender/seguidos.py", "nudos/blender.py", "nudos/trenza.py")
+
+
+def puntas_vistas(X, h: float, pose, apretado: bool = False) -> np.ndarray:
+    """La punta que se ve de la cuerda X de `pose`: donde termina o, en una plantilla, donde sale de la mano. Con varias
+    cuerdas, la de la que se mueve; al apretar, la de cada una (y X es ya lo que se ve)."""
+    from .animar import cuerda_visible
+    X, cortes = np.asarray(X, float), getattr(pose, "cortes", None)
+    if cortes is not None:
+        return X[np.asarray(cortes[1:]) - 1 if apretado else [pose.punta]]
+    return (X if apretado else cuerda_visible(X, h, getattr(pose, "visible", None))[0])[-1:]
 
 
 def visto(c: Cuadro, h: float) -> tuple[np.ndarray, np.ndarray]:
