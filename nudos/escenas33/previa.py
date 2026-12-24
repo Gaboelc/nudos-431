@@ -121,6 +121,12 @@ LINEAS["atado-de-lena"] = {
               ("soltar", 1.0, "braza-suelta")],
     "final": ["braza-suelta", "lena-oeste"],
 }
+LINEAS["tronco-disparejo"] = {
+    "lugar": "lena",
+    "fases": [(("paso 1", "paso 5"), 4.0, "silla"), ("ajustar", 2.0, "silla"), (("paso 6", "paso 7"), 1.0, "silla-cerca"),
+              ("arrastrar", 1.0, "silla-tira")],
+    "final": ["silla-cerca", "lena-norte"],
+}
 MANTA = (0.80, 0.74, 0.62)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
@@ -231,6 +237,29 @@ def cuerdas_previa(e, cuadros: list[int]) -> list:
         cual = np.full(F, -1)
         cual[hay] = np.arange(len(hay))
         out.append((X, cual, M))
+    return out
+
+
+def _tronco(d: dict, M, partes: int = 10) -> list[dict]:
+    """Un tronco de la previa, en rodajas de su grosor, con sus matrices `M`."""
+    a, b = np.asarray(d["a"], float), np.asarray(d["b"], float)
+    return [{"tipo": "cilindro", "a": (a + (b - a) * i / partes).tolist(), "b": (a + (b - a) * (i + 1) / partes).tolist(),
+             "r": float(d["r"][0] + (d["r"][1] - d["r"][0]) * (i + 0.5) / partes), "color": MADERA, "matriz": M}
+            for i in range(partes)]
+
+
+def _lena(l, quieto, menos: str) -> list[dict]:
+    """La leña de la previa: el árbol con su rama y los troncos quietos, sin el de la escena (`menos`)."""
+    from .. import lugares as L
+    out = [{"tipo": "cilindro", "a": [*L.ARBOL_LENA, 0.0], "b": [*L.ARBOL_LENA, 700.0], "r": L.ARBOL_LENA_R, "color": MADERA,
+            "matriz": quieto}]
+    r = l.objeto("rama").datos
+    for q in np.arange(-15.0, 320.0, 5.0):
+        (a, _, _), (b, _, _), g = (L.en_la_rama(r, v) for v in (q, q + 5.0, max(q + 2.5, 0.0)))
+        out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
+    for nombre in ("tronco-10", "tronco-15", "tronco-disparejo"):
+        if nombre != menos:
+            out += _tronco(l.objeto(nombre).datos, quieto, 1 if nombre != "tronco-disparejo" else 10)
     return out
 
 
@@ -463,6 +492,9 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for q in np.arange(-15.0, 320.0, 5.0):
             (a, _, _), (b, _, _), g = (L.en_la_rama(r, v) for v in (q, q + 5.0, max(q + 2.5, 0.0)))
             out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
+    if escena == "tronco-disparejo":
+        from .. import lugares as L
+        out += _lena(L.lugar("lena"), quieto, escena) + _tronco(e.datos["tronco"], np.asarray(e.movimientos[escena])[cuadros])
     if escena == "rama-alta":
         # El árbol A y su rama, con su grosor.
         from .. import lugares as L
