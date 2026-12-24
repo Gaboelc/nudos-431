@@ -128,10 +128,11 @@ def _cuerda(slug: str, estilos=ESTILOS_CLAROS) -> dict:
     return {**BRILLO_33, "naranja": NARANJA_33, "cinta": list(CINTA_33), **({"cintas": claras} if claras else {})}
 
 
-# Media mesa (d), como poco, del estudio de los 33: la misma para todos, así ninguno enseña el canto (24 dic). La de `escenario_video`
-# llega 10 d más allá de la cuerda, y la vista, más lejos. La veta y la luz no se mueven con ella: solo cambia dónde termina. Los tres
-# pilotos ya están hechos y se quedan con la suya.
-MESA_ESTUDIO = 80.0
+# Media mesa (d), como poco, del estudio de los 33: la misma para todos, así ninguno enseña el canto (24 dic: en los pasos se veía en 29 de
+# 32 en el video y en 31 en el reel). La de `escenario_video` llega 10 d más allá de la cuerda, y la vista, más lejos: hasta 183 en los
+# pasos (el reel del adujado) y hasta 319 en los errores del puño. La veta no se mueve con ella y la luz, casi nada: en tres nudos, de
+# 0 a 6 niveles de 255. Los tres pilotos ya están hechos y se quedan con la suya.
+MESA_ESTUDIO = 330.0
 
 
 def info_escena(modelo, mo, escena: str, mallas) -> dict:
