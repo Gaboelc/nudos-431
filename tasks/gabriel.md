@@ -7,6 +7,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 Lo que la gestora elige con la opción recomendada desde las 05:40 («mismo protocolo que ayer, usa la opción que recomiendes y cuando vuelva se hace un informe»), para que lo cambies si quieres. Lo que salga para ver se junta aquí, por grupos.
 
 - **El fugitivo, paso 2, sin el aro de la punta** (la tomó la gestora): se ata otra vez con una curva abierta. Lo ves en su previa.
+- **La repisa de la cocina, colgada de sus dos cuerdas** (la tomó la gestora): salía flotando en tres escenas, el balde del ballestrinque doble, el amarre diagonal y el saco de arroz del constrictor. Lleva las dos eslingas, como termina en la eslinga de andamio. El palo de arriba sigue sin amarre en los postes, igual que en ese video. **Falta que lo veas con luz.**
+- **Para ver: la cuerda del toldo, en el nudo simple.** Se tensa de a poco, en 20 cuadros, en vez de cambiar de golpe. Las escenas preparan el antes y el después.
 
 ## Decidido mientras no estabas (23 dic)
 
