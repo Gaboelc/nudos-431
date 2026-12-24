@@ -1240,6 +1240,24 @@ def test_lo_que_ya_cayo_en_la_tierra_no_se_mueve(roldana):
     assert P.quiebre(P.remuestrear(D, 0.2))[0] < 10.0
 
 
+def test_el_monton_de_la_driza_cae_flojo_y_pasa_por_encima_de_si_mismo():
+    """Las idas parejas se veían como una parrilla (24 dic). La driza se cruza, sin meterse en sí misma: ni la que ya está
+    en la tierra ni la que va cayendo encima."""
+    from scipy.spatial import cKDTree
+    h, m = 0.25, np.array([0.0, 0.0, 130.0])
+    D = P.remuestrear(ER.monton(m), h)
+    pares = np.array([(i, j) for i, j in cKDTree(D[:, :2]).query_pairs(0.5) if (j - i) * h > 4.0])
+    assert len(pares) > 20 and np.all(D[pares[:, 1], 2] > D[pares[:, 0], 2])       # se cruza, y la de después va arriba
+    assert min(np.linalg.norm(D[i] - D[j]) for i, j in cKDTree(D).query_pairs(1.5) if (j - i) * h > 4.0) > 0.97
+    assert D[:, 2].min() > P.SUELO - 1e-9 and D[:, 2].max() < 4.0
+    baja = ER.BajoLaMano(m)
+    for u in np.arange(40.0, baja.u[-1] - 5.0, 9.0):
+        C = P.remuestrear(baja._cae(u), h)
+        lejos, i = cKDTree(D[:int(u / h)]).query(C)
+        otra = (np.arange(len(C))[::-1] * h + u - i * h) > 4.0
+        assert lejos[otra].min() > 0.97
+
+
 def test_la_mano_jala_a_brazadas_y_el_ocho_aguanta_el_segundo_tiron(roldana):
     s, n = ER.corrida(490.0)
     v = np.diff(s[:n - 1])
