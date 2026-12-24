@@ -326,8 +326,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),), ((0.0, "ocho"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "ocho-cerca"),), minimo=5.0, cola=0.4),
-        Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4),), ((0.0, "roldana"),), minimo=5.0,
-              cola=0.0),
+        # «El ocho sube con ella, llega a la roldana» espera a que esté por llegar.
+        Plano("correr", (Voz("uso", 0), Voz("uso", 1, con=("correr", 5.9))), (Motor("correr", 1.0, espera=0.4),),
+              ((0.0, "roldana"),), minimo=10.2, cola=0.0),
         Plano("trabado", (), (Motor("tiron", 1.0, espera=0.5),), ((0.0, "roldana-cerca"),), minimo=3.0,
               silencio=SILENCIO),
         Plano("topado", (), (), ((0.0, "roldana"),), minimo=2.5),
