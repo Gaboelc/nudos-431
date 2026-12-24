@@ -177,6 +177,19 @@ def test_se_encuadra_el_nudo_entero(modelos):
     assert np.ptp(MO._dentro(q.puntos, m.spec.error.encuadre)[:, 0]) < np.ptp(entero[:, 0]) - 3
 
 
+@pytest.mark.parametrize("vista, video, reel", [({}, 0, 0), ({"giro": 180.0}, 180, 180), ({"giro_vertical": 34.0}, 0, 34),
+                                                ({"giro": 20.0, "giro_vertical": 0.0}, 20, 0)])
+def test_la_camara_gira_en_el_video_y_en_el_reel_por_su_cuenta(vista, video, reel):
+    from types import SimpleNamespace as S
+    X = np.column_stack([np.linspace(0, 10, 21), np.zeros(21), np.ones(21)])
+    m, P = S(spec=S(error=S(encuadre=None), encuadre=None), error=None), {2: S(puntos=X, h=0.5, resaltado=None)}
+    toma = lambda X, polar, az, area, d, pts: {"az": az}   # noqa: E731
+    for asp, giro in ((16 / 9, video), (9 / 16, reel)):
+        for clave in ("error", "error-bien"):
+            c, _ = MO._quieto(clave, m, P, X, None, X, X[0], {}, 10, 30, asp, None, 1.0, 0.5, toma, {"error": O.Quieta(2, X, **vista)})
+            assert c.camara["az"] == pytest.approx(0.5 + np.radians(giro))
+
+
 def test_su_forma_va_antes_que_el_hueco_y_despues_de_la_falla():
     """Si algún día el motor anima ese error, manda su falla."""
     spec = cargar("simple")
@@ -465,19 +478,19 @@ def test_el_paso_con_el_error_lleva_la_cola_del_bien_hecho(modelos):
 def test_el_error_principal_quieto_se_puede_mirar_de_otra_manera(monkeypatch, tmp_path):
     """La cornamusa, del otro lado, y el tensor ajustable, de cerca (Gabriel, 23 dic). Sin `error`, como en la ficha."""
     from dataclasses import replace
-    assert O.vista_del_error(cargar("vuelta-de-cornamusa")) == (None, 180.0)
-    cerca, giro = O.vista_del_error(cargar("tensor-ajustable"))
-    assert giro == 0.0 and cerca.x[1] - cerca.x[0] < 0.5 * np.ptp(cargar("tensor-ajustable").encuadre.x)
+    assert O.vista_del_error(cargar("vuelta-de-cornamusa")) == (None, 180.0, None)
+    cerca, giro, vertical = O.vista_del_error(cargar("tensor-ajustable"))
+    assert (giro, vertical) == (0.0, 34.0) and cerca.x[1] - cerca.x[0] < 0.5 * np.ptp(cargar("tensor-ajustable").encuadre.x)
     simple = cargar("simple")
-    assert O.vista_del_error(simple) == (None, 0.0)
+    assert O.vista_del_error(simple) == (None, 0.0, None)
     monkeypatch.setattr(O, "CARPETA", tmp_path)
     escribe = lambda e: (tmp_path / "simple.yaml").write_text(yaml.safe_dump({"error": e}), encoding="utf-8")   # noqa: E731
     escribe({"giro": 90})
-    assert O.vista_del_error(simple) == (None, 90.0) and O.formas(simple) == {}
+    assert O.vista_del_error(simple) == (None, 90.0, None) and O.formas(simple) == {}
     movido = replace(simple, error=replace(simple.error, uso="tirar-del-firme"))
     with pytest.raises(SpecError, match="se ve quieto"):
         O.vista_del_error(movido)
-    for mal, pista in (({"giro": 270}, "de -180 a 180"), ({"polar": 3}, "«encuadre», «giro»"), ({}, "«encuadre», «giro»")):
+    for mal, pista in (({"giro": 270}, "de -180 a 180"), ({"giro_vertical": True}, "«giro_vertical» son grados"), ({"polar": 3}, "«encuadre», «giro»"), ({}, "«encuadre», «giro»")):
         escribe(mal)
         with pytest.raises(SpecError, match=pista):
             O.vista_del_error(simple)

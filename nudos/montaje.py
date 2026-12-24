@@ -1540,7 +1540,8 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
             vistas = [cuerda_visible(np.asarray(p.puntos, float), P[otro.n].h, getattr(p, "visible", None))[0]
                       for p in (otro, P[otro.n])]
         region = np.vstack([_dentro(X, e) for X in vistas])
-        c = toma_nudo(region, POLAR, az_base + math.radians(getattr(otro, "giro", 0.0)), area, 6.0, region)
+        giro, vertical = getattr(otro, "giro", 0.0), getattr(otro, "giro_vertical", None)
+        c = toma_nudo(region, POLAR, az_base + math.radians(vertical if asp < 1 and vertical is not None else giro), area, 6.0, region)
         if clave.endswith("-bien") and getattr(otro, "bien", None) is not None:
             return Quieto(X_f, c, "estudio", None, vis_f, centro_f, float(sube[-1])), sube
         pose = P[otro.n] if clave.endswith("-bien") else otro
@@ -1903,8 +1904,8 @@ def _error_quieto(modelo, P):
     from .otros import Quieta, con_su_cola, vista_del_error
     spec = modelo.spec
     e = spec.error
-    cerca, giro = vista_del_error(spec)
-    vista = {"encuadre": cerca or e.encuadre, "giro": giro}
+    cerca, giro, vertical = vista_del_error(spec)
+    vista = {"encuadre": cerca or e.encuadre, "giro": giro, "giro_vertical": vertical}
     if spec.plantilla is not None:
         p, bien = _paso_de_variante(spec, e.variante, e.paso), P[e.paso]
         # La cuerda sale de la mano tan cerca de lo atado como en el paso bien hecho (como `otros._pose`).

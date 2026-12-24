@@ -54,6 +54,7 @@ class Quieta:
     mallas: list | None = None      # lo que se dibuja en lugar del anfitrión
     encuadre: object | None = None  # lo que se ve, si no es el nudo entero
     giro: float = 0.0               # grados que gira la cámara alrededor del nudo, desde donde lo mira el video
+    giro_vertical: float | None = None      # y en el reel, si es otro
 
 
 def _datos(spec) -> dict:
@@ -68,21 +69,24 @@ def _datos(spec) -> dict:
     return datos
 
 
-def vista_del_error(spec) -> tuple[object | None, float]:
+def vista_del_error(spec) -> tuple[object | None, float, float | None]:
     """Lo que se ve y cuánto gira la cámara en el error principal que va quieto (`uso: ninguno`), si no alcanza con el
-    encuadre de la ficha: en la vuelta de cornamusa, la diagonal tapaba el cruce que cambia (Gabriel, 23 dic)."""
+    encuadre de la ficha: en la vuelta de cornamusa, la diagonal tapaba el cruce que cambia (Gabriel, 23 dic). Al final, el
+    giro del reel, o None si es el mismo: en el del tensor ajustable, la estaca tapaba la punta del chicote solo en el malo."""
     d = _datos(spec).get("error")
     falla = lambda msg: SpecError(f"specs/otros/{spec.slug}.yaml: «error»: {msg}")   # noqa: E731
     if d is None:
-        return None, 0.0
-    if not isinstance(d, dict) or not d or not set(d) <= {"encuadre", "giro"}:
-        raise falla("lleva «encuadre», «giro» o los dos")
-    giro = d.get("giro", 0)
-    if isinstance(giro, bool) or not isinstance(giro, (int, float)) or not -180 <= giro <= 180:
-        raise falla("«giro» son grados, de -180 a 180")
+        return None, 0.0, None
+    if not isinstance(d, dict) or not d or not set(d) <= {"encuadre", "giro", "giro_vertical"}:
+        raise falla("lleva «encuadre», «giro» o «giro_vertical»")
+    for k in {"giro", "giro_vertical"} & set(d):
+        if isinstance(d[k], bool) or not isinstance(d[k], (int, float)) or not -180 <= d[k] <= 180:
+            raise falla(f"«{k}» son grados, de -180 a 180")
     if spec.error is None or spec.error.uso != "ninguno":
         raise falla("es de un error que se ve quieto (`uso: ninguno`)")
-    return (None if d.get("encuadre") is None else _encuadre(d["encuadre"], falla)), float(giro)
+    vertical = d.get("giro_vertical")
+    return (None if d.get("encuadre") is None else _encuadre(d["encuadre"], falla), float(d.get("giro", 0.0)),
+            None if vertical is None else float(vertical))
 
 
 def formas(spec) -> dict[str, Forma]:
