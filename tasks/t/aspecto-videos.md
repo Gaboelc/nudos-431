@@ -344,6 +344,26 @@ El primer cuadro de cada corrida tarda más (1,3 a 2 s) y no está en la tabla.
 - **En esta escena no hay viento ni cuerda crema:** el pasto que se mece y las telas no están medidos en 4K. A 1080, la tienda con su tela llegó a 10,6 GB de memoria, más que la leña.
 - **Cómo se ve:** bien la cuerda, la corteza, el enfoque y la cinta blanca. Dos detalles: una hoja de pasto borrosa toca el borde de abajo del nudo en «atar», «por qué» y «deshacer»; y en «lejos», una tira clara bajo la esquina de la lona y dos tiras grises lisas en el tronco del árbol.
 
+**El mínimo de `render-4k-nudo.ps1`, por cambiar después de la fila de Gabriel:** `$MemoriaMB`, de 14000 a 15000 (24 dic, la gestora). No se toca antes: Gabriel lo tiene listo para correr, y los tres de la fila no llevan estas escenas.
+
+**En pausa (24 dic, 15:46):** la medida en 4K de la lona al viento (fugitivo) y de la tienda (liberación rápida). No llegó a dibujar: nunca hubo 15 GB libres. Sigue cuando la gestora devuelva la tarjeta: `D:/nudos/aspecto-videos/trabajo/ocho/viento-4k/lanza.sh`.
+
+## La previa más corta: «En la práctica» (24 dic, rama `claude/previa-corta`, desde e684ed09)
+
+Gabriel: «Apruebo todo lo propuesto de Cómo ir más rápido». Va solo en la previa entera, y él la ve antes de que se cambie. **Propuesta, sin medir en la tarjeta.**
+
+- **El tiempo de hoy** (ballestrinque, 23 dic, 68 min): 1332 cuadros a 1,8 s en el horizontal (40 min) y 288 a 2,0 s en el reel (9 min).
+- **En qué se va: en las muestras.** La previa mide 960 × 540, pero va a 64 muestras; la leña en 4K, con 16 veces más píxeles y 24 muestras, tarda de 1,3 a 1,7 s por cuadro. En cada muestra Blender vuelve a pasar por todo el pasto, y eso no depende del tamaño.
+- **Por qué no basta con bajarlas:** están a 64 por el parpadeo del pasto, más fino que un píxel de la previa (Gabriel, 1 dic).
+- **A, la que recomiendo, ya en el código:** dibujar a 1920 × 1080 con 16 muestras y achicar al armar el video, con el enfoque sin temblor del 4K. Cada píxel junta las mismas 64 miradas. Calculado: de 0,6 a 0,8 s por cuadro.
+- **B:** lo mismo con 8 muestras, 32 miradas por píxel. Calculado: de 0,4 a 0,5 s; puede parpadear más.
+- **Para el ballestrinque entero, calculado:** de 68 min a unos 36 a 41 con la A, y a unos 30 a 32 con la B.
+- **El otro límite, medido sin tarjeta:** las mallas de la cuerda, con los dos procesos de hoy, salen a 0,01 s por cuadro en el balde, 0,1 en la lona, 0,24 en el puño y 0,48 en la leña. En la leña la B casi no gana sobre la A.
+- **Descartado:** menos cuadros por segundo (cambia el movimiento que aprueba) y menos pasto (cambia lo que se revisa: las matas delante del nudo).
+- **Qué no cambia:** el 4K, el reel final, los tres pilotos y la huella del atado. Cambia la clave de los cuadros de «En la práctica» de las previas de los 33: una previa ya hecha los dibuja otra vez si se vuelve a correr.
+- **Pruebas:** `test_armado.py` y `test_suelo.py` sin Blender, 159 bien.
+- **La prueba en la tarjeta,** lista y ensayada sin Blender: `bash D:/nudos/aspecto-videos/trabajo/previa-corta/lanza.sh 13`. El fugitivo, 135 cuadros (4,5 s: «atar», «viento» y «aguanta»), hoy, A y B. Después, `lado.py` arma el lado a lado y mide el parpadeo.
+
 ## El asa de la taza en el video del amarre cuadrado (23 dic; Gabriel: «Rehacer el tramo»)
 
 - **El comando, que corre Gabriel:** `D:\nudos\aspecto-videos\4k-amarre-cuadrado.ps1` (`-Revisar`: solo comprueba). No dibuja hasta que exista `asa-amarre/sal/prueba-bien`, que se pone después de mirar los cuadros de prueba.
