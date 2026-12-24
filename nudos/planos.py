@@ -1060,14 +1060,18 @@ TOMAS = {
         # «ojal-cerca» se abrió (Gabriel, 21 dic: el toldo se mueve): con el viento, el ojal sube 40 d y se corre 22, y
         # el nudo cabe entero en todo el viento, también en el reel.
         "ojal-cerca": {"mira": (-7.0, -236.0, 163.0), "pos": (86.0, -255.0, 174.0), "alto": 1.8},
-        "esquina-poste": {"mira": (0.0, -320.0, 110.0), "angosto": (-20.1, -281.5, 110.0),
-                          "pos": (230.0, -200.0, 190.0), "alto": 1.5},
+        # En el vertical, estas tres miran entre el ojal y el poste para que entren los dos: se ve de dónde se jala la cuerda y
+        # a dónde quedó amarrada (Gabriel, 23 dic: «Sí, la propuesta»).
+        "esquina-poste": {"mira": (0.0, -320.0, 110.0), "angosto": (-5.0, -325.0, 112.0),
+                          "pos": (230.0, -200.0, 190.0), "lado": (160.0, -180.0, 100.0), "alto": 1.8},
         # El nudo del poste, que se ata con la cuerda ya tensa (Gabriel, 23 dic): del mismo lado que «esquina-poste».
         "poste-nudo": {"mira": (-2.0, -415.0, 90.0), "pos": (78.0, -388.0, 112.0), "alto": 1.4},
         # De lejos, desde arriba y del lado del poste, hacia donde baja la lona: desde +y quedaba de canto y casi
         # no se veía (Gabriel, 21 dic). «esquina-alta» es donde empieza ese plano.
-        "esquina-alta": {"mira": (0.0, -290.0, 125.0), "pos": (200.0, -370.0, 300.0), "alto": 1.5},
-        "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (340.0, -480.0, 390.0), "alto": 1.6},
+        "esquina-alta": {"mira": (0.0, -290.0, 125.0), "pos": (200.0, -370.0, 300.0), "alto": 1.6,
+                         "angosto": (-5.0, -328.0, 111.0), "lado": (200.0, -200.0, 190.0)},
+        "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (340.0, -480.0, 390.0), "alto": 1.6,
+                        "angosto": (-5.0, -325.0, 110.0)},
         # La vuelta de escota, en la cuerda de la esquina del árbol C.
         "escota": {"mira": (40.3, 343.1, 109.5), "pos": (-47.5, 376.9, 122.7), "alto": 1.3},
         "escota-cerca": {"mira": (40.3, 343.1, 109.5), "pos": (-12.0, 363.0, 116.0), "alto": 1.3},

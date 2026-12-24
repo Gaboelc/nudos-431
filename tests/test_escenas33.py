@@ -2595,7 +2595,11 @@ VERTICALES = {
     "tienda/tienda-costado": ([(135.7, -240.1, 9.3), (139.4, -251.1, 6.8)], None),
     "tienda/perimetro": ([(-0.7, -422.1, 51.1), (1.9, -424.3, 49.2)], None),
     "tienda/perimetro-tenso": ([(-0.8, -422.2, 51.2), (1.9, -424.3, 49.2)], None),
-    "comedor/esquina-poste": ([(-1.7, -247.8, 142.3), (-2.5, -221.1, 143.6)], None),
+    # El nudo del ojal y el del poste, donde se amarra la cuerda (Gabriel, 23 dic). En las dos de lejos, el ojal en lo que más se corre
+    # con el viento, medido en la escena.
+    "comedor/esquina-poste": ([(-1.7, -247.8, 142.3), (-2.5, -221.1, 143.6), (-2.0, -415.0, 90.0)], None),
+    "comedor/esquina-alta": ([(-15.4, -249.7, 179.4), (-2.7, -246.8, 144.0), (-2.0, -415.0, 90.0)], None),
+    "comedor/poste-lejos": ([(-15.9, -249.2, 178.4), (-15.1, -238.0, 149.1), (-2.0, -434.4, 93.7)], None),
     "cocina/saco": ([(-136.6, 163.1, 44.3), (-149.3, 168.0, 26.9), (-148.0, 169.6, 25.6)], None),
     "asta/amarre-cerca": ([(147.3, -268.8, 3.4), (156.9, -285.3, 3.3)],
                           (135.61, -286.59, 36.59, 158.0, -273.66, 3.49)),
@@ -2605,8 +2609,9 @@ VERTICALES = {
 
 @pytest.mark.parametrize("cual", VERTICALES)
 def test_en_el_vertical_el_nudo_cabe_y_la_camara_no_gira(cual):
-    """La cámara del vertical se corre (`angosto`) o se aleja (`alto`), y el horizontal no cambia (Gabriel, 22 dic). Solo gira
-    la del perímetro al tensar (`lado`), para que quepa la estaca a donde va la cuerda (23 dic)."""
+    """La cámara del vertical se corre (`angosto`) o se aleja (`alto`), y el horizontal no cambia (Gabriel, 22 dic). Solo
+    giran (`lado`) la del perímetro al tensar, para que quepa la estaca a donde va la cuerda, y dos del toldo, para que quepa
+    el poste (23 dic)."""
     from nudos.escenas33.previa import como_la_toma
     lugar, toma = cual.split("/")
     puntos, base = VERTICALES[cual]
@@ -2616,7 +2621,7 @@ def test_en_el_vertical_el_nudo_cabe_y_la_camara_no_gira(cual):
     assert np.allclose(h["target"], PL.TOMAS[lugar][toma]["mira"])
     ejes = [np.subtract(c["target"], c["pos"]) / np.linalg.norm(np.subtract(c["target"], c["pos"])) for c in (h, v)]
     lado = PL.TOMAS[lugar][toma].get("lado")
-    assert (lado is not None) == (cual == "tienda/perimetro-tenso")
+    assert (lado is not None) == (cual in ("tienda/perimetro-tenso", "comedor/esquina-poste", "comedor/esquina-alta"))
     assert np.allclose(ejes[1], ejes[0] if lado is None else np.negative(lado) / np.linalg.norm(lado), atol=1e-6)
     c = np.r_[v["pos"], v["target"]] if base is None else como_la_toma(base, h, v)
     f = (c[3:] - c[:3]) / np.linalg.norm(c[3:] - c[:3])
