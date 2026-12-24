@@ -12,7 +12,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **La cumbrera tensa, con los dos cotes del final** (24 dic; `D:/nudos/escenas-33/g1/cumbrera-tensa-cotes-h.mp4` y `-v.mp4`, 38,7 s). La escena y sus tomas ya están aprobadas; falta que vea los cotes. Lista. Recomendación: aprobarla.
 - **El tronco levantado, la toma en que sube, en horizontal** (24 dic; `D:/nudos/escenas-33/g3/salidas/tomas-levantado-h.png`): la escena ya está aprobada, pero al empezar a subir la punta del tronco queda fuera del cuadro; la propuesta baja un poco la cámara y se ve entero. Recomendación: la propuesta.
 - **Un cambio chico en el tendedero de argollas** (24 dic; `D:/nudos/escenas-g4/cargas-entran-h.png` y `-v.png`): la taza y el farol entran desde un lado, porque en los reels aparecían de la nada; en el horizontal suben un poco inclinados. Recomendación: sí.
 - **La forma de la pañoleta, en la escena de la cabeza de turco** (24 dic): no aprobó la de hoy («no tiene forma de pañoleta scout»). El grupo 4 prepara una lámina con el cuello abierto, el triángulo de atrás y las dos puntas bajo el anillo. Espera la lámina.
