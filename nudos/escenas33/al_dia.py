@@ -6,7 +6,8 @@ días después de que Gabriel aprobara pasarlo por debajo (21 dic): ninguna medi
 no tiene quiebres ni choca con nada.
 
 Al final de cada paso y del apretado se leen los cruces de la cuerda guardada, como los lee `animar` al terminar de
-atarlo, y se comparan con los de la especificación (`fallas`). Aparte, lo que la cuerda se aparta de la pose de hoy
+atarlo, y se comparan con los de la especificación (`fallas`). En el apretado, la punta suelta del chicote puede cruzar una
+vuelta de más o de menos (`_corre_la_punta`). Aparte, lo que la cuerda se aparta de la pose de hoy
 (`distancias`): con los mismos cruces, un paso que Gabriel cambió después se ve ahí.
 
     python -m nudos.escenas33.al_dia [slug | slug=carpeta]...     (sin nudos, los de las escenas ya hechas)
@@ -15,7 +16,9 @@ from __future__ import annotations
 
 import numpy as np
 
-EN_EL_PALO = 1.2        # d: a menos de esto de la cuerda que toca el palo, un nodo va sobre él
+# d: a menos de esto de la cuerda que toca el palo, un nodo va sobre él. Se prueba con cada una: en un nudo muy apretado, con
+# 1,2 la segunda vuelta también cuenta como si tocara el palo, y se pierde un cruce (la media llave y dos cotes, 24 dic).
+EN_EL_PALO = (1.2, 0.8, 0.6)
 LEJOS = 0.1             # d: más lejos de la pose de hoy que esto, el paso guardado es otro (los de hoy, a 0,00)
 
 
@@ -35,7 +38,7 @@ def _leidos(X, B, spec) -> list[str]:
     return list(secuencia_obtenida(xs, B.h, cruces, alturas))
 
 
-def _leidos_apretado(X, B, spec) -> list[str]:
+def _leidos_apretado(X, B, spec, en: float = EN_EL_PALO[0]) -> list[str]:
     """Los cruces del apretado. Sobre un poste, el mapa de la pose dice qué nodos van sobre él por su lugar en la ficha,
     y al apretar la cuerda se corre: aquí se ve por su distancia al palo. (La presilla de alondra del 21 dic, bien
     atada, leía «1U 1O» en vez de «1O 1U 2U 2O».)"""
@@ -49,9 +52,28 @@ def _leidos_apretado(X, B, spec) -> list[str]:
     i, j = B.tramo_ficha()
     xs = np.asarray(X, float)[i:j + 1]
     x, _, r = poste.cilindricas(xs)
-    sobre = (r < poste.rb + EN_EL_PALO) & (x > poste.desde) & (x < poste.hasta)
+    sobre = (r < poste.rb + en) & (x > poste.desde) & (x < poste.hasta)
     cruces, alturas = _sin_cruces_pegados(*_buscar(xs, B.h, sobre, poste))
     return list(secuencia_obtenida(xs, B.h, cruces, alturas))
+
+
+def _corre_la_punta(guardada: list[str], hoy: list[str]) -> str | None:
+    """El cruce que tiene solo una de las dos lecturas, si con él se diferencian nada más porque la punta del chicote se
+    corrió, o None. Desde su último cambio, el chicote va todo por encima (o todo por debajo) y su punta está suelta: al
+    apretar puede dejar de cruzar una vuelta, o cruzarla, y el nudo es el mismo. En el fugitivo deja la vuelta de al lado (24
+    dic). Un cruce al revés no pasa, tampoco ahí: los dos llevan los mismos cruces y no falta ninguno."""
+    corta, larga = sorted((guardada, hoy), key=len)
+    if len(larga) != len(corta) + 2:
+        return None
+    k = len(larga)
+    while k > 0 and larga[k - 1][-1] == larga[-1][-1]:
+        k -= 1
+    for cruce in larga[k:]:
+        n, nums = cruce[:-1], {}
+        resto = [f"{nums.setdefault(x[:-1], len(nums) + 1)}{x[-1]}" for x in larga if x[:-1] != n]
+        if resto == corta:
+            return n
+    return None
 
 
 def _leidos_cuerdas(X, B) -> dict:
@@ -81,8 +103,13 @@ def revisar(modelo, tramos) -> tuple[list[str], dict[str, float]]:
             B = poses[max(poses)]
             X = np.asarray(t.X[-1], float)
             if spec.plantilla is None and not hasattr(B, "cuerdas") and len(X) == len(B.X):
-                guardada, hoy = _leidos_apretado(X, B, spec), list(B.esperada)
-                if guardada != hoy:
+                hoy, lecturas = list(B.esperada), []
+                for en in EN_EL_PALO:
+                    lecturas.append(_leidos_apretado(X, B, spec, en))
+                    if lecturas[-1] == hoy or _corre_la_punta(lecturas[-1], hoy) is not None:
+                        break
+                else:
+                    guardada = lecturas[0]
                     fallas.append(f"apretado: los cruces guardados son «{' '.join(guardada)}» y los de hoy, "
                                   f"«{' '.join(hoy)}»")
             continue
