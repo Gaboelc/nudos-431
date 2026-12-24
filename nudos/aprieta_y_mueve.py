@@ -21,7 +21,8 @@ from .fisica.usar import FPS, Usado
 
 NUDOS = ("constrictor",)
 SUELTA = 3.6            # s: cuándo sueltan las manos. Los dos nudos ya están quietos y tirantes desde los 3 s
-CEDE = 2.0              # d: lo que la mano del firme se acerca al palo para dejar de tirar
+CEDE = 2.0              # d: lo que la mano del firme se acerca al palo antes de moverla. Con menos de 1,3, a LADO d de
+                        # donde estaba, la cuerda (unos 25 d) se vuelve a estirar
 LADO = 8.0              # d: lo que lleva la cuerda a cada lado
 VECES = 2               # idas y vueltas
 VEL_MUEVE = 16.0        # d/s: a qué velocidad la mueve
@@ -31,27 +32,33 @@ SIGUE = 0.5             # y el bien hecho, como mucho, esta parte de lo que se s
 
 
 def de_lado_a_lado(p, hacia: float, n: int = 60) -> np.ndarray:
-    """El camino desde `p` de una mano que cede CEDE d hacia el palo (`hacia` es el lado del palo, en y) y lleva la
-    cuerda LADO d a cada lado, VECES veces, y termina enfrente del nudo."""
+    """El camino desde `p` de una mano que cede CEDE d hacia el palo (`hacia` es el lado del palo, en y) y después lleva
+    la cuerda LADO d a cada lado, VECES veces, y termina enfrente del nudo."""
     u = np.linspace(0, 1, n * VECES + 1)
-    cede = np.array([U._suave5(min(1.0, 2 * VECES * x)) for x in u])
-    return np.asarray(p, float) + np.column_stack([LADO * np.sin(2 * math.pi * VECES * u), hacia * CEDE * cede, 0 * u])
+    lados = np.column_stack([LADO * np.sin(2 * math.pi * VECES * u), np.full(len(u), hacia * CEDE), 0 * u])
+    return np.asarray(p, float) + np.vstack([np.zeros(3), lados])
 
 
 @dataclass
 class ManoQueMueve(ManoATurnos):
-    """La mano del firme: tira como las demás y a los SUELTA s sigue por `de_lado_a_lado` desde donde está."""
+    """La mano del firme: tira como las demás y a los SUELTA s deja de tirar y sigue por `de_lado_a_lado`.
+
+    Mientras tira, su meta va ADELANTE d por delante de la cuerda, y el resorte solo tiene tope hacia donde va la mano: si
+    cambia de dirección con la meta adelante, tira con más de 200 N. Por eso, al soltar, la meta vuelve primero a la cuerda."""
     movida: float | None = None
 
     def rapidez(self, t: float, avance: float, antes: float = U.ANTES) -> float:
         if self.movida is None and t >= SUELTA:
             self.movida = t
             s = np.append(0.0, np.cumsum(np.linalg.norm(np.diff(self.puntos, axis=0), axis=1)))
-            aqui = np.array([np.interp(avance, s, c) for c in self.puntos.T])
-            nuevo = de_lado_a_lado(aqui, -math.copysign(1.0, aqui[1]))
+            meta = np.array([np.interp(avance, s, c) for c in self.puntos.T])
+            hacia = -math.copysign(1.0, meta[1])
+            nuevo = np.vstack([meta, de_lado_a_lado(meta + (0.0, hacia * U.ADELANTE, 0.0), hacia)])
             self.puntos = np.vstack([self.puntos[s < avance - 1e-6], nuevo])
             self.recorrido = avance + float(np.linalg.norm(np.diff(nuevo, axis=0), axis=1).sum())
             self.velocidad = VEL_MUEVE
+            super().rapidez(t, avance, antes)
+            return U.ADELANTE * FPS * U.SUBPASOS
         v = super().rapidez(t, avance, antes)
         return v if self.movida is None else v * U._suave5(min(1.0, (t - self.movida) / U.ARRANQUE))
 

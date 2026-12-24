@@ -26,8 +26,8 @@ def _firme(largo=20.0, clase=D.ManoATurnos, **mas):
 
 
 def _corre(manos, topes, hasta):
-    """Lo que hace `usar` con las manos, sin la cuerda: cada una avanza hasta su tope, donde la cuerda no la deja seguir.
-    Da, de cada mano y cada subpaso, (t, dónde está, su rigidez)."""
+    """Lo que hace `usar` con las manos, sin la cuerda: la meta de cada una avanza hasta su tope, donde la cuerda no la
+    deja seguir. Da, de cada mano y cada subpaso, (t, dónde está su meta, su rigidez)."""
     avance, donde = [0.0] * len(manos), [np.array(m.puntos[0], float) for m in manos]
     out = [[] for _ in manos]
     for i in range(1, round(hasta / DT) + 1):
@@ -67,19 +67,24 @@ def test_la_mano_del_chicote_espera_a_que_el_nudo_aguante():
 
 
 def test_la_mano_del_firme_mueve_la_cuerda_desde_donde_quedo():
-    """Sin brincos: cede hacia el palo, va 8 d a cada lado dos veces y vuelve a quedar enfrente del nudo."""
+    """La meta vuelve a la cuerda, que está ADELANTE d más cerca, y desde ahí, sin brincos: cede hacia el palo, va 8 d a cada
+    lado dos veces y vuelve a quedar enfrente del nudo. Sin eso, el resorte tiraba con más de 200 N."""
     m = _firme(clase=M.ManoQueMueve)
     (r,) = _corre([m], [lambda t: 99.0 if t >= M.SUELTA else 12.0], M.dura())
     X = np.array([x for _, x, _ in r])
     T = np.array([t for t, _, _ in r])
-    assert np.linalg.norm(np.diff(X, axis=0), axis=1).max() <= M.VEL_MUEVE * DT * 1.01
     quieta, mueve = X[(T > 2.5) & (T < M.SUELTA)], X[T >= M.SUELTA]
+    assert np.allclose(mueve[0] - quieta[-1], (0, U.ADELANTE, 0), atol=1e-6)
+    assert np.linalg.norm(np.diff(mueve, axis=0), axis=1).max() <= M.VEL_MUEVE * DT * 1.01
+    # Nunca queda más lejos del nudo, a 25 d, que cuando la cuerda estaba tirante.
+    nudo = quieta[-1] + (0, 25.0, 0)
+    assert np.linalg.norm(mueve - nudo, axis=1).max() <= np.linalg.norm(mueve[0] - nudo) + 1e-6
     assert np.allclose(quieta, (5, -17, 0.5), atol=0.1)
     # Sigue el camino por su dirección, y en las curvas se corre un poco.
     assert mueve[:, 0].max() == pytest.approx(5 + M.LADO, abs=0.4) and mueve[:, 0].min() == pytest.approx(5 - M.LADO, abs=0.4)
     cambios = np.flatnonzero(np.diff(np.sign(np.round(mueve[:, 0] - 5))))
     assert len(cambios) >= 2 * M.VECES - 1
-    assert np.allclose(X[-1], (5, -17 + M.CEDE, 0.5), atol=0.4)
+    assert np.allclose(X[-1], (5, -17 + U.ADELANTE + M.CEDE, 0.5), atol=0.4)
     assert T[-1] - T[np.linalg.norm(X - X[-1], axis=1) > 0.05][-1] > 0.5 * M.REPOSO     # lo que reposa
 
 
