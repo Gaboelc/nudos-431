@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from unittest import mock
 
 import numpy as np
 import pytest
@@ -139,7 +140,8 @@ def _cuadros(e, escena, carpeta, ks=range(F)) -> tuple[dict, dict, list[dict]]:
     datos = _lugar(carpeta / "mallas")
     fijo = {"toldo": D.sin_el_toldo_quieto(datos, e, carpeta / "mallas")}
     D33.iniciar({**e.pieza(escena), "deformables": e.deformables}, escena, fijo)
-    ts = D33.tanda(list(ks), str(carpeta / "tanda"))
+    with mock.patch.dict(D.CHICOTES, clear=True):               # las de mentira no tienen las cuerdas de la de verdad
+        ts = D33.tanda(list(ks), str(carpeta / "tanda"))
     json.dumps([datos, ts])
     return datos, fijo["toldo"], ts
 
@@ -255,7 +257,7 @@ def test_la_lona_se_guarda_con_la_escena_y_llega_al_video_y_a_la_previa(tensor, 
     ap = PF.cargar("practica", tmp_path)["aplicacion"]
     assert D.con_lona(D33.escena_de(ap)) and not D.con_lona(_escena())
     monkeypatch.setattr(L, "preparar", lambda l, d, aviso=print: _lugar(d))
-    monkeypatch.setitem(D.CHICOTES, "ojal-del-toldo", (("X", -1),))         # la de mentira no tiene su firme
+    monkeypatch.delitem(D.CHICOTES, "ojal-del-toldo")
     l = L.lugar("comedor")
     toma = next(iter(PL.tomas(l, None, 16 / 9)))
     c = PL.tomas(l, None, 16 / 9)[toma]
