@@ -60,6 +60,8 @@ VOLTEAR = 1.4           # lo que tarda el nudo en voltearse
 TERMINAR_RAPIDO = 4.0   # s: el nudo terminado con el error, en cámara rápida
 LENTO_PUNTAS = 0.6      # cuánto se frena la cámara rápida al empezar y al terminar (0: pareja; 1: se detiene)
 VEL_FALLA = 1.5         # el uso (la falla y el bien hecho que aguanta), a esta velocidad
+USO_LARGO = 6.2         # s: si a VEL_FALLA un uso dura en el video más que esto, va más rápido, para durar esto
+VEL_FALLA_MAX = 2.0     # y hasta aquí
 PAUSA_FALLA = 0.6       # s quieto al terminar el uso con el error, antes del corte
 VEL_VUELTA = 2.0        # la vuelta atrás del error: sus cuadros al revés
 VEL_CORRECTO = (1.0, 3.0)   # el paso correcto, entre estas velocidades, para terminar con su frase
@@ -1542,11 +1544,16 @@ def _con_que_se_usa(spec, err, pieza: str) -> dict:
     return {"utileria": err.utileria if pieza in ("mal", "bien") else None}
 
 
-def _vel_uso(err, piezas: tuple, fps_motor: float = 60.0) -> float:
-    """A qué velocidad va un uso: a VEL_FALLA o, con cuerpos que se mueven y poco rato, a velocidad real."""
+def _vel_uso(spec, err, piezas: tuple, fps_motor: float = 60.0) -> float:
+    """A qué velocidad va un uso: a VEL_FALLA; si así dura en el video más de USO_LARGO, más rápido, hasta
+    VEL_FALLA_MAX; y con cuerpos que se mueven y poco rato, a velocidad real. La misma para todas las `piezas`:
+    manda la más larga. Lo que dura es lo que se ve (`_reloj_del_uso`), sin la espera que se recorta."""
     movs = getattr(err, "movimientos", None) or {}
     dura = max(len(_piezas_de(err, p)) - 1 for p in piezas) / fps_motor
-    return 1.0 if dura < VEL_CUERPO_CORTO and any(movs.get(p) for p in piezas) else VEL_FALLA
+    if dura < VEL_CUERPO_CORTO and any(movs.get(p) for p in piezas):
+        return 1.0
+    largo = max(_reloj_del_uso(spec, err, p, VEL_FALLA, fps_motor).dura for p in piezas)
+    return min(VEL_FALLA * max(1.0, largo / USO_LARGO), VEL_FALLA_MAX)
 
 
 @dataclass(frozen=True)
@@ -1675,7 +1682,7 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
     correcto = _rehacer(spec, tramos) if rehecho else next(x for x in tramos if x.n == spec.error.paso
                                                            and x.modo != "apretar")
     nE, nT = len(err.error) - 1, len(err.terminar) - 1
-    vU = _vel_uso(err, ("mal", "bien"), fps_motor)
+    vU = _vel_uso(spec, err, ("mal", "bien"), fps_motor)
     reloj = {p: _reloj_del_uso(spec, err, p, vU, fps_motor) for p in ("mal", "bien")}
     # Con cuerpos, el uso se ve un poco antes de su cláusula, que empieza cuando se mueven; si algo cae, la
     # cláusula termina cuando toca la mesa: «se zafa» suena con la cuerda que sale.
@@ -1797,7 +1804,7 @@ def _otros_errores(spec, err, claves: list, voces: dict, variante, tt: float, ul
             tt = fin
             continue
         if modo == "falla":
-            hz = _horario_otra(o, _reloj_del_uso(spec, err, que, _vel_uso(err, (que,))), voces[clave], tt)
+            hz = _horario_otra(o, _reloj_del_uso(spec, err, que, _vel_uso(spec, err, (que,))), voces[clave], tt)
             horarios[clave] = {**hz, "pieza": que}
             planos.append((tt, "anima", {"clave": clave, **_con_que_se_usa(spec, err, que),
                                          "suelta": _se_suelta(hz["reloj"], hz["tM"])}))
