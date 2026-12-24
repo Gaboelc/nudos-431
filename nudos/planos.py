@@ -181,7 +181,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "argollas"),), minimo=5.5, aleja=ALEJA_PLANO),
         # Se cuelgan la bolsa, la taza y el farol, la cuerda baja con el peso, y sopla (su ficha: aguanta un tirón
         # hacia cualquiera de los firmes).
-        Plano("carga", (Voz("uso"),), (Motor("colgar", 1.0, espera=0.4), *_VIENTO), ((0.0, "carga"),), minimo=6.5,
+        # La voz espera a que las cargas pesen, para que el viento llegue cuando lo dice.
+        Plano("carga", (Voz("uso", con=("colgar", 3.2)),), (Motor("colgar", 1.0, espera=0.4), *_VIENTO), ((0.0, "carga"),), minimo=6.5,
               cola=0.0, sigue=True, pide="viento"),
         Plano("argolla-en-el-viento", (), (), ((0.0, "farol-viento"), (1.0, "mariposa-viento")), minimo=3.0,
               silencio=SILENCIO, pide="viento"),

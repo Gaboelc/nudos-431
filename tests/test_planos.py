@@ -84,8 +84,8 @@ def _argollas(viento: float = 30.0, mueve: bool = True) -> dict:
     """La mariposa alpina en el tendedero de argollas: sus pasos, el apretado, las otras dos, el tendedero que se
     tensa, las tres cargas y el viento (30 s: el reel con «por-que», alargado hasta 45 s, sopla más que el video)."""
     return _fases({**_pasos(7), "apretar": [840, 1020], "las otras argollas": [1020, 1920],
-                   "tensar el tendedero": [1920, 2160], "colgar": [2160, 2520],
-                   "viento": [2520, 2520 + int(round(viento * 60))]}, "viento" if mueve else None)
+                   "tensar el tendedero": [1920, 2160], "colgar": [2160, 2424],
+                   "viento": [2424, 2424 + int(round(viento * 60))]}, "viento" if mueve else None)
 
 
 def _largo() -> dict:
