@@ -17,7 +17,7 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 - **Los videos en 4K, nudo por nudo** (23 dic: «Necesito empezar a sacar los 4K lo antes posible»): **los finales los corre él, con un comando**; las pruebas, las sesiones. Primero el pedazo del as de guía con el prusik corregido (la sesión del prusik prueba el comando); después, cada nudo en cuanto apruebe su previa entera, con `D:/nudos/render-4k-nudo.ps1`, que se está escribiendo.
 
 Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
-- Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13): el mensaje (`mensaje.txt`, se lo mandé el 21 dic; falta poner cuántos ejemplares) y dos PDF de muestra, en `D:/nudos/imprenta`. **Ya se puede mandar** (23 dic): las pruebas con cuerda están hechas. Lo manda él.
+- Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13): el mensaje (`mensaje.txt`, corregido el 23 dic: se imprime de a pocos) y dos PDF de muestra, en `D:/nudos/imprenta`. **Ya se puede mandar** (23 dic): las pruebas con cuerda están hechas. Lo manda él.
 
 ## Cuando estén
 
