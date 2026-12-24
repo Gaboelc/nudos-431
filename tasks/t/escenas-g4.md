@@ -8,27 +8,30 @@ Las cinco están armadas y sin fallas. Ninguna está en `EN_EL_VIDEO`: eso lo ha
 
 | Escena | Módulo (`nudos/escenas33/`) | Pruebas | Previa (`D:/nudos/escenas-g4/`) | Qué falta decidir |
 |---|---|---|---|---|
-| `colchoneta-enrollada` | `colchoneta.py` | `test_colchoneta33.py` | `colchoneta-propuesta-h/-v.mp4` | Las tomas `colchoneta` y `entrada` |
+| `colchoneta-enrollada` | `colchoneta.py` | `test_colchoneta33.py` | `colchoneta-propuesta-h/-v.mp4` | Nada: **aprobada por Gabriel** («Apruebo», 24 dic), y ya en `planos.py` |
 | `tendedero-de-argollas` | `argollas.py` | `test_argollas33.py` | `tendedero-propuesta-h/-v.mp4` | Nada: **aprobada por Gabriel** («Apruebo», 24 dic), y ya en `planos.py` |
 | `cuerda-en-el-gancho` | `aduja.py` | `test_aduja33.py` | `cuerda-en-el-gancho-propuesta-h/-v.mp4` | Nada: **aprobada por Gabriel** («Apruebo», 24 dic), y ya en `planos.py` |
-| `anillo-del-prusik` | `anillo_prusik.py` | `test_anillo_prusik33.py` | `anillo-del-prusik-propuesta-h/-v.mp4` | Una toma para el viento y dos en vertical («Tomas propuestas») |
-| `anillo-de-panoleta` | `panoleta.py` | `test_panoleta33.py` | `anillo-de-panoleta-h/-v.mp4` | La toma `panoleta` y tres nuevas para «por-que» («Tomas propuestas») |
+| `anillo-del-prusik` | `anillo_prusik.py` | `test_anillo_prusik33.py` | `anillo-del-prusik-propuesta-h/-v.mp4` | Nada: **aprobada por Gabriel** («Apruebo», 24 dic), y ya en `planos.py` |
+| `anillo-de-panoleta` | `panoleta.py` | `test_panoleta33.py` | `anillo-de-panoleta-h/-v.mp4` | La forma de la pañoleta: Gabriel **no aprobó** la de la previa. Espera la lámina de la forma nueva |
 
 Todas llevan las tomas propuestas o aprobadas; en la del tendedero, el final vertical es el de antes, y el aprobado está en `tendedero-b-hoy-propuesta-v.png`. Las piezas armadas, en la misma carpeta: `rizo-3.pkl`, `argollas-5.pkl`, `aduja-final-2.pkl` y `anillo-final.pkl`; la pañoleta se arma en segundos.
 
 ## Tomas propuestas
 
-**Todas están en `D:/nudos/escenas-g4/tomas-g4.json`,** por lugar, con sus notas. En `planos.py` solo están las aprobadas: las del adujado y las del tendedero. Las láminas «hoy | propuesta»: `colchoneta-tomas-`, `argollas-tomas-`, `aduja-tomas-` y `anillo-tomas-h/-v.png`. `propone.py` hace una lámina, y `cabe.py` mide si la cuerda cabe en el cuadro.
+**Todas están en `D:/nudos/escenas-g4/tomas-g4.json`,** por lugar, con sus notas. En `planos.py` ya están las de las cuatro escenas aprobadas; faltan las de la pañoleta. Las láminas «hoy | propuesta»: `colchoneta-tomas-`, `argollas-tomas-`, `aduja-tomas-` y `anillo-tomas-h/-v.png`. `propone.py` hace una lámina, y `cabe.py` mide si la cuerda cabe en el cuadro.
 
 - **Tendedero, ya en `planos.py`:** `farol-viento`, `carga`, `argollas` y la última toma vertical, `tendedero-b`, que se mira más a lo largo, desde el lado del árbol A. Caben los dos árboles y las tres cargas en todo el viento, y la cámara queda a 690 d en vez de 1131; el horizontal no cambia. Ninguna otra escena usa esa toma. Los cuadros, con lo de `planos.py`: `tendedero-final-h/-v.png` (`guiones/tendedero_final.py`).
 - **Tendedero, el paso 7:** el plano «atar» llegaba al paso 6 y se saltaba «Saca la gaza». Ahora llega al 7, como en la previa aprobada. `main` y las otras ramas dicen todavía `a="paso 6"`: al juntar, va el 7.
 - **Adujado, ya en `planos.py`:** `aduja-cerca` va en «sacar el seno» y hasta 1,8 s de «deshacer», cuando ya bajó la primera vuelta. En el horizontal, `cuerda-suelo` entra a los 1,1 s de «caer», para que el gancho no quede vacío; en el vertical, al terminar. Los cortes van con la cuerda andando: `Plano.empieza` dice en qué segundo de qué fase del motor empieza el plano, y el motor no se detiene.
-- **Pañoleta:** la toma `panoleta` va 19 d más arriba, para que quepa entera, con su gancho. En «por-que», `anillo-abajo-a`, `-b` y `-c`: las tres `anillo` de hoy, 11 d más abajo. Con las aprobadas, en ese plano el anillo no sale en el cuadro: miran a donde queda después de subir. `panoleta-hoy-h-tira.png` es con las de hoy, y `anillo-de-panoleta-h-tira.png`, con las propuestas.
+- **Colchoneta, ya en `planos.py`:** `colchoneta`, más de cerca y más baja, y `colchoneta-lejos` para el final. La propuesta cambiaba `entrada`, pero esa toma también es de la linterna y de la pañoleta: la aprobada va con nombre propio y `entrada` queda como estaba. En el horizontal, la espiga del palo (6 cm sobre la cumbrera) toca el borde de arriba, como en la previa.
+- **Colchoneta, el plano de lejos:** dura 6,6 s y no 6,5. Con la toma nueva, la cámara sale de más cerca y se alejaba con un tirón apenas por encima del tope de `test_en_los_33_la_camara_no_se_para_ni_da_tirones` (71,4 de 71).
+- **Pañoleta (de la forma que no se aprobó):** la toma `panoleta` va 19 d más arriba, para que quepa entera, con su gancho. En «por-que», `anillo-abajo-a`, `-b` y `-c`: las tres `anillo` de hoy, 11 d más abajo. Con las aprobadas, en ese plano el anillo no sale en el cuadro: miran a donde queda después de subir. `panoleta-hoy-h-tira.png` es con las de hoy, y `anillo-de-panoleta-h-tira.png`, con las propuestas.
 
-**El anillo del prusik.** Con las aprobadas, el viento baja la cumbrera y el nudo sale del cuadro por abajo en «anillo-en-el-viento» (22 a 26 s de la previa). Las que lo arreglan, en `D:/nudos/escenas-g4/guiones/anillo_propuesta.py`:
+**El anillo del prusik, ya en `planos.py`.** Con las de antes, el viento baja la cumbrera y el nudo sale del cuadro por abajo en «anillo-en-el-viento» (22 a 26 s de la previa). Las que lo arreglan, en `D:/nudos/escenas-g4/guiones/anillo_propuesta.py`:
 
-- `anillo-viento`, nueva, para «anillo-en-el-viento»: `{"mira": (-270.5, 1.5, 229.0), "pos": (-280.5, 23.5, 236.0), "alto": 1.65}`.
-- En vertical: `anillo` con `"angosto": (-275.5, 0.0, 236.0)`, para que quepan los dos nudos al atar, y `toldo-a` con `"angosto": (-190.0, 20.0, 180.0)`, que Gabriel ya aprobó para el prusik.
+- `anillo-viento`, nueva, para «anillo-en-el-viento» y para el «por-que» del reel largo, que también va con viento: `{"mira": (-270.5, 1.5, 229.0), "pos": (-280.5, 23.5, 236.0), "alto": 1.65}`.
+- En vertical: `anillo` con `"angosto": (-275.5, 0.0, 236.0)`, para que quepan los dos nudos al atar, y `toldo-a` con `"angosto": (-190.0, 20.0, 180.0)`, que Gabriel ya aprobó para el prusik; es la misma línea de `claude/escenas-juntas`.
+- Los cuadros, con lo de `planos.py`: `prusik-final-h/-v.png` y `colchoneta-final-h/-v.png` (`guiones/aprobadas_2.py prusik|rizo`).
 
 ## Tiempos con la voz
 
@@ -55,14 +58,26 @@ Los pasos 2 y 4, arreglados por el atado y aprobados por Gabriel («Sí, cámbia
 
 ## La forma nueva de la pañoleta (24 dic): espera a Gabriel
 
-Gabriel no aprobó la pañoleta: «La pañoleta se ve rara, no tiene forma de pañoleta scout». La que está en `panoleta.py` (enrollada entera, una tira doblada sobre el gancho) es la que no aprobó; no se rehace hasta que apruebe la forma nueva. La lámina: `D:/nudos/escenas-g4/panoleta-forma.png` (de frente, de lado, por detrás y de cerca del anillo), en líneas.
+- **La primera,** la de `panoleta.py` (enrollada entera, una tira doblada sobre el gancho), no: «La pañoleta se ve rara, no tiene forma de pañoleta scout».
+- **La segunda** (`panoleta-forma.png`, enrollada y lisa, con 20 cm de triángulo atrás): «Está mejor pero no está torcida como suele estar, por lo general las pañoletas se sostiene cada punta y se gira la punta sobre si misma hasta que quede solo un pedazo». No objetó la percha, el gancho, los 110 cm ni el anillo: quedan.
+- **La tercera, torcida,** es la que espera: `D:/nudos/escenas-g4/panoleta-torcida.png`, con dos tamaños del pedazo de atrás, A (15 cm) y B (10 cm). La escena no se rehace hasta que apruebe una.
 
-- **La forma:** enrollada desde la orilla larga solo hasta dejar suelto un triángulo de 20 cm, con su ribete azul y el cuadro blanco sin emblema. Cuelga de una percha corta de madera (23 cm) en el gancho del palo: el cuello redondo, los dos lados en V hasta el anillo, el triángulo detrás y las dos puntas abiertas debajo.
-- **La medida:** 110 cm de orilla larga y 40 cm de alto. El escaneo solo trae la punta de atrás: de ahí salen su ángulo (107°, y con él el alto), el ribete (2,4 cm) y el cuadro blanco (12,6 cm de lado a lado), con la escala de una hoja entera de escáner. El largo no sale del escaneo: es el de una pañoleta juvenil corriente (106 cm en la guía canadiense; 120 en un cuaderno español). Gabriel lo puede medir con una cinta; es un solo número (`B`). La del tendedero de los árboles no cambia (80 × 40 cm).
-- **El anillo** es el aprobado y sube lo mismo (11 d). Con él abajo, las puntas salen 7 cm; arriba, 14,6 cm. Queda 2 cm más lejos del palo, porque el triángulo cuelga entre los dos.
-- **Medido con el anillo arriba:** nada se mete en el cordón, en el palo ni en la percha. El triángulo contra los dos lados no está medido, solo mirado. El triángulo es una tela que cae con su peso y se queda quieta; su malla se estira hasta un 9 % en algún punto.
-- **Lo que cambia al rehacer la escena:** la V se acorta y se abre un poco mientras el anillo sube, así que los dos lados van con él en cada cuadro, y las esquinas del triángulo, que nacen de ellos, los siguen. El cuello y el medio del triángulo se quedan quietos.
-- Los guiones: `panoleta_forma.py` (la forma) y `panoleta_lamina.py <salida.png>` (la lámina, 1 min), en `D:/nudos/escenas-g4/guiones/`.
+**Lo que dicen las guías y se ve en los videos** (solo se leyeron y miraron; nada se descargó ni se copió):
+
+- Una punta en cada mano, la tela tensa, y las dos giran hacia el mismo lado: la tela se enrolla desde la orilla larga y las manos se corren hacia adentro. Se ve en «Rolling a Scout neckerchief» (youtube x07oVIcQxJQ), en una pañoleta azul con un ribete ancho como el nuestro. La página de la Troop 281 (Estados Unidos) lo escribe igual, y dice que el ribete queda como poste de barbero. Un foro alemán lo llama hacerla girar tomada de las puntas (se leyó en el buscador; la página no abrió).
+- El ribete sube en espiral por los dos brazos, en espejo, y el medio del cuello queda liso. Se ve en cuatro videos (también slnj1eLTufA, 0qQjwUr_E5w e I7qLFpgtS68). El primero de esos tres cuenta siete vueltas.
+- Las puntas terminan enrolladas y en pico, casi todas del color del ribete. No quedan abiertas ni planas, como las puse en la segunda.
+- El pedazo de atrás: 10 cm en un grupo francés, una palma en el video, 12 cm en dos textos en español y 15 cm en las guías de Estados Unidos. El anillo, sin medida en ninguna: a la altura del pecho, en la guía de un grupo italiano.
+- De Costa Rica no salió cómo se tuerce: el manual del uniforme no se deja leer entero en línea.
+
+**La geometría** (`guiones/panoleta_torcida.py <salida.png> <cm>`, 40 s; usa `panoleta_forma.py`):
+
+- El rollo lleva 7 vueltas en el cuello y mide 2,3 cm de grueso. La orilla inclinada se acaba antes cuanto más cerca de la punta, y por eso su canto da la vuelta al brazo. La malla sigue ese canto, con su escalón; el color sale de qué parte de la tela queda afuera.
+- Cada punta gira 1,1 vueltas más que el medio, y esa torcedura deja tres surcos que corren con el ribete. Las 1,1 vueltas, los surcos y lo que adelgaza cada brazo son a ojo: ninguna fuente los mide.
+- Con el anillo arriba, las puntas salen 15,6 cm, y nada se mete en el cordón, en el palo ni, por más de 0,03 d, en la percha. El triángulo contra los brazos solo está mirado.
+- **Para la escena:** torcida, la tela es más delgada y llena el 70 % del hueco del anillo (el 61 % en la B). Dentro de él, los dos brazos se dibujan apretados contra el cordón. Con el anillo abajo van a quedar más flojos, y ahí hay que revisar que no parezca que se cae.
+- El escaneo trae solo la punta de atrás: de ahí salen el ángulo (107°), el ribete (2,4 cm) y el cuadro blanco. Los 110 cm de largo son los de una pañoleta juvenil corriente; es un solo número (`B`).
+- El anillo queda 2 cm más lejos del palo que en la escena de hoy, y sube lo mismo (11 d). Los brazos y las esquinas del triángulo lo siguen en cada cuadro.
 
 ## La pañoleta y su anillo
 
