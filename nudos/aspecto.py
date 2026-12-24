@@ -947,6 +947,24 @@ def agrandar_mesa(esc: dict, semi: float) -> None:
     esc["fondo"]["radio"] += float(math.hypot(*esc["mesa"]["semi"]) - math.hypot(*antes))
 
 
+def borde_en_la_mesa(camara, formato: float) -> np.ndarray:
+    """Dónde cae en el plano de la mesa (z = 0), en d, el borde del cuadro de `camara`, de proporción `formato` (ancho entre alto):
+    21 puntos por lado, y en inf los que miran al horizonte o por encima."""
+    pos, mira = (np.asarray(camara[k], float) for k in ("pos", "target"))
+    atras = (pos - mira) / np.linalg.norm(pos - mira)
+    der = np.cross([0.0, 0.0, 1.0], atras)
+    der = der / np.linalg.norm(der)
+    arriba = np.cross(atras, der)
+    alto = math.tan(math.radians(camara["fov"]) / 2)
+    s, uno = np.linspace(-1.0, 1.0, 21), np.ones(21)
+    u = np.vstack([np.column_stack(q) for q in ((s, uno), (s, -uno), (uno, s), (-uno, s))])
+    D = u[:, :1] * alto * formato * der + u[:, 1:] * alto * arriba - atras
+    baja = D[:, 2] < -1e-6
+    P = np.full((len(D), 2), np.inf)
+    P[baja] = (pos - pos[2] / D[baja, 2:] * D[baja])[:, :2]
+    return P
+
+
 def focos(cuadros, fps: int) -> list[float]:
     """La distancia de enfoque de cada cuadro: la de su `foco` (con largo fijo, T21: la punta del
     paso o la mano que se acerca a ella) o, sin él, la de la punta de la cuerda, vista desde la

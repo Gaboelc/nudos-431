@@ -128,9 +128,10 @@ def _cuerda(slug: str, estilos=ESTILOS_CLAROS) -> dict:
     return {**BRILLO_33, "naranja": NARANJA_33, "cinta": list(CINTA_33), **({"cintas": claras} if claras else {})}
 
 
-# Media mesa (d) de los nudos en que el canto de la mesa del estudio se ve. En la eslinga de barril, el balde es alto y ancho y la
-# cuerda, corta: la mesa quedaba de 30 d y la vista llega a 60 (24 dic). Es la medida de `previa_rapida.MESA_SEMI`.
-MESA_GRANDE = {"eslinga-de-barril": 80.0}
+# Media mesa (d), como poco, del estudio de los 33: la misma para todos, así ninguno enseña el canto (24 dic). La de `escenario_video`
+# llega 10 d más allá de la cuerda, y la vista, más lejos. La veta y la luz no se mueven con ella: solo cambia dónde termina. Los tres
+# pilotos ya están hechos y se quedan con la suya.
+MESA_ESTUDIO = 80.0
 
 
 def info_escena(modelo, mo, escena: str, mallas) -> dict:
@@ -151,8 +152,8 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
         lote["aspecto"]["hdri_inclinacion"] = inclinacion_fondo(c0)
     color = modelo.spec.cuerdas[0].color if modelo.spec.cuerdas else "azul"
     esc = escenario_video([c.X for c in cuadros], mallas, az)
-    if escena == "estudio" and modelo.spec.slug in MESA_GRANDE:
-        agrandar_mesa(esc, MESA_GRANDE[modelo.spec.slug])
+    if escena == "estudio" and modelo.spec.slug not in PILOTOS_HECHOS:
+        agrandar_mesa(esc, MESA_ESTUDIO)
     # El fondo de papel del estudio encierra todas las cámaras de la escena: el reel encuadra el
     # nudo entre el 22 % y el 62 % del alto, y con la gaza grande del as de guía la cámara quedaba
     # fuera del fondo, que por fuera es negro.
