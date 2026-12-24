@@ -86,8 +86,12 @@ ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-do
                   ("as-de-guia-espanol", 4), ("as-de-guia-espanol", 6), ("as-de-guia-espanol", 7), ("as-de-guia-espanol", 8),
                   ("mariposa-alpina", 8), ("tensor", 5), ("tensor", 6), ("tensor", 7),
                   ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4),
-                  ("vuelta-de-cornamusa", 4)}      # para su `ENCUADRE_PARTE`: el nudo entero ya va cerca
+                  ("vuelta-de-cornamusa", 4),      # para su `ENCUADRE_PARTE`: el nudo entero ya va cerca
+                  ("vuelta-de-escota", 3)}
 ENCUADRE_MARGEN = 3.0      # d
+# Los pasos en que la toma cuenta con que lo atado sube hasta ese alto (d), aunque la cuerda no llegue. En la cornamusa 4 (24 dic) el
+# lazo ya no se levanta: la toma subía la cornamusa en el cuadro, y la tarjeta, que iba arriba, no cabía en ningún lugar.
+ENCUADRE_ALTO = {("vuelta-de-cornamusa", 4): 7.5}
 # Los nudos de una cuerda en que el firme se dibuja más largo de lo que se ató, sobre la mesa: al atar, el firme entra al nudo
 # y su comienzo quedaba a la vista en medio de la mesa (el ocho doble 4, 9 s del video y 6 del reel; la gestora, 23 dic). Es
 # solo del dibujo de la mesa del estudio: el atado, el sonido, la mesa y las tarjetas quedan igual (`montaje._firme_que_sigue`).
@@ -107,10 +111,12 @@ FIRME_BAJA = 4.0           # d, el radio con que baja el que sale alto: en la vu
 # Cuánto se acerca la toma al empezar y al terminar el paso, cuando entera (1) no se puede; 0 es la de antes. En la silla 7 y el
 # tensor 5 y 6, más cerca, la punta se salía mientras se mueve (y en la silla, la tarjeta tapaba el firme todo el paso); la
 # mariposa crecía de golpe al apretarla. En la cornamusa 4, que se cierra sin enroscarse (24 dic), la toma se arrimaba al lazo,
-# que sube menos, y lo dejaba fuera la mitad del paso: con 0,6 queda a los 58 a 55 d de antes, y el lazo cabe entero. Con el
-# formato, solo en ese.
+# que sube menos, y lo dejaba fuera la mitad del paso: queda a los 59 a 56 d de antes, con el lazo menos rato fuera. La escota 3
+# (24 dic) iba a 113 d, y el nudo se veía chico; empieza ahí, donde cabe la tarjeta, y llega a 58, donde empieza el paso 4.
+# Con el formato, solo en ese.
 ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (0.5, 1.0),
-                  ("vuelta-de-cornamusa", 4): (0.6, 0.6),
+                  ("vuelta-de-cornamusa", 4): (0.8, 0.8),
+                  ("vuelta-de-escota", 3): (0.0, 0.7),
                   ("tensor", 5): (0.0, 0.5), ("tensor", 6): (0.5, 1.0),
                   ("tensor", 5, "vertical"): (0.0, 0.0), ("tensor", 6, "vertical"): (0.25, 1.0)}
 # En las pausas, la punta de la cuerda se ve entera (Gabriel, 24 dic: «Sí, en todos»). Por nudo, paso y formato, cuánto se corre la
@@ -127,7 +133,8 @@ ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
     ("pescador", "vertical", {1: 0.35}), ("pescador-doble", "vertical", {4: 0.75}), ("presilla-de-alondra", "vertical", {4: 0.15}),
     ("rizo", "horizontal", {1: 0.75, 2: 0.6}), ("silla-de-bombero", "vertical", {3: 0.25, 4: 0.15, 5: 0.25}),
     ("tensor", "horizontal", {5: 0.2}), ("tensor", "vertical", {5: 0.5}),
-    ("vuelta-de-escota", "horizontal", {2: 0.55}), ("vuelta-de-escota", "vertical", {2: 0.8}), ("margarita", "horizontal", {1: 0.75}),
+    ("vuelta-de-escota", "horizontal", {2: 0.55, 3: 0.3}), ("vuelta-de-escota", "vertical", {2: 0.8, 3: 0.3}),
+    ("margarita", "horizontal", {1: 0.75}),
     ("vuelta-de-braza", "horizontal", {1: 0.85, 2: 0.65, 4: 0.35}), ("vuelta-de-braza", "vertical", {4: 0.4}),
 ) for paso, parte in partes.items()}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
@@ -933,22 +940,27 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
                 for a, b in firmes_sujetos(pb):
                     for x in Xs:
                         x[a:b] = pb.X[a:b]
+
+            def lo_de(sB):
+                """Lo que cuenta en las dos pausas y mientras se mueve, si la toma empieza en el cruce sB."""
+                ia, ib = _nudo_del_video(pa, sB), _nudo_del_video(pb, sB)
+                i0, i1 = min(ia[0], ib[0]), max(ia[1], ib[1])
+                return (np.vstack([pa.X[ia[0]:ia[1] + 1], pb.X[ib[0]:ib[1] + 1]]),
+                        np.vstack([np.asarray(x)[i0:i1 + 1] for x in Xs[::10]]))
+
             sB = _sigma_primer_cruce(pb)
+            if (spec.slug, n) in ENCUADRE_CERCA:        # la toma de antes, también si el paso no tiene cruces propios
+                enteros[n] = _con_minimo(np.vstack(lo_de(sB)))
             cerca = spec.slug in ENCUADRE_CERCA or (spec.slug, n) in ENCUADRE_CERCA
             if sB is None and cerca:
                 sB = next((x for k in sorted(P) if k > pb.n and (x := _sigma_primer_cruce(P[k])) is not None),
                           None)
-            ia = _nudo_del_video(pa, sB)
-            ib = _nudo_del_video(pb, sB)
-            i0, i1 = min(ia[0], ib[0]), max(ia[1], ib[1])
-            partes = [pa.X[ia[0]:ia[1] + 1], pb.X[ib[0]:ib[1] + 1]]
-            pausas = np.vstack(partes)
-            mov = np.vstack([np.asarray(x)[i0:i1 + 1] for x in Xs[::10]])
-            if (spec.slug, n) in ENCUADRE_CERCA:
-                enteros[n] = _con_minimo(np.vstack([pausas, mov]))
+            pausas, mov = lo_de(sB)
             if cerca:
                 lo, hi = pausas[:, :2].min(axis=0) - ENCUADRE_MARGEN, pausas[:, :2].max(axis=0) + ENCUADRE_MARGEN
                 mov = mov[np.all((mov[:, :2] >= lo) & (mov[:, :2] <= hi), axis=1)]
+                if alto := ENCUADRE_ALTO.get((spec.slug, n)):
+                    mov = np.vstack([mov, np.c_[pausas[:, :2], np.full(len(pausas), alto)]])
             if _es_anillo(pb) and n not in P:
                 # Apretado, las vueltas quedan en 8 d de los 53 que tenían: la toma llega cerca del nudo, y el pescador doble
                 # sale del cuadro con el tirón.

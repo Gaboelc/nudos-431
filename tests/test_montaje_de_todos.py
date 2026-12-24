@@ -174,6 +174,7 @@ def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
     # de antes y la de cerca. Solo cambia ese paso, y solo en el formato que se nombra.
     for clave in V.ENCUADRE_PARTE:
         assert clave[:2] in V.ENCUADRE_CERCA, clave
+    assert set(V.ENCUADRE_ALTO) <= V.ENCUADRE_CERCA
     m = modelos["tensor"]
     sim = V.simulacion(m, _tramos_atados("tensor"))[0]
     lejos = lambda c: float(np.linalg.norm(np.subtract(c["pos"], c["target"])))
@@ -191,6 +192,11 @@ def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
         assert a_medias[5][0] == pytest.approx(antes[5][0])
         assert a_medias[5][1] == pytest.approx(antes[5][1]) if u == 0 else entera[5][1] < a_medias[5][1] < antes[5][1]
         assert {n: c for n, c in a_medias.items() if n != 5} == {n: c for n, c in entera.items() if n != 5}
+        # Contando con que la cuerda sube más, la toma cercana de ese paso queda más lejos, y las demás no cambian.
+        with monkeypatch.context() as otro:
+            otro.setattr(V, "ENCUADRE_ALTO", {("tensor", 5): 30.0})
+            alta = tomas(cerca, {}, formato)
+        assert alta[5][1] > entera[5][1] and all(alta[n] == entera[n] for n in alta if n != 5)
 
 
 def _donde(t: dict, caja, css) -> list[float]:
