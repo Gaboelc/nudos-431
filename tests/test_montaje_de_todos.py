@@ -69,6 +69,24 @@ def test_solo_el_refuerzo_de_cabo_corta_las_puntas(modelos):
     assert [s for s in modelados() if corta(modelos[s])] == ["refuerzo-de-cabo"]
 
 
+def _tapada(modelo, X, h: float, k: int, camara) -> bool:
+    """Si, visto desde la cámara, el cabo u otra vuelta tapan casi toda la punta k (0 o −1) de la cuerda X."""
+    from scipy.spatial import cKDTree
+
+    from nudos.anfitrion import solido
+    cabo, camara, lejos = solido(modelo.spec.anfitrion), np.asarray(camara, float), np.arange(len(X)) * h
+    vueltas = cKDTree(X[np.abs(lejos - lejos[k]) > 2.0])
+    u = (X[k] - camara) / np.linalg.norm(X[k] - camara)
+    de_lado = np.cross(u, [0, 0, 1.0]) / np.linalg.norm(np.cross(u, [0, 0, 1.0]))
+    tapados, giros = 0, np.linspace(0, 2 * np.pi, 13)[:-1]
+    for a in giros:
+        p = X[k] + 0.4 * (np.cos(a) * de_lado + np.sin(a) * np.cross(de_lado, u))
+        L = p - u * np.arange(0.5, 14.0, 0.05)[:, None]           # de la punta hacia la cámara
+        x, _, r = cabo.cilindricas(L)
+        tapados += ((r < cabo.rb - 0.5) & (x < 0)).any() or vueltas.query(L)[0].min() < 0.5
+    return tapados >= len(giros) - 2
+
+
 def test_el_refuerzo_de_cabo_termina_con_las_puntas_cortadas(modelos):
     """Gabriel, 23 dic: «Puntas cortadas». Después del 6, un corte de toma, y el 7 va quieto, con su voz y su tarjeta; del 7
     al cierre, y en la apertura, la cuerda es la del final del 6 sin lo que asoma, y las vueltas no se mueven. Con las poses de
@@ -109,6 +127,11 @@ def test_el_refuerzo_de_cabo_termina_con_las_puntas_cortadas(modelos):
         # Es otra toma, más cerca, y la cámara no da más saltos.
         lejos = [np.linalg.norm(np.subtract(c.camara["pos"], c.camara["target"])) for c in mo.cuadros[q.desde - 1:q.hasta]]
         assert lejos[1] < 0.9 * lejos[0] and np.abs(np.diff(lejos[1:])).max() < 0.1
+        # Gabriel, 23 dic («Sí, del otro lado»): en la apertura no se ve ninguna de las dos puntas cortadas.
+        for c in [c for c in mo.cuadros if c.capitulo == "apertura"][::10]:
+            assert all(_tapada(modelo, corte.puntos, h, k, c.camara["pos"]) for k in (0, -1)), mo.formato
+        # Y el sol se queda donde estaba, el de la apertura de antes, que sí dejaba ver una: el cierre no cambia.
+        assert not all(_tapada(modelo, corte.puntos, h, k, mo.sol_de["pos"]) for k in (0, -1)), mo.formato
         for c in mo.cuadros:
             if c.capitulo in ("apertura", "verificacion", "seguridad", "cierre"):
                 assert np.array_equal(c.X, corte.puntos), c.capitulo

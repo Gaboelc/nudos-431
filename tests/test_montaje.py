@@ -536,7 +536,7 @@ def test_en_la_apertura_del_reel_el_amarre_queda_debajo_de_su_nombre():
 def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_del_formato():
     import inspect
     codigo = inspect.getsource(MO.montar_reel)
-    assert "AREA_APERTURA_AMARRE if _amarre(spec) else area" in codigo
+    assert "AREA_APERTURA_AMARRE if _amarre(spec) else area" in " ".join(codigo.split())
     assert "AREA_APERTURA_AMARRE" not in inspect.getsource(MO.montar)
     # Y en el video, el cierre mira dónde está el sol: en un amarre, para el lado; en los demás, para desempatar (2 dic).
     video = inspect.getsource(MO.montar)
@@ -545,8 +545,23 @@ def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_de
     # Y, como en el reel, nunca con la tabla de la eslinga delante del nudo.
     assert "sirve=lambda c: not _tabla_delante(spec, c, nudo_f)" in video
     # Y en el reel, que empieza la apertura 0,2 antes: el sol va con su primera cámara.
-    assert "toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_APERTURA_AMARRE" in codigo
+    assert "az_base - 0.2, 0.35, n, fov, asp, fps, reel=True)" in codigo
     assert "az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))" in codigo
+
+
+def test_solo_el_refuerzo_de_cabo_se_abre_desde_otro_lado():
+    """Gabriel, 23 dic: «Sí, del otro lado». Los demás se abren como siempre, y el sol del refuerzo se queda donde estaba: en la
+    primera cámara de la apertura de siempre."""
+    from nudos.spec import cargar
+    toma = lambda az: {"pos": 40.0 * K.direccion(1.2, az), "target": np.zeros(3), "fov": 30.0}     # noqa: E731
+    assert set(MO.APERTURA_LADO) == {"refuerzo-de-cabo"}
+    grados = lambda camaras: [math.degrees(K.angulos(c)[2]) for c in camaras]     # noqa: E731
+    for reel, medio in ((False, 13.0), (True, 4.0)):
+        siempre, sol = MO._apertura(cargar("pescador"), toma, -0.7, 0.3, 900, 30.0, 16 / 9, FPS, reel)
+        g = grados(siempre)
+        assert sol is None and min(g) == pytest.approx(math.degrees(-0.7), abs=1) and max(g) == pytest.approx(math.degrees(-0.4), abs=1)
+        otras, sol = MO._apertura(cargar("refuerzo-de-cabo"), toma, -0.7, 0.3, 900, 30.0, 16 / 9, FPS, reel)
+        assert np.array_equal(sol["pos"], siempre[0]["pos"]) and max(abs(x - medio) for x in grados(otras)) < math.degrees(0.05) + 0.5
 
 
 def _amarre_con_sus_palos():

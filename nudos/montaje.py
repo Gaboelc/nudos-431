@@ -132,6 +132,11 @@ POLAR_REVISA = 0.42     # el plano cenital de la revisión, desde la vertical (u
 SEMIANCHO_REVISA = 4.5  # d: lo más cerca que encuadra la revisión, y el paso que corta las puntas (`_cuadros_corte`)
 POLAR_APERTURA = 1.2     # la apertura, el cierre y los quietos del campamento, bajos: se ven los árboles (T20a)
 GIRO_APERTURA = 0.3     # rad que gira la cámara alrededor del nudo en la apertura
+# Un nudo que se abre desde otro lado: el azimut del medio de su apertura, en el video y en el reel, y lo que gira. El refuerzo de
+# cabo (Gabriel, 23 dic: «Sí, del otro lado»): desde el de los demás se veían la punta cortada, en el hueco que dejan las vueltas
+# de encima, y la mesa iluminada por las rendijas. Más allá de esos giros asoma una de las dos puntas. El sol se queda donde
+# estaba (`Montaje.sol_de`): así el cierre y lo demás del campamento no cambian.
+APERTURA_LADO = {"refuerzo-de-cabo": (math.radians(13), math.radians(4), 0.1)}
 AREA_APERTURA = (0.32, 0.06, 0.95, 0.70)   # el nudo, lejos de la tarjeta del nombre (abajo a la izquierda)
 # En el cierre, el nudo va abajo: el nombre ocupa la izquierda a media altura y, en los últimos 10 s,
 # los elementos de YouTube la derecha (T22a). En el reel, entre el nombre y los subtítulos.
@@ -239,6 +244,7 @@ class Montaje:
     pasos: tuple = (0.0, 0.0)    # (inicio, fin) del paso a paso: el video del visor
     h: float = 0.2
     practica: object = None      # los cuadros de «En la práctica» (`video.practica`), para dibujarlos
+    sol_de: dict | None = None   # la cámara que pone el sol del campamento, si no es la primera (APERTURA_LADO)
 
     @property
     def duracion(self) -> float:
@@ -444,6 +450,19 @@ def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4, sol: float | None = Non
     cerca = min(K.angulos(c)[0] for _, c in validas)
     empatan = [t for t in validas if K.angulos(t[1])[0] <= cerca * (1 + EMPATE_TOMA)]
     return min(empatan, key=lambda t: abs(math.remainder(luz - t[0], 2 * math.pi)))[1]
+
+
+def _apertura(spec, toma_en, az0: float, giro: float, n: int, fov: float, asp: float, fps: int, reel: bool = False) -> tuple:
+    """Las cámaras de la apertura, que gira `giro` desde `az0`, con la toma `toma_en(az)`. Un nudo que se abre desde otro lado
+    (APERTURA_LADO) da también la primera de la de siempre, que es la que pone el sol del campamento."""
+    def gira(az0, giro):
+        b, dd, po, az = _componentes(toma_en(az0))
+        return K.ruta(K.orbita(b, dd, po, az, giro, n, fov, asp), fps).camaras()
+    camaras = gira(az0, giro)
+    if spec.slug not in APERTURA_LADO:
+        return camaras, None
+    video, vertical, otro = APERTURA_LADO[spec.slug]
+    return gira((vertical if reel else video) - otro / 2, otro), camaras[0]
 
 
 def _amarre(spec) -> bool:
@@ -1345,6 +1364,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
 
     az_base = K.angulos(camaras[0])[2]
     fov = camaras[0]["fov"]
+    sol_de = None
 
     def toma_nudo(X, polar, az, area_=area, semi=7.0, nudo=None):
         pts = nudo if nudo is not None else X
@@ -1357,10 +1377,8 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         if n <= 0:
             continue
         if pt["tipo"] == "orbita":
-            c0 = toma_nudo(X_f, POLAR_APERTURA, az_base - GIRO_APERTURA / 2, AREA_APERTURA, 6.0, nudo_f)
-            b, dd, po, az = _componentes(c0)
-            metas = K.orbita(b, dd, po, az, GIRO_APERTURA, n, fov, asp)
-            camaras = K.ruta(metas, fps).camaras()
+            camaras, sol_de = _apertura(spec, lambda az_: toma_nudo(X_f, POLAR_APERTURA, az_, AREA_APERTURA, 6.0, nudo_f),
+                                        az_base - GIRO_APERTURA / 2, GIRO_APERTURA, n, fov, asp, fps)
             lista = [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
                      for cam in camaras]
             camaras_de["orbita"] = camaras
@@ -1427,7 +1445,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     capitulos = [(nombre, t0, caps[k + 1][1] if k + 1 < len(caps) else duracion) for k, (nombre, t0) in enumerate(caps)]
     tarjetas.sort(key=lambda d: d["desde"])
     return Montaje(spec.slug, formato, fps, cuadros, planos, tarjetas, dichos, eventos, capitulos, golpe,
-                   quietos, pasos_t, h, practica if horario_practica is not None else None)
+                   quietos, pasos_t, h, practica if horario_practica is not None else None, sol_de)
 
 
 def _anfitrion_puntos(spec) -> np.ndarray:
@@ -1608,14 +1626,14 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         # El encuadre del error es del principal: una forma va con el suyo o con el del nudo entero.
         from .otros import Quieta
         e, vistas = spec.error.encuadre or spec.encuadre, [otro.puntos, P[otro.n].puntos]
+        giro, vertical = 0.0, None          # el paso de una plantilla también lleva `giro`, y es otra cosa
         if isinstance(otro, Quieta):
             # Y con lo que se ve: en una plantilla, la cuerda del paso lleva también lo que falta por atar.
             from .animar import cuerda_visible
-            e = otro.encuadre or spec.encuadre
+            e, giro, vertical = otro.encuadre or spec.encuadre, otro.giro, otro.giro_vertical
             vistas = [cuerda_visible(np.asarray(p.puntos, float), P[otro.n].h, getattr(p, "visible", None))[0]
                       for p in (otro, P[otro.n])]
         region = np.vstack([_dentro(X, e) for X in vistas])
-        giro, vertical = getattr(otro, "giro", 0.0), getattr(otro, "giro_vertical", None)
         c = toma_nudo(region, POLAR, az_base + math.radians(vertical if asp < 1 and vertical is not None else giro), area, 6.0, region)
         if clave.endswith("-bien") and getattr(otro, "bien", None) is not None:
             return Quieto(X_f, c, "estudio", None, vis_f, centro_f, float(sube[-1])), sube
@@ -2594,6 +2612,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     pulso = cancion_de(spec.slug).pulso
     tarjetas, dichos, eventos, caps, planos_t = [], [], [], [], []
     quietos: dict = {}
+    sol_de = None
 
     def decir(clave, t):
         p = rl[clave]
@@ -2746,9 +2765,9 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         if n <= 0 or pt["tipo"] in ("pasos", "corte"):
             continue
         if pt["tipo"] == "orbita":
-            c0 = toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_APERTURA_AMARRE if _amarre(spec) else area, 5.0, nudo_f)
-            b, dd, po, az = _componentes(c0)
-            metas = K.orbita(b, dd, po, az, 0.35, n, fov, asp)
+            camaras, sol_de = _apertura(spec, lambda az_: toma_nudo(X_f, POLAR_APERTURA, az_, AREA_APERTURA_AMARRE
+                                                                    if _amarre(spec) else area, 5.0, nudo_f),
+                                        az_base - 0.2, 0.35, n, fov, asp, fps, reel=True)
         if pt["tipo"] == "cierre":
             # Como en el video: el nudo, quieto en su lugar, entre el nombre y los subtítulos.
             c0 = _toma_cierre_vertical(spec, lambda az_, area_: toma_nudo(X_f, POLAR_APERTURA, az_, area_, 5.0, nudo_f),
@@ -2757,8 +2776,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
             K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
             K.retroceder(metas, centro_f, TASA_CIERRE, fps)
-        if pt["tipo"] in ("orbita", "cierre"):
             camaras = K.ruta(metas, fps).camaras()
+        if pt["tipo"] in ("orbita", "cierre"):
             camaras_de[pt["tipo"]] = camaras
             poner(pt, [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
                        for cam in camaras])
@@ -2788,7 +2807,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     tarjetas.sort(key=lambda d: d["desde"])
     return Montaje(spec.slug, formato, fps, cuadros, planos, tarjetas, dichos, eventos, capitulos, golpe, quietos,
                    (capitulos[1][1], capitulos[1][2]) if len(capitulos) > 1 else (0.0, 0.0), h,
-                   practica if horario_practica is not None else None)
+                   practica if horario_practica is not None else None, sol_de)
 
 
 # --------------------------------------------------------------------------
