@@ -961,6 +961,8 @@ def test_la_bandera_del_destorcedor_sube_en_dos_tomas_y_el_viento_empieza_cuando
     s = _segmentos(hp)
     t, izar = s["izar"]
     sube, bandera = _plano(hp, "sube"), _plano(hp, "bandera")
+    # La bandera aparece en el corte: antes, el nudo está donde se ató, lejos del asta.
+    assert PL.motor_en(hp.segmentos, sube.desde + 1e-4) == (ap["fases"]["izar"][0], "izar")
     assert bandera.desde == sube.hasta == pytest.approx(t + 2.0)
     assert s["viento"][0] == pytest.approx(t + PL.dura(izar)) and bandera.hasta >= s["viento"][0] + 0.5
     assert [n for e in hp.planos[2:] for _, n in e.camara] == ["asta-medio", "bandera-driza", "aguja-cerca", "aguja", "bandera-aguja"]

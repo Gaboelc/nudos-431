@@ -222,17 +222,30 @@ Gabriel, 24 dic: «Apruebo», a «¿Apruebas la driza en la cornamusa?». Sabe q
 | `bandera-driza`, nueva, en lugar de `bandera-medio` | (−45, 0, 515) | (−150, 330, 470) | 1.6 | (−69, 0, 515) |
 | `asta-baja` | (−20, 0, 365) | (−731, −453, 256) | 1.08 | |
 
-El plano «soltar» se partió en dos: «soltar», en `cornamusa`, y «baja», en `asta-baja`, con un corte apenas la bandera empieza a bajar, como en la previa aprobada. Con la cámara alejándose desde la cornamusa, como estaba, la bandera bajaba la mitad del camino fuera del cuadro y la cámara daba un tirón (`D:/nudos/escenas-g2/cornamusa-la-bandera-baja.png`). Dura lo mismo. Sus reels siguen con `bandera-medio`, que en vertical corta la bandera (`reels-la-bandera-cortada.png`): lo decide la gestora.
+El plano «soltar» se partió en dos: «soltar», en `cornamusa`, y «baja», en `asta-baja`, con un corte apenas la bandera empieza a bajar, como en la previa aprobada. Con la cámara alejándose desde la cornamusa, como estaba, la bandera bajaba la mitad del camino fuera del cuadro y la cámara daba un tirón (`D:/nudos/escenas-g2/cornamusa-la-bandera-baja.png`). Dura lo mismo. Sus reels también llevan `bandera-driza` (abajo).
+
+### Aprobado: el destorcedor de la bandera
+
+Gabriel, 24 dic: «Apruebo», a «¿Apruebas la escena del destorcedor de la bandera?». Ya en `planos.py`:
+
+| Toma | `mira` | `pos` | `alto` | `angosto` |
+| --- | --- | --- | --- | --- |
+| `aguja` | (−9.7, 0.8, 570.0) | (−54.3, 18.6, 568.5) | 1.3 | |
+| `aguja-cerca` | (−9.7, 0.8, 567.6) | (−45.7, 14.6, 569.0) | 1.3 | |
+| `bandera-aguja`, nueva, en lugar de `bandera` | (−59.7, 0.8, 516.6) | (−122, 236, 520) | 2.05 | (−69.5, 0.8, 516.6) |
+
+`bandera-driza` es la misma de la cornamusa. Los cortes: «sube» (2 s en `asta-medio`), «bandera», «aguja-en-el-viento», «nudo-entero» (2 s) y «lejos» (3 s). Dura lo mismo: 36 s con la voz estimada. La izada empieza en el corte: antes esperaba 0,4 s y se veía el nudo sin bandera, lejos del asta.
+
+**Los dos reels,** el del destorcedor y el de la cornamusa: «Sí, pásalos», a «¿Paso esos dos reels a las tomas con la bandera entera?» (Gabriel, 24 dic). Usan `bandera-driza`, y el final del destorcedor, `bandera-aguja`.
 
 ### Lo que falta
 
-- **Las tomas propuestas, que Gabriel no ha visto.** `planos.py` no cambió: están en `D:/nudos/escenas-g2/tomas-asta.json`, con su lámina de hoy y propuesta (`destorcedor-tomas-hoy-y-propuesta.png`) y las previas ya hechas con ellas (`destorcedor-propuesta-`, `h` y `v`):
-  - `aguja` y `aguja-cerca`, más altas y abiertas, con el nudo y el ojo del destorcedor enteros; la izada, que empieza 2 s en `asta-medio`, porque en `bandera-medio` la bandera todavía no entra.
-  - `bandera-driza` en lugar de `bandera-medio`, y en la última toma una propia, `bandera-aguja`, en lugar de `bandera` (que usa también el asta de dos palos): iguales en horizontal, y con la bandera entera en vertical.
 - **Las telas ya movidas hay que moverlas otra vez,** una sola vez y al final: `telas33/pieza.py` y `telas.py` cambiaron (la bandera sube y gira; la lona se suelta) y están en su propia huella. De 3 a 10 min cada una. La de la lona ya se probó con una escena casi igual a la final: 4 min, sin cruces y sin subpasos sin converger; empieza en la forma aprobada.
 - **El refuerzo pasa justo por el ojal:** el hueco mide 16 mm, y la cuerda con su refuerzo, 12 más 4. Las puntas del cordel van cortadas con `nudos/cortado.py`, igual al de `claude/pescador-curva`.
 
 ### Para no repetir
+
+- La previa sencilla no muestra lo que el video hace entre fases: ni las esperas de `planos.py` ni la cámara que se mueve de una toma a otra. `D:/nudos/escenas-g2/guiones/real.py` arma la tira con el horario y la cámara de verdad; con ella salieron la bandera que bajaba fuera del cuadro y el nudo sin bandera antes de izar.
 
 - La mano que desenvuelve la cornamusa (`cornamusa.desenvuelve`): la curva se resuelve de cero en cada cuadro. Con una curva que recordaba el cuadro anterior, la cuerda se quedaba enganchada en el cuerno.
 - La previa pintaba el cordel del refuerzo del color de la cuerda. En el lugar aprobado, la cuerda es clara (`real-claro`) y el cordel, oscuro (`real`): la escena ya lo llevaba así.

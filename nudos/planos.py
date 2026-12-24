@@ -333,10 +333,11 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "aguja-cerca"),), minimo=5.0, cola=0.4),
         # Los cortes de la previa que aprobó Gabriel (24 dic). La izada (3,6 s) empieza desde más lejos, porque desde
-        # «bandera-driza» la bandera todavía no se ve; se corta a los 2 s, y el viento sopla cuando termina de subir.
-        Plano("sube", (Voz("uso"),), (Motor("izar", 1.0, espera=0.4, sigue=True),), ((0.0, "asta-medio"),), minimo=2.4,
+        # «bandera-driza» la bandera todavía no se ve; se corta a los 2 s, y el viento sopla cuando termina de subir. La
+        # bandera aparece en el corte: si la izada esperara, se vería el nudo sin ella, donde se ató, lejos del asta.
+        Plano("sube", (Voz("uso"),), (Motor("izar", 1.0, espera=0.0, sigue=True),), ((0.0, "asta-medio"),), minimo=2.0,
               sigue=True, pide="viento"),
-        Plano("bandera", (), (Motor("viento", 1.0, espera=1.6, sigue=True),), ((0.0, "bandera-driza"),), minimo=2.3,
+        Plano("bandera", (), (Motor("viento", 1.0, espera=1.6, sigue=True),), ((0.0, "bandera-driza"),), minimo=2.7,
               pide="viento"),
         Plano("aguja-en-el-viento", (), (), ((0.0, "aguja-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
         Plano("nudo-entero", (), (), ((0.0, "aguja"),), minimo=2.0, pide="viento"),
