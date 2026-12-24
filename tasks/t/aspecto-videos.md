@@ -350,7 +350,7 @@ El primer cuadro de cada corrida tarda más (1,3 a 2 s) y no está en la tabla.
 
 ## La previa más corta: «En la práctica» (24 dic, rama `claude/previa-corta`, desde e684ed09)
 
-Gabriel: «Apruebo todo lo propuesto de Cómo ir más rápido». Va solo en la previa entera, y él la ve antes de que se cambie. **Propuesta, sin medir en la tarjeta.**
+Gabriel: «Apruebo todo lo propuesto de Cómo ir más rápido». Va solo en la previa entera, y él la ve antes de que se cambie. **Medida el 24 dic; espera a Gabriel.**
 
 - **El tiempo de hoy** (ballestrinque, 23 dic, 68 min): 1332 cuadros a 1,8 s en el horizontal (40 min) y 288 a 2,0 s en el reel (9 min).
 - **En qué se va: en las muestras.** La previa mide 960 × 540, pero va a 64 muestras; la leña en 4K, con 16 veces más píxeles y 24 muestras, tarda de 1,3 a 1,7 s por cuadro. En cada muestra Blender vuelve a pasar por todo el pasto, y eso no depende del tamaño.
@@ -362,7 +362,17 @@ Gabriel: «Apruebo todo lo propuesto de Cómo ir más rápido». Va solo en la p
 - **Descartado:** menos cuadros por segundo (cambia el movimiento que aprueba) y menos pasto (cambia lo que se revisa: las matas delante del nudo).
 - **Qué no cambia:** el 4K, el reel final, los tres pilotos y la huella del atado. Cambia la clave de los cuadros de «En la práctica» de las previas de los 33: una previa ya hecha los dibuja otra vez si se vuelve a correr.
 - **Pruebas:** `test_armado.py` y `test_suelo.py` sin Blender, 159 bien.
-- **La prueba en la tarjeta,** lista y ensayada sin Blender: `bash D:/nudos/aspecto-videos/trabajo/previa-corta/lanza.sh 13`. El fugitivo, 135 cuadros (4,5 s: «atar», «viento» y «aguanta»), hoy, A y B. Después, `lado.py` arma el lado a lado y mide el parpadeo.
+- **Medido en la tarjeta** (24 dic, 16:33 a 17:14): el fugitivo, 135 cuadros, 45 de cada toma. El lado a lado: `D:/nudos/aspecto-videos/trabajo/previa-corta/previa-corta-lado-a-lado.mp4`; recortes, en `cerca.png`.
+
+| | Por cuadro | Parpadeo del pasto: de cerca / viento / aguanta | Ballestrinque entero, calculado con esto |
+|---|---|---|---|
+| Hoy | 1,63 s | 1,79 / 1,47 / 1,84 | 68 min (medido) |
+| A | 0,59 s | 1,25 / 1,62 / 0,95 | unos 37 min |
+| B | 0,38 s | 1,57 / 2,42 / 1,19 | unos 31 min |
+
+- **El parpadeo:** cuánto se aparta cada cuadro del promedio del anterior y el siguiente, de 255, en un recuadro de pasto (`pasto.py`). No es la medida del límite de 1,7. En «viento» el pasto además se mece, igual en las tres.
+- **Cómo se ve:** la cuerda y los cruces, iguales. Con la A y la B el fondo desenfocado sale más liso, sin el grano de hoy.
+- **Memoria:** las tres, 9,0 a 9,1 GB de pico; en la tarjeta, lo menos libre, 1,1 GB hoy, 0,7 la A y 0,8 la B. La vigía cortó dos intentos (2,8 y 3,0 GB libres) porque otros programas crecieron a la vez: `previa_main.sh` empieza con 10 GB libres y corta con 3, y así puede cortarse.
 
 ## El asa de la taza en el video del amarre cuadrado (23 dic; Gabriel: «Rehacer el tramo»)
 
