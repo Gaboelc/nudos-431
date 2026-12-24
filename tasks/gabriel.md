@@ -31,6 +31,7 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 - **Lanzar la fila de los 4K, cuando se acueste** (Gabriel, 24 dic, 01:14: «Cuando me acueste»): amarre cuadrado, ballestrinque y as de guía, unas 5 h 30. `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. Los tres, revisados y listos (24 dic, 05:17), con el arreglo del corte del as de guía. Pide 14 GB libres y espera sola si no alcanzan; no hace falta avisar.
 - **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`): ya pide la tapa transparente y la de atrás. Nada del libro lo frena.
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
+- **Borrar `D:/nudos/escenas-g4/tmp-lugares`** (15 GB): archivos temporales que dejó una comparación del grupo 4, y no sirven para nada más. Se puede desde ya.
 - **Los videos en 4K, nudo por nudo** (23 dic: «Necesito empezar a sacar los 4K lo antes posible»): **los finales los corre él, con un comando**; las pruebas, las sesiones. Primero el pedazo del as de guía con el prusik corregido (la sesión del prusik prueba el comando); después, cada nudo en cuanto apruebe su previa entera, con `D:/nudos/render-4k-nudo.ps1`, que se está escribiendo.
 
 Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
