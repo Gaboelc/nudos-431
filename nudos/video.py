@@ -91,9 +91,12 @@ ENCUADRE_MARGEN = 3.0      # d
 # y su comienzo quedaba a la vista en medio de la mesa (el ocho doble 4, 9 s del video y 6 del reel; la gestora, 23 dic). Es
 # solo del dibujo de la mesa del estudio: el atado, el sonido, la mesa y las tarjetas quedan igual (`montaje._firme_que_sigue`).
 # En el tensor no se puede: el chicote se ató pasando por donde iría el firme, y del paso 2 al 6 se meterían uno en otro.
-FIRME_SIGUE = {"ocho-doble", "silla-de-bombero", "as-de-guia-espanol", "mariposa-alpina"}
+FIRME_SIGUE = {"ocho-doble", "silla-de-bombero", "as-de-guia-espanol", "mariposa-alpina", "nudo-aguja", "vuelta-de-braza",
+               "media-llave-y-dos-cotes", "vuelta-de-cornamusa"}
 FIRME_PASA = 6.0           # d que sigue más allá de donde llegó la cuerda: la mesa tiene 10 (`aspecto._escenario`)
+FIRME_PASA_MAS = {"nudo-aguja": 8.0}          # con 6, en el paso 3 el comienzo rozaba el borde del cuadro
 FIRME_EMPALME = 3.0        # d desde el nodo 0: dan hacia dónde sigue, y en ellos baja hasta quedar apoyado en la mesa
+FIRME_BAJA = 4.0           # d, el radio con que baja el que sale alto: en la vuelta de braza, a 6 d, sobre el tronco
 # Cuánto se acerca la toma al empezar y al terminar el paso, cuando entera (1) no se puede; 0 es la de antes. En la silla 7 y el
 # tensor 5 y 6, más cerca, la punta se salía mientras se mueve (y en la silla, la tarjeta tapaba el firme todo el paso); la
 # mariposa crecía de golpe al apretarla. Con el formato, solo en ese.
@@ -1235,8 +1238,9 @@ def _firme_que_se_agrega(X, h: float, lejos) -> np.ndarray:
     C = (1 - u) ** 2 * p + 2 * (1 - u) * u * q + u ** 2 * e
     s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
     a = np.arange(int(s[-1] / h), 0, -1) * h
-    t = np.clip(a / FIRME_EMPALME, 0, 1)
-    sube = (X[m, 2] - X[m + 1, 2]) / h * FIRME_EMPALME
+    baja = max(FIRME_EMPALME, min(math.sqrt(6 * FIRME_BAJA * max(X[m, 2] - 1.5, 0.0)), 0.8 * float(s[-1])))
+    t = np.clip(a / baja, 0, 1)
+    sube = (X[m, 2] - X[m + 1, 2]) / h * baja
     z = X[m, 2] * (2 * t ** 3 - 3 * t ** 2 + 1) + sube * (t ** 3 - 2 * t ** 2 + t) + 0.5 * (3 * t ** 2 - 2 * t ** 3)
     return np.c_[np.interp(a, s, C[:, 0]), np.interp(a, s, C[:, 1]), np.maximum(z, 0.5)]
 
