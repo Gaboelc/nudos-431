@@ -9,11 +9,27 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
 | Escena | Módulo (`nudos/escenas33/`) | Pruebas | Previa (`D:/nudos/escenas-33/g1/`) | Qué falta decidir |
 |---|---|---|---|---|
 | `cumbrera-tensa` | `cumbrera.py` | `test_escenas33_comedor.py` | `cumbrera-tensa-h/-v.mp4` | Tres tomas (`tomas-tensor.json`), y si al final se ven los dos cotes de la ficha |
-| `viento-roto` | `roto.py` | `test_escenas33_roto.py` | `viento-roto-h/-v.mp4` | Nada: aprobada con sus dos tomas (`tomas-roto.json`), que faltan en `planos.py` |
-| `cuerda-del-toldo` | `escota.py` | `test_escenas33_escota.py` | `cuerda-del-toldo-h/-v.mp4` | La toma vertical `esquina-c` (`tomas-escota.json`) |
-| `esquina-en-la-cumbrera` | `esquina.py` | `test_escenas33_esquina.py` | `esquina-en-la-cumbrera-h/-v.mp4` | Las tomas verticales `prusik` y `toldo-a` (`tomas-esquina.json`) |
+| `viento-roto` | `roto.py` | `test_escenas33_roto.py` | `viento-roto-h/-v.mp4` | Nada: aprobada con sus dos tomas (Gabriel, 23 dic) |
+| `cuerda-del-toldo` | `escota.py` | `test_escenas33_escota.py` | `cuerda-del-toldo-h/-v.mp4` | Nada: aprobada con su toma vertical (Gabriel, 24 dic) |
+| `esquina-en-la-cumbrera` | `esquina.py` | `test_escenas33_esquina.py` | `esquina-en-la-cumbrera-h/-v.mp4` | Nada: aprobada con sus dos tomas verticales (Gabriel, 24 dic) |
 
-Las tomas propuestas solo están en las previas (`--tomas`). `planos.py` no se tocó.
+## Las tomas aprobadas, para pasar a `planos.TOMAS`
+
+`planos.py` no se tocó en esta rama: las previas las llevan con `--tomas`. Cada línea reemplaza a la de su nombre.
+
+```python
+    # "tienda" (Gabriel, 23 dic)
+        "pescador": {"mira": (-1.0, -195.0, 15.0), "pos": (-52.0, -217.0, 33.0), "angosto": (-1.0, -192.5, 15.5), "alto": 1.9},
+        "pescador-cerca": {"mira": (-1.0, -196.5, 14.5), "pos": (-33.0, -205.5, 24.5), "angosto": (-1.0, -195.5, 14.5), "alto": 2.6},
+    # "comedor" (Gabriel, 24 dic): solo cambia el vertical
+        "esquina-c": {"mira": (30.0, 300.0, 120.0), "pos": (-160.0, 420.0, 170.0), "angosto": (22.0, 297.0, 121.0), "alto": 2.5},
+        "prusik": {"mira": (-276.0, 0.0, 237.0), "pos": (-306.8, 58.1, 260.9), "angosto": (-278.0, 0.0, 237.0), "alto": 1.55},
+        "toldo-a": {"mira": (-80.0, 20.0, 170.0), "pos": (-360.0, 520.0, 215.0), "angosto": (-190.0, 20.0, 180.0), "alto": 1.6},
+```
+
+`toldo-a` la usan también el pescador doble y el refuerzo de cabo. Las tres del tensor (`tomas-tensor.json`: `tensor-b`, `tensor-b-cerca` y `cumbrera-b`) esperan a Gabriel.
+
+**La tela de la tienda:** esta rama agrega `viento-roto` a `telas33/pieza.TELAS`. La huella de cada tela incluye ese archivo, así que al integrarla vencen las tres guardadas (el asta, la anilla y la estaca), aunque su movimiento sea el mismo. Se mueven una sola vez, al final, cuando estén agregadas todas. `cuerda-del-toldo` no toca las telas.
 
 ## Falta para dibujarlas con luz
 
