@@ -49,7 +49,9 @@ CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
             # En el comedor, la cumbrera sigue en el as de guía del árbol A.
             "cumbrera-tensa": (("X", -1), ("nudo-a", -1)),
             "viento-roto": (("linea", 0), ("X", -1), ("otra", 0), ("otra", -1)),
-            "cuerda-del-toldo": (("X", 0), ("X", -1), ("gruesa", -1), ("nudo-a", -1))}
+            "cuerda-del-toldo": (("X", 0), ("X", -1), ("gruesa", -1), ("nudo-a", -1)),
+            # Del cordino del prusik, las dos puntas de su pescador doble: lo demás es un anillo.
+            "esquina-en-la-cumbrera": (("X", -1), *((b, -1) for b in ("barril-1", "barril-2", "barril-b1", "barril-b2")))}
 
 
 def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
