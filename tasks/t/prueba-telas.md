@@ -245,7 +245,8 @@ Encargo de la gestora: buscar en las demás escenas lo que cambia de golpe dentr
 - **La causa más común:** la fase siguiente no empieza donde terminó la anterior y su plano espera. Arreglo: `espera=0.0`. Ensayado sin tocar las otras ramas: balde, ojal («al-poste»), leña («subir»), puño, prusik, argollas y pescador doble. El grupo 3 ya había arreglado los tres suyos.
 - **En la escena misma,** sin ensayar: el firme de la leña que cambia de lado de la rama, la bandera y la driza del asta, la olla del trípode y la cuerda del ojal.
 - **Solo en los reels:** la ropa del tendedero, el farol y la taza de las argollas y la olla grande de la mesa nacen dentro del cuadro.
-- **Los tres de la fila de los 4K:** en el ballestrinque aparece hecha la cola de la estaca 3, y en el as de guía, las dos cuerdas de los lados del toldo. En el amarre cuadrado, solo juntas de lejos, que casi no se notan. Espera la respuesta de Gabriel.
+- **Los tres de la fila de los 4K:** en el ballestrinque aparece hecha la cola de la estaca 3, y en el as de guía, las dos cuerdas de los lados del toldo. En el amarre cuadrado, solo juntas de lejos, que casi no se notan. El del ballestrinque se queda (Gabriel: «Déjalo así»).
+- **El corte del as de guía,** en `claude/as-de-guia-corte` (sale de `main`; solo `planos.py` y su prueba), espera a Gabriel: al tensar el toldo, corte a la toma de «lona». Cambian 126 cuadros del 4K, del 9341 al 9466; las voces y lo que dura, no. La previa y la comparación con el 4K: `D:/nudos/escenas-g2/corte-asg/`. El 4K de ese nudo se arma con `D:/nudos/prusik/4k-cumbrera`, no con `main`: hay que agregarle ese trozo.
 
 Cada lista está mandada a su sesión. Las láminas, con el antes y el después: `D:/nudos/escenas-g2/saltos/laminas/`.
 
