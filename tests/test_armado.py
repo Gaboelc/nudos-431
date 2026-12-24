@@ -1730,6 +1730,12 @@ def test_el_fondo_no_cuenta_la_camara_del_final_que_se_mueve(monkeypatch):
     # Contándola, sí cambiaba; y el fondo sigue encerrando las demás cámaras de la escena.
     assert A.info_escena(modelo, montaje(sigue, "quieto"), "campamento", [])["fondo"]["radio"] > a["fondo"]["radio"]
     assert A.info_escena(modelo, montaje(sigue, "final", otra=cam(300.0)), "campamento", [])["fondo"]["radio"] > a["fondo"]["radio"]
+    # El refuerzo de cabo se abre desde otro lado (Gabriel, 23 dic) y el sol se queda donde lo ponía la primera cámara de antes.
+    otra = montaje([cam(109.0, 40.0)] * 30, "quieto")
+    otra.cuadros[0].camara = {**cam(90.0), "pos": np.array([40.0, -83.0, 54.0])}
+    assert A.info_escena(modelo, otra, "campamento", [])["base"] != a["base"]
+    otra.sol_de = cam(90.0)
+    assert A.info_escena(modelo, otra, "campamento", [])["base"] == a["base"]
 
 
 def test_el_motor_no_cambia_de_huella():

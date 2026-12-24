@@ -136,7 +136,7 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     cuadros = [c for c in mo.cuadros if c.escena == escena]
     if not cuadros:
         return {}
-    c0 = cuadros[0].camara
+    c0 = (escena == "campamento" and getattr(mo, "sol_de", None)) or cuadros[0].camara
     d = np.asarray(c0["pos"], float) - np.asarray(c0["target"], float)
     az = float(math.atan2(d[0], -d[1]))
     lote = lote_video(escena, az)
