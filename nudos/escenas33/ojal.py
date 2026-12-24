@@ -33,6 +33,7 @@ VEL = 10.0              # d/s: lo que corre la cuerda por el ojal
 DOBLA = 1.0             # d: el radio con que la cuerda se dobla para pasar por el ojal
 ENCIMA = 0.5            # d: el eje de la cuerda sobre la lona (la mesa de la ficha)
 SOBRE_EL_ARO = 0.35     # d: lo que sube la cuerda al pasar sobre el aro del ojal, y el nudo trabado, apoyado en él
+TENSANDO = 20           # cuadros: en los que la cuerda de abajo, floja, pasa a la forma con que el toldo empieza a jalarla
 SUBE_EN = 4.0           # d: el firme sube al aro en esto, antes de entrar al ojal
 ANTES = 0.4             # d: X empieza esto antes de donde el firme entra en el nudo
 TOCA = 1.15             # d: dos tramos de la cuerda a menos de esto, de eje a eje, se tocan
@@ -291,6 +292,14 @@ def _abajo_flojo(c, n, u, ancla, llega, largo: float, alza: float) -> np.ndarray
     return con(0.5 * (a + b))
 
 
+def _entre(A, B, g: float, n: int = 400) -> np.ndarray:
+    """La cuerda que va de A a B, con g de 0 a 1, en n puntos."""
+    def pareja(Q):
+        s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))])
+        return np.column_stack([np.interp(np.linspace(0.0, s[-1], n), s, Q[:, j]) for j in range(3)])
+    return (1 - g) * pareja(np.asarray(A, float)) + g * pareja(np.asarray(B, float))
+
+
 def _sube_al_aro(encima, n) -> np.ndarray:
     """El firme sobre la lona, que sube a lo largo de n en sus últimos `SUBE_EN` d para pasar sobre el aro."""
     d = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(encima, axis=0), axis=1))])
@@ -371,6 +380,9 @@ def armar(Xs: list, fases: dict, fallas: list, toldo_de, h: float, aviso=print) 
         else:
             largo = (tensa if tensa is not None else 1.02 * float(np.linalg.norm(T.ancla - arco[-1]))) + (pasa.corre - s)
             abajo = _abajo_flojo(c, n, u, T.ancla, llega if llega is not None else -n, largo, alza)
+            if k_tensa is not None and f > k_tensa - TENSANDO:      # se acomoda hasta la forma con que empieza a jalar
+                abajo = _entre(abajo, _abajo_tenso(c, n, u, T.abajo[k_tensa], alza, h),
+                               float(P.suave((f - k_tensa + TENSANDO) / TENSANDO)))
         partes.append((llega_al_ojal, abajo, pasa.corre - s))
     # Mientras la mano jala, de ella cuelga lo que va a llevar el nudo del poste, menos lo que todavía no llegó.
     if T.ata:

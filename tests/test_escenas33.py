@@ -761,6 +761,14 @@ def test_el_firme_pasa_por_el_ojal_y_baja_al_poste(simple):
         assert np.linalg.norm(Q[-1][:2] - [0.0, -430.0]) < 6.0    # termina dando la vuelta al poste
 
 
+def test_la_cuerda_de_abajo_se_tensa_sin_cambiar_de_golpe(simple):
+    """Pasaba de floja a tensa en un solo cuadro, 23 d (24 dic)."""
+    from scipy.spatial import cKDTree
+    Q = [q[np.isfinite(q).all(axis=1)] for q in simple.cuerdas["firme"]["pos"]]
+    salta = [max(cKDTree(a).query(b)[0].max(), cKDTree(b).query(a)[0].max()) for a, b in zip(Q, Q[1:])]
+    assert max(salta) < 3.0, int(np.argmax(salta))
+
+
 def test_el_nudo_trabado_va_con_el_ojal(simple):
     f0, f1 = simple.fases["viento"][0], len(simple.X) - 1
     c0, c1 = np.array(simple.datos["ojal"]["c"][f0]), np.array(simple.datos["ojal"]["c"][f1])
@@ -1431,6 +1439,18 @@ def test_la_olla_baja_al_final_y_se_llena(tripode):
     assert e.datos["agua"][b] == 0.0 and e.datos["agua"][-1] == pytest.approx(1.0)
 
 
+def test_la_olla_del_tripode_aparece_fuera_del_cuadro():
+    """Con 150 d aparecía de golpe arriba del trípode (24 dic)."""
+    from nudos import lugares as L, montaje as MO, planos as PL
+    l = L.lugar("fogon")
+    cam = PL.tomas(l, None, 16 / 9)["tripode"]          # en los reels ya está colgada
+    for nombre in ETr.COLGADO:
+        d = l.objeto(nombre).datos
+        Q = np.vstack([np.asarray(d[c], float).reshape(-1, 3) for c in ("eslabones", "puntos", "en") if c in d])
+        for q in Q[::20] + [0.0, 0.0, ETr.CUELGA_SUBE]:
+            assert MO._proyectar(cam, q, (1920, 1080))[1] < 0, nombre
+
+
 def test_la_cuerda_acostada_no_pasa_bajo_la_tierra():
     X = np.column_stack([np.linspace(0.0, 10.0, 101), np.zeros(101), np.linspace(-2.0, 6.0, 101)])
     Y = ETr.al_suelo(X, 1.0)
@@ -1473,6 +1493,18 @@ def test_el_cruce_no_se_mueve_y_es_la_copia_del_lugar(diagonal):
     copia = X @ M[:3, :3].T + M[:3, 3]
     a, b = e.fases["ollas"]
     assert all(np.allclose(e.X[f], copia) for f in range(a, b + 1))
+
+
+def test_las_ollas_del_diagonal_aparecen_fuera_del_cuadro(diagonal):
+    """Con 150 d, el fondo de la olla grande aparecía de golpe en el borde del reel (24 dic)."""
+    from nudos import montaje as MO, planos as PL
+    _, _, _, cosas, l = diagonal
+    cam = PL.tomas(l, None, 9 / 16, (0.05, 0.22, 0.95, 0.62))["mesa-lejos"]
+    for nombre in cosas:
+        d = l.objeto(nombre).datos
+        for a in np.linspace(0.0, 2 * np.pi, 24):
+            q = np.asarray(d["en"], float) + [d["r"] * np.cos(a), d["r"] * np.sin(a), EDi.OLLAS_ARRIBA]
+            assert MO._proyectar(cam, q, (1080, 1920))[1] < 0, nombre
 
 
 def test_las_ollas_bajan_una_tras_otra_sin_atravesarse(diagonal):
@@ -1816,7 +1848,8 @@ def test_el_asta_tiene_las_fases_que_piden_sus_planos(redondo):
     e, _ = redondo
     orden = [f"paso {k}" for k in range(1, 8)] + ["el otro amarre", "parar el asta", "izar", "viento"]
     assert list(e.fases) == orden
-    assert all(e.fases[a][1] == e.fases[b][0] for a, b in zip(orden, orden[1:]))
+    # «izar» empieza un cuadro después: con el último de «parar el asta», la bandera aparecía antes del corte (24 dic).
+    assert all(e.fases[b][0] - e.fases[a][1] == (b == "izar") for a, b in zip(orden, orden[1:]))
     assert e.fases["viento"][1] == len(e.X) - 1
     for nombre, c in e.cuerdas.items():
         assert int(c["desde"]) + len(c["pos"]) == len(e.X), nombre
@@ -2611,6 +2644,35 @@ def test_el_firme_del_balde_llega_al_asa_y_el_balde_cuelga_arrimado_al_poste():
         assert u.min() > 0.05 and u.max() < 0.95, (asp, u.min(axis=0), u.max(axis=0))
 
 
+def _radio(Q) -> float:
+    """El radio más cerrado con que dobla Q, medido en 1 d de cuerda."""
+    Q = P.remuestrear(np.asarray(Q, float), 0.5)
+    t = np.diff(Q, axis=0) / np.linalg.norm(np.diff(Q, axis=0), axis=1)[:, None]
+    return 1.0 / max(np.arccos(np.clip((t[2:] * t[:-2]).sum(axis=1), -1.0, 1.0)).max(), 1e-9)
+
+
+@pytest.mark.parametrize("sale", ([1.0, 0.0, 0.0], [0.8, 0.3, 0.5], [0.3, 0.2, -0.9]))
+def test_la_punta_del_asa_cae_en_curva(sale):
+    """Gabriel (24 dic): «Sí, en curva». Seguía derecha y doblaba 90° de una vez, y se veía falsa."""
+    from nudos.escenas33 import balde as EB
+    t = np.asarray(sale) / np.linalg.norm(sale)
+    Q = EB.caida([1.0, 2.0, 60.0], t)
+    d = np.diff(Q, axis=0) / np.linalg.norm(np.diff(Q, axis=0), axis=1)[:, None]
+    assert np.allclose(Q[0], [1.0, 2.0, 60.0]) and P.largo(Q) == pytest.approx(EB.CUELGA, abs=0.3)
+    assert d[0] @ t > 0.99 and d[-1][2] < -0.99            # sale como el nudo la deja y termina a plomo
+    assert np.all(np.diff(d[:, 2]) <= 1e-9) and _radio(Q) > 3.0
+
+
+def test_en_el_asa_la_punta_sale_del_nudo_y_no_toca_el_resto():
+    from nudos.escenas33 import balde as EB
+    Y = EB._llave()
+    j = EB._sale(Y)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]
+    antes = Y[s < s[j] - 4.0]
+    assert 0 < j < len(Y) - 1 and np.linalg.norm(antes - Y[j], axis=1).min() < 1.7          # justo donde deja el nudo
+    assert all(np.linalg.norm(antes - q, axis=1).min() >= 1.6 for q in Y[j + 1:])
+
+
 def test_la_liberacion_cabe_entera_en_los_dos_formatos_mientras_se_ata_y_se_aprieta():
     """El seno se salía por abajo y, en el vertical, medio nudo por la derecha. Lo más a la izquierda, a la derecha, arriba y
     abajo que llega el nudo en la escena, medido el 22 dic; al soltarlo, la punta, que en el vertical se salía por la derecha;
@@ -3141,8 +3203,8 @@ def test_que_escenas_de_los_33_entran_al_video():
     from nudos import escenas33 as E33
     from nudos.spec import cargar
     assert E33.EN_EL_VIDEO == {"atado-de-lena", "balde-en-el-poste", "driza-en-la-roldana", "linterna-en-la-entrada",
-                               "ojal-del-toldo", "perimetro-de-estacas", "tendedero-largo", "viento-a-la-anilla",
-                               "viento-al-arbol"}
+                               "ojal-del-toldo", "perimetro-de-estacas", "rama-alta", "tendedero-largo",
+                               "viento-a-la-anilla", "viento-al-arbol"}
     assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"ballestrinque",
                                                                                               "ballestrinque-doble",
                                                                                               "margarita",
@@ -3150,6 +3212,7 @@ def test_que_escenas_de_los_33_entran_al_video():
                                                                                               "nudo-de-liberacion-rapida",
                                                                                               "ocho",
                                                                                               "presilla-de-alondra",
+                                                                                              "puno-de-mono",
                                                                                               "simple",
                                                                                               "vuelta-de-braza"}
 
@@ -3268,6 +3331,20 @@ def test_el_nudo_de_la_lena_va_en_el_medio_y_el_firme_sube_desde_el_por_la_rama(
     f = f[np.isfinite(f[:, 0])]
     assert abs((f[-1] - c) @ w) > largo / 2 + 30.0 and f[-1, 2] == pytest.approx(0.5) and f[:, 2].min() > 0.4
     assert np.allclose(e.movimientos["atado"][:k], np.eye(4)) and e.movimientos["atado"][k + 7][2, 3] == pytest.approx(36.0)
+
+
+@pytest.mark.parametrize("corre", (-6.0, 6.0))
+def test_el_firme_baja_del_mismo_lado_de_la_rama_aunque_la_lena_se_meza(corre):
+    """La leña se mece y pasa por debajo de la rama: el firme saltaba de un lado al otro en un cuadro (24 dic)."""
+    from nudos.escenas33 import braza as EB
+    _, _, rama = _lena()
+    C, _, u = L.en_la_rama(rama, L.CUELGA["braza"])
+    h = np.cross([0.0, 0.0, 1.0], u) / np.linalg.norm(np.cross([0.0, 0.0, 1.0], u))
+    mano = C * [1.0, 1.0, 0.0] + [0.0, 0.0, 40.0]
+    F = [EB.a_la_rama(mano + x * h, np.array([0.0, 0.0, 1.0]), rama, L.CUELGA["braza"], 1500, lado=-corre * h)
+         for x in (-1.0, -0.1, 0.1, 1.0)]
+    assert all((f[-1] - C) @ h * corre < 0 for f in F)          # baja del lado contrario al primer cuadro
+    assert max(np.linalg.norm(b - a, axis=1).max() for a, b in zip(F, F[1:])) < 4.0
 
 
 def test_la_vuelta_de_la_lena_se_deshace_como_se_hizo_al_reves():

@@ -531,16 +531,17 @@ def armar(Xs, visible, fases, fallas, lugar: dict, arriba: list, Xt: list, driza
 
     # Al final, la punta suelta pasa de un cuadro al otro a la cornamusa: queda bajo el cuadro de la toma.
     quieta = redonda(driza.quieta)
-    pos = [redonda(driza.libre(b)) for b in s_iza[:-1]] + [quieta]
+    # «izar» empieza un cuadro después de «parar el asta»: así la driza y la bandera aparecen con el corte, y no antes.
+    pos = [redonda(driza.libre(b)) for b in s_iza[1:-1]] + [quieta]
     pos += [_aplicar(T[f], quieta) for f in range(fin_izar + 1, F)]
-    cuerdas["driza"] = {"desde": fin_parar, "pos": pos}
+    cuerdas["driza"] = {"desde": fin_parar + 1, "pos": pos}
 
     movimientos = {nombre: np.array(T) for nombre in DEL_ASTA}
     eje = np.asarray(lugar["bandera"]["arriba"], float)
     for nombre in SE_IZAN:
         M = np.repeat(np.eye(4)[None], F, axis=0)
-        M[:fin_parar, 2, 3] = LEJOS
-        M[fin_parar:fin_izar + 1, 2, 3] = -s_iza
+        M[:fin_parar + 1, 2, 3] = LEJOS
+        M[fin_parar + 1:fin_izar + 1, 2, 3] = -s_iza[1:]
         for f in range(1, n_v + 1):
             G = np.eye(4)
             if nombre in GIRAN:
@@ -553,7 +554,7 @@ def armar(Xs, visible, fases, fallas, lugar: dict, arriba: list, Xt: list, driza
     fases_out["paso 7"] = (fases["paso 7"][0], fases["apretar"][1])
     fases_out["el otro amarre"] = (n_atado - 1, n_atado - 1 + n_otro)
     fases_out["parar el asta"] = (n_atado - 1 + n_otro, fin_parar)
-    fases_out["izar"] = (fin_parar, fin_izar)
+    fases_out["izar"] = (fin_parar + 1, fin_izar)
     fases_out["viento"] = (fin_izar, F - 1)
 
     centros = [_aplicar(M, np.array([[0.0, 0.0, zc]]))[0] for M in (M1, M2)]
