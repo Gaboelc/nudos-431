@@ -3258,8 +3258,8 @@ def test_que_escenas_de_los_33_entran_al_video():
     from nudos import RAIZ
     from nudos import escenas33 as E33
     from nudos.spec import cargar
-    assert E33.EN_EL_VIDEO == {"anillo-de-panoleta", "asta-de-dos-palos", "atado-de-lena", "balde-en-el-poste",
-                               "cuerda-en-el-gancho", "diagonales-de-la-mesa", "driza-en-la-roldana",
+    assert E33.EN_EL_VIDEO == {"anillo-de-panoleta", "asta-de-dos-palos", "atado-de-lena", "balde-del-arroyo",
+                               "balde-en-el-poste", "cuerda-en-el-gancho", "diagonales-de-la-mesa", "driza-en-la-roldana",
                                "linterna-en-la-entrada", "ojal-del-toldo", "perimetro-de-estacas", "rama-alta",
                                "saco-de-arroz", "tendedero-largo", "tripode-del-fogon", "tronco-entre-varios",
                                "tronco-levantado", "viento-a-la-anilla", "viento-al-arbol"}
@@ -3272,7 +3272,9 @@ def test_que_escenas_de_los_33_entran_al_video():
                                                                                               "ballestrinque",
                                                                                               "ballestrinque-doble",
                                                                                               "cabeza-de-turco",
-                                                                                              "constrictor", "margarita",
+                                                                                              "constrictor",
+                                                                                              "eslinga-de-barril",
+                                                                                              "margarita",
                                                                                               "media-llave-y-dos-cotes",
                                                                                               "nudo-de-liberacion-rapida",
                                                                                               "ocho",
