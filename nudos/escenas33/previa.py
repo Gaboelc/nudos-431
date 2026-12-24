@@ -129,7 +129,8 @@ LINEAS["tronco-disparejo"] = {
 }
 LINEAS["tronco-entre-varios"] = {
     "lugar": "lena",
-    "fases": [(("paso 1", "paso 5"), 4.0, "arnes"), ("apretar", 1.0, "arnes-cerca"), ("arrastrar", 1.0, "arneses-tiran")],
+    "fases": [(("paso 1", "paso 4"), 4.0, "arnes"), ("paso 5", 2.0, "arnes"), ("apretar", 1.0, "arnes-cerca"),
+              ("arrastrar", 1.0, "arneses-tiran")],
     "final": ["arnes-cerca", "lena-sur"],
 }
 LINEAS["tronco-levantado"] = {
