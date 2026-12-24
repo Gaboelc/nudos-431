@@ -69,6 +69,12 @@ def test_cada_cuerda_lleva_su_grosor(tmp_path):
     assert r["comun"] == pytest.approx(0.5, abs=0.03)
 
 
+def test_el_grosor_de_la_cuerda_del_nudo_va_con_cualquiera_de_sus_dos_nombres(tmp_path):
+    """El grupo 2 la llama «X», como en la pieza, y el grupo 1, «cuerda», como en `piezas`."""
+    r = [_radio(D.cuadros_de(_escena({"grosores": {n: 1.5}}), 0, tmp_path, "real", {})[0]["malla"]) for n in ("X", "cuerda")]
+    assert r[0] == r[1] == pytest.approx(0.75, abs=0.04)
+
+
 # --------------------------------------------------------------------------
 # El toldo que se mueve
 # --------------------------------------------------------------------------

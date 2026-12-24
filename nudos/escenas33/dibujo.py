@@ -130,12 +130,12 @@ def chicotes(e, k: int, cuales) -> list[np.ndarray]:
 def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict, cuales=(), toldo: "Toldo | None" = None) -> list[dict]:
     """Las mallas de las cuerdas de la escena `e` en su cuadro k, en `carpeta`. Una cuerda que no cambió desde el
     cuadro de antes usa la misma malla (`hechas`). `cuales`: los chicotes que llevan cinta (`CHICOTES`). El grosor de cada
-    una (en d; la del nudo es «cuerda») sale de `datos["grosores"]`: la que no está ahí, de 1. `toldo`: las que van con el toldo que
+    una (en d; la del nudo es «cuerda» o «X») sale de `datos["grosores"]`: la que no está ahí, de 1. `toldo`: las que van con el toldo que
     se mueve las dibuja él."""
     out = []
     puntas = chicotes(e, k, cuales)
     estilos = e.datos.get("estilos", {})        # el de cada cuerda, si no es el de la escena
-    grosores = e.datos.get("grosores", {})
+    grosores = {"cuerda" if n == "X" else n: g for n, g in e.datos.get("grosores", {}).items()}
     for nombre, P, antes in e.piezas(k):
         if len(P) < 2 or (toldo is not None and toldo.lleva(nombre, P)):
             continue
