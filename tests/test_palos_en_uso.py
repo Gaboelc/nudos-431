@@ -137,8 +137,8 @@ def test_la_falla_del_redondo_tiene_que_verse(redondo, monkeypatch):
 
 
 @pytest.mark.parametrize("cual, usa, falla", [("redondo", "tirar_a_lo_largo", "falla_del_redondo"), ("tripode", "abrir_las_patas", "falla_del_tripode")])
-def test_en_el_uso_la_cuerda_conserva_su_forma(cual, usa, falla, redondo, tripode, monkeypatch):
-    """El flojo y el bien hecho, con la misma regla; y después, los demás nudos con la de siempre, aunque el uso falle."""
+def test_en_el_uso_el_bien_hecho_conserva_su_forma(cual, usa, falla, redondo, tripode, monkeypatch):
+    """Solo el bien hecho; el flojo y, después, los demás nudos van con la regla de siempre, aunque el uso falle."""
     from nudos.fisica import atar, cuerpos
     a, regla = {"redondo": redondo, "tripode": tripode}[cual].anfitrion, []
 
@@ -147,7 +147,7 @@ def test_en_el_uso_la_cuerda_conserva_su_forma(cual, usa, falla, redondo, tripod
         return Usado([X], [[]], None, {}, [], {"corre_max": 0.0, "resbala_max": 0.0, "sigue": 0.0}, [], {"palo-2": np.eye(4)[None]})
     monkeypatch.setattr(P, usa, uso)
     getattr(P, falla)(_lejos(), _lejos(), a)
-    assert regla == [(F.TENSION_AMARRE, np.inf), (0.0, np.inf)] and cuerpos.ENDEREZAR == atar.ENDEREZAR
+    assert regla == [(F.TENSION_AMARRE, np.inf), (0.0, atar.ENDEREZAR)] and cuerpos.ENDEREZAR == atar.ENDEREZAR
     monkeypatch.setattr(P, usa, lambda *a, **k: 1 / 0)
     with pytest.raises(ZeroDivisionError):
         getattr(P, falla)(_lejos(), _lejos(), a)
