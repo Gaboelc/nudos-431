@@ -1140,9 +1140,10 @@ TOMAS = {
         # (Gabriel, 24 dic).
         "farol": {"mira": (0.0, 0.0, 148.0), "pos": (92.0, 60.0, 160.0), "alto": 1.3},
         "farol-cerca": {"mira": (0.0, 0.0, 159.0), "pos": (35.0, 47.5, 165.25), "alto": 1.3},
-        "mesa-farol": {"mira": (0.0, 0.0, 115.0), "pos": (190.0, 150.0, 150.0), "alto": 1.5},
-        # En el vertical, desde el otro lado del árbol C, que tapaba la mesa (Gabriel, 24 dic).
-        "comedor-mesa": {"mira": (0.0, 0.0, 120.0), "pos": (120.0, 430.0, 190.0), "alto": 1.6, "lado": (0.608, 0.778, 0.156)},
+        # «mesa-farol» y «comedor-mesa», desde el lado del árbol B y más abajo: desde el del árbol C, la lona tapaba el nudo al
+        # colgar el farol, y el nudo y el farol de lejos (24 dic; propuesta, falta que Gabriel la vea).
+        "mesa-farol": {"mira": (0.0, 0.0, 122.0), "pos": (226.0, 82.0, 130.0), "alto": 1.5},
+        "comedor-mesa": {"mira": (0.0, 0.0, 122.0), "pos": (437.0, 125.0, 132.0), "alto": 1.6, "lado": (0.94, 0.342, 0.03)},
         # El nudo simple en el ojal de la esquina del poste. Desde arriba (Gabriel, 21 dic: de canto no se leían el lazo
         # ni los cruces), con el firme hacia arriba a la izquierda, casi como en la ficha.
         "ojal": {"mira": (3.0, -228.0, 138.0), "pos": (24.0, -210.5, 202.4), "alto": 1.3,
@@ -1428,11 +1429,13 @@ TOMAS = {
         "espanol": {"mira": (130.6, 150.3, 22.0), "pos": (60.0, 175.0, 55.0), "alto": 1.3},
         # El nudo colgado de sus firmes queda más alto que acostado en el tronco (Gabriel, 23 dic).
         "espanol-cerca": {"mira": (130.6, 150.3, 28.5), "pos": (85.0, 165.0, 46.5), "alto": 1.3},
-        # En el horizontal, la mira más abajo: el tronco se ve entero mientras sube (Gabriel, 24 dic: «Sí, bájala»).
-        "tronco-sube": {"mira": (130.0, 150.0, 100.0), "ancho": (130.0, 150.0, 74.0), "pos": (-120.0, -60.0, 130.0), "alto": 1.5},
+        # La mira, abajo: el tronco se ve entero mientras sube (Gabriel, 24 dic: «Sí, bájala», del horizontal). En el vertical, más
+        # hacia −y y más alto que en el horizontal: la cámara quedaba detrás de la pila, que tapaba el nudo (24 dic; propuesta,
+        # falta que Gabriel la vea, igual que el «lado» de «rama-lejos»).
+        "tronco-sube": {"mira": (130.0, 150.0, 74.0), "pos": (-120.0, -60.0, 130.0), "alto": 1.5, "lado": (-0.606, -0.776, 0.174)},
         "espanol-arriba": {"mira": (130.6, 150.3, 60.0), "pos": (40.0, 180.0, 80.0), "alto": 1.3},
         # De lejos, la rama se mira de lado, desde −y: de punta no se ve.
-        "rama-lejos": {"mira": (100.0, 150.0, 210.0), "pos": (-380.0, -330.0, 230.0), "alto": 1.6},
+        "rama-lejos": {"mira": (100.0, 150.0, 210.0), "pos": (-380.0, -330.0, 230.0), "alto": 1.6, "lado": (-0.498, -0.863, 0.087)},
         "braza": {"mira": (51.4, 150.3, 7.5), "pos": (-12.1, 110.2, 47.4), "alto": 1.3},
         # En el vertical, más lejos y corrida hacia el firme, para que el nudo quepa entero.
         "braza-cerca": {"mira": (51.4, 150.3, 8.0), "pos": (20.0, 130.0, 25.0), "alto": 1.7, "angosto": (51.4, 153.3, 8.0)},
