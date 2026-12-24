@@ -12,7 +12,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **La previa de la mariposa alpina** (23 dic; `D:/nudos/atar-33/sesion/sello-23dic/previas/mariposa-alpina-firme-largo-previa-corta.mp4`, 25 s, revisada). En las pausas de los pasos 3 y 4 la punta se sale del cuadro unos 2 s, y en la del 5 queda en el borde (`mariposa-borde.png`). Recomendación: aprobarla con la cámara un poco menos cerca en esas tres pausas.
 - **La previa del paso a paso del ocho** (23 dic; `D:/nudos/atar-33/sesion/sello-23dic/previas/ocho-pasos-previa-corta.mp4`, 30 s, revisada en cuadros). La punta roja queda fuera del cuadro en el paso 1 y en la pausa del 2. Se pregunta junto con la mariposa: que en las pausas la punta del chicote se vea entera, alejando un poco la cámara solo ahí. Recomendación: sí, en todos los nudos. El comienzo del firme se ve a la izquierda y no se puede alargar.
 - **La previa del paso a paso de la vuelta de braza** (23 dic; `D:/nudos/atar-33/sesion/sello-23dic/previas/vuelta-de-braza-pasos-previa-corta.mp4`, 72 s, revisada en doce cuadros). La punta del chicote se sale del cuadro en varios pasos: entra en la pregunta de las puntas, con el ocho y la mariposa. Lo demás, bien.
 - **La previa del paso a paso del puño de mono** (24 dic; `D:/nudos/atar-33/sesion/sello-23dic/previas/puno-de-mono-pasos-previa-corta.mp4`, 68 s, revisada en doce cuadros, bien). Lista para mostrar. Al apretar, la punta del firme se sale del cuadro los últimos 12 s; el nudo se ve entero. Recomendación: aprobarla.
