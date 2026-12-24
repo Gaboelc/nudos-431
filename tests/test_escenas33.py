@@ -3265,7 +3265,7 @@ def test_que_escenas_de_los_33_entran_al_video():
                                "ojal-del-toldo", "perimetro-de-estacas", "punta-por-el-ojal", "rama-alta",
                                "saco-de-arroz", "tendedero-de-argollas", "tendedero-largo", "tripode-del-fogon",
                                "tronco-disparejo", "tronco-entre-varios", "tronco-levantado", "viento-a-la-anilla",
-                               "viento-al-arbol", "viento-roto"}
+                               "viento-a-la-estaca", "viento-al-arbol", "viento-roto"}
     assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"adujado",
                                                                                               "amarre-diagonal",
                                                                                               "amarre-redondo",
@@ -3289,7 +3289,9 @@ def test_que_escenas_de_los_33_entran_al_video():
                                                                                               "prusik", "puno-de-mono",
                                                                                               "refuerzo-de-cabo", "rizo",
                                                                                               "silla-de-bombero",
-                                                                                              "simple", "vuelta-de-braza"}
+                                                                                              "simple",
+                                                                                              "tensor-ajustable",
+                                                                                              "vuelta-de-braza"}
 
 
 def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):
