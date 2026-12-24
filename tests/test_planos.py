@@ -1154,7 +1154,7 @@ CERCA = {
     "tienda": {"ballestrinque": ("estaca", "estaca-cerca", "perimetro", "perimetro-tenso"),
                "tensor-ajustable": ("tensor", "tensor-cerca", "anilla-tensa"),
                "nudo-de-liberacion-rapida": ("anilla", "anilla-cerca", "anilla-tensa", "viento-tela"),
-               "pescador": ("pescador", "pescador-cerca", "viento-roto"),
+               "pescador": ("pescador", "viento-roto"),
                "media-llave-y-dos-cotes": ("arbol", "arbol-cerca", "arbol-rafaga", "arbol-viento"),
                "presilla-de-alondra": ("palo", "palo-cerca", "linterna"),
                "rizo": ("colchoneta", "colchoneta-arriba"),
@@ -1174,6 +1174,7 @@ CERCA = {
     "arroyo": {"eslinga-de-barril": ("balde", "balde-cerca", "balde-sube")}}
 # El ballestrinque doble no va: no está en el lugar (lo ata el motor) y no tiene foco.
 # El refuerzo de cabo no va: su foco en el lugar es el del toldo sin relajar, unos 30 d más arriba de su punta.
+# «pescador-cerca» tampoco: el nudo de su escena cuelga 13 d más abajo que el del lugar; la cuida test_escenas33_roto.py.
 
 
 @pytest.mark.parametrize("clave", sorted(CERCA))

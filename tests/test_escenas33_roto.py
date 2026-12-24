@@ -99,6 +99,19 @@ def test_mientras_se_ata_la_mano_queda_fuera_del_cuadro(roto):
     assert dentro[:, 2].min() > 5.0
 
 
+@pytest.mark.parametrize("asp, area", [(16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))])
+def test_el_pescador_ya_topado_cabe_entero_en_su_toma_de_cerca(roto, asp, area):
+    """Las tomas que aprobó Gabriel (23 dic) miran el nudo de la escena, que cuelga más abajo que el del lugar."""
+    from nudos import planos as PL
+    from nudos.lado import proyectar
+    toma = PL.tomas(L.lugar("tienda"), None, asp, area)["pescador-cerca"]
+    for k in (roto.fases["paso 6"][1], *roto.fases["viento"]):
+        Q = np.vstack([roto.X[k], roto.cuerdas["otra"]["pos"][k]])
+        nudo = Q[np.linalg.norm(Q - _medio(roto, k), axis=1) < 5.0]
+        en = proyectar(toma, nudo, (1.0, 1.0))
+        assert len(nudo) > 100 and en.min() > 0.1 and en.max() < 0.9, (k, en.min(axis=0), en.max(axis=0))
+
+
 def test_los_dos_nudos_se_topan_y_el_viento_los_mueve_juntos(roto):
     a, b = roto.fases["paso 6"]
     assert roto.medidas["corre"] > 15.0 and _medio(roto, b)[1] < _medio(roto, a)[1] - 5.0       # baja hacia la estaca
