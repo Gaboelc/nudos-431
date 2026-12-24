@@ -1473,6 +1473,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         poner(pt, lista)
     if any(c is None for c in cuadros):
         raise MontajeError(f"{spec.slug}: quedaron cuadros sin plano")
+    _sin_huecos(spec, planos, cuadros, practica)
     if pasos[-1].corta:
         _sin_cinta(cuadros, quietos, X_f)
     _firme_sin_gancho(spec, cuadros, h)
@@ -2350,6 +2351,15 @@ def _planos_practica(spec, hp, plano, tarjetas: list) -> None:
                              "texto": e.pendiente})
 
 
+def _sin_huecos(spec, planos: list, cuadros: list, practica) -> None:
+    """Para el montaje si un plano queda sin cuadros o si uno de «En la práctica» tiene cuadros sin el suyo de la escena (el
+    cierre que se le encima): el dibujo se caería después de horas (el reel del tensor, 24 dic)."""
+    malos = [p.clave or p.tipo for p in planos if p.hasta <= p.desde or practica is not None and p.tipo == "practica"
+             and any(c.practica is None for c in cuadros[p.desde:p.hasta])]
+    if malos:
+        raise MontajeError(f"{spec.slug}: planos sin cuadros o encimados con el que sigue: {', '.join(malos)}")
+
+
 def _tramos_reales(hp, a: int, b: int, fps: int) -> list[tuple[int, int]]:
     """Los tramos de cuadros del plano [a, b) en que el motor se mueve a velocidad real (`Horario.real`)."""
     out = []
@@ -2864,6 +2874,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
                           visible=quieto.visible, quieto=clave, zoom=float(z)) for z in zooms])
     if any(c is None for c in cuadros):
         raise MontajeError(f"{spec.slug}: quedaron cuadros del reel sin plano")
+    _sin_huecos(spec, planos, cuadros, practica)
     if pasos[-1].corta:
         _sin_cinta(cuadros, quietos, X_f)
     _firme_sin_gancho(spec, cuadros, h)

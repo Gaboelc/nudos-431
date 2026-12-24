@@ -3,6 +3,7 @@ proveedores, con proveedores falsos (sin red ni tarjeta)."""
 import base64
 import io
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -524,3 +525,77 @@ def test_la_toma_que_no_se_entiende_tambien_se_repite(monkeypatch):
     locs = V.locuciones_sin_titubeos(["Forma una gaza pequeña."], V.Voz("prueba", proveedor="falso"),
                                      revisar=revisar, aviso=lambda *_: None)
     assert locs[0] is segunda and vistos == [[False], [True]]
+
+
+# --------------------------------------------------------------------------
+# Las tomas fijas
+# --------------------------------------------------------------------------
+LINEAS = ["Haz una gaza pequeña.", "Pásalo por debajo del firme.", "Tira del chicote."]
+
+
+@pytest.fixture
+def voz_falsa(monkeypatch):
+    voz = V.Voz("prueba", proveedor="falso")
+    monkeypatch.setattr(V, "VOZ", voz)
+    return voz
+
+
+def _elige(voz, falso, malas=()):
+    """Las tomas que quedan, y lo que oyó el reconocimiento en cada vuelta: las (texto, semilla) de `malas` no se entienden."""
+    semilla = {}
+    for k in range(3):
+        for t, L in zip(LINEAS, V.decir([(t, replace(voz, semilla=voz.semilla + k)) for t in LINEAS], falso, lambda *_: None)):
+            semilla[L.huella] = k + 1
+    oidas = []
+
+    def revisar(textos, locs):
+        oidas.append([(t, semilla[L.huella]) for t, L in zip(textos, locs)])
+        return [x not in malas for x in oidas[-1]]
+    locs = V.locuciones_sin_titubeos(LINEAS, voz, proveedor=falso, revisar=revisar, aviso=lambda *_: None)
+    return locs, [semilla[L.huella] for L in locs], oidas
+
+
+@pytest.mark.parametrize("fija", [1, 2, 3])
+def test_la_toma_fija_se_queda_y_lo_demas_sale_identico(voz_falsa, monkeypatch, fija):
+    # La primera línea sale bien a la segunda toma; la del medio, a ninguna; la última, a la primera.
+    malas = {(LINEAS[0], 1), *((LINEAS[1], k) for k in (1, 2, 3))}
+    antes, tomas, oidas = _elige(voz_falsa, V.Falso(), malas)
+    assert tomas == [2, 1, 1]                                # en el empate, la primera
+    monkeypatch.setitem(V.TOMAS_FIJAS, LINEAS[1], fija)
+    falso = V.Falso()
+    locs, tomas, despues = _elige(voz_falsa, falso, malas)
+    assert tomas == [2, fija, 1] and falso.llamadas == 0     # la fija ya estaba guardada: no se dice otra vez
+    assert [L.huella for L in locs[::2]] == [L.huella for L in antes[::2]]
+    assert all(np.array_equal(a.audio, b.audio) for a, b in zip(locs[::2], antes[::2]))
+    # De la fija no se pregunta nada, y de las demás, lo mismo que antes y en el mismo orden.
+    assert despues == [v for v in ([x for x in vuelta if x[0] != LINEAS[1]] for vuelta in oidas) if v]
+    # Lo que se mide sin la tarjeta es la misma toma, aunque la especificación traiga el texto en dos renglones.
+    assert V.en_cache([LINEAS[1].replace(" por", "\n  por")], voz_falsa)[0].huella == locs[1].huella
+    assert V.en_cache(LINEAS[::2], voz_falsa)[1].huella == locs[2].huella
+
+
+def test_la_toma_fija_es_solo_de_la_voz_de_los_videos(voz_falsa, monkeypatch):
+    monkeypatch.setitem(V.TOMAS_FIJAS, LINEAS[1], 2)
+    for otra in (replace(voz_falsa, nombre="otra"), replace(voz_falsa, semilla=voz_falsa.semilla + 2)):
+        assert V.con_su_toma(LINEAS[1], otra) is otra        # pedir una toma por su semilla da esa toma
+    assert V.con_su_toma(LINEAS[0], voz_falsa) is voz_falsa
+
+
+def test_la_huella_de_las_voces_guardadas_no_cambia(tmp_path):
+    # Con ella se buscan las locuciones guardadas: si cambia, todas las voces de los videos se generan otra vez.
+    (tmp_path / "muestra.wav").write_bytes(b"una muestra")
+    voz = V.Voz("prueba", referencia=str(tmp_path / "muestra.wav"), texto_referencia="Hola.", restaurar=True)
+    prov = V.QwenTTS()
+    h = V._huella(V.VERSION, prov.huella(), prov.huella_voz(voz), V.texto_dicho(V.para_decir("Paso 2 de 7. Haz una gaza.")))
+    assert h == "9ce6dfc7a656792b79c9"
+
+
+def test_cada_toma_fija_es_de_una_linea_que_se_dice():
+    from nudos import RAIZ
+    from nudos import guion as G
+    from nudos.spec import cargar
+    dichos = {" ".join(p.voz.split()) for r in (RAIZ / "specs").glob("*.yaml")
+              for s in [cargar(r.stem)] for p in [*G.partes(s), *G.reel(s, por_que=True)]}
+    assert len(dichos) > 500
+    sobran = [t for t, n in V.TOMAS_FIJAS.items() if t not in dichos or n not in (1, 2, 3)]
+    assert not sobran, f"estas tomas fijas no son de ninguna línea de los videos: {sobran}"
