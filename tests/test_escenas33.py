@@ -3128,9 +3128,10 @@ def test_que_escenas_de_los_33_entran_al_video():
     from nudos import escenas33 as E33
     from nudos.spec import cargar
     assert E33.EN_EL_VIDEO == {"balde-en-el-poste", "driza-en-la-roldana", "linterna-en-la-entrada",
-                               "perimetro-de-estacas", "viento-a-la-anilla", "viento-al-arbol"}
+                               "perimetro-de-estacas", "tendedero-largo", "viento-a-la-anilla", "viento-al-arbol"}
     assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"ballestrinque",
                                                                                               "ballestrinque-doble",
+                                                                                              "margarita",
                                                                                               "media-llave-y-dos-cotes",
                                                                                               "nudo-de-liberacion-rapida",
                                                                                               "ocho",

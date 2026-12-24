@@ -127,7 +127,7 @@ PIEZA = {"perimetro-de-estacas": "ballestrinque-perimetro", "viento-al-arbol": "
 # Las que ya entran al video (`video.practica`): las aprobadas por Gabriel que ya se probaron en él, de a una (23 dic). Las
 # dibuja nudos/practica33.py en su lugar de nudos/lugares.py. Las demás dejan el hueco.
 EN_EL_VIDEO: frozenset = frozenset({"balde-en-el-poste", "driza-en-la-roldana", "linterna-en-la-entrada",
-                                    "perimetro-de-estacas", "viento-a-la-anilla", "viento-al-arbol"})
+                                    "perimetro-de-estacas", "tendedero-largo", "viento-a-la-anilla", "viento-al-arbol"})
 
 
 def tiene(spec) -> bool:
