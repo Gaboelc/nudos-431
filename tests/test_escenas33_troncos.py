@@ -335,6 +335,29 @@ def test_el_paso_5_del_arnes_va_a_la_mitad_de_rapido():
     assert [(m.de, m.a or m.de, m.vel) for m in atar.motor] == [("paso 1", "paso 4", 4.0), ("paso 5", "paso 5", 2.0)]
 
 
+def test_en_el_horizontal_el_tronco_se_ve_entero_mientras_sube(lena, espanol):
+    d = lena.objeto("tronco-10").datos
+    a, b = np.asarray(d["a"], float), np.asarray(d["b"], float)
+    u = (b - a) / np.linalg.norm(b - a)
+    v = np.cross(u, [0.0, 0.0, 1.0])
+    v /= np.linalg.norm(v)
+    g = np.linspace(0.0, 2 * np.pi, 25)[:, None]
+    piel = np.vstack([c + r * (np.cos(g) * v + np.sin(g) * np.cross(u, v)) for c, r in zip((a, b), np.broadcast_to(d["r"], 2))])
+    i0, i1 = espanol.fases["levantar"]
+    for k in range(i0, i1 + 1):
+        M = espanol.movimientos["tronco-10"][k]
+        assert _adentro(_en_el_cuadro(lena, "tronco-sube", piel @ M[:3, :3].T + M[:3, 3], ANCHO)).all(), k
+
+
+def test_bajar_la_mira_del_horizontal_no_mueve_el_vertical(lena, monkeypatch):
+    hoy = PL.tomas(lena, None, ALTO, (0.05, 0.22, 0.95, 0.62))["tronco-sube"]
+    sin = {k: x for k, x in PL.TOMAS["lena"]["tronco-sube"].items() if k != "ancho"}
+    monkeypatch.setitem(PL.TOMAS["lena"], "tronco-sube", sin)
+    antes = PL.tomas(lena, None, ALTO, (0.05, 0.22, 0.95, 0.62))["tronco-sube"]
+    assert np.allclose(hoy["pos"], antes["pos"]) and np.allclose(hoy["target"], antes["target"])
+    assert sin["mira"] == (130.0, 150.0, 100.0) and sin["pos"] == (-120.0, -60.0, 130.0) and sin["alto"] == 1.5
+
+
 @pytest.mark.parametrize("asp", [ANCHO, ALTO])
 def test_el_espanol_apretado_cabe_en_su_toma_de_cerca(lena, espanol, asp):
     """La toma ya mira el nudo colgado: la escena no la corre."""

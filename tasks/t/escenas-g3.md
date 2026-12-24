@@ -16,14 +16,13 @@ Cinco escenas de «En la práctica»: `tronco-disparejo` (silla de bombero), `tr
 
 ## Las tomas
 
-**Ya en `planos.py`, aprobadas:** las del tronco disparejo (`silla-cerca` y `silla-tira`, solo el vertical), las del tronco entre varios (`arneses-tiran`, `lena-sur` y el paso 5 a 2 veces), la del balde (`balde-aire`), la de cerca del tronco levantado (`espanol-cerca`) y las del farol (`farol`, `farol-cerca` y `comedor-mesa` en vertical, sin el árbol delante). Las cámaras de la previa salen iguales a las aprobadas, cuadro por cuadro (`iguales.py`). El español y el farol ya no corren las suyas: no llevan `datos["sigue"]`.
+**Ya en `planos.py`, aprobadas:** las del tronco disparejo (`silla-cerca` y `silla-tira`, solo el vertical), las del tronco entre varios (`arneses-tiran`, `lena-sur` y el paso 5 a 2 veces), la del balde (`balde-aire`), las del tronco levantado (`espanol-cerca`, y `tronco-sube` en horizontal, con la mira más abajo para que el tronco se vea entero mientras sube) y las del farol (`farol`, `farol-cerca` y `comedor-mesa` en vertical, sin el árbol delante). Las cámaras de la previa salen iguales a las aprobadas, cuadro por cuadro (`iguales.py`). El español y el farol ya no corren las suyas: no llevan `datos["sigue"]`.
 
-**Todavía propuesta,** hasta que Gabriel la apruebe. Los números, en `D:/nudos/escenas-33/g3/tomas-tronco-levantado.json`:
-- **`tronco-levantado`, solo el horizontal:** `tronco-sube`, con la mira más abajo (`ancho`), para que la punta de adelante entre desde el primer cuadro. La gestora se la pregunta a Gabriel (24 dic).
+No queda ninguna toma por aprobar (24 dic). Falta ver las cinco escenas con luz, cuando la gestora dé el turno de la tarjeta.
 
 En el vertical del disparejo, cerca de los segundos 10 y 11, una parte del lazo del paso 6 se sale por el borde izquierdo: Gabriel lo aprobó sabiéndolo.
 
-Las escenas enteras con las tomas propuestas, en `salidas/<escena>-propuesta-<h|v>.mp4`. Se graban con `propuesta.sh`.
+Las escenas enteras que vio Gabriel, con las tomas nuevas, en `salidas/<escena>-propuesta-<h|v>.mp4`. Se graban con `propuesta.sh`.
 
 En las tomas que siguen algo (`datos["sigue"]`), `lado` no cuenta: el vertical mira desde donde mira el horizontal (`previa.como_la_toma`).
 
