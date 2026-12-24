@@ -12,7 +12,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **Un cambio chico en el tendedero de argollas** (24 dic; `D:/nudos/escenas-g4/cargas-entran-h.png` y `-v.png`): la taza y el farol entran desde un lado, porque en los reels aparecían de la nada; en el horizontal suben un poco inclinados. Recomendación: sí.
 - **Tres saltos corregidos en escenas ya aprobadas** (24 dic; `D:/nudos/escenas-33/saltos/tripode-antes-despues.png`, `diagonal-antes-despues.png` y `braza-antes-despues.png`): las dos ollas entran desde el borde en vez de aparecer de golpe, y la cuerda de la braza queda de un solo lado. Lo que se ve al final es lo mismo. Miradas: bien. Recomendación: sí. Esperan aparte la margarita y el redondo, en los reels.
 - **La liberación rápida, el error «Tirar del chicote para apretar», animado** (24 dic; `D:/nudos/prusik/liberacion-en-uso/lamina-chicote-hoy-y-propuesta.png`): la mano tira hacia afuera del poste, el seno sale y a los 4 s ya no hay nudo. Es uno de los 7 que pidió animados. Mirada: bien. Recomendación: aprobarla.
 - **La forma de la pañoleta, en la escena de la cabeza de turco** (24 dic): no aprobó la de hoy («no tiene forma de pañoleta scout»). La forma nueva está lista en una lámina: `D:/nudos/escenas-g4/panoleta-forma.png` (cuello abierto y enrollado, triángulo atrás, dos puntas bajo el anillo; 110 cm de orilla larga, que él puede medir). Mirada: ya tiene forma de pañoleta. Recomendación: aprobar la forma. Es lo que sigue después del tendedero.
