@@ -1,0 +1,8 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/arnes-de-hombre.yaml.
+formas:
+  # El motor tiró de los dos firmes sin sostener la gaza: el nudo se torció y casi se la come. Los cruces son los mismos.
+  - titulo: Apretarlo con la gaza suelta
+    paso: 5
+    bien: terminado       # contra el nudo apretado
+    cuerda: arnes-gaza-suelta
+    secuencia: "1U 2O 7U 6U 3O 4U 6O 7O 5U 1O 2U 5O 4O 3U"
