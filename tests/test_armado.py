@@ -2121,3 +2121,76 @@ def test_los_quietos_y_los_que_se_mueven_piden_la_trenza_de_su_formato(formato, 
     modelo = SimpleNamespace(spec=SimpleNamespace(slug="x", plantilla=None))
     A._dibujar_lo_que_falta(modelo, mo, [], rr, quietos, escenas, {Path("q.tif"), *rr}, lambda *_: None, {})
     assert pedidas == [trenza, trenza]
+
+
+# --------------------------------------------------------------------------
+# El sol de lado en la apertura (Gabriel, 23 dic: «Sí, sol de lado»)
+# --------------------------------------------------------------------------
+def _con_apertura(slug: str, monkeypatch):
+    """La apertura, los pasos y el cierre de un nudo, con los mismos cuadros en la apertura y en el cierre."""
+    from dataclasses import replace
+    from nudos import montaje as MO
+    from nudos.aspecto import VIDEO, ajustes_aspecto
+    from nudos.spec import cargar
+    X = np.column_stack([np.linspace(0.0, 20.0, 60), np.zeros(60), np.full(60, 0.5)])
+    cam, n = V.toma(X, 0.7, 0.0, 16 / 9), 4
+    cs = [V.Cuadro(X, 0, "pausa", None, camara=cam) for _ in range(n)]
+    for c in cs:
+        c.escena = "campamento"
+    pasos = [replace(c, escena="estudio") for c in cs]
+    planos = [MO.Plano("apertura", "campamento", "orbita", 0, n), MO.Plano("pasos", "estudio", "pasos", n, 2 * n),
+              MO.Plano("cierre", "campamento", "cierre", 2 * n, 3 * n)]
+    monkeypatch.setattr("nudos.recursos.recurso", lambda nombre: nombre)      # sin la carpeta recursos/ también
+    aspecto = ajustes_aspecto(VIDEO["campamento"], 0.4)
+    infos = {"campamento": {"luz": {"escala": 1.0}, "aspecto": aspecto, "base": "c"},
+             "estudio": {"luz": {"escala": 1.0}, "aspecto": {}, "base": "e"}}
+    monkeypatch.setattr(A, "info_escena", lambda m, mo, e, mallas: dict(infos[e]))
+    monkeypatch.setattr("nudos.aspecto.focos", lambda lista, fps: [1.0] * len(lista))
+    quieto = MO.Quieto(X, cam, "campamento", None, None, None, 1.0)
+    mo = SimpleNamespace(formato="previa", planos=planos, cuadros=[*cs, *pasos, *cs], quietos={"seguridad": quieto}, h=0.2)
+    return SimpleNamespace(spec=cargar(slug)), mo, infos, n
+
+
+@pytest.mark.parametrize("az", [0.0, 0.7, -2.9])
+def test_el_sol_de_la_apertura_queda_a_55_grados_de_la_camara(az, monkeypatch):
+    from nudos import aspecto as AS
+    from nudos.spec import cargar
+    monkeypatch.setattr("nudos.recursos.recurso", lambda nombre: nombre)
+    hoy = AS.ajustes_aspecto(AS.VIDEO["campamento"], az)
+    giro = A._cielo(cargar("ballestrinque"), {"campamento": {"aspecto": hoy}}, SimpleNamespace(capitulo="apertura", escena="campamento"))
+    monkeypatch.setattr(AS, "SOL_CAMPAMENTO", -55.0)
+    lado = AS.ajustes_aspecto(AS.VIDEO["campamento"], az)
+    # El mismo cielo que daría el campamento entero con el sol de lado, y ninguna otra diferencia.
+    assert abs(np.angle(np.exp(1j * (giro - lado["hdri_giro"])))) < 1e-9
+    assert {k for k in hoy if hoy[k] != lado[k]} == {"hdri_giro"}
+
+
+def test_solo_la_apertura_del_ballestrinque_lleva_el_sol_de_lado(monkeypatch):
+    m, mo, infos, n = _con_apertura("ballestrinque", monkeypatch)
+    con, quietos, escenas = A.rutas(m, mo, [], Path("x"))
+    dados = []
+    monkeypatch.setattr(A, "cuantos_blender", lambda *a: 1)
+    monkeypatch.setattr(A, "blender", lambda pend, i, *a, **k: dados.append(({p[0] for p in pend}, i["aspecto"].get("hdri_giro"))))
+    monkeypatch.setattr(A, "_dibujar_practica", lambda *a: None)
+    falta = set(con) | {q["ruta"] for q in quietos.values()}
+    A._dibujar_lo_que_falta(m, mo, [], con, quietos, escenas, falta, lambda *_: None, {"error": None})
+    hoy, lado = infos["campamento"]["aspecto"]["hdri_giro"], A._cielo(m.spec, escenas, mo.planos[0])
+    assert dados == [({quietos["seguridad"]["ruta"]}, hoy), (set(con[:n]), lado), (set(con[n:2 * n]), None), (set(con[2 * n:]), hoy)]
+    assert escenas["campamento"]["aspecto"]["hdri_giro"] == hoy         # no toca el de la escena
+    # Sin él, la apertura y el cierre, que aquí son iguales, comparten sus renders. Lo demás guarda su nombre.
+    monkeypatch.setattr(A, "SOL_APERTURA", {})
+    sin, q, _ = A.rutas(m, mo, [], Path("x"))
+    assert sin[:n] == sin[2 * n:] == con[2 * n:] and not set(con[:n]) & set(sin)
+    assert con[n:] == sin[n:] and q["seguridad"]["ruta"] == quietos["seguridad"]["ruta"]
+
+
+def test_la_apertura_de_los_demas_nudos_no_cambia(monkeypatch):
+    from nudos.spec import cargar
+    slugs = sorted(r.stem for r in (RAIZ / "specs").glob("*.yaml"))
+    assert len(slugs) == 36
+    p = SimpleNamespace(capitulo="apertura", escena="campamento")
+    assert [s for s in slugs if A._cielo(cargar(s), {"campamento": {"aspecto": {"hdri_giro": 0.0}}}, p) is not None] == ["ballestrinque"]
+    m, mo, _, _ = _con_apertura("ballestrinque-doble", monkeypatch)
+    con = A.rutas(m, mo, [], Path("x"))
+    monkeypatch.setattr(A, "SOL_APERTURA", {})
+    assert A.rutas(m, mo, [], Path("x"))[:2] == con[:2]
