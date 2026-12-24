@@ -33,6 +33,8 @@ Las aprobadas no se cambiaron. Con ellas, el viento baja la cumbrera y el nudo s
 
 - El anillo del prusik se dibuja con lo de `claude/dibujo-grosor-y-lona` (los grosores y el toldo que se mueve). Al juntar las ramas, agregar `anillo-del-prusik` a `dibujo.CON_SUS_PRUSIKS`: ata sus dos prusiks.
 - `comedor.py`, `esquina.py`, `roto.py` y `cumbrera.py` son copia exacta de `claude/escenas-g1`: al juntar no chocan. De `esquina.py` solo se usan `redondo`, `H` y `ANILLO_B`.
+- La toalla de la mariposa ya tiene su viento en `telas33/pieza.TELAS`; falta correr su pieza. Ese archivo entra en la huella de las telas (`CODIGO`), y el grupo 1 también lo cambió: las telas ya hechas la cambian una vez, al juntar.
+- Al juntar con el grupo 1, en `previa.objetos_previa` la línea del comedor está en las dos ramas: va una sola vez.
 - La colchoneta del rizo no está en `nudos/lugares.py`: va en los datos de la escena.
 - El almacén se dibuja sin la aduja del medio (`dibujo.SIN[...]["adujas"]`): las otras seis siguen en sus ganchos.
 

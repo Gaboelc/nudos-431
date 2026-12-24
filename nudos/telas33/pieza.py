@@ -29,8 +29,8 @@ TELAS = {
     "viento-a-la-anilla": ("tienda", "anilla"),
     "viento-al-arbol": ("tienda", "arbol"),
     "viento-roto": ("tienda", None),
-    "tendedero-de-argollas": ("toalla-1", None),       # el viento con que se probó: `telas.campo_toalla`
-    "lona-de-la-lena": ("lona-pila", None),            # y `telas.campo_lena`
+    "tendedero-de-argollas": ("toalla-1", "argollas"),
+    "lona-de-la-lena": ("lona-pila", None),            # el viento con que se probó: `telas.campo_lena`
 }
 OJALES = (("ojal-bandera-arriba", "arriba"), ("ojal-bandera-abajo", "abajo"))
 LIBRE_SUELO = 20.0      # d: ninguna bandera baja de aquí (Gabriel, 21 dic: «una bandera nunca puede tocar suelo»)
