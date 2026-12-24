@@ -13,7 +13,7 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 ## Ahora
 
 - **La forma de la pañoleta, en la escena de la cabeza de turco** (24 dic): la segunda lámina va mejor, pero falta que esté torcida, con cada punta girada sobre sí misma hasta que quede solo un pedazo atrás. El grupo 4 investiga cómo es y hace otra lámina. Espera esa lámina.
-- **Cuatro escenas vistas con luz** (24 dic; `D:/nudos/escenas-33/conecta/<nudo>/hoja.png`): margarita, liberación rápida, vuelta de braza y media llave y dos cotes. Ya tenía aprobadas las cuatro en líneas. Miradas: bien. Recomendación: aprobarlas. **La del ballestrinque doble espera un arreglo:** la repisa sale sin las cuerdas que la cuelgan.
+- **El balde del ballestrinque doble, con luz** (24 dic): espera el arreglo de la repisa, que sale sin las cuerdas que la cuelgan.
 - **La mesa más grande** (24 dic): en la eslinga de barril, el arnés de hombre y la margarita se ve el canto de la mesa. El atado mide en cuáles otros pasa y prepara una lámina con el antes y el después. Recomendación: ponerla.
 - **La previa corta de la vuelta de cornamusa** (24 dic): el paso 4 ya está elegido, sin el rizo. Espera la previa nueva, con ese paso.
 - **Las cinco decisiones del libro** (23 dic; `D:/nudos/libro/decisiones.md`, con recomendación en cada una): qué imágenes dibujar, el colofón, la fecha, cuándo pasa a edición 2 y las tapas. El borrador, revisado página por página: `D:/nudos/libro/edicion-1-borrador.pdf` (80 páginas). Faltan imágenes nuevas de 13 nudos.
