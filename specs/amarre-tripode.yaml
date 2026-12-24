@@ -215,6 +215,8 @@ error:
     Se abren las patas con una olla colgada: con el amarre flojo, los palos resbalan, y las
     patas se abren hasta que el trípode baja. Después, el amarre bien hecho sostiene el trípode
     con la misma olla.
+  # Una mano empuja el pie de la pata del medio, y las patas se abren (nudos/palos_en_uso.py).
+  uso: empujar
   otros:
     - titulo: Sin ahorcados
       texto: >-

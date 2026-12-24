@@ -226,6 +226,8 @@ error:
   falla: >-
     Se empuja el palo de arriba: con el amarre flojo, gira sobre el de abajo y se corre. Después,
     el amarre bien hecho, quieto.
+  # Una mano empuja la punta del palo de arriba del amarre flojo; el bien hecho no se empuja (palos_en_uso.BIEN_QUIETO).
+  uso: empujar
   otros:
     - titulo: Los ahorcados por encima del palo de arriba
       texto: >-

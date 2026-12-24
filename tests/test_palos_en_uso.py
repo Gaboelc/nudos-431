@@ -31,6 +31,14 @@ def test_solo_los_palos_paralelos_y_el_diagonal_van_aqui(redondo, tripode):
     assert [s for s in ("amarre-cuadrado", "amarre-diagonal", "amarre-redondo", "amarre-tripode") if P.bien_quieto(cargar(s))] == ["amarre-diagonal"]
 
 
+def test_los_cuatro_amarres_flojos_se_atan_con_el_motor():
+    """Sin `uso`, el video dejaba el hueco pendiente en lugar del error (24 dic)."""
+    from nudos import video as V
+    for slug in ("amarre-cuadrado", "amarre-diagonal", "amarre-redondo", "amarre-tripode"):
+        e = cargar(slug).error
+        assert (e.uso, e.variante) == ("empujar", "floja") and e.uso in V.USOS_DEL_MOTOR, slug
+
+
 def test_el_flojo_se_asienta_antes_del_empujon(monkeypatch):
     """Lo que se asienta no se ve ni se cuenta. Con el motor sustituido: el palo gira 5° al asentarse, y con el empujón, lo que diga `gira`."""
     from nudos.fisica.cuerpos import Movido
