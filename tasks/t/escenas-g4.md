@@ -18,16 +18,16 @@ Todas llevan las tomas propuestas o aprobadas; en la del tendedero, el final ver
 
 ## Vistas con luz (24 dic)
 
-Los 16 cuadros de prueba, con el color final: una `hoja.png` por escena en `D:/nudos/escenas-g4/luz/<escena>/`. Gabriel todavía no los vio. La escena no cambió en ninguna.
+Los 16 cuadros de prueba, con el color final: una `hoja.png` por escena en `D:/nudos/escenas-g4/luz/<escena>/`. Gabriel todavía no los vio. Las comparaciones para él: `luz/colchoneta-hoy-y-girado.png` y `luz/panoleta-hoy-y-prueba.png`.
 
 - **El anillo del prusik y el tendedero de argollas, bien.** Los nudos quedan al sol y se leen. El milímetro que la tela y el cordino se meten en el ojal no se nota.
 - **La cuerda en el gancho, bien,** también la negra. En el suelo, una hoja seca queda encima de la cuerda recién caída, a la derecha.
-- **La colchoneta, muy oscura de cerca:** toda ella queda a la sombra de la tienda. Con el sol girado 83° (a 37° de la cámara, como en los amarres), el contraste entre la cuerda y la espuma pasa de 1,15 a 2,96: `luz/colchoneta-sol/hoy-y-girado.png`. Lo recomiendo, solo en esta escena y en la de la pañoleta. Va contra «el sol queda fijo en cada lugar» (`t22c.md`), así que lo decide Gabriel.
-- **La pañoleta atraviesa la puerta de la tienda.** La percha y los brazos se meten hasta 3,5 d en las dos hojas enrolladas. `armar` mide el palo, la percha y el anillo, pero no esas hojas, y las previas en líneas no las dibujan. Se midió con `panoleta_choca.py` y `panoleta_cabe.py`.
-  - **Bajarla 30 d (24 cm) la libra,** con 1 d de aire, y no cambia nada más: la percha quedaría a 1,06 m y no a los 1,3 aprobados (`t22c.md`). Son `PERCHA_ALTO`, `ABAJO` y `ARRIBA`, y sus siete tomas, 30 d menos cada una. Es lo que recomiendo.
+- **La colchoneta, muy oscura de cerca:** con el sol del lugar queda entera a la sombra de la tienda. **La gestora eligió girarle el sol 83°, solo en su escena** (24 dic; falta que lo vea Gabriel): le llega a 37° de la cámara, como en los amarres. Está en la rama `claude/colchoneta-sol`, encima de `claude/suite-24dic` (`dibujo.SOL`). El contraste entre la cuerda y la espuma pasa de 1,15 a 2,96, y se ve bien en sus tres tomas. Las otras siete escenas de la tienda reciben lo mismo que antes, pieza por pieza (`guiones/tienda_igual.sh`). Pasaron 1366 pruebas y ninguna falló; no se corrieron la suite entera ni las que abren Blender.
+- **La pañoleta atraviesa la puerta de la tienda.** La percha y los brazos se meten hasta 3,5 d en las dos hojas enrolladas. `armar` mide el palo, la percha y el anillo, pero no esas hojas, y las previas en líneas no las dibujan. Se midió con `panoleta_choca.py` y `panoleta_cabe.py`. La escena sigue así: lo decide Gabriel.
+  - **Bajarla 30 d (24 cm) la libra,** con 1 d de aire, y no cambia nada más: la percha quedaría a 1,06 m y no a los 1,3 aprobados (`t22c.md`). Son `PERCHA_ALTO`, `ABAJO` y `ARRIBA`, y sus siete tomas, 30 d menos cada una. Es lo que recomiendo, y así está en la comparación (`guiones/panoleta_baja.py`).
   - Separarla del palo a la misma altura no sirve: pide 7 d y el gancho choca con el viento de la entrada.
   - Al arreglarla, `armar` tiene que medir también las hojas de la puerta.
-- **El anillo de la pañoleta tampoco recibe sol.** Con el de la colchoneta, le da a algo más de la mitad de lo que se ve.
+- **El anillo de la pañoleta tampoco recibe sol.** Con el mismo giro de la colchoneta (`dibujo.SOL`, 83), sí: de cerca y de lejos se lee entero.
 - **El borde dentado encima del anillo, limpio.** Los dos brazos no se atravesaban: los puntos de la malla giran con la tela, el filo donde se tocan va derecho, y las caras lo cruzaban en zigzag. Ahora las caras siguen el filo (`panoleta._al_hilo`), y ningún punto se movió. Se mide con `guiones/panoleta_dentado.py`, y `panoleta_lupa.py` lo dibuja sin la tarjeta.
 
 ## Tomas propuestas
