@@ -489,8 +489,9 @@ CORRECTO = {"floja": "Mantén la cuerda tensa"}
 
 
 def _correcto(spec) -> str:
-    """Lo que dice la tarjeta «Correcto» del error de un nudo: lo de su variante o el título de su paso."""
-    return CORRECTO.get(spec.error.variante) or spec.pasos[spec.error.paso - 1].titulo
+    """Lo que dice la tarjeta «Correcto» del error de un nudo: lo de su variante o el título de su paso en el video."""
+    from .guion import titulo_en_video
+    return CORRECTO.get(spec.error.variante) or titulo_en_video(spec, spec.error.paso)
 
 
 def _de_frente(spec, camara: dict) -> bool:
@@ -1975,6 +1976,7 @@ def _otros_errores(spec, err, claves: list, voces: dict, quieto, tt: float, ulti
     quieto. Da los planos (desde, tipo y con qué), las tarjetas, las locuciones (cuándo, la clave y cuál),
     el horario de cada uno con escena, la pose de cada uno que se ve quieto, cuándo terminan y cuándo calla
     la voz."""
+    from .guion import titulo_en_video
     planos, tarjetas, dichos, horarios, poses = [], [], [], {}, {}
     for clave in claves:
         o = spec.error.otros[int(clave.split("-")[1]) - 1]
@@ -1998,7 +2000,7 @@ def _otros_errores(spec, err, claves: list, voces: dict, quieto, tt: float, ulti
                                          "suelta": _se_suelta(hz["reloj"], hz["tM"])}))
         else:
             poses[clave] = quieto(o)
-            hz = _horario_otra_quieta(o, spec.pasos[poses[clave].n - 1].titulo, voces[clave], tt)
+            hz = _horario_otra_quieta(o, titulo_en_video(spec, poses[clave].n), voces[clave], tt)
             if dicen := getattr(poses[clave], "letreros", None):
                 for x, letrero in zip(hz["tarjetas"], (f"Otro error: {dicen[0].lower()}", dicen[1])):
                     x["mono"] = letrero

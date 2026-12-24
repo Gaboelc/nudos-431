@@ -228,9 +228,26 @@ def test_el_tripode_cerrado_se_compara_con_el_que_ya_se_abrio(modelos):
         bajo = [min(np.reshape(x["pos"], (-1, 3))[:, 2].min() for x in ms) for ms in (cuerpos_video.mallas(s), bien.mallas)]
         assert bajo[1] > bajo[0] - 0.05
         suyas = [(t.get("si", False), t.get("mono"), t["titulo"]) for t in mo.tarjetas if t["tipo"] == "error"][-2:]
-        assert suyas == [(False, "Otro error: no abre", o.titulo), (True, "Abre", s.pasos[-1].titulo)]
+        assert suyas == [(False, "Otro error: no abre", o.titulo), (True, "Abre", "Termina el ballestrinque")]
         # Los demás conservan sus tarjetas de siempre.
         assert [t.get("mono") for t in mo.tarjetas if t["tipo"] == "error"][-4:-2] == ["Otro error", None]
+
+
+def test_la_tarjeta_correcta_lleva_el_titulo_del_video(monkeypatch):
+    """La ✓ de un error, el principal o uno de los otros, dice lo mismo que la tarjeta de ese paso en el video (Gabriel, 24 dic)."""
+    from nudos import guion
+    for slug in CON_FORMA:
+        s = cargar(slug)
+        if s.error.variante not in MO.CORRECTO:
+            assert MO._correcto(s) == guion.titulo_en_video(s, s.error.paso)
+    s = cargar("simple")
+    (o,), n = s.error.otros, len(s.pasos)
+    voz = MO.voces_estimadas(guion.partes(s))
+    monkeypatch.setitem(guion.TITULO_EN_VIDEO, ("simple", n), "El corto")
+    monkeypatch.setitem(guion.TITULO_EN_VIDEO, ("simple", s.error.paso), "El corto")
+    d = MO._otros_errores(s, None, ["otro-1"], voz, lambda o: O.Quieta(n, np.zeros((2, 3))), 0.0, 0.0)
+    assert [t["titulo"] for t in d["tarjetas"]] == [o.titulo, "El corto"]
+    assert MO._correcto(s) == "El corto"
 
 
 def test_su_forma_va_antes_que_el_hueco_y_despues_de_la_falla():
