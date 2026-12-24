@@ -1,4 +1,4 @@
-"""El toldo del as de guía en las escenas de los 33 del comedor que no son la del ojal: la cumbrera, la vuelta de escota y el
+"""El toldo del as de guía en las escenas de los 33 del comedor: el simple en el ojal, la cumbrera, la vuelta de escota y el
 prusik.
 
 El toldo, su cumbrera, el as de guía del árbol A y las cuerdas de los lados salen de la «En la práctica» del as de guía, como
