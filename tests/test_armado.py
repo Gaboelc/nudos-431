@@ -1396,9 +1396,9 @@ def test_el_guion_de_los_tres_ajustes_los_pone_sobre_los_de_la_28(monkeypatch):
                 ee.shadow_step_count, o.trace_max_roughness, ee.use_fast_gi) == ("2", True, False, "4", 1, 6, 0.6, True)
 
 
-def test_la_mesa_grande_es_solo_de_la_eslinga_en_el_estudio():
-    """En la eslinga de barril se veía el canto de la mesa (24 dic): la suya llega más lejos, con el fondo por fuera. La de los
-    demás nudos, y la luz de todos, quedan como las arma `aspecto.escenario_video`; en el campamento la mesa no se dibuja."""
+def test_la_mesa_grande_es_de_todos_en_el_estudio_menos_de_los_pilotos():
+    """Se veía el canto de la mesa (24 dic): en los 33 llega más lejos, con el fondo por fuera. La de los tres pilotos, y la luz de
+    todos, quedan como las arma `aspecto.escenario_video`; en el campamento la mesa no se dibuja."""
     from nudos.aspecto import escenario_video
     X = np.column_stack([np.linspace(0, 12, 61), np.zeros(61), np.zeros(61)])
     cam = V.toma(X, 0.7, 0.0, 16 / 9)
@@ -1406,17 +1406,13 @@ def test_la_mesa_grande_es_solo_de_la_eslinga_en_el_estudio():
     def info(slug, escena):
         mo = SimpleNamespace(formato="horizontal", cuadros=[V.Cuadro(X, 1, "pasar", None, camara=cam, escena=escena)])
         return A.info_escena(SimpleNamespace(spec=SimpleNamespace(slug=slug, cuerdas=[])), mo, escena, [])
-    assert set(A.MESA_GRANDE) == {"eslinga-de-barril"}
+    hoy = escenario_video([X], [], 0.0)
     for escena in ("estudio", "campamento"):
-        otra, eslinga = info("ocho", escena), info("eslinga-de-barril", escena)
-        hoy = escenario_video([X], [], 0.0)
-        assert otra["mesa"] == hoy["mesa"] and eslinga["luz"] == otra["luz"]
-        if escena == "campamento":
-            assert eslinga == otra
-            continue
-        assert eslinga["mesa"] == {**hoy["mesa"], "semi": [80.0, 80.0]} and eslinga["base"] != otra["base"]
-        for i in (otra, eslinga):
-            assert i["fondo"]["radio"] >= np.hypot(*i["mesa"]["semi"]) + 25 - 1e-9
+        grande = {**hoy["mesa"], "semi": [A.MESA_ESTUDIO] * 2} if escena == "estudio" else hoy["mesa"]
+        for slug in ("ocho", "eslinga-de-barril", *A.PILOTOS_HECHOS):
+            i = info(slug, escena)
+            assert i["mesa"] == (hoy["mesa"] if slug in A.PILOTOS_HECHOS else grande), (slug, escena)
+            assert i["luz"] == hoy["luz"] and i["fondo"]["radio"] >= np.hypot(*i["mesa"]["semi"]) + 25 - 1e-9
 
 
 def test_los_tres_ajustes_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los_pilotos(monkeypatch):

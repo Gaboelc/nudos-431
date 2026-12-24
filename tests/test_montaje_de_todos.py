@@ -6,10 +6,14 @@ import math
 import numpy as np
 import pytest
 
+from nudos import armado as A
 from nudos import guion as G
 from nudos import montaje as M
 from nudos import video as V
+from nudos.armado import MESA_ESTUDIO, PILOTOS_HECHOS
+from nudos.aspecto import borde_en_la_mesa
 from nudos.cortado import corta
+from nudos.prueba_atar import mallas_anfitrion
 
 from conftest import modelados
 
@@ -53,6 +57,17 @@ def _montajes(modelo, tramos) -> list:
             M.montar_reel(modelo, tramos, "vertical", M.voces_estimadas(reel))]
 
 
+def _donde_se_ve_el_canto(modelo, mo) -> list:
+    """Las pausas (el capítulo y el paso) en que el canto de la mesa del estudio entra en el cuadro."""
+    mesa = A.info_escena(modelo, mo, "estudio", mallas_anfitrion(modelo))["mesa"]
+    ancho, alto = V.FORMATOS[mo.formato]["css"]
+    ve = set()
+    for c in [c for c in mo.cuadros if c.escena == "estudio" and c.fase == "pausa"][::6]:
+        if (np.abs(borde_en_la_mesa(c.camara, ancho / alto) - mesa["centro"]) > np.subtract(mesa["semi"], mesa["bisel"])).any():
+            ve.add((mo.formato, c.capitulo, c.paso))
+    return sorted(ve, key=str)
+
+
 @pytest.mark.parametrize("slug", [s for s in modelados() if s not in SIN_ATADO])
 def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
     modelo = modelos[slug]
@@ -64,6 +79,8 @@ def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
         assert [(t["n"], t["total"]) for t in mo.tarjetas if t["tipo"] == "paso"] == [(n, len(pasos)) for n in pasos]
         assert [d.clave for d in mo.dichos if d.clave.startswith("paso-")] == [f"paso-{n}" for n in pasos]
         assert all(np.isfinite(c.camara["pos"]).all() for c in mo.cuadros[::60])
+        if slug not in PILOTOS_HECHOS:
+            assert _donde_se_ve_el_canto(modelo, mo) == []
 
 
 def test_solo_el_refuerzo_de_cabo_corta_las_puntas(modelos):
@@ -157,6 +174,7 @@ def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
     # de antes y la de cerca. Solo cambia ese paso, y solo en el formato que se nombra.
     for clave in V.ENCUADRE_PARTE:
         assert clave[:2] in V.ENCUADRE_CERCA, clave
+    assert set(V.ENCUADRE_ALTO) <= V.ENCUADRE_CERCA
     m = modelos["tensor"]
     sim = V.simulacion(m, _tramos_atados("tensor"))[0]
     lejos = lambda c: float(np.linalg.norm(np.subtract(c["pos"], c["target"])))
@@ -174,6 +192,11 @@ def test_un_paso_se_acerca_solo_en_parte(modelos, monkeypatch):
         assert a_medias[5][0] == pytest.approx(antes[5][0])
         assert a_medias[5][1] == pytest.approx(antes[5][1]) if u == 0 else entera[5][1] < a_medias[5][1] < antes[5][1]
         assert {n: c for n, c in a_medias.items() if n != 5} == {n: c for n, c in entera.items() if n != 5}
+        # Contando con que la cuerda sube más, la toma cercana de ese paso queda más lejos, y las demás no cambian.
+        with monkeypatch.context() as otro:
+            otro.setattr(V, "ENCUADRE_ALTO", {("tensor", 5): 30.0})
+            alta = tomas(cerca, {}, formato)
+        assert alta[5][1] > entera[5][1] and all(alta[n] == entera[n] for n in alta if n != 5)
 
 
 def _donde(t: dict, caja, css) -> list[float]:
@@ -311,7 +334,7 @@ def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, monkeypatch):
         poner(modelo, mo, mallas, aviso=lambda *a: None)      # con las cámaras del video: corridas para hacerle lugar a la tarjeta
         ancho, alto = FORMATOS[mo.formato]["css"]
         mesa_ = [c for c in mo.cuadros if c.escena == "estudio" and c.practica is None]
-        centro, semi = (np.array(escenario_video([c.X for c in mesa_], [], 0.0)["mesa"][k]) for k in ("centro", "semi"))
+        centro, semi = np.array(escenario_video([c.X for c in mesa_], [], 0.0)["mesa"]["centro"]), MESA_ESTUDIO
         for i, c in enumerate((*mesa_, *(q for q in mo.quietos.values() if q.escena == "estudio"))):
             Y, k = dibujada(c, mo.h)[0], firme_de_mas(c, mo.h)
             (x, y), = proyectar(c.camara, Y[:1], (ancho, alto))

@@ -14,11 +14,13 @@ Unidades: diámetros (8 mm), newtons y segundos.
 from __future__ import annotations
 
 import math
+from contextlib import contextmanager
 from dataclasses import replace
 
 import numpy as np
 
 from . import fallas as F
+from .fisica import cuerpos
 from .fisica.atar import FPS
 from .fisica.contacto import EPS_ROCE, cilindro
 from .fisica.cuerpos import ARRANCA, Cuerpo, Empuje, comprobar, inercia_cilindro, mover
@@ -166,9 +168,26 @@ def quieto(X, mal):
                  {nombre: np.tile(np.eye(4), (n, 1, 1)) for nombre in mal.movimientos})
 
 
+@contextmanager
+def con_su_forma():
+    """Mientras dura, la cuerda conserva la forma con que se ató. El motor se la quita en `atar.ENDEREZAR` s, y es para la cuerda que se suelta: en un amarre,
+    las vueltas de arriba se arqueaban al empezar el uso, también en el bien hecho, que se veía flojo. Va solo en el bien hecho; el flojo sigue con la regla de
+    siempre, que lo muestra flojo (la gestora, 24 dic, a confirmar por Gabriel). Los dos no llevan la misma regla, pero lo que se afirma se cumple con las dos:
+    el palo del redondo corre 8 d flojo y 0,1 bien hecho, y la pata del trípode resbala 6,5 a 6,8 d y 0,1. No es un argumento de `mover` porque cambiar
+    `fisica/cuerpos.py` vence lo atado."""
+    antes = cuerpos.ENDEREZAR
+    cuerpos.ENDEREZAR = math.inf
+    try:
+        yield
+    finally:
+        cuerpos.ENDEREZAR = antes
+
+
 def falla_del_redondo(bien, flojo, anfitrion):
     """`tirar_a_lo_largo` con el amarre bien hecho y con el flojo: (bien, flojo)."""
-    ub, um = tirar_a_lo_largo(bien, anfitrion, tension=F.TENSION_AMARRE), tirar_a_lo_largo(flojo, anfitrion)
+    with con_su_forma():
+        ub = tirar_a_lo_largo(bien, anfitrion, tension=F.TENSION_AMARRE)
+    um = tirar_a_lo_largo(flojo, anfitrion)
     if ub.medidas["corre_max"] > BIEN_SE_CORRE:
         ub.fallas.append(f"bien hecho, el palo se corre con el tirón ({ub.medidas})")
     if um.medidas["corre_max"] < FLOJO_SE_CORRE:
@@ -178,7 +197,9 @@ def falla_del_redondo(bien, flojo, anfitrion):
 
 def falla_del_tripode(bien, flojo, anfitrion):
     """`abrir_las_patas` con el amarre bien hecho y con el flojo, los dos `en_la_mesa`: (bien, flojo)."""
-    ub, um = (en_la_mesa(abrir_las_patas(X, anfitrion, tension=s), anfitrion) for X, s in ((bien, F.TENSION_AMARRE), (flojo, 0.0)))
+    with con_su_forma():
+        ub = en_la_mesa(abrir_las_patas(bien, anfitrion, tension=F.TENSION_AMARRE), anfitrion)
+    um = en_la_mesa(abrir_las_patas(flojo, anfitrion), anfitrion)
     if ub.medidas["resbala_max"] > NO_RESBALA or ub.medidas["sigue"] > SE_DETIENE:
         ub.fallas.append(f"bien hecho, el trípode no aguanta ({ub.medidas})")
     if um.medidas["resbala_max"] < RESBALA:

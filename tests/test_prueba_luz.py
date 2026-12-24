@@ -70,7 +70,8 @@ def test_los_siete_son_los_lugares_que_faltaban():
 # El pasto delante de los nudos que se atan acostados
 # --------------------------------------------------------------------------
 # De lo que se ata en la tierra, en planta: las esquinas de la cuerda en todos sus pasos, medidas en las escenas (23 dic).
-CUERDA = {"asta": ((147.3, 164.3), (-285.3, -265.7)), "fogon": ((-74.8, -50.2), (320.6, 343.6))}
+CUERDA = {"asta": ((147.3, 164.3), (-285.3, -265.7)), "fogon": ((-74.8, -50.2), (320.6, 343.6)),
+          "lena": ((122.7, 137.1), (-290.7, -265.7))}
 ALTO, ALCANCE = 14.0, 7.0            # d: una mata con espiga
 
 
@@ -116,6 +117,30 @@ def test_el_suelo_de_cerca_lleva_cesped_fino(clave, monkeypatch):
         return sum(int((np.hypot(x - mx, y - my) < 60.0).sum()) for nivel, x, y, *_ in escenas.matas(clave, escenas.MIRAN[clave], []) if nivel == 0)
     antes, ahora = finas(_tablas(monkeypatch, False)[1]), finas(_tablas(monkeypatch, True)[1])
     assert antes == 0 and ahora > 300
+
+
+@pytest.mark.parametrize("clave", sorted(L.ACOSTADAS_33))
+def test_ninguna_hoja_seca_cae_encima_del_nudo_acostado(clave, monkeypatch):
+    """Una tapaba medio arnés (24 dic). Las demás hojas del lugar se quedan donde estaban."""
+    (x0, x1), (y0, y1) = CUERDA[clave]
+
+    def hojas(despejado):
+        pasto, _ = _tablas(monkeypatch, despejado)
+        return pasto.hojas(clave, 700.0, [], [], pasto.HOJAS, 1 / 420, 1 / 100)["pos"]
+    antes, ahora = hojas(False), hojas(True)
+    fuera = lambda P: np.hypot(np.maximum(np.maximum(x0 - P[:, 0], P[:, 0] - x1), 0), np.maximum(np.maximum(y0 - P[:, 1], P[:, 1] - y1), 0))  # noqa: E731
+    assert fuera(ahora).min() > 5.0
+    lejos = fuera(antes) > 40.0
+    assert np.array_equal(antes[lejos], ahora[fuera(ahora) > 40.0]) and len(antes) - len(ahora) < 25
+
+
+def test_las_camaras_de_la_lena_son_las_de_sus_tomas():
+    from nudos import lugares, planos
+    l = lugares.lugar("lena")
+    tomas = [planos.tomas(l, None, asp)[n] for asp in (16 / 9, 9 / 16) for n in ("arnes", "arnes-cerca")]
+    _, mira, camaras = L.ACOSTADAS_33["lena"]
+    assert np.allclose(camaras, [t["pos"] for t in tomas], atol=0.5)
+    assert np.allclose([mira] * 4, [t["target"][:2] for t in tomas], atol=0.5)
 
 
 def test_los_pilotos_no_llevan_nada_nuevo():

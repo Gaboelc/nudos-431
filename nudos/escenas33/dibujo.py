@@ -12,6 +12,7 @@ Usa la tarjeta: se corre dentro del candado de videos-scout.
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import subprocess
 import time
@@ -24,11 +25,14 @@ from .previa import FPS_PREVIA, camaras, linea
 
 # El estilo de la cuerda de cada escena: el de la copia de su lugar. El viento de la tienda, crema en el tensor y en la
 # liberación (Gabriel, 22 dic: «Crema»): es la misma cuerda, y los otros siete ya son así. La driza de la roldana y la cuerda del
-# tendedero, claras (Gabriel, 23 dic: «Claras las dos»).
+# tendedero, claras (Gabriel, 23 dic: «Claras las dos»). Crema, lo que de lejos se perdía contra la sombra (la gestora, 24 dic;
+# falta que Gabriel lo vea): la del ojal del toldo, la del puño de mono en la rama, la de los arneses y la del tronco levantado.
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema", "viento-a-la-estaca": "crema",
           "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "viento-roto": "crema", "driza-en-la-roldana": "crema",
           "driza-en-la-cornamusa": "crema", "destorcedor-de-la-bandera": "crema",
           "tendedero-largo": "real-claro", "tendedero-de-argollas": "real-claro",
+          "ojal-del-toldo": "crema", "rama-alta": "crema", "tronco-entre-varios": "crema",
+          "tronco-levantado": "crema",
           "anillo-de-panoleta": "real-claro"}      # el anillo, claro: la negra se pierde en el rojo y el azul de la pañoleta
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
@@ -114,6 +118,11 @@ SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "dest
        "cuerda-en-el-gancho": {"adujas": (3,)}}       # la del medio (`lugares.ADUJA_FOCO`); las otras seis siguen en sus ganchos
 
 
+# Cuántos grados gira el sol del lugar, con sus árboles y su suelo pintado, solo en esa escena; en las demás es el mismo para todo
+# el lugar (`tasks/t/t22c.md`). La colchoneta quedaba entera a la sombra de la tienda, y de cerca la cuerda negra se perdía en la
+# espuma: así el sol le llega a 37° de la cámara, como en los amarres (`montaje.SOL_AMARRE`). La gestora, 24 dic; falta Gabriel.
+SOL = {"colchoneta-enrollada": 83.0}
+
 POR_ADUJA = ("ganchos", "radios", "estilos", "gruesos")        # lo que el lugar dice de cada aduja
 
 
@@ -138,6 +147,11 @@ def lugar_sin_su_nudo(escena: str, slug: str):
     else:
         l.nudos = [n for n in l.nudos if n[1] != slug and n[0] not in sin.get("nudos", ())]
     l.objetos = [o for o in l.objetos if o.nombre not in sin.get("objetos", ())]
+    if escena in SOL:               # la toma de referencia es la que fija el sol (`utileria.aspecto_de`, `sol_en_planta`)
+        g, mira = math.radians(SOL[escena]), np.asarray(l.referencia["mira"], float)
+        x, y, z = np.asarray(l.referencia["pos"], float) - mira
+        gira = [x * math.cos(g) - y * math.sin(g), x * math.sin(g) + y * math.cos(g), z]
+        l.referencia = {**l.referencia, "pos": tuple((mira + gira).tolist())}
     if escena == "colchoneta-enrollada":            # solo en la suya: las demás de la tienda siguen como se aprobaron
         l.objetos.append(la_colchoneta())
     if escena == "anillo-de-panoleta":
