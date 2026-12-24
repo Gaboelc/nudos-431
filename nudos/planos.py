@@ -212,10 +212,15 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # corre si la carga cambia de dirección. La cuerda se tensa antes de atar cada estaca, y no al final (Gabriel, 23 dic):
     # la mano la lleva a la 3 y la jala mientras la voz lo dice; las demás se atan con «se hace rápido», mientras la cámara
     # se aleja, y al final no se mueve nada.
+    # La diagonal mira hacia la tienda, y desde afuera se veían las dos vueltas de atrás mientras la voz la nombraba: con el nudo
+    # ya hecho, la cámara gira a la vista hasta verla, y vuelve cuando la voz deja de nombrarla. Así ningún corte cambia la
+    # cuerda de lado (23 dic).
     "perimetro-de-estacas": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
-              ((0.0, "estaca"),), minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "estaca-cerca"),), minimo=5.0, cola=0.4),
+              ((0.0, "estaca"), (0.62, "estaca-gira"), (0.98, "estaca-diagonal")), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),),
+              ((0.0, "estaca-diagonal-cerca"), (0.52, "estaca-diagonal-cerca"), (1.0, "estaca-cerca")), minimo=5.0,
+              cola=0.4),
         Plano("llevar", (Voz("arma"),), (Motor("llevar", 1.0, espera=1.0),), ((0.0, "perimetro"),), minimo=5.5,
               aleja=ALEJA_PLANO),
         Plano("tensar", (Voz("uso"),), (Motor("tensar", 1.0, espera=0.4),), ((0.0, "perimetro-tenso"),), minimo=3.0,
@@ -1175,6 +1180,11 @@ TOMAS = {
         # nudo y parecía salir de él (Gabriel, 23 dic).
         "estaca": {"mira": (0.0, -425.0, 48.0), "pos": (-55.7, -455.9, 66.0), "alto": 1.3},
         "estaca-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-33.4, -443.5, 60.0), "alto": 1.3},
+        # Mientras se ata, la cámara ya va despacio hacia donde girará después: así no se detiene para cambiar de sentido.
+        "estaca-gira": {"mira": (0.0, -425.0, 48.0), "pos": (-56.7, -447.9, 65.3), "alto": 1.3},
+        # Las mismas dos, desde el lado de la tienda (a 130°): la diagonal entera, con el firme a un lado y el chicote al otro.
+        "estaca-diagonal": {"mira": (0.0, -425.0, 48.0), "pos": (-40.9, -376.2, 66.0), "alto": 1.3},
+        "estaca-diagonal-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-24.5, -395.8, 60.0), "alto": 1.3},
         "perimetro": {"mira": (200.0, -425.0, 40.0), "angosto": (190.1, -399.3, 40.0), "pos": (-150.0, -560.0, 110.0),
                       "alto": 1.5},
         # En el vertical, más a lo largo de la cuerda (`lado`): así caben la estaca que tiene el nudo y la siguiente, a donde
