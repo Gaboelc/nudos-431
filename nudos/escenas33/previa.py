@@ -144,7 +144,8 @@ LINEAS["cumbrera-tensa"] = {
     "lugar": "comedor",
     "fases": [(("paso 1", "paso 4"), 4.0, "tensor-b"), ("paso 5", 3.0, "tensor-b-cerca"), ("paso 6", 1.0, "cumbrera-b"),
               ("viento", 1.0, "cumbrera-b")],
-    "cortes": {"viento": ((0.0, "cumbrera-b"), (4.0, "tensor-b-cerca"), (9.0, "cumbrera-b"), (10.0, "toldo-b"))},
+    # Como en los planos: los cotes terminan, y se ven de cerca mientras empieza el viento.
+    "cortes": {"viento": ((0.0, "tensor-b-cerca"), (5.0, "cumbrera-b"), (6.0, "toldo-b"))},
     "final": [],
 }
 MANTA = (0.80, 0.74, 0.62)

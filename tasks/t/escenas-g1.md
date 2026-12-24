@@ -8,7 +8,7 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
 
 | Escena | Módulo (`nudos/escenas33/`) | Pruebas | Previa (`D:/nudos/escenas-33/g1/`) | Qué falta decidir |
 |---|---|---|---|---|
-| `cumbrera-tensa` | `cumbrera.py` | `test_escenas33_comedor.py` | `cumbrera-tensa-h/-v.mp4` | Tres tomas (`tomas-tensor.json`), y si al final se ven los dos cotes de la ficha |
+| `cumbrera-tensa` | `cumbrera.py` | `test_escenas33_comedor.py` | `cumbrera-tensa-h/-v.mp4` | Aprobada con sus tres tomas y con los dos cotes al final (Gabriel, 24 dic: «Sí, con los cotes»). Falta que vea los cotes |
 | `viento-roto` | `roto.py` | `test_escenas33_roto.py` | `viento-roto-h/-v.mp4` | Nada: aprobada con sus dos tomas (Gabriel, 23 dic) |
 | `cuerda-del-toldo` | `escota.py` | `test_escenas33_escota.py` | `cuerda-del-toldo-h/-v.mp4` | Nada: aprobada con su toma vertical (Gabriel, 24 dic) |
 | `esquina-en-la-cumbrera` | `esquina.py` | `test_escenas33_esquina.py` | `esquina-en-la-cumbrera-h/-v.mp4` | Nada: aprobada con sus dos tomas verticales (Gabriel, 24 dic) |
@@ -25,13 +25,25 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
         "esquina-c": {"mira": (30.0, 300.0, 120.0), "pos": (-160.0, 420.0, 170.0), "angosto": (22.0, 297.0, 121.0), "alto": 2.5},
         "prusik": {"mira": (-276.0, 0.0, 237.0), "pos": (-306.8, 58.1, 260.9), "angosto": (-278.0, 0.0, 237.0), "alto": 1.55},
         "toldo-a": {"mira": (-80.0, 20.0, 170.0), "pos": (-360.0, 520.0, 215.0), "angosto": (-190.0, 20.0, 180.0), "alto": 1.6},
+    # "comedor" (Gabriel, 24 dic): las tres del tensor, `tomas-tensor.json`
+        "tensor-b": {"mira": (341.0, 0.0, 226.0), "pos": (301.0, 146.0, 248.0), "angosto": (322.0, 0.0, 222.0)},
+        "tensor-b-cerca": {"mira": (355.0, 0.0, 226.0), "pos": (319.0, 118.0, 243.0), "angosto": (347.0, 0.0, 224.0), "alto": 2.3, "lado": (-0.72, 0.66, 0.2)},
+        "cumbrera-b": {"mira": (300.0, 0.0, 225.0), "pos": (150.0, 330.0, 240.0), "angosto": (322.0, 0.0, 225.0), "alto": 1.8, "lado": (-0.1, 1.0, 0.05)},
 ```
 
-`toldo-a` la usan también el pescador doble y el refuerzo de cabo. Las tres del tensor (`tomas-tensor.json`: `tensor-b`, `tensor-b-cerca` y `cumbrera-b`) esperan a Gabriel.
+`toldo-a` la usan también el pescador doble y el refuerzo de cabo.
 
 **La tela de la tienda:** esta rama agrega `viento-roto` a `telas33/pieza.TELAS`. La huella de cada tela incluye ese archivo, así que al integrarla vencen las tres guardadas (el asta, la anilla y la estaca), aunque su movimiento sea el mismo. Se mueven una sola vez, al final, cuando estén agregadas todas. `cuerda-del-toldo` no toca las telas.
 
-La pieza `cumbrera-tensa.pkl` se volvió a armar por el camino del video (24 dic): 3485 cuadros, 0 fallas, igual que la de desarrollo con que se hizo la previa.
+## Los dos cotes de la cumbrera (24 dic)
+
+- **De dónde salen** (`cumbrera.Cotes`): del atado de la media llave y dos cotes, desde que el chicote deja el poste, a 5 veces su velocidad. El firme de esa ficha va derecho en la cuerda que vuelve del árbol al seno. La escena pide también ese atado (`al_dia.exigir`); por eso esta rama trae `bf62337a`.
+- **Alrededor de una sola cuerda,** la que vuelve al seno, a 42 d del árbol: ahí se ven en `tensor-b-cerca`, también en vertical. Los cruces son los de la ficha, vistos desde la cámara, pero en espejo: aquí el chicote llega por arriba de la cuerda.
+- **Solo se mueve el chicote** mientras se atan: el nudo, las líneas, las vueltas y la cumbrera quedan quietos.
+- **La toma «tensar»** pasa de 9,1 a unos 15 s. Al terminar, el plano siguiente ya es `tensor-b-cerca`, 4 s: no hay que tocar `planos.py` para verlos de cerca.
+- **La voz se adelanta:** «Sopla el viento» se dice a los 24,8 s y el viento llega a los 34 (antes de los cotes, a los 28,5). Se arregla en `planos.py`, sin tocar el texto: en «tensar», `(Voz("uso", 0), Voz("uso", 1), Voz("uso", 2, con="viento"))`. Falta que se decida.
+- La copia del tensor de las demás escenas (`utileria.TensorEnArbol`) sigue sin cotes.
+- **Falta:** armar `cumbrera-tensa.pkl` por el camino del video (`arma_una.py tensor`) y grabar las dos previas con `--tomas tomas-tensor.json`. Las `cumbrera-tensa.pkl`, `-h.mp4` y `-v.mp4` de la carpeta son las de antes, sin cotes.
 
 ## El dibujo con luz
 

@@ -6,7 +6,8 @@ Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
 2. **El paso 5:** la mano lleva el chicote por detrás del árbol, mete la punta por el seno y la jala hasta que no queda cuerda
    floja (`EnElArbol.rodear` y `EnElArbol.enhebrar`). La cumbrera sigue floja.
 3. **El paso 6,** a velocidad real: la mano tira del chicote, el seno viene hacia el árbol, el nudo se aprieta y la cumbrera sube
-   con el toldo; después da vuelta y media al árbol, y la punta cuelga, como en la copia del lugar (`utileria.TensorEnArbol`).
+   con el toldo; después da vuelta y media al árbol, sube por la cuerda del tensor y la asegura con dos cotes (`Cotes`; Gabriel,
+   24 dic: «Sí, con los cotes»). La copia del lugar (`utileria.TensorEnArbol`) termina en las vueltas, sin ellos.
 4. **Viento:** el del as de guía. El nudo sigue a la cumbrera y las vueltas del árbol no se mueven.
 
 **La cumbrera** (`tensar`): el motor ya tiene el toldo del as de guía puesto en su cumbrera tensa, y el viento (`toldo.py`,
@@ -158,12 +159,12 @@ Z = np.array([0.0, 0.0, 1.0])
 CAMARA = np.array([0.0, 1.0, 0.0])      # hacia donde mira la cara de la ficha: el lado del sol y de las tomas
 H = 0.2                 # d: los puntos con que se arma la cuerda
 FINO, NODO = 130.0, 0.3     # d: hasta aquí, el nudo, `X` va cada H; el chicote, cada NODO
+FINA_LA_PUNTA = 60.0    # d: y desde aquí hasta la punta, los cotes, otra vez cada H
 POLEA = (0.5, 5.5, 0.6)     # en la ficha, el fondo del seno, que hace de polea: por ahí pasa la línea con que tira la cumbrera
 BAJA_Y, SUBE_Y = 10.5, 5.5  # en la ficha: hasta esta altura se usa la cuerda que baja al palo, y desde esta, la que sube por el seno
 DISTA = 73.0            # d: del tronco a la polea, ya tenso: la copia del lugar (`utileria.TENSOR_DIST`, que mide desde y = 7,5)
 VUELTAS_Z = (232.6, 234.4, 237.0)   # d: la altura de las vueltas en el tronco: la que va, la que vuelve y la segunda
 SUBE = 1.3              # d: lo que sube la segunda en cada vuelta
-VUELTA_Y_MEDIA = 3 * math.pi
 EMPALME = 14.0          # d: lo que dobla la cuerda del nudo a la línea derecha hacia el árbol
 REDONDEA = 3.0          # d: el medio ancho con que se redondean las esquinas del chicote, fuera del nudo
 JUNTO_AL_NUDO = 5.0     # d: donde se pasa de la cuerda del nudo, tal cual, a la redondeada
@@ -173,15 +174,24 @@ ANTES_DEL_SENO = 13.0   # d: del seno a donde la mano deja el chicote para meter
 ENTRA_ABAJO = 9.0       # d: la punta sube derecho hasta esto por debajo del seno, y ahí dobla para entrar
 TIRA_DE = 45.0          # d: del seno a la mano, cuando ya va a tirar
 SEPARA = 3.0            # d: lo que la mano que tira aparta la cuerda de la que va al árbol
-CUELGA_FUERA = 1.6     # d: lo que se aparta del tronco la cuerda que cuelga por encima de las otras vueltas
+CUELGA_FUERA = 1.6      # d: lo que se aparta del tronco la cuerda que cuelga por encima de las otras vueltas
 ALCANCE = 150.0         # d: lo más lejos del tronco que la mano lleva la cuerda al enrollarla: así pasa por encima de las líneas
 PUNTA_FUERA = 12.0      # d: lo que asoma la punta de la mano
 ALZA = 0.13             # lo que sube la cuerda del tronco a la mano, por cada d
-TOMA_LA_PUNTA, LA_ARRIMA = (0.0, 0.3), (0.58, 0.95)   # de la vuelta: la mano corre hasta la punta, y vuelve al tronco
+TOMA_LA_PUNTA, LA_ESTIRA = (0.0, 0.3), (0.55, 0.85)   # de la vuelta: la mano corre hasta la punta, y después la lleva derecha
 SUELO = 0.5             # d: el eje de la cuerda acostada en la tierra
 # Los segundos de cada parte. El paso 5 va a 3 veces y el 6, a velocidad real.
 LLEVA_S, SUBE_PUNTA_S, METE_S, VOLTEA_S, JALA_S = 7.0, 3.0, 2.5, 2.5, 5.0
-TENSA_S, ENROLLA_S, SUELTA_S = 2.6, 4.2, 0.3
+TENSA_S, ENROLLA_S = 2.6, 4.2
+# Los dos cotes: del atado de la media llave, desde que el chicote deja el poste.
+LLAVE_RAPIDO = 5.0      # la mano, tantas veces más rápido que en el atado: a 0,25 d por cuadro, allá va muy despacio
+VOLTEA_COTES_S, CAE_S = 0.5, 0.6    # s: de la cuerda estirada al primer cuadro del atado, y la punta que cae al soltarla
+COTES_A = 42.0          # d: del tronco al primer cote, por la cuerda: ahí se ven enteros en las tomas de cerca
+DEJA_EL_POSTE = 5.6     # d: en la ficha de la media llave, donde el chicote ya va derecho hacia los cotes
+ENTRA_AL_COTE = 3.5     # d: donde el chicote, que viene derecho del árbol, empieza a doblar para rodear la cuerda
+APARTA = np.hanning(11)[1:-1] / 5.0     # cómo se reparte entre los nodos vecinos lo que se aparta uno
+PUNTA_DOBLA = 9.0       # d: lo que tarda en doblar hacia abajo la punta que sale del segundo cote
+PUNTA_CAE = 165.0       # grados: lo que dobla
 PASOS = ("paso 1", "paso 2", "paso 3", "paso 4")
 
 
@@ -272,7 +282,8 @@ class EnElArbol:
     """El tensor en el árbol B. `Xs`: los cuadros del atado en la ficha, y `fases`, las suyas. `p` es donde empieza el firme (el
     primer nodo del atado): ahí termina la cumbrera, y es un punto de la cuerda que no cambia."""
 
-    def __init__(self, Xs: list, fases: dict, centro, radio: float, alto: float):
+    def __init__(self, Xs: list, fases: dict, centro, radio: float, alto: float, cotes: "Cotes"):
+        self.cotes = cotes
         self.Xs, self.fases = [np.asarray(x, float) for x in Xs], fases
         self.C = np.asarray(centro, float)[:2]
         self.rho = float(radio) + 0.55
@@ -338,10 +349,12 @@ class EnElArbol:
         return np.vstack([va, self._empalme(b, -np.asarray(tb), self._en(th2, z2))[::-1][1:]]), P.largo(va)
 
     def segunda(self, q, t) -> tuple[np.ndarray, float]:
-        """La cuerda que baja del seno (de q, con la dirección t) y da vuelta y media al tronco, y el largo hasta que lo toca."""
+        """La cuerda que baja del seno (de q, con la dirección t) y da vuelta y media al tronco, hasta donde lo deja derecho
+        hacia el seno, encima de la que vuelve; y el largo hasta que lo toca."""
         th, z = self._toca(q, 1), VUELTAS_Z[2]
+        da = self._toca(q, -1) + 4 * math.pi - th
         va = self._empalme(q, t, self._en(th, z))
-        return np.vstack([va, self._vuelta(th, th + VUELTA_Y_MEDIA, z, z + SUBE * 1.5)[1:]]), P.largo(va)
+        return np.vstack([va, self._vuelta(th, th + da, z, z + SUBE * da / (2 * math.pi))[1:]]), P.largo(va)
 
     def _afuera(self, p) -> np.ndarray:
         """Hacia dónde se aparta del tronco un punto p."""
@@ -369,7 +382,9 @@ class EnElArbol:
             if self.L is not None:
                 mas += self.L - s[-1]
         L = self.L if self.L is not None else s[-1]
-        u = np.r_[np.arange(0.0, FINO, H), np.linspace(FINO, L, int(round((L - FINO) / NODO)) + 1)]
+        cotes = L - FINA_LA_PUNTA
+        u = np.r_[np.arange(0.0, FINO, H), np.linspace(FINO, cotes, int(round((cotes - FINO) / NODO)) + 1),
+                  np.linspace(cotes, L, int(round(FINA_LA_PUNTA / H)) + 1)[1:]]
         out = np.column_stack([np.interp(u, s, C[:, j]) for j in range(3)])
         return out + np.maximum(u - s[-1], 0.0)[:, None] * _u(C[-1] - C[-4])
 
@@ -388,45 +403,62 @@ class EnElArbol:
         b = a + int(np.flatnonzero((y[:-1] >= SUBE_Y) & (y[1:] < SUBE_Y))[0])
         return en(X[a:b + 1])
 
-    def tenso(self, k: int, p, mano: float = math.inf, aparta: float = 0.0, lleva: float = 0.0) -> np.ndarray:
+    def tenso(self, k: int, p, mano: float = math.inf, aparta: float = 0.0, lleva: float = 0.0, estira: float = 0.0) -> np.ndarray:
         """La cuerda con el chicote ya vuelto hacia el árbol, en el cuadro k de la ficha (desde `k6`), y la mano a `mano` d del
-        seno por la segunda vuelta, apartando la cuerda `aparta` d; lo que sigue cuelga de ella. Sin `mano`, la vuelta entera.
-        Con `lleva` (de 0 a 1), la cuerda llega hasta ahí, y la mano la lleva extendida, cerca de la punta."""
-        G, t, en, _ = self._bajo_el_nudo(k, p)
-        S = self._polea_en(k, en)
-        ida, _ = self.ida_y_vuelta(G[-1], t, S[0], _u(S[3] - S[0]))
-        Q, toca = self.segunda(S[-1], _u(S[-1] - S[-4]))
+        seno por la segunda vuelta, apartando la cuerda `aparta` d; lo que sigue cuelga de ella. Con `lleva` (de 0 a 1), la mano
+        lleva la cuerda extendida, cerca de la punta; y con `estira` (de 0 a 1), hasta la punta."""
+        partes, Q, toca, _ = self._vueltas(k, p)
         Q = P.prefijo(Q, min(mano, P.largo(Q)))
         s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
         if aparta > 0.0:
             # La mano aparta la cuerda: del empalme a ella, derecha.
             Q = Q + (aparta * np.clip((s - EMPALME) / max(s[-1] - EMPALME, 1e-6), 0.0, 1.0))[:, None] * np.array([0.0, -1.0, 0.0])
         # En el tronco, la mano la despega para que cuelgue por encima de las otras vueltas.
-        usado = P.largo(G) + P.largo(ida) + P.largo(S)
-        lejos = 0.0 if self.L is None else lleva * min(ALCANCE, max(self.L - usado - P.largo(Q) - PUNTA_FUERA, 0.0))
+        lejos = lleva * min(ALCANCE, max(self.L - sum(P.largo(q) for q in (*partes, Q)) - PUNTA_FUERA * (1.0 - estira), 0.0))
         g = float(P.suave((s[-1] - toca + 12.0) / 10.0)) * (1.0 - float(P.suave(lejos / 15.0)))
         fuera = np.column_stack([Q[:, :2] - self.C, np.zeros(len(Q))])
         fuera /= np.linalg.norm(fuera, axis=1)[:, None]
         Q = Q + (CUELGA_FUERA * g * P.suave((s - s[-1] + 9.0) / 6.0))[:, None] * fuera
-        usado += P.largo(Q)
-        resto = (self.L if self.L is not None else usado + self._cola()) - usado
+        resto = self.L - sum(P.largo(q) for q in (*partes, Q))
         if lejos < 0.5:
-            return self._junta(lambda mas: [G, ida, S, Q, cuelga(Q[-1], resto + mas, self._afuera(Q[-1]))], [0, 2])
-        # Del tronco a la mano, casi derecha y subiendo un poco, en la dirección en que lo deja.
+            return self._junta(lambda mas: [*partes, Q, cuelga(Q[-1], resto + mas, self._afuera(Q[-1]))], [0, 2])
+        va, H_ = self._extendida(Q, lejos)
+        return self._junta(lambda mas: [*partes, Q, va, cuelga(H_, max(resto - lejos + mas, 1e-3), self._afuera(H_))], [0, 2])
+
+    def _vueltas(self, k: int, p) -> tuple[list, np.ndarray, float, np.ndarray]:
+        """Con la cuerda tensa, en el cuadro k de la ficha: el nudo, la cuerda que va al árbol y vuelve, y la del seno; la segunda
+        vuelta y el largo hasta que toca el tronco; y donde lo deja la cuerda que vuelve al seno, con la dirección en que va."""
+        G, t, en, _ = self._bajo_el_nudo(k, p)
+        S = self._polea_en(k, en)
+        ida, deja = self.ida_y_vuelta(G[-1], t, S[0], _u(S[3] - S[0]))
+        Q, toca = self.segunda(S[-1], _u(S[-1] - S[-4]))
+        d = P.prefijo(ida, deja + 1.0)[-1] - (o := P.prefijo(ida, deja)[-1])
+        return [G, ida, S], Q, toca, np.array([o, _u(d)])
+
+    def _extendida(self, Q, lejos: float) -> tuple[np.ndarray, np.ndarray]:
+        """Del final de Q, en el tronco, a la mano, a `lejos` d: casi derecha y subiendo un poco, en la dirección en que lo deja."""
         u = _u((Q[-1] - Q[-4]) * [1.0, 1.0, 0.0])
         H_ = Q[-1] + 0.998 * lejos * _u(u + [0.0, 0.0, ALZA])
-        va = catenaria(Q[-1], H_, lejos)
-        return self._junta(lambda mas: [G, ida, S, Q, va, cuelga(H_, resto - lejos + mas, self._afuera(H_))], [0, 2])
+        return catenaria(Q[-1], H_, lejos), H_
 
-    @staticmethod
-    def _cola() -> float:
-        from ..utileria import TENSOR_COLA
-        return float(TENSOR_COLA)
+    def con_cotes(self, p, i: int, voltea: float = 1.0, suelta: float = 0.0) -> np.ndarray:
+        """La cuerda tensa y con las vueltas dadas, y la mano en el cuadro i de los cotes. `voltea` (0 a 1): de la punta que la
+        mano trae estirada a ese cuadro; `suelta` (0 a 1): la punta, que cae."""
+        partes, Q, _, linea = self._vueltas(self.kf, p)
+        resto = self.L - sum(P.largo(q) for q in partes) - P.largo(Q)
+
+        def cola(mas):
+            C = self.cotes.en(i, Q[-1], _u(Q[-1] - Q[-4]), linea, resto + mas, suelta)
+            if voltea < 1.0:
+                va, H_ = self._extendida(Q, resto + mas)
+                C = _girando(_parejos(va, len(C)), C, voltea)
+            return C
+        return self._junta(lambda mas: [*partes, Q, cola(mas)], [0, 2, 4])
 
     def mide(self, p) -> None:
-        """El largo de la cuerda: el que deja la cola de la copia del lugar cuando la segunda vuelta ya está dada, tensa."""
-        self.L = None
-        self.L = P.largo(self.tenso(self.kf, p))
+        """El largo de la cuerda: el que alcanza para las vueltas y los dos cotes, tensa, con la punta que deja su ficha."""
+        partes, Q, _, _ = self._vueltas(self.kf, p)
+        self.L = sum(P.largo(q) for q in partes) + P.largo(Q) + self.cotes.largo
 
     def cae(self, k: int, p) -> np.ndarray:
         """Los pasos 1 a 4: el nudo en el aire, con el chicote que cae a la tierra."""
@@ -531,6 +563,98 @@ class EnElArbol:
         return out + np.maximum(u - s[-1], 0.0)[:, None] * _u(C[-1] - C[max(len(C) - 6, 0)])
 
 
+class Cotes:
+    """Los dos cotes con que se asegura el tensor, atados alrededor de la cuerda que vuelve del árbol al seno. Son los del atado
+    de la media llave y dos cotes (`Xs`, con sus `fases`), desde que el chicote deja el poste: los mismos cuadros, con el firme
+    de la ficha derecho en la línea del tensor, que está tensa y no se mueve.
+
+    El chicote deja el árbol por encima de esa cuerda, y en la ficha, por la izquierda de su firme: la escena la muestra como
+    la ficha en un espejo, con la cara hacia la cámara. Los cruces, vistos desde ella, son los mismos: por encima del firme,
+    por debajo, y por encima de su propio tramo, las dos veces hacia el mismo lado."""
+
+    def __init__(self, Xs: list, fases: dict):
+        from .arbol import firme_quieto
+        a = fases["paso 3"][0]
+        Q = [np.asarray(x, float) for x in firme_quieto([np.asarray(x, float) for x in Xs], fases)[a:]]
+        self.aprieta = fases["apretar"][0] - a             # en qué cuadro empieza a apretarlos
+        y = Q[0][:, 1]
+        poste = int(np.argmax(y > 0.0))                     # el firme llega al poste antes de este nodo
+        self.j = poste + int(np.flatnonzero(y[poste:] < -DEJA_EL_POSTE)[0])
+        # A lo largo de la línea hacia el seno, hacia arriba y hacia la cámara.
+        self.q = [self._con_el_firme_derecho(x[:int(np.argmax(x[:, 1] > -3.0))], x[self.j:]) * [-1.0, -1.0, 1.0] for x in Q]
+        self.q = [q[:, [1, 0, 2]] for q in self.q]
+        self.largo = COTES_A + P.largo(self.q[0])
+        # La punta: lo que en el último cuadro ya no toca los cotes.
+        U = self.q[-1]
+        lejos = np.linalg.norm(U[:, None] - U[None], axis=-1) + 9.0 * (np.abs(np.subtract.outer(np.arange(len(U)), np.arange(len(U)))) < 12)
+        self.sale = int(np.flatnonzero(lejos.min(axis=1) < 1.3)[-1])
+
+    def __len__(self) -> int:
+        return len(self.q)
+
+    @staticmethod
+    def _con_el_firme_derecho(F, C) -> np.ndarray:
+        """El chicote C con su firme F derecho en x = z = 0. En el atado, los cotes doblan un poco el firme, y en la escena la
+        cuerda está tensa: el chicote se corre lo mismo que él, y lo que con eso se encima se aparta."""
+        from scipy.spatial import cKDTree
+        C = C - np.column_stack([np.interp(C[:, 1], F[:, 1], F[:, 0]), np.zeros(len(C)), np.interp(C[:, 1], F[:, 1], F[:, 2])])
+        for _ in range(25):
+            par = cKDTree(C).query_pairs(1.0, output_type="ndarray")
+            i, j = par[np.abs(par[:, 0] - par[:, 1]) > 12].T
+            mueve, r = np.zeros_like(C), np.hypot(C[:, 0], C[:, 2])
+            if len(i):
+                d = C[i] - C[j]
+                l = np.linalg.norm(d, axis=1)[:, None]
+                d *= (1.0 - l) / (2.0 * l)
+                veces = np.maximum(np.bincount(np.r_[i, j], minlength=len(C)), 1)[:, None]
+                np.add.at(mueve, i, d)
+                np.add.at(mueve, j, -d)
+                mueve /= veces
+            mueve += np.where(r < 1.0, 1.0 / r - 1.0, 0.0)[:, None] * C * [1.0, 0.0, 1.0]
+            # Lo que se aparta un nodo se reparte entre sus vecinos: la cuerda no hace esquinas.
+            C = C + np.column_stack([np.convolve(np.pad(m, 4, mode="edge"), APARTA, "valid") for m in mueve.T])
+        return C
+
+    def _punta(self, C, suelta: float) -> np.ndarray:
+        """El cuadro C con la punta, que la mano jala hacia arriba, cayendo del lado de la cámara y del seno."""
+        d = np.diff(C[self.sale:], axis=0)
+        s = np.cumsum(np.linalg.norm(d, axis=1))
+        eje = np.cross([0.0, 1.0, 0.0], _u([0.85, 0.0, 0.5]))
+        g = np.radians(PUNTA_CAE) * suelta * P.suave(s / PUNTA_DOBLA)[:, None]
+        d = d * np.cos(g) + np.cross(eje, d) * np.sin(g) + (d @ eje)[:, None] * eje * (1 - np.cos(g))
+        return np.vstack([C[:self.sale + 1], C[self.sale] + np.cumsum(d, axis=0)])
+
+    def en(self, i: int, sale, t, linea, largo: float, suelta: float = 0.0) -> np.ndarray:
+        """El chicote en el cuadro i, de donde deja el tronco (`sale`, con la dirección t) a la punta, con `largo` d. `linea`: un
+        punto de la cuerda del tensor y su dirección hacia el seno. Del tronco a los cotes mide siempre lo mismo: lo que `largo` se
+        aparta del suyo va ahí, y no en la punta, que pasa rozando la cuerda."""
+        o, w = linea
+        arriba = _u(Z - (Z @ w) * w)
+        fuera = np.cross(arriba, w)
+        fuera = fuera * np.sign(fuera @ CAMARA)
+        C = self.q[i] if suelta <= 0.0 else self._punta(self.q[i], suelta)
+        W = o + C @ np.array([w, arriba, fuera])
+        llega = _u(W[3] - W[0])
+        W = W - ((W[0] - np.asarray(sale)) @ w) * w
+        lejos = tramo = COTES_A + largo - self.largo
+        for _ in range(4):
+            va = _tirante(np.asarray(sale, float), t, W[0] + lejos * w, llega)
+            lejos += tramo - P.largo(va)
+        W = np.vstack([_tirante(np.asarray(sale, float), t, W[0] + lejos * w, llega), (W + lejos * w)[1:]])
+        W, mide = P.prefijo(W, largo), P.largo(W)
+        return np.vstack([W, W[-1] + (largo - mide) * _u(W[-1] - W[-4])]) if largo > mide + 1e-6 else W
+
+
+def _tirante(a, ta, b, tb) -> np.ndarray:
+    """De a, saliendo con la dirección ta, a b, llegando con tb: derecha, y dobla solo en las puntas."""
+    u, m = _u(b - a), ENTRA_AL_COTE
+    q = np.linspace(0.0, 1.0, 30)[:, None]
+
+    def dobla(p0, t0, p3, t3):
+        return (1 - q) ** 3 * p0 + 3 * (1 - q) ** 2 * q * (p0 + m / 3 * t0) + 3 * (1 - q) * q ** 2 * (p3 - m / 3 * t3) + q ** 3 * p3
+    return np.vstack([dobla(a, ta, a + m * u, u), dobla(b - m * u, u, b, tb)])
+
+
 def _parejos(C, n: int) -> np.ndarray:
     """La curva C en n puntos parejos, de punta a punta."""
     C = np.asarray(C, float)
@@ -596,9 +720,9 @@ def pasos_del_chicote(T: EnElArbol, p, k0: int) -> list[np.ndarray]:
     return out
 
 
-def armar(Xs: list, fases: dict, fallas: list, ap: dict, t: Tensada, arbol: dict, aviso=print) -> Escena33:
+def armar(Xs: list, fases: dict, fallas: list, ap: dict, t: Tensada, arbol: dict, cotes: Cotes, aviso=print) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en la ficha, con sus fases y fallas), la «En la práctica» del as de guía `ap`, la
-    cumbrera que se tensa `t` y los datos del árbol B."""
+    cumbrera que se tensa `t`, los datos del árbol B y los cotes del final."""
     from . import comedor as Co
     v0, v1 = (int(k) for k in ap["fases"]["viento"])
     n_t = len(t.cede) - 1
@@ -614,7 +738,7 @@ def armar(Xs: list, fases: dict, fallas: list, ap: dict, t: Tensada, arbol: dict
         *((n, t.lados[n], Co.cuerda(ap, n, [v0])[0]) for n in Co.LADOS))}
     lonas = hasta_el_piloto(t.lona, ap["deformables"]["toldo"]["pos"][v0]) + [ap["deformables"]["toldo"]["pos"][k] for k in ks]
 
-    T = EnElArbol(Xs, fases, arbol["en"], float(arbol["r"]), float(arbol["nudo"]))
+    T = EnElArbol(Xs, fases, arbol["en"], float(arbol["r"]), float(arbol["nudo"]), cotes)
     S = DISTA - 0.5 + T.dista(T.kf)
     cortadas = [donde_empieza(Q, S + (t.cede[i] if i <= n_t else 0.0)) for i, Q in enumerate(estados["cumbrera"])]
     T.mide(cortadas[n_t][1])
@@ -630,32 +754,35 @@ def armar(Xs: list, fases: dict, fallas: list, ap: dict, t: Tensada, arbol: dict
     f["paso 5"] = (a, len(X) - 1)
     estado = [0] * len(X)
 
-    # El paso 6: la mano tira, a la velocidad con que sube la cumbrera, y enrolla lo que queda.
-    n_tira, n_enrolla, n_suelta = _q(TENSA_S), _q(ENROLLA_S), _q(SUELTA_S)
+    # El paso 6: la mano tira, a la velocidad con que sube la cumbrera, enrolla lo que queda y hace los dos cotes.
+    n_tira, n_enrolla, n_voltea = _q(TENSA_S), _q(ENROLLA_S), _q(VOLTEA_COTES_S)
     pf = cortadas[n_t][1]
-    G, tg, en, _ = T._bajo_el_nudo(T.kf, pf)
-    L6 = T._polea_en(T.kf, en)
-    entera, toca = T.segunda(L6[-1], _u(L6[-1] - L6[-4]))
+    _, entera, toca, _ = T._vueltas(T.kf, pf)
     entera, junto = P.largo(entera), toca - 4.0
     a = len(X) - 1
-    for i in range(1, n_tira + n_enrolla + n_suelta + 1):
+    for i in range(1, n_tira + n_enrolla + 1):
         e = min(i, n_t)
         sube = g[e]
         k = int(round(T.k6 + (T.kf - T.k6) * sube))
         if i <= n_tira:
             mano, aparta = TIRA_DE + (junto - TIRA_DE) * sube, SEPARA * (1.0 - float(P.suave((sube - 0.7) / 0.3)))
-            lleva = 0.0
+            lleva = estira = 0.0
         else:
             v = (i - n_tira) / n_enrolla
             mano, aparta = junto + (entera - junto) * _parejo(v), 0.0
-            (a0, a1), (b0, b1) = TOMA_LA_PUNTA, LA_ARRIMA
-            lleva = float(P.suave((v - a0) / (a1 - a0)) * (1.0 - P.suave((v - b0) / (b1 - b0))))
-        X.append(T.tenso(k, cortadas[e][1], mano, aparta, lleva))
+            lleva, estira = (float(P.suave((v - a0) / (a1 - a0))) for a0, a1 in (TOMA_LA_PUNTA, LA_ESTIRA))
+        X.append(T.tenso(k, cortadas[e][1], mano, aparta, lleva, estira))
         estado.append(e)
+    # Los cotes, con la cumbrera ya tensa y quieta: solo se mueve el chicote.
+    n_ata = int(round((len(cotes) - 1) / LLAVE_RAPIDO))
+    X += [T.con_cotes(pf, 0, voltea=float(P.suave(i / n_voltea))) for i in range(1, n_voltea + 1)]
+    X += [T.con_cotes(pf, int(round((len(cotes) - 1) * _parejo(i / n_ata, 0.05)))) for i in range(1, n_ata + 1)]
+    X += [T.con_cotes(pf, len(cotes) - 1, suelta=float(P.suave(i / _q(CAE_S)))) for i in range(1, _q(CAE_S) + 1)]
+    estado += [n_t] * (len(X) - len(estado))
     f["paso 6"] = (a, len(X) - 1)
     a = len(X) - 1
     for i in range(1, len(ks) + 1):
-        X.append(T.tenso(T.kf, cortadas[n_t + i][1]))
+        X.append(T.con_cotes(cortadas[n_t + i][1], len(cotes) - 1, suelta=1.0))
         estado.append(n_t + i)
     f["viento"] = (a, len(X) - 1)
 
@@ -678,9 +805,18 @@ def armar(Xs: list, fases: dict, fallas: list, ap: dict, t: Tensada, arbol: dict
 
 
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
-    """La escena del tensor con los tramos del atado del video y el toldo del as de guía."""
+    """La escena del tensor con los tramos del atado del video, los de la media llave (los cotes) y el toldo del as de guía."""
     from .. import lugares as L
+    from ..construir import construir
+    from ..spec import cargar
+    from ..video import carpeta_cuadros
+    from .al_dia import exigir, guardados
     from .comedor import piloto
-    ap = piloto()
-    Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), float(modelo.pasos[-1].h))
-    return armar(Xs, fases, fallas, ap, tensar(ap, TENSA_S, aviso=aviso), L.lugar("comedor").objeto("arbol-b").datos, aviso)
+    from .puntas import LLAVE
+    ap, h = piloto(), float(modelo.pasos[-1].h)
+    Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), h)
+    llave, tl = cargar(LLAVE), guardados(carpeta_cuadros(LLAVE))
+    exigir(construir(llave), tl, aviso)
+    Ls, fl, fallas_l = P.seguidos(tl, len(llave.pasos), h)
+    return armar(Xs, fases, list(fallas) + [f"cotes: {x}" for x in fallas_l], ap, tensar(ap, TENSA_S, aviso=aviso),
+                 L.lugar("comedor").objeto("arbol-b").datos, Cotes(Ls, fl), aviso)
