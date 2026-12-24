@@ -124,8 +124,8 @@ LINEAS["atado-de-lena"] = {
 LINEAS["driza-en-la-cornamusa"] = {
     "lugar": "asta",
     "fases": [("izar", 4.0, "cornamusa"), (("paso 1", "paso 6"), 4.0, "cornamusa"), ("tirar", 1.0, "cornamusa-cerca"),
-              ("viento", 1.0, "bandera-medio"), ("soltar", 1.0, "cornamusa"), ("bajar", 1.0, "asta-baja")],
-    "cortes": {"viento": ((0.0, "bandera-medio"), (8.0, "cornamusa-cerca"))},      # los de sus planos
+              ("viento", 1.0, "bandera-driza"), ("soltar", 1.0, "cornamusa"), ("bajar", 1.0, "asta-baja")],
+    "cortes": {"viento": ((0.0, "bandera-driza"), (8.0, "cornamusa-cerca"))},      # los de sus planos
     "final": ["asta-baja"],
 }
 LINEAS["destorcedor-de-la-bandera"] = {

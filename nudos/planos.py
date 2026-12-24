@@ -338,22 +338,24 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("lejos", (), (), ((0.0, "aguja"), (1.0, "bandera")), minimo=5.0, pide="viento"),
     ),
     # La vuelta de cornamusa (el ejemplo 2 de la regla): la bandera sube en cámara rápida y la vuelta queda hecha, la
-    # driza tira, el viento, y la vuelta que se suelta con el cierre, la bandera que baja y la cámara que se aleja.
+    # driza tira, el viento, la vuelta que se suelta con el cierre y, de lejos, la bandera que baja.
     "driza-en-la-cornamusa": (
         Plano("atar", (Voz("para"), Voz("hace")),
               (Motor("izar", 4.0, rampa=True), Motor("paso 1", 4.0, a="paso 6", rampa=True, espera=0.0)),
               ((0.0, "cornamusa"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("tirar", 1.0),), ((0.0, "cornamusa-cerca"),), minimo=5.0,
               cola=0.4),
-        Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "bandera-medio"),), minimo=3.0, sigue=True, pide="viento"),
+        Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "bandera-driza"),), minimo=3.0, sigue=True, pide="viento"),
         Plano("cornamusa-en-el-viento", (), (), ((0.0, "cornamusa-cerca"),), minimo=4.0, silencio=SILENCIO,
               pide="viento"),
         # La ráfaga ya pasó; con «sacas el cote y las diagonales», la vuelta se suelta y la bandera baja.
         Plano("soltar", (Voz("cierre"),),
               (Motor("viento", 1.0, fin=True, espera=0.0), Motor("soltar", 1.0, con=("cierre", 0, 1)),
-               Motor("bajar", 1.0, espera=0.0)),
-              ((0.0, "cornamusa"), (0.3, "cornamusa"), (1.0, "asta-baja")), minimo=8.0, cola=FIN_CAPITULO,
-              pide="viento"),
+               Motor("bajar", 1.0, espera=0.0, sigue=True)),
+              ((0.0, "cornamusa"),), minimo=5.4, sigue=True, pide="viento"),
+        # Se corta a verla bajar, entera, como en la previa que aprobó Gabriel (24 dic): con la cámara alejándose desde la
+        # cornamusa, la bandera bajaba la mitad del camino fuera del cuadro.
+        Plano("baja", (), (), ((0.0, "asta-baja"),), minimo=3.6, silencio=FIN_CAPITULO, pide="viento"),
     ),
     # El amarre redondo: las vueltas del primer amarre, los ahorcados con «y los ahorcados» (a 3 veces), el otro
     # amarre y el asta que se para (no hay idea «arma»: se ve al abrir), la bandera que sube y el viento, y de lejos,
@@ -1283,6 +1285,9 @@ TOMAS = {
         "aguja": {"mira": (-9.7, 0.8, 567.4), "pos": (-49.7, 16.8, 565.4), "alto": 1.3},
         "aguja-cerca": {"mira": (-9.7, 0.8, 565.0), "pos": (-36.0, 11.0, 566.0), "alto": 1.3},
         "bandera-medio": {"mira": (-45.0, 0.0, 515.0), "pos": (-150.0, 330.0, 470.0), "alto": 1.4},
+        # La misma, con la bandera entera en el vertical, también cuando el viento la mueve (Gabriel, 24 dic).
+        "bandera-driza": {"mira": (-45.0, 0.0, 515.0), "pos": (-150.0, 330.0, 470.0), "alto": 1.6,
+                          "angosto": (-69.0, 0.0, 515.0)},
         # La de la página tiene un teleobjetivo (8,5°): aquí, con el mismo campo que las demás, más cerca.
         "bandera": {"mira": (-59.7, 0.8, 516.6), "pos": (-122.0, 236.0, 520.0), "alto": 1.4},
         "cornamusa": {"mira": (-4.5, -3.0, 150.0), "pos": (-54.5, -35.0, 156.0), "alto": 1.3},
@@ -1298,8 +1303,8 @@ TOMAS = {
         # fondo (22 dic).
         "asta-se-para": {"mira": (0.0, -180.0, 280.0), "pos": (1211.0, 695.0, 433.0), "angosto": (65.4, -147.8, 320.5),
                          "lado": (-65.4, 1597.8, 359.7), "alto": 1.0914},
-        # La parte de abajo del asta, con la cornamusa y la bandera que baja, del lado de la cornamusa.
-        "asta-baja": {"mira": (-10.0, 0.0, 235.0), "pos": (-400.0, -255.0, 215.0), "alto": 1.5},
+        # El asta con la cornamusa y la bandera que baja, entera desde que empieza, del lado de la cornamusa (Gabriel, 24 dic).
+        "asta-baja": {"mira": (-20.0, 0.0, 365.0), "pos": (-731.0, -453.0, 256.0), "alto": 1.08},
     },
     "lena": {
         # La leña (nudos/lugares.py, `lena`), con el sol de −x. La rama del árbol, a 3 m, va de x = 271 a −77 en

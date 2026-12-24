@@ -145,7 +145,7 @@ def _aguja(mueve: bool = True) -> dict:
 def _cornamusa(mueve: bool = True) -> dict:
     """La bandera sube, la vuelta, la driza que tira, el viento, y la vuelta que se suelta y la bandera que baja."""
     return _viento_desde({"izar": [0, 300], **_pasos_desde(300, 6), "tirar": [1020, 1200]}, 1200, mueve,
-                         {"soltar": [3000, 3120], "bajar": [3120, 3420]})
+                         {"soltar": [3000, 3246], "bajar": [3246, 3462]})
 
 
 def _redondo(mueve: bool = True) -> dict:
@@ -258,11 +258,12 @@ def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cu
     assert hp.planos[0].desde == pytest.approx(CORTE)
     assert all(a.hasta == pytest.approx(b.desde) and a.hasta > a.desde for a, b in zip(hp.planos, hp.planos[1:]))
     assert hp.planos[-1].hasta == pytest.approx(hp.fin)
-    # Cada fase termina en su plano; solo siguen en el siguiente el viento, la carga de la repisa y la cuerda de la lona, que
-    # se corta a verla mientras cae.
+    # Cada fase termina en su plano; solo siguen en el siguiente el viento, la carga de la repisa y lo que se corta a ver de
+    # lejos mientras cae o baja: la cuerda de la lona y la bandera de la cornamusa.
+    siguen = {"viento", "taza-2", "caer la cuerda"} | ({"bajar"} if slug == "vuelta-de-cornamusa" else set())
     for t, s in hp.segmentos:
         e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta - 1e-6)
-        assert s[0] in ("viento", "taza-2", "caer la cuerda") or t + PL.dura(s) <= e.hasta + 1e-6, s
+        assert s[0] in siguen or t + PL.dura(s) <= e.hasta + 1e-6, s
 
 
 @pytest.mark.parametrize("slug", CON_PLANOS)
@@ -879,7 +880,8 @@ def test_en_los_33_se_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real(slug)
     claves = [e.clave for e in hp.planos]
     assert claves[1] == "por-que" and len(claves) == len(set(claves))
     uso = next(t + MO._fin_palabras(L) for t, c, L in hp.frases if c == "aplicacion-uso")
-    prueba = hp.planos[-2]
+    # El cierre de la cornamusa va en dos planos: la vuelta que se suelta y, de lejos, la bandera que baja.
+    prueba = hp.planos[-3 if slug == "vuelta-de-cornamusa" else -2]
     assert prueba.clave not in ("atar", "por-que") and prueba.hasta >= uso + 2.0 - 1e-3
     assert all(t >= prueba.hasta for t, c, _ in hp.frases if c == "aplicacion-cierre")
     assert hp.planos[-1].hasta - hp.planos[-1].desde >= 3.0
@@ -935,7 +937,10 @@ def test_la_cornamusa_aguanta_y_despues_se_suelta_y_la_bandera_baja():
     s = _segmentos(hp)
     t, soltar = s["soltar"]
     assert soltar[3] == 1.0 and t >= _palabra(hp, "sacas el cote") - PL.CON_LA_VOZ - 1e-3
-    assert s["bajar"][0] == pytest.approx(t + PL.dura(soltar)) and s["bajar"][0] + PL.dura(s["bajar"][1]) <= hp.fin
+    baja = _plano(hp, "baja")
+    assert s["bajar"][0] == pytest.approx(t + PL.dura(soltar)) and s["bajar"][0] + PL.dura(s["bajar"][1]) <= baja.hasta == hp.fin
+    # Se corta a verla apenas empieza a bajar: desde la cornamusa no se ve.
+    assert s["bajar"][0] < baja.desde <= s["bajar"][0] + 0.2 and [n for _, n in baja.camara] == ["asta-baja"]
     # La bandera sube en cámara rápida antes de la vuelta.
     assert s["izar"][1][3] > 1 and s["izar"][0] + PL.dura(s["izar"][1]) <= s["paso 1"][0] + 1e-6
 
