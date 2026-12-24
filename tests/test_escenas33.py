@@ -531,10 +531,16 @@ def test_la_driza_de_la_roldana_y_el_tendedero_van_claros_como_en_su_lugar():
 
 
 @pytest.mark.parametrize("escena", ["ojal-del-toldo", "rama-alta", "tronco-entre-varios", "tronco-levantado",
-                                    "tronco-disparejo", "farol-del-comedor"])
+                                    "tronco-disparejo", "farol-del-comedor", "cumbrera-tensa"])
 def test_lo_que_de_lejos_se_perdia_en_la_sombra_va_crema(escena):
     """Con el sol de hoy, la negra no se veía contra el pasto y los árboles en sombra (la gestora, 24 dic)."""
     assert DI.ESTILO[escena] == "crema" and DI.CHICOTES[escena]        # con su cinta
+
+
+@pytest.mark.parametrize("escena", ["esquina-en-la-cumbrera", "anillo-del-prusik", "cuerda-del-toldo"])
+def test_las_otras_del_comedor_siguen_negras_junto_a_la_cuerda_blanca(escena):
+    """El cordino del prusik y la cuerda gruesa son blancos: con la crema no se distinguirían (la gestora, 24 dic)."""
+    assert escena in DI.CHICOTES and escena not in DI.ESTILO
 
 
 def test_el_lugar_del_dibujo_no_trae_la_copia_del_nudo():

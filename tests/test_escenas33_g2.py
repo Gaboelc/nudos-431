@@ -604,6 +604,18 @@ def test_la_punta_pasa_por_el_ojal_varias_veces_y_al_final_cuelga(punta):
     assert min(C[:, 2].min() for C in A) > 2.0                                   # nunca llega a la tierra
 
 
+def test_la_ultima_toma_de_cerca_enfoca_la_punta_que_cuelga(punta):
+    """Con luz, el refuerzo salía borroso: la cámara enfocaba donde lo tenía la mano, 25 d más cerca."""
+    e, _, _, _, _ = punta
+    ultima = next(p for p in PL.PLANOS[ER.ESCENA] if p.clave == "punta-entera").camara[0][1]
+    T = PL.TOMAS["comedor"]
+    pos, mira, antes = (np.asarray(v, float) for v in (T[ultima]["pos"], T[ultima]["mira"], T["algodon-cerca"]["mira"]))
+    va = (mira - pos) / np.linalg.norm(mira - pos)
+    assert np.allclose(pos, T["algodon-cerca"]["pos"])                           # el mismo encuadre
+    assert np.allclose(va, (antes - pos) / np.linalg.norm(antes - pos), atol=1e-3)
+    assert np.abs((e.cuerda(len(e.X) - 1) - mira) @ va).max() < 4.0
+
+
 def test_la_cuerda_de_algodon_no_se_mete_en_la_lona(punta):
     e, G, N, _, _ = punta
     f = G * [1.0, 1.0, 0.0]
