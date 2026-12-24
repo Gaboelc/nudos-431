@@ -34,6 +34,8 @@ SE_DETIENE = 0.1        # d: y lo más en el último segundo, con el balde ya ll
 DOBLA = 5.0             # d: el radio con que el firme se aparta del poste
 SUELTO = 20.0           # d: lo que queda del firme acostado en la tierra mientras se ata
 RADIO_ASA = 0.5         # d: el poste de la ficha en el alambre del asa: el menor que la cuerda rodea sin quebrarse
+CUELGA = 16.8           # d: el chicote de esa media llave, desde el último cote: su punta queda sobre el borde del balde
+CAE = 5.0               # d: en cuánta cuerda cae
 QUIETO = 1.0            # s: el balde colgado, sin llenarse
 VACIO, LLENO = 8.0, 111.0       # N: lo que pesa el balde vacío (0,8 kg) y lleno
 LLENA, SOSTIENE = 5.0, 3.0      # s: lo que tarda en llenarse, y lo que se sigue mirando después
@@ -87,6 +89,23 @@ def _llave():
     return _desde(Y0, -(RADIO_ASA + FIRME)) - [en_asa, 0.0, zc]
 
 
+def _sale(Y0) -> int:
+    """Desde qué nodo de la media llave del asa va suelto su chicote: el último que toca el resto del nudo."""
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Y0, axis=0), axis=1))]
+    return max(i for i in range(len(Y0)) if (np.linalg.norm(Y0[:int(np.searchsorted(s, s[i] - 4.0))] - Y0[i], axis=1) < 1.6).any())
+
+
+def caida(p, t, largo: float = CUELGA, dobla: float = CAE) -> np.ndarray:
+    """Una punta de `largo` d que sale de p con la dirección t y cae por su peso: cada vez más hacia abajo, sin un tramo tieso
+    ni una esquina. Antes seguía derecha y doblaba 90° con un radio de 2 d: con luz se veía falsa (Gabriel, 24 dic: «Sí, en
+    curva»)."""
+    p, t = np.asarray(p, float), _unitario(t)
+    s = np.arange(0.0, largo, H)
+    lado = _unitario(t - (t @ Z) * Z)
+    a = math.acos(float(np.clip(-t @ Z, -1.0, 1.0))) * np.exp(-(s / dobla) ** 1.5)
+    return p + np.vstack([np.zeros(3), np.cumsum((np.sin(a)[:, None] * lado - np.cos(a)[:, None] * Z) * H, axis=0)])
+
+
 def ancho_de(balde: dict) -> float:
     return max(q[0] for q in balde["perfil"])
 
@@ -106,7 +125,6 @@ def linea(p, eje, r: float, balde: dict) -> tuple[float, float]:
 def colgado(x, nf: int, eje, r: float, balde: dict, asa: dict) -> dict:
     """El balde colgado en un cuadro del motor: `x`, la cuerda del medio de las orejas al chicote, con el nudo desde el nodo
     `nf`. Da el firme, del nudo al chicote de su media llave en el asa, y las matrices del balde y del asa sobre su lugar."""
-    from .puntas import CHICOTE, CHICOTE_DOBLA
     x, eje = np.asarray(x, float), np.asarray(eje, float)[:2]
     en, z_oreja = np.asarray(balde["en"], float), float(balde["z_oreja"])
     asa_p = np.asarray(asa["puntos"], float)
@@ -123,9 +141,8 @@ def colgado(x, nf: int, eje, r: float, balde: dict, asa: dict) -> dict:
     E = x[0] - R[:, 0] * Y0[0, 0] - R[:, 2] * Y0[0, 2]
     T = E + (R_asa + RADIO_ASA - float(asa["r"])) * d    # la cuerda toca el alambre por debajo, de donde tira
     Y = Y0 @ R.T + T
-    B, c, _ = P.arco(Y[-1], P.salida(Y, len(Y) - 1, +1), -Z, CHICOTE_DOBLA, lado=-d)
-    baja = c - np.linspace(0.0, CHICOTE, 60)[:, None] * Z
-    firme = P.unir(x[nf:q - 1:-1], np.vstack([x[q], Y[0]]), Y, B, baja)
+    j = _sale(Y0)
+    firme = P.unir(x[nf:q - 1:-1], np.vstack([x[q], Y[0]]), Y[:j + 1], caida(Y[j], P.salida(Y, j, +1)))
     # Las matrices: de cómo están en su lugar a cómo cuelgan.
     o0 = np.asarray(balde["oreja"], float)
     E0 = en + z_oreja * Z

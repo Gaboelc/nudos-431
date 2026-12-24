@@ -2644,6 +2644,35 @@ def test_el_firme_del_balde_llega_al_asa_y_el_balde_cuelga_arrimado_al_poste():
         assert u.min() > 0.05 and u.max() < 0.95, (asp, u.min(axis=0), u.max(axis=0))
 
 
+def _radio(Q) -> float:
+    """El radio más cerrado con que dobla Q, medido en 1 d de cuerda."""
+    Q = P.remuestrear(np.asarray(Q, float), 0.5)
+    t = np.diff(Q, axis=0) / np.linalg.norm(np.diff(Q, axis=0), axis=1)[:, None]
+    return 1.0 / max(np.arccos(np.clip((t[2:] * t[:-2]).sum(axis=1), -1.0, 1.0)).max(), 1e-9)
+
+
+@pytest.mark.parametrize("sale", ([1.0, 0.0, 0.0], [0.8, 0.3, 0.5], [0.3, 0.2, -0.9]))
+def test_la_punta_del_asa_cae_en_curva(sale):
+    """Gabriel (24 dic): «Sí, en curva». Seguía derecha y doblaba 90° de una vez, y se veía falsa."""
+    from nudos.escenas33 import balde as EB
+    t = np.asarray(sale) / np.linalg.norm(sale)
+    Q = EB.caida([1.0, 2.0, 60.0], t)
+    d = np.diff(Q, axis=0) / np.linalg.norm(np.diff(Q, axis=0), axis=1)[:, None]
+    assert np.allclose(Q[0], [1.0, 2.0, 60.0]) and P.largo(Q) == pytest.approx(EB.CUELGA, abs=0.3)
+    assert d[0] @ t > 0.99 and d[-1][2] < -0.99            # sale como el nudo la deja y termina a plomo
+    assert np.all(np.diff(d[:, 2]) <= 1e-9) and _radio(Q) > 3.0
+
+
+def test_en_el_asa_la_punta_sale_del_nudo_y_no_toca_el_resto():
+    from nudos.escenas33 import balde as EB
+    Y = EB._llave()
+    j = EB._sale(Y)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]
+    antes = Y[s < s[j] - 4.0]
+    assert 0 < j < len(Y) - 1 and np.linalg.norm(antes - Y[j], axis=1).min() < 1.7          # justo donde deja el nudo
+    assert all(np.linalg.norm(antes - q, axis=1).min() >= 1.6 for q in Y[j + 1:])
+
+
 def test_la_liberacion_cabe_entera_en_los_dos_formatos_mientras_se_ata_y_se_aprieta():
     """El seno se salía por abajo y, en el vertical, medio nudo por la derecha. Lo más a la izquierda, a la derecha, arriba y
     abajo que llega el nudo en la escena, medido el 22 dic; al soltarlo, la punta, que en el vertical se salía por la derecha;
