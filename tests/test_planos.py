@@ -1084,6 +1084,17 @@ def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
     assert falta == ["carga", "argolla-en-el-viento", "lejos"]
 
 
+@pytest.mark.parametrize("slug,clave,fase", [("mariposa-alpina", "argollas", "las otras argollas"),
+                                             ("pescador-doble", "por-que", "apretar")])
+def test_una_fase_que_empieza_con_otra_forma_no_espera_en_su_plano(slug, clave, fase):
+    """Entre estas fases y la de antes la cuerda cambia entera. El cambio cae en el corte; con espera, se veía de golpe."""
+    ap = AP[slug]()
+    hp = _horario(slug, ap)
+    p = _plano(hp, clave)
+    assert _segmentos(hp)[fase][0] == pytest.approx(p.desde, abs=1e-6)
+    assert PL.motor_en(hp.segmentos, p.desde + 1e-4)[0] == ap["fases"][fase][0]
+
+
 def test_la_mariposa_se_ata_entera_antes_de_apretarla():
     """La ficha tiene siete pasos, y el último saca la gaza: con el plano hasta el sexto, el video se lo saltaba."""
     pasos = cargar("mariposa-alpina").pasos

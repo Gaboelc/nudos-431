@@ -137,3 +137,23 @@ def test_la_cuerda_baja_con_el_peso_y_las_cosas_van_en_su_gaza(hecha):
     en = (M[b] @ G2)[:3]
     assert np.linalg.norm(hecha.X[b] - en, axis=1).min() < 0.3         # el gancho, en lo más bajo de la gaza
     assert hecha.movimientos["gancho-2"] is M
+
+
+def test_cada_cosa_nace_fuera_del_cuadro_en_los_dos_formatos(hecha):
+    """En los reels, la toma aprobada de «carga» ve más abajo, y la taza y el farol aparecían de la nada."""
+    from nudos import lugares as L, montaje as MO, planos as PL
+    l = L.lugar("arboles")
+    for asp, area, W, H in ((16 / 9, None, 1920, 1080), (9 / 16, (0.05, 0.22, 0.95, 0.62), 1080, 1920)):
+        toma = PL.tomas(l, None, asp, area)["carga"]
+        for que, alto in (("taza", 12.0), ("farol", 38.0), ("bolsa", 40.0)):
+            M = hecha.movimientos[que]
+            nace = int(np.argmax(M[:, 2, 3] > G.LEJOS + 1.0))
+            gaza = np.array([{"bolsa": -375.0, "taza": -250.0, "farol": -125.0}[que], 0.0, 187.0])
+            # El gancho y lo que cuelga de él: unos 6 d a cada lado, y del gancho al pie.
+            for dx in (-6.0, 6.0):
+                for z in (0.0, -9.0 - alto):
+                    x, y = MO._proyectar(toma, (M[nace] @ np.array([*(gaza + [dx, 0.0, z]), 1.0]))[:3], (W, H))
+                    assert not (0 < x < W and 0 < y < H), (que, asp, x / W, y / H)
+            # Y llega a su gaza sin saltos: ningún cuadro mueve la mano más de 7 d (4 m/s).
+            llega = nace + G._q(G.TRAE)
+            assert np.linalg.norm(np.diff(M[nace:llega, :3, 3], axis=0), axis=1).max() < 7.0
