@@ -238,7 +238,7 @@ LINEAS["lona-de-la-lena"] = {
 LINEAS["punta-por-el-ojal"] = {
     "lugar": "comedor",
     "fases": [(("paso 1", "paso 5"), 4.0, "algodon"), ("paso 6", 1.0, "algodon-cerca"), ("pasar", 1.0, "ojal-algodon")],
-    "final": ["algodon-cerca", "algodon", "toldo-a"],
+    "final": ["algodon-cuelga", "algodon", "toldo-a"],
 }
 DEL_ASTA = ("asta-de-dos-palos", "driza-en-la-cornamusa", "destorcedor-de-la-bandera")       # las que llevan el asta con su bandera
 MANTA = (0.80, 0.74, 0.62)

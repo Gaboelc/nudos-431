@@ -496,7 +496,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         # esperara, sus puntas largas desaparecerían a la vista.
         Plano("pasar", (Voz("uso"),), (Motor("pasar", 1.0, espera=0.0),), ((0.0, "ojal-algodon"),), minimo=6.5,
               sigue=True),
-        Plano("punta-entera", (), (), ((0.0, "algodon-cerca"),), minimo=4.0, silencio=SILENCIO),
+        Plano("punta-entera", (), (), ((0.0, "algodon-cuelga"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (), (), ((0.0, "algodon"), (1.0, "toldo-a")), minimo=7.5),
     ),
     # La leña. El as de guía español: el nudo sobre el tronco de 10 cm, con una gaza en cada punta; los firmes que
@@ -1195,6 +1195,8 @@ TOMAS = {
         # Con el ojal y la punta enteros, también en el vertical (Gabriel, 24 dic).
         "algodon-cerca": {"mira": (-134.0, 123.0, 142.0), "pos": (-127.0, 154.0, 146.0), "alto": 1.9,
                           "angosto": (-130.2, 120.0, 143.5)},
+        # La misma toma, con el foco en la punta que ya cuelga del borde, 25 d más atrás que en la mano: el refuerzo salía borroso.
+        "algodon-cuelga": {"mira": (-139.54, 98.45, 138.83), "pos": (-127.0, 154.0, 146.0), "alto": 1.9},
         "ojal-algodon": {"mira": (-129.5, 99.0, 137.5), "pos": (-113.0, 158.0, 150.5), "alto": 1.5,
                          "angosto": (-134.0, 103.5, 138.0)},
     },
