@@ -52,7 +52,7 @@ Está en la rama `claude/dibujo-grosor-y-lona`, que sale de `claude/escenas-33-s
 
 **Vistas con luz** (24 dic, `D:/nudos/escenas-33/g1/`): el cordino de 5 mm, la cuerda de 12 y la lona en dos momentos (`luz-grosor-y-lona.png`), el farol con el viento más fuerte (`luz-farol.png`) y el viento roto en el segundo 9 (`luz-viento-roto-9s.png`). Salen bien. Son cuadros sueltos de 1920 × 1080: ninguna escena se ha dibujado entera. Los arma `cuadros_luz.py preparar`, sin tarjeta, y los dibuja `fila_luz.sh`, que entra solo al candado y pide 12 GB libres.
 
-**Espera a Gabriel:** si las dos partes del viento roto van crema. La escena del farol (grupo 3) no tiene viento y usa la cumbrera quieta del lugar, así que su cordel no cambia.
+**Las dos partes del viento roto van crema** (Gabriel, 24 dic: «Sí, los cuatro»), y así se dibujan ya (`dibujo.ESTILO`). La escena del farol (grupo 3) no tiene viento y usa la cumbrera quieta del lugar, así que su cordel no cambia.
 
 **El simple en el ojal** (`ojal-del-toldo`) lleva la lona desde la rama `claude/ojal-con-lona`, que sale de la del dibujo y ya trae `claude/escenas-33-sigue` hasta `3bd0b8e5`. Su cuerda, sus fases y sus medidas son las mismas de la pieza de hoy, número por número (`compara_ojal.py`), y el ojal dibujado es el que sigue la cuerda. Trae `comedor.py`, igual al de esta rama. No se ha visto con luz.
 
