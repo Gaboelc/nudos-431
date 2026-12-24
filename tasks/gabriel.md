@@ -10,6 +10,7 @@ Lo que la gestora elige con la opción recomendada desde las 05:40 («mismo prot
 - **La repisa de la cocina, colgada de sus dos cuerdas** (la tomó la gestora): salía flotando en tres escenas, el balde del ballestrinque doble, el amarre diagonal y el saco de arroz del constrictor. Lleva las dos eslingas, como termina en la eslinga de andamio. El palo de arriba sigue sin amarre en los postes, igual que en ese video. **Falta que lo veas con luz.**
 - **La cuerda del toldo, en el nudo simple** (la tomó la gestora): la de abajo cambia de forma en un tercio de segundo, y ya no de golpe. El nudo queda igual y no sale en los reels. `D:/nudos/escenas-33/saltos/simple-firme-antes-despues.png`.
 - **La ropa del tendedero, en la margarita** (la tomó la gestora): en el reel, la pañoleta y las medias aparecían en el aire; ahora la ropa entra por el costado, y de lejos ya está toda colgada. En el video casi no se nota. Va en un commit aparte, para poder quitarla. `D:/nudos/escenas-33/ropa/reel-antes-despues.png` y `video-antes-despues.png`.
+- **La pañoleta torcida, la A** (la tomó la gestora): cada punta girada sobre sí misma, y atrás queda un pedazo de 15 cm, con el cuadro blanco entero. La B deja 10 cm y el cuadro se mete en el rollo. Mientras tanto, la escena se rehace en líneas; con luz, cuando la apruebes. `D:/nudos/escenas-g4/panoleta-torcida.png`.
 
 ## Decidido mientras no estabas (23 dic)
 
@@ -21,11 +22,11 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **La forma de la pañoleta, en la escena de la cabeza de turco** (24 dic): la segunda lámina va mejor, pero falta que esté torcida, con cada punta girada sobre sí misma hasta que quede solo un pedazo atrás. El grupo 4 investiga cómo es y hace otra lámina. Espera esa lámina.
 - **El balde del ballestrinque doble, con luz** (24 dic): espera el arreglo de la repisa, que sale sin las cuerdas que la cuelgan.
 - **La mesa más grande** (24 dic): en la eslinga de barril, el arnés de hombre y la margarita se ve el canto de la mesa. El atado mide en cuáles otros pasa y prepara una lámina con el antes y el después. Recomendación: ponerla.
 - **La previa corta de la vuelta de cornamusa** (24 dic): el paso 4 ya está elegido, sin el rizo. Espera la previa nueva, con ese paso.
 - **Lanzar la fila de los 4K, cuando se acueste** (Gabriel, 24 dic, 01:14: «Cuando me acueste»): amarre cuadrado, ballestrinque y as de guía, unas 5 h 30. `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. Los tres, revisados y listos (24 dic, 05:17), con el arreglo del corte del as de guía. Pide 14 GB libres y espera sola si no alcanzan; no hace falta avisar.
+- **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`): ya pide la tapa transparente y la de atrás. Nada del libro lo frena.
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
 - **Los videos en 4K, nudo por nudo** (23 dic: «Necesito empezar a sacar los 4K lo antes posible»): **los finales los corre él, con un comando**; las pruebas, las sesiones. Primero el pedazo del as de guía con el prusik corregido (la sesión del prusik prueba el comando); después, cada nudo en cuanto apruebe su previa entera, con `D:/nudos/render-4k-nudo.ps1`, que se está escribiendo.
 
