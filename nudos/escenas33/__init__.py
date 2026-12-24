@@ -23,6 +23,7 @@ pide al motor»), con piezas comunes:
 - `colchoneta`: el rizo alrededor de la colchoneta enrollada, que lo aprieta cuando empuja, con el motor;
 - `anillo_prusik`: el pescador doble que cierra el anillo del prusik en la cumbrera, con el toldo del as de guía (`comedor`);
 - `aduja`: la cuerda adujada del almacén, que la mano descuelga, deshace y suelta en la tierra, con el motor;
+- `panoleta`: el anillo de la cabeza de turco, que sube por las dos puntas de la pañoleta colgada en la entrada de la tienda;
 - `arbol`: la media llave y dos cotes en el árbol de atrás de la tienda, con el viento que cambia de lado;
 - `al_dia`: si los cruces del atado guardado son los de la especificación de hoy; una escena no se arma si no lo son;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
@@ -131,6 +132,11 @@ def _anillo(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
+def _panoleta(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .panoleta import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
 ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
            "viento-a-la-estaca": _tensor, "viento-a-la-anilla": _anilla,
            "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero,
@@ -139,7 +145,10 @@ ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linter
            "rama-alta": _rama, "balde-en-el-poste": _balde,
            "atado-de-lena": _braza, "viento-al-arbol": _arbol,
            "colchoneta-enrollada": _colchoneta, "tendedero-de-argollas": _argollas,
-           "cuerda-en-el-gancho": _aduja, "anillo-del-prusik": _anillo}
+           "cuerda-en-el-gancho": _aduja, "anillo-del-prusik": _anillo,
+           "anillo-de-panoleta": _panoleta}
+# Las que muestran el nudo ya hecho, sin atarlo: se arman con el de la especificación y no piden ningún atado.
+SIN_ATADO = frozenset({"anillo-de-panoleta"})
 # La pieza de una escena que no se arma con el atado de su video: su carpeta de `video.carpeta_cuadros`. El video del
 # ballestrinque va con la cola en U (Gabriel, 16 dic: «Sí, apruebo»), y el perímetro que aprobó es el de antes, con la cola
 # que cuelga: se quedan las dos (22 dic). La media llave va en el árbol de la tienda, de 20 cm, con la pieza de
@@ -167,6 +176,8 @@ def aplicacion(spec, modelo, tramos, aviso=print) -> Escena33:
     (`al_dia.AtadoViejo`)."""
     from .al_dia import exigir, guardados, modelo_del_lugar
     escena = spec.video.aplicacion.escena
+    if escena in SIN_ATADO:
+        return ESCENAS[escena](spec, modelo, (), aviso)
     if escena in PIEZA:
         from ..video import carpeta_cuadros
         carpeta = carpeta_cuadros(PIEZA[escena])

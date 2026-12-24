@@ -148,3 +148,35 @@ def test_la_previa_dibuja_la_colchoneta_que_se_hincha(escena):
     for o, r0, r1 in ((medio, c["fondo"][0], c["fondo"][-1]), (orilla, c["libre"][0], c["libre"][-1])):
         assert [np.linalg.norm(M[:3, :3] @ lado) for M in o["matriz"]] == pytest.approx([r0, r1], abs=0.05)
     assert sum(np.linalg.norm(np.subtract(o["b"], o["a"])) for o in rodajas) == pytest.approx(C.LARGO)
+
+
+def test_el_dibujo_pone_la_colchoneta_con_el_radio_de_cada_cuadro(escena, tmp_path):
+    from nudos import lugares as L
+    from nudos.escenas33 import dibujo as D
+    l = D.lugar_sin_su_nudo(C.ESCENA, "rizo")
+    o = l.objeto("colchoneta")
+    assert o.datos["en"] == list(C.EN) and "colchoneta" not in [x.nombre for x in D.lugar_sin_su_nudo("linterna-en-la-entrada", "presilla-de-alondra").objetos]
+    empieza, ultimo = escena.fases["apretar"][0], len(escena.X) - 1
+    telas = D.telas_de(escena, C.ESCENA, [0, 5, empieza + 60, ultimo], tmp_path)
+    rutas = [t["colchoneta"] for t in telas]
+    assert rutas[0] == rutas[1] and len(set(rutas)) == 3           # mientras se ata no cambia
+    c = escena.datos["colchoneta"]
+    for k, ruta in zip((0, 5, empieza + 60, ultimo), rutas):
+        z = np.load(ruta)
+        assert float(z["alto"]) == c["libre"][k] and z["r"].min() == pytest.approx(c["fondo"][k], abs=1e-9)
+        # La cuerda no entra en la malla que se dibuja: su centro queda a medio grueso o más.
+        X, w = np.asarray(escena.X[k], float) - [*C.EN, float(z["alto"])], np.asarray(c["eje"])
+        a = X @ w
+        lejos = np.linalg.norm(X - a[:, None] * w, axis=1)
+        assert (lejos - np.interp(a, np.asarray(o.datos["perfil"])[:, 0], z["r"])).min() > 0.45
+        assert L.malla_colchoneta(o.datos, z["r"], float(z["alto"]))["V"][:, 2].min() > -1e-6
+
+
+def test_blender_sabe_dibujar_la_colchoneta():
+    """Lo que lee render/blender/lugares.py, sin abrir Blender: su constructor y sus vértices de cada cuadro."""
+    import ast
+    from nudos.lugares import RENDER_LUGARES
+    texto = RENDER_LUGARES.read_text(encoding="utf-8")
+    funciones = {f.name for f in ast.parse(texto).body if isinstance(f, ast.FunctionDef)}
+    assert {"colchoneta", "vertices_colchoneta", "material_espuma"} <= funciones
+    assert '"colchoneta": colchoneta' in texto and '"colchoneta": vertices_colchoneta' in texto

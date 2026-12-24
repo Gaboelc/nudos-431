@@ -4,30 +4,59 @@ Cinco escenas de «En la práctica»: `colchoneta-enrollada` (rizo), `tendedero-
 
 ## Estado (24 dic)
 
-Ninguna está en `EN_EL_VIDEO`: eso lo hace quien las encienda. Cada `escena()` se corrió por el camino del video (`arma_una.py`).
+Las cinco están armadas y sin fallas. Ninguna está en `EN_EL_VIDEO`: eso lo hace quien las encienda. Cada `escena()` se corrió por el camino del video (`arma_una.py`); la de la pañoleta, por `escenas33.aplicacion`, sin atado. **Ninguna se ha visto con luz.**
 
 | Escena | Módulo (`nudos/escenas33/`) | Pruebas | Previa (`D:/nudos/escenas-g4/`) | Qué falta decidir |
 |---|---|---|---|---|
-| `colchoneta-enrollada` | `colchoneta.py` | `test_colchoneta33.py` | `colchoneta-enrollada-h/-v.mp4` | Que Gabriel la mire |
-| `tendedero-de-argollas` | `argollas.py` | `test_argollas33.py` | `tendedero-de-argollas-h/-v.mp4` | Que Gabriel la mire; `alto` vertical de `carga` (2,1) y de `argollas` (2,4) |
-| `cuerda-en-el-gancho` | `aduja.py` | `test_aduja33.py` | `cuerda-en-el-gancho-h/-v.mp4` | Que Gabriel la mire; una toma de cerca para el seno y la vertical de `cuerda-suelo` |
-| `anillo-del-prusik` | `anillo_prusik.py` | `test_anillo_prusik33.py` | `anillo-del-prusik-h/-v.mp4`; con las tomas propuestas, `anillo-del-prusik-propuesta-h/-v.mp4` | Que Gabriel la mire; una toma para el viento y dos en vertical («Tomas propuestas») |
-| `anillo-de-panoleta` | sin empezar: ver «Lo que le falta a la cabeza de turco» | | | |
+| `colchoneta-enrollada` | `colchoneta.py` | `test_colchoneta33.py` | `colchoneta-propuesta-h/-v.mp4` | Las tomas `colchoneta` y `entrada`, y el zigzag del atado |
+| `tendedero-de-argollas` | `argollas.py` | `test_argollas33.py` | `tendedero-propuesta-h/-v.mp4` | Las tomas `farol-viento`, `carga` y `argollas` |
+| `cuerda-en-el-gancho` | `aduja.py` | `test_aduja33.py` | `cuerda-en-el-gancho-propuesta-h/-v.mp4` | La toma `aduja-cerca`, la vertical de `cuerda-suelo` y la mano más rápida («Tiempos con la voz») |
+| `anillo-del-prusik` | `anillo_prusik.py` | `test_anillo_prusik33.py` | `anillo-del-prusik-propuesta-h/-v.mp4` | Una toma para el viento y dos en vertical («Tomas propuestas») |
+| `anillo-de-panoleta` | `panoleta.py` | `test_panoleta33.py` | `anillo-de-panoleta-h/-v.mp4` | La toma `panoleta` y tres nuevas para «por-que» («Tomas propuestas») |
 
-## Tomas propuestas del anillo del prusik
+Todas llevan las tomas propuestas. Las piezas armadas, en la misma carpeta: `rizo-2.pkl`, `argollas-4.pkl`, `aduja-final-2.pkl` y `anillo-final.pkl`; la pañoleta se arma en segundos.
 
-Las aprobadas no se cambiaron. Con ellas, el viento baja la cumbrera y el nudo sale del cuadro por abajo en «anillo-en-el-viento» (22 a 26 s de la previa). Las que lo arreglan, en `D:/nudos/escenas-g4/guiones/anillo_propuesta.py`:
+## Lo que sigue (24 dic, 1:45)
+
+1. **Adujado, aprobado por Gabriel** («Apruebo», 24 dic), con la mano más rápida. Falta pasar a `planos.py` sus tomas y sus velocidades (`tomas-g4.json`: «almacen», «velocidades» y su nota), con sus pruebas y en un commit aparte. En `planos.py` la cámara de un plano no corta: pasa de una toma a otra. Los cortes de la previa piden partir «soltar» en varios planos, con `sigue=True` en su motor. El corte al suelo cambia entre el horizontal (1,1 s de «caer») y el vertical (al terminar), y `horario` no distingue formatos: hay que ver cómo.
+2. **Tendedero,** en la fila de Gabriel. Si se puede, una propuesta para acercar la última toma vertical (`argollas`) sin cortar las tres cargas; no regrabar todo.
+3. **Pañoleta y pescador doble:** mirar sus previas nuevas y mandárselas a la gestora, con `panoleta-aprobadas-propuestas.png`.
+4. **Colchoneta:** armarla con el rizo nuevo, que Gabriel aprobó el 24 dic (la ruta la pasa el atado), y grabar sus dos previas. `rizo-2.pkl` es con el viejo, y no hay previas con las tomas nuevas.
+5. **Las pruebas** de los archivos comunes: el resultado queda en `D:/nudos/escenas-g4/pruebas-g4.log`.
+
+## Tomas propuestas
+
+**Todas están en `D:/nudos/escenas-g4/tomas-g4.json`,** por lugar, con sus notas; `planos.py` no se tocó. Las láminas «hoy | propuesta»: `colchoneta-tomas-`, `argollas-tomas-`, `aduja-tomas-` y `anillo-tomas-h/-v.png`. `propone.py` hace una lámina, y `cabe.py` mide si la cuerda cabe en el cuadro.
+
+- **Al juntar:** en el tendedero, el plano «atar» de `planos.py` dice `a="paso 6"` y el atado tiene 7: va `a="paso 7"`.
+- **Adujado:** `aduja-cerca` va en «sacar el seno» y hasta 1,8 s de «deshacer», cuando ya bajó la primera vuelta. En el horizontal, `cuerda-suelo` entra a los 1,1 s de «caer», para que el gancho no quede vacío; en el vertical, al terminar.
+- **Pañoleta:** la toma `panoleta` va 19 d más arriba, para que quepa entera, con su gancho. En «por-que», `anillo-abajo-a`, `-b` y `-c`: las tres `anillo` de hoy, 11 d más abajo. Con las aprobadas, en ese plano el anillo no sale en el cuadro: miran a donde queda después de subir. `panoleta-hoy-h-tira.png` es con las de hoy, y `anillo-de-panoleta-h-tira.png`, con las propuestas.
+
+**El anillo del prusik.** Con las aprobadas, el viento baja la cumbrera y el nudo sale del cuadro por abajo en «anillo-en-el-viento» (22 a 26 s de la previa). Las que lo arreglan, en `D:/nudos/escenas-g4/guiones/anillo_propuesta.py`:
 
 - `anillo-viento`, nueva, para «anillo-en-el-viento»: `{"mira": (-270.5, 1.5, 229.0), "pos": (-280.5, 23.5, 236.0), "alto": 1.65}`.
 - En vertical: `anillo` con `"angosto": (-275.5, 0.0, 236.0)`, para que quepan los dos nudos al atar, y `toldo-a` con `"angosto": (-190.0, 20.0, 180.0)`, que Gabriel ya aprobó para el prusik.
 
-## Lo que le falta a la cabeza de turco
+## Tiempos con la voz
 
-- **Su atado no hace falta para esta escena.** Los planos aprobados muestran el anillo ya hecho: solo se mueve «subir». El anillo terminado está en `main` (`nudos/anillo.py`, el último paso de la especificación). Lo que sigue sin código es el video del paso 6, del nudo plano al anillo (`tasks/t/t8.md`), que es otra pieza.
-- **La pañoleta:** enrollada, colgada por el medio de su cuello, con las dos puntas hacia abajo por dentro del anillo. La del tendedero (`lugares`, «ropa») va extendida y no sirve.
-- **El gancho** en el palo de la entrada, a la altura de la toma `panoleta`: no está en la tienda (`lugares.tienda` dice que viene después).
-- **«Subir»:** el anillo corre por las puntas y se queda, y la tela se junta al pasar por él.
-- **El camino del video:** `video` pide el atado de `D:/nudos/cuadros/cabeza-de-turco`, que no existe. La escena tendría que armarse sin tramos, y eso toca `escenas33/__init__.py`.
+Con la voz estimada (`planos.horario`; `D:/nudos/escenas-g4/guiones/tiempos.py <slug> <pkl>`):
+
+- **Tendedero, 45,3 s:** los pide la voz. Dura lo mismo sin contar el motor.
+- **Rizo, 37 s.**
+- **Adujado, 41 s.** La mano termina 4,4 s después de la última palabra. Con «sacar el seno» a 1,5 y «deshacer» a 2 veces dura 37,9 s, y la espera baja a 1,3 s. Así van sus previas: en los cuadros seguidos (`aduja-seguidos-h/-v.png`) no hay saltos, y la caída va a velocidad real. Las velocidades de `planos.py` son las aprobadas, y lo decide Gabriel; las nuevas están en `tomas-g4.json`, «velocidades».
+- **Pañoleta, 34,8 s.**
+
+## El zigzag de la punta del rizo
+
+Se nota andando: de 3,27 a 3,53 s de la previa, la punta derecha pasa de recta a ondulada. Viene del atado guardado (`D:/nudos/cuadros/rizo`), paso 4, cuadros 44 a 100 de 209, y otro más leve en el paso 5, del 183 al 244. La escena toma esos cuadros tal cual. Lo mira la gestora con el atado.
+
+## La pañoleta y su anillo
+
+- **El anillo es el último paso de la ficha,** a la mitad: cordón de 4 mm y 2,8 cm de hueco (Gabriel, 30 nov). La tela lo llena y no lo atraviesa. Va con la cuerda clara, para que se vea sobre el rojo y el azul.
+- **No pide atado** (`escenas33.SIN_ATADO`): los planos aprobados lo muestran ya hecho. El video del paso 6, del nudo plano al anillo, es otra pieza y sigue sin código (`tasks/t/t8.md`).
+- **Para quien la encienda:** `video.practica` llama a `atar(modelo)` antes que a la escena, y `D:/nudos/cuadros/cabeza-de-turco` no existe. Hay que saltarse ese paso en las de `SIN_ATADO`; no lo toqué.
+- **Cuelga a 1,2 d más del palo que el foco de la tienda** (`cabeza-de-turco`): con el anillo puesto, no cabía.
+- **La linterna no sale en esta escena** (`dibujo.SIN`): cuelga en el mismo sitio. La tienda de las demás no cambia.
 
 ## Falta para dibujarlas con luz
 
@@ -35,7 +64,11 @@ Las aprobadas no se cambiaron. Con ellas, el viento baja la cumbrera y el nudo s
 - `comedor.py`, `esquina.py`, `roto.py` y `cumbrera.py` son copia exacta de `claude/escenas-g1`: al juntar no chocan. De `esquina.py` solo se usan `redondo`, `H` y `ANILLO_B`.
 - La toalla de la mariposa ya tiene su viento en `telas33/pieza.TELAS`; falta correr su pieza. Ese archivo entra en la huella de las telas (`CODIGO`), y el grupo 1 también lo cambió: las telas ya hechas la cambian una vez, al juntar.
 - Al juntar con el grupo 1, en `previa.objetos_previa` la línea del comedor está en las dos ramas: va una sola vez.
-- La colchoneta del rizo no está en `nudos/lugares.py`: va en los datos de la escena.
+- **La colchoneta del rizo** está en `nudos/lugares.py` (`colchoneta` y `malla_colchoneta`), con su material en `render/blender/lugares.py`. Es de espuma con relieve, de 60 × 15 cm, como el lugar aprobado; ahí no se dijo el color, y lleva el azul de la previa. Cambia de radio en cada cuadro por el camino del cuello del saco (`dibujo.telas_de`). **No se ha visto con luz:** falta el turno de la tarjeta.
+- **Solo sale en su escena** (`dibujo.lugar_sin_su_nudo`): las demás de la tienda siguen como se aprobaron. Para que salga en todas, va una línea en `lugares.tienda`.
+- `nudos/lugares.py` y `render/blender/lugares.py` entran en la huella de «En la práctica» de los 33 (`practica33.CODIGO`): al integrar, vencen los cuadros de las que ya están en el video. `claude/escenas-g3` y `claude/dibujo-grosor-y-lona` también los vencen, así que conviene integrar las tres antes de dibujar.
+- **La pañoleta,** con la tela y el ribete de la del tendedero (`material_ropa`), y su malla por cuadro, como la colchoneta. El gancho es del tipo que ya usa el almacén.
+- **El anillo del prusik, junto al ojal:** la tela y el cordino se meten hasta 0,17 d (1 mm) uno en el otro, a 1,6 d del ojal (`lona_nudo.py`). Mirarlo con luz.
 - El almacén se dibuja sin la aduja del medio (`dibujo.SIN[...]["adujas"]`): las otras seis siguen en sus ganchos.
 
 ## Decisiones técnicas
@@ -44,6 +77,7 @@ Las aprobadas no se cambiaron. Con ellas, el viento baja la cumbrera y el nudo s
 - **Adujado, la mano la descuelga antes de sacar el seno.** Con la aduja en el gancho, el alambre sale por la punta, y el seno quedaría enganchado en él.
 - **La aduja colgada es la del lugar,** con su cara hacia la cámara y con 20 d de chicote (en el lugar, 13): el seno lo toma casi todo para pasar por encima de la punta. Mide 456 d, y la de la ficha, 576: la aduja en manojo aprobada es más corta. Queda en el corte.
 - **El seno pasa por un camino medido** (`pasar_el_seno`), y no con el motor: con el motor se trababa en los costados de la punta. Lo demás es del motor.
+- **El seno, al caer detrás, se abre un poco más** (`DEVUELVE`): antes devolvía cuerda y la volvía a tomar, y la punta del chicote subía 5 d en tres cuadros.
 - **El freno de la cuerda suelta:** `visc` es por nodo, y un nodo pesa 6,5e-7 N·s²/d. Con 2e-4 la cuerda se movía como en miel; el bueno es 1e-6.
 - **Pescador doble, el nudo va del lado de las tomas.** En el as de guía va detrás de la cumbrera, medio tapado. El cordino es una sola cuerda, de un chicote al otro.
 - **Entre atar y apretar hay un corte** que ningún plano muestra, y ahí el cordino pasa de 203 a 154 d: lo que sale de los nudos al acomodarlos (39 cm) no cabe en el anillo. En la mano se recoge por los chicotes y se recorta. El apretado empieza con los nudos ya acomodados, y desde ahí el prusik se corre 4,5 d hacia el árbol y el cordino no cambia de largo (0,6 %).
@@ -55,4 +89,6 @@ Las aprobadas no se cambiaron. Con ellas, el viento baja la cumbrera y el nudo s
 Desde la raíz del worktree, con `PYTHONPATH="$(pwd -W)"`, `PYTHONUTF8=1` y `OMP_NUM_THREADS=2`:
 
 - Armar una escena: `bash D:/nudos/escenas-g4/guiones/cola_motor.sh "" <nombre> "D:/nudos/escenas-33/guiones/arma_una.py <slug> <salida.pkl> D:/nudos/cuadros/<slug>"` (espera a que haya 9 GB libres).
-- La previa: `D:/nudos/escenas-g4/guiones/previa_g4.py <escena> <pkl> <salida sin .mp4> h v` (con `tira`, 12 cuadros). De cerca: `cerca.py`, y con las tomas cambiadas, `cerca_toma.py`.
+- La previa con las tomas propuestas: `propuesta.py <escena> <pkl> <salida sin .mp4> h|v` (con `tira`, 12 cuadros). Las otras tres tienen el suyo: `aduja_mano.py`, `anillo_propuesta.py` y `panoleta_previa.py`. Todos, en `D:/nudos/escenas-g4/guiones/`.
+- Con las tomas de `planos.py`: `previa_g4.py <escena> <pkl> <salida sin .mp4> h v`. De cerca: `cerca.py`, y con las tomas cambiadas, `cerca_toma.py`.
+- `D:/nudos/escenas-33/guiones/previa33_lineas.py` dibuja un vértice de cada dos de la lona y se salta el del ojal: la esquina se ve suelta del anillo, y en la escena no lo está. `anillo_propuesta.py` lo corrige solo para esta.

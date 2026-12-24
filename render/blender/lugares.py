@@ -102,6 +102,28 @@ def material_manta(nombre, vueltas=2.0, largo=75.0 / HESSIAN_LADO):
     return m
 
 
+def material_espuma(nombre, rgb, relieve=True):
+    """La espuma de la colchoneta, mate, con la uv en d: su color un poco disparejo y los poros. Con `relieve`, los cuadritos de
+    1 cm que lleva por fuera; sin él, la espuma cortada de las bocas del rollo, un poco más clara."""
+    m, nn, bsdf = U.principled(nombre)
+    _, sep = U.coords(nn, "UV")
+    X, Y = sep.outputs["X"], sep.outputs["Y"]
+    mancha = U.ruido_n(nn, U.vector(nn, X, Y, 0.0), 1 / 12.0, 4.0, 0.55)
+    poros = U.ruido_n(nn, U.vector(nn, X, Y, 5.0), 3.0, 3.0, 0.6)
+    claro = 0.9 if relieve else 1.05
+    col = U.brillo(nn, U.lin(rgb), nn.math("ADD", claro, nn.math("MULTIPLY", mancha, 0.2)))
+    nn.l.new(col, bsdf.inputs["Base Color"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.3
+    bsdf.inputs["Roughness"].default_value = 0.85
+    alto = nn.math("MULTIPLY", poros, 0.04)
+    if relieve:
+        a, b = (nn.math("SINE", nn.math("MULTIPLY", c, math.pi / 1.25)) for c in (X, Y))
+        cuadro = nn.math("POWER", nn.math("ABSOLUTE", nn.math("MULTIPLY", a, b)), 0.5)
+        alto = nn.math("ADD", alto, nn.math("MULTIPLY", cuadro, 0.14))
+    U.relieve(nn, bsdf, alto, 1.0, 1.0)
+    return m
+
+
 def cada_doblez(uv) -> tuple:
     """Cada cuánto va doblada una tela a lo ancho y a lo alto (d): los pedazos iguales más cerca de DOBLEZ."""
     lado = np.ptp(np.asarray(uv, float), axis=0)
@@ -509,7 +531,44 @@ def saco(o, a):
     return ob
 
 
-TELAS = {}          # los sacos cuya tela cambia en cada cuadro: el objeto, sus datos y el archivo que muestra
+def vertices_colchoneta(o, tela=None):
+    """Los vértices de la colchoneta (nudos/lugares.py, `malla_colchoneta`), con el radio y el alto de un cuadro de su escena
+    (`tela`), y lo demás de su malla."""
+    m = NL.malla_colchoneta(o) if tela is None else NL.malla_colchoneta(o, tela["r"], float(tela["alto"]))
+    return m["V"], m
+
+
+def colchoneta(o, a):
+    """La colchoneta de espuma enrollada en la tierra, con el pasto aparte debajo de ella."""
+    V, m = vertices_colchoneta(o, np.load(o["cuello"]) if "cuello" in o else None)
+    color = tuple(o["color"])
+    me = U.malla(o["nombre"], V, m["F"], m["uv"])
+    ob = U.objeto(o["nombre"], me, [U.mat(f"espuma-{color}", lambda: material_espuma(f"espuma-{color}", color)),
+                                    U.mat(f"espuma-boca-{color}", lambda: material_espuma(f"espuma-boca-{color}", color, False))])
+    me.polygons.foreach_set("material_index", m["material"])
+    P = np.asarray(o["perfil"], float)
+    for y in np.linspace(P[0, 0] + 5.0, P[-1, 0] - 5.0, 12):
+        U.S.excluir.append((o["en"][0] + y * o["eje"][0], o["en"][1] + y * o["eje"][1], 0.8 * float(P[:, 1].max())))
+    if "cuello" in o:
+        TELAS[o["nombre"]] = (ob, o, [o["cuello"]])
+    return ob
+
+
+def panoleta_enrollada(o, a):
+    """La pañoleta enrollada en su gancho, con la malla del primer cuadro de su escena (nudos/escenas33/panoleta.py) y la tela y el
+    ribete de la del tendedero: la uv dice qué parte de ella se ve."""
+    z, color = np.load(o["cuello"]), tuple(o["color"])
+    clave = f"panoleta-enrollada-{color}"
+    mt = U.mat(clave, lambda: material_ropa(clave, "panoleta", color, o["ancho"], o["alto"], tuple(o["ribete"])))
+    ob = U.objeto(o["nombre"], U.malla(o["nombre"], z["V"], z["F"], z["uv"]), [mt])
+    TELAS[o["nombre"]] = (ob, o, [o["cuello"]])
+    return ob
+
+
+VERTICES = {"saco": vertices_saco, "colchoneta": vertices_colchoneta, "panoleta-enrollada": lambda o, tela: (tela["V"], tela)}
+# Lo que cambia de forma en cada cuadro (los sacos, la colchoneta y la pañoleta enrollada): el objeto, sus datos y el archivo que
+# muestra.
+TELAS = {}
 
 
 def con_telas(dibujar):
@@ -520,7 +579,7 @@ def con_telas(dibujar):
             for nombre, ruta in (t.get("telas") or {}).items():
                 ob, o, puesta = TELAS[nombre]
                 if puesta[0] != ruta:
-                    ob.data.vertices.foreach_set("co", vertices_saco(o, np.load(ruta))[0].astype(np.float32).ravel())
+                    ob.data.vertices.foreach_set("co", VERTICES[o["tipo"]](o, np.load(ruta))[0].astype(np.float32).ravel())
                     ob.data.update()
                     puesta[0] = ruta
             poner(t)
@@ -2348,7 +2407,8 @@ U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "a
                     "bolsa": bolsa, "taza-colgada": taza_colgada, "ropa": ropa, "prensa": prensa, "copa": copa,
                     "cadena": cadena, "olla-colgada": olla_colgada, "tapa": tapa, "lena-fogon": lena_fogon,
                     "fuego": fuego, "piedra": piedra_suelta, "toldo-quieto": toldo_quieto, "agua-arroyo": agua_arroyo,
-                    "peces": peces, "plantas-orilla": plantas_orilla})
+                    "peces": peces, "plantas-orilla": plantas_orilla, "colchoneta": colchoneta,
+                    "panoleta-enrollada": panoleta_enrollada})
 
 
 def escenas_del_lote():

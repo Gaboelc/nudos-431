@@ -70,6 +70,11 @@ LINEAS["colchoneta-enrollada"] = {
               ("empujar", 1.0, "colchoneta")],
     "final": ["colchoneta-arriba", "entrada"],
 }
+LINEAS["anillo-de-panoleta"] = {
+    "lugar": "tienda",
+    "fases": [("quieto", 1.0, "panoleta"), ("subir", 1.0, "panoleta"), ("quedar", 1.0, "panoleta")],
+    "final": ["anillo-a", "panoleta", "entrada"],
+}
 LINEAS["saco-de-arroz"] = {
     "lugar": "cocina",
     "fases": [(("paso 1", "paso 5"), 4.0, "saco"), ("apretar", 1.0, "saco-cerca"),
@@ -149,6 +154,7 @@ LINEAS["atado-de-lena"] = {
 }
 MANTA = (0.80, 0.74, 0.62)
 ESPUMA = (0.24, 0.36, 0.50)      # la colchoneta
+PANOLETA, ALAMBRE_GANCHO = (0.69, 0.11, 0.13), (0.30, 0.31, 0.33)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
@@ -510,6 +516,8 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         out += _colchoneta(e, cuadros, quieto)
     if escena == "cuerda-en-el-gancho":
         out += _almacen(quieto)
+    if escena == "anillo-de-panoleta":
+        out += _panoleta(e, cuadros, quieto)
     if LINEAS[escena]["lugar"] == "comedor" and escena != "ojal-del-toldo":
         from . import comedor
         out += comedor.objetos(cuadros)
@@ -593,6 +601,34 @@ def _almacen(quieto) -> list[dict]:
     for k, (W, g) in enumerate(zip(np.asarray(p["ganchos"], float), p["gruesos"])):
         if k != L.ADUJA_FOCO:
             barra(W + [0, 0, -40 * g], W + [0, 0, -1.5 * g], 5.0 * g, ESPUMA)
+    return out
+
+
+def _panoleta(e, cuadros: list[int], quieto) -> list[dict]:
+    """El gancho en palitos, el palo de la entrada, la tienda como una caja, y la pañoleta: sus dos mitades en rodajas, cada una con el
+    grueso y el lugar que tiene en cada cuadro."""
+    from .. import lugares as L
+    from .panoleta import ALAMBRE, gancho_en_la_tienda, tela_de
+    out, Q, T = [], gancho_en_la_tienda()[::2], tela_de(e)
+    for a, b in zip(Q[:-1], Q[1:]):
+        out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": ALAMBRE, "color": ALAMBRE_GANCHO, "matriz": quieto})
+    V = np.stack([T.V(k)[::2, :-1] for k in cuadros])                                       # (cuadros, filas, lados, 3)
+    C = V.mean(axis=2)
+    r = np.sqrt(np.prod(np.ptp(V[..., :2], axis=2) / 2, axis=-1))
+    for i in range(V.shape[1] - 1):
+        a, b = C[:, i], C[:, i + 1]
+        eje = b - a
+        z = eje / np.linalg.norm(eje, axis=1)[:, None]
+        x = np.cross(z, [1.0, 0.0, 0.0])
+        x /= np.linalg.norm(x, axis=1)[:, None]
+        M = np.repeat(np.eye(4)[None], len(cuadros), axis=0)
+        g = np.maximum((r[:, i] + r[:, i + 1]) / 2, 0.05)
+        M[:, :3, :3] = np.stack([x * g[:, None], np.cross(z, x) * g[:, None], eje], axis=2)
+        M[:, :3, 3] = a
+        out.append({"tipo": "cilindro", "a": [0.0, 0.0, 0.0], "b": [0.0, 0.0, 1.0], "r": 1.0, "color": PANOLETA, "matriz": M})
+    p = L.lugar("tienda").objeto("palo-adelante").datos
+    out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})
+    out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [134.0, 112.5, 90.0], "color": LONA, "matriz": quieto})
     return out
 
 

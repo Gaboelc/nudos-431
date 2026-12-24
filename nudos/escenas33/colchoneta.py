@@ -14,8 +14,8 @@ tiene dos medidas: su radio libre (`libre`), lejos de la cuerda, y el del fondo 
 el motor empuja cada nodo hacia afuera con un resorte (`ESPUMA`) que no tira.
 
 La pieza: la cuerda entera en `X`, de la punta izquierda a la derecha, con los mismos nodos en todos los cuadros; y en
-`datos["colchoneta"]`, dónde está, su eje, su largo, el ancho del surco y sus dos medidas en cada cuadro. Todavía no está en
-nudos/lugares.py: el dibujo final la necesita ahí.
+`datos["colchoneta"]`, dónde está, su eje, su largo, el ancho del surco y sus dos medidas en cada cuadro. Su malla es
+`lugares.malla_colchoneta`, y la pone el dibujo (`dibujo.la_colchoneta`).
 """
 from __future__ import annotations
 
