@@ -574,10 +574,10 @@ def _foco_mano(p, destino) -> np.ndarray | None:
 
 def simulacion(modelo, tramos: list[Tramo]) -> tuple[list[Cuadro], np.ndarray]:
     """Los cuadros de la simulación con sus pausas, y la velocidad del video en cada uno."""
-    from .animar import poses_atado
+    from .animar import _sin_corte, poses_atado
     spec = modelo.spec
     P = {p.n: p for p in poses_atado(modelo)}
-    ultimo = modelo.pasos[-1].n
+    ultimo = _sin_corte(modelo)[-1].n
     out: list[Cuadro] = []
     vel: list[float] = []
     h = modelo.pasos[-1].h
@@ -1032,10 +1032,11 @@ def titulos(modelo, formatos: list[str]) -> dict[tuple[str, int], Image.Image]:
     cada formato, dibujada por Edge con las fuentes del sitio sobre fondo transparente."""
     from .exportar import SITIO
     from .ficha import terminos_encontrados
+    from .guion import pasos_del_video
     from .imprimir import chrome
     spec = modelo.spec
-    total = len(spec.pasos)
-    textos = {p.n: p.titulo for p in spec.pasos}
+    textos = {p.n: p.titulo for p in pasos_del_video(spec)}
+    total = len(textos)
     malos = terminos_encontrados(" ".join([spec.nombre, *textos.values()]))
     if malos:
         raise VideoError(f"{spec.slug}: el título usa términos de sección: {', '.join(malos)}")

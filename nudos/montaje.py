@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import camara as K
+from .guion import pasos_del_video
 
 # --------------------------------------------------------------------------
 # Los tiempos (s)
@@ -754,7 +755,7 @@ def _region_hito(spec, P: dict, hito: str) -> tuple[float, float] | None:
     su familia (`vueltas` es de la familia de `vuelta-2`; `cierre`, de `cierre-1`)."""
     familia = hito.rstrip("s").split("-")[0]
     desde, hasta = [], []
-    for p in spec.pasos:
+    for p in pasos_del_video(spec):
         h = (p.hasta or "")
         if h == hito or h.rstrip("s").split("-")[0] == familia:
             r = P[p.n].resaltado
@@ -821,10 +822,11 @@ def horario_pasos(modelo, tramos, P: dict, voces: dict, t0: float, fps_motor: fl
     spec = modelo.spec
     por_n = {t.n: t for t in tramos if t.modo != "apretar"}
     apretado = next((t for t in tramos if t.modo == "apretar"), None)
-    N = len(spec.pasos)
+    pasos = pasos_del_video(spec)
+    N = len(pasos)
     out = []
     t = t0
-    for p in spec.pasos:
+    for p in pasos:
         L = voces[f"paso-{p.n}"]
         v = float(L.segundos)
         paso = _Paso(p.n, t, v, 0.0)
@@ -1019,7 +1021,7 @@ def _final(tramos, P: dict, modelo):
     if apretado is not None:
         X, vis = apretado.X[-1], None if apretado.visible is None else apretado.visible[-1]
     else:
-        ultimo = P[len(modelo.spec.pasos)]
+        ultimo = P[len(pasos_del_video(modelo.spec))]
         X, vis = ultimo.puntos, getattr(ultimo, "visible", None)
     if np.ndim(vis):
         from .guia_tramos import recogido
@@ -1108,7 +1110,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     # ---- El paso a paso -----------------------------------------------------------------
     t0 = capitulo("pasos", t, ultima_voz, con_tarjeta=False)
     pasos = horario_pasos(modelo, tramos, P, voces, t0 + (VOZ_PASOS if caps[:-1] else VOZ_APERTURA))
-    total = len(spec.pasos)
+    total = len(pasos)
     for k, p in enumerate(pasos):
         decir(f"paso-{p.n}", p.voz)
         hasta = (pasos[k + 1].voz - TARJETA_ANTES - ENTRE_TARJETAS) if k + 1 < len(pasos) else p.fin - 0.3
@@ -2462,9 +2464,9 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     # Los pasos, a unas dos veces la velocidad.
     t0 = _pulso(fin, pulso, d.fin + 0.2)
     caps.append(["pasos", t0])
-    voces_pasos = {f"paso-{p.n}": voces[f"paso-{p.n}"] for p in spec.pasos}
+    voces_pasos = {f"paso-{p.n}": voces[f"paso-{p.n}"] for p in pasos_del_video(spec)}
     pasos = horario_pasos(modelo, tramos, P, voces_pasos, t0 + 0.3, estirar=REEL_ESTIRAR)
-    total = len(spec.pasos)
+    total = len(pasos)
     # El mismo horario, con las pausas cortas del reel.
     t = t0 + 0.3
     for p in pasos:
