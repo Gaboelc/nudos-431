@@ -819,7 +819,9 @@ def motor_en(segmentos: list, tau: float) -> tuple[int, str]:
             if u >= 1.0:
                 return int(f1), "pausa"
             u = rapida(u) if rampa else u
-            return int(round(f0 + (f1 - f0) * u)), nombre
+            # Los medios, siempre hacia arriba: `round` los lleva al par, y un tramo que empieza a mitad de cuadro
+            # repetía uno y se saltaba el siguiente (1784, 1784, 1786, 1786: el saco subía a tirones, 23 dic).
+            return math.floor(f0 + (f1 - f0) * u + 0.5 + 1e-6), nombre
     return int(s_ini[1]), "pausa"
 
 

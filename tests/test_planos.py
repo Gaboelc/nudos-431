@@ -3,6 +3,7 @@ motor y cada toma, en el video y en el reel. Sin motor, sin Blender y sin la voz
 cuadros guardados y voces estimadas."""
 from dataclasses import replace
 
+import math
 import numpy as np
 import pytest
 
@@ -433,6 +434,16 @@ def test_dentro_de_un_plano_el_motor_no_salta_cuadros(slug, variante, fps):
             d = np.diff(ks)
             malos = np.flatnonzero((d < 0) | (d > tope))
             assert not len(malos), (slug, variante, clave, [(int(j), ks[j], ks[j + 1]) for j in malos[:3]], f"no más de {tope:.0f}")
+
+
+@pytest.mark.parametrize("fps", [30, 60])
+def test_un_tramo_que_empieza_a_mitad_de_un_cuadro_no_repite_ni_salta(fps):
+    """A velocidad real, de un cuadro del video al otro el motor avanza siempre lo mismo, empiece donde empiece el tramo."""
+    for ini in (10.0, 10.0 + 0.5 / 60, 34.6333, 34.625, 33.2 + 1 / 240):
+        segs = [(ini, ("levantar", 1568, 1850, 1.0, False))]
+        a = math.ceil(ini * fps)
+        ks = np.array([PL.motor_en(segs, i / fps)[0] for i in range(a, a + 4 * fps)])
+        assert set(np.diff(ks)) == {60 // fps}, (ini, ks[:8])
 
 
 def test_todas_las_escenas_con_planos_tienen_su_prueba():
