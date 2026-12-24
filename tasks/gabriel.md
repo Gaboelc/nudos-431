@@ -12,7 +12,7 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **La previa entera del ballestrinque** (24 dic, 01:04; `D:/nudos/escenas-33/videos-main/ballestrinque/ballestrinque-previa.mp4`, 3 min 16 s, y `-previa-vertical.mp4`, 50 s; con voz y sonido, hecha con `main`, revisada en cuadros, sin fallas). Con su sí se le da el comando de su 4K. Recomendación: aprobarla.
+- **El 4K del ballestrinque** (24 dic): la previa entera ya está aprobada; lo corre él, después de la fila de los pilotos. `powershell -ExecutionPolicy Bypass -File D:\nudos\render-4k-nudo.ps1 ballestrinque`. Pide 14 GB libres y tarda cerca de 4 horas.
 - **La cumbrera tensa, con los dos cotes del final** (24 dic): la escena y sus tomas ya están aprobadas; falta que vea los cotes. Espera la previa del grupo 1.
 - **El cordel del farol del comedor, de 18 a 21 cm más corto** en las escenas con viento (24 dic): si no, el farol llega a la mesa cuando la cumbrera baja. Espera la lámina del grupo 1.
 - **El tronco disparejo, la escena de la silla de bombero** (23 dic; `D:/nudos/escenas-33/g3/salidas/tronco-disparejo-h.mp4` y `-v.mp4`, revisada entera, bien). Espera dos tomas verticales más abiertas, porque hoy cortan las puntas del tronco. Recomendación: aprobarla con ellas.
