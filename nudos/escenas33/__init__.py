@@ -249,10 +249,10 @@ EN_EL_VIDEO: frozenset = frozenset({"anillo-de-panoleta", "anillo-del-prusik", "
                                     "balde-del-arroyo", "balde-en-el-poste", "cuerda-en-el-gancho",
                                     "destorcedor-de-la-bandera", "diagonales-de-la-mesa", "driza-en-la-roldana",
                                     "esquina-en-la-cumbrera", "farol-del-comedor", "linterna-en-la-entrada",
-                                    "lona-de-la-lena", "ojal-del-toldo", "perimetro-de-estacas", "rama-alta",
-                                    "saco-de-arroz", "tendedero-de-argollas", "tendedero-largo", "tripode-del-fogon",
-                                    "tronco-entre-varios", "tronco-levantado", "viento-a-la-anilla", "viento-al-arbol",
-                                    "viento-roto"})
+                                    "lona-de-la-lena", "ojal-del-toldo", "perimetro-de-estacas", "punta-por-el-ojal",
+                                    "rama-alta", "saco-de-arroz", "tendedero-de-argollas", "tendedero-largo",
+                                    "tripode-del-fogon", "tronco-entre-varios", "tronco-levantado", "viento-a-la-anilla",
+                                    "viento-al-arbol", "viento-roto"})
 
 
 def tiene(spec) -> bool:
