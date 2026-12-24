@@ -149,14 +149,13 @@ class Grupo(A._Grupo):
 
 def informacion(cuadros: list, mallas: list[dict], reparto: dict | None) -> dict:
     """La escena del paso a paso del video final, con la mesa y las cuerdas claras de la previa."""
-    from .aspecto import AJUSTES_CUERDA, ESCENA_VIDEO, escenario_video, lote_video
+    from .aspecto import AJUSTES_CUERDA, ESCENA_VIDEO, agrandar_mesa, escenario_video, lote_video
     from .video import _az_de
     az = _az_de(cuadros)
     esc = escenario_video([c.X for c in cuadros], mallas, az)
     # El fondo de papel encierra todas las cámaras, como en `armado.info_escena`: desde fuera, es negro.
-    f, semi = esc["fondo"], esc["mesa"]["semi"]
-    esc["mesa"]["semi"] = [max(s, MESA_SEMI) for s in semi]
-    f["radio"] += float(np.hypot(*esc["mesa"]["semi"]) - np.hypot(*semi))
+    f = esc["fondo"]
+    agrandar_mesa(esc, MESA_SEMI)
     pos = np.array([np.asarray(c.camara["pos"], float) for c in cuadros])
     lejos = float(np.hypot(pos[:, 0] - f["centro"][0], pos[:, 1] - f["centro"][1]).max())
     f["radio"] = float(max(f["radio"], lejos + 20.0 - f["curva"]))

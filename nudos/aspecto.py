@@ -939,6 +939,14 @@ def escenario_video(Xs, mallas, az: float) -> dict:
     return _escenario(np.vstack(pts), np.asarray(Xs[-1], float), az)
 
 
+def agrandar_mesa(esc: dict, semi: float) -> None:
+    """Lleva la mesa de `esc` (`escenario_video`) a media mesa de `semi` d, como poco, y el fondo con ella: así el canto
+    queda fuera del cuadro. La luz no cambia."""
+    antes = esc["mesa"]["semi"]
+    esc["mesa"]["semi"] = [max(s, semi) for s in antes]
+    esc["fondo"]["radio"] += float(math.hypot(*esc["mesa"]["semi"]) - math.hypot(*antes))
+
+
 def focos(cuadros, fps: int) -> list[float]:
     """La distancia de enfoque de cada cuadro: la de su `foco` (con largo fijo, T21: la punta del
     paso o la mano que se acerca a ella) o, sin él, la de la punta de la cuerda, vista desde la
