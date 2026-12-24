@@ -1359,8 +1359,11 @@ TOMAS = {
                      "angosto": (110.2, -293.4, 2.9), "lado": (-0.476, -0.679, 0.559)},
         # La silla de bombero en el tronco disparejo (y = 320), con sus chicotes hacia +y.
         "silla": {"mira": (60.0, 325.0, 15.0), "pos": (0.0, 345.0, 55.0), "alto": 1.3},
-        "silla-cerca": {"mira": (60.0, 322.0, 17.0), "pos": (25.0, 338.0, 40.0), "alto": 1.3},
-        "silla-tira": {"mira": (60.0, 360.0, 10.0), "pos": (-150.0, 420.0, 110.0), "alto": 1.5},
+        # En el vertical, más lejos, hasta que se ve la punta fina del tronco, por donde pasa el lazo del paso 6; y el
+        # arrastre, desde el lado del que se tira, con el tronco, las gazas y el nudo enteros (Gabriel, 24 dic).
+        "silla-cerca": {"mira": (60.0, 322.0, 17.0), "pos": (25.0, 338.0, 40.0), "alto": 2.0, "angosto": (64.0, 325.0, 14.0)},
+        "silla-tira": {"mira": (60.0, 360.0, 10.0), "pos": (-150.0, 420.0, 110.0), "alto": 2.0,
+                       "angosto": (50.0, 384.8, -11.1), "lado": (-0.3, 0.72, 0.62)},
         "lena-norte": {"mira": (60.0, 400.0, 20.0), "pos": (-420.0, 620.0, 200.0), "alto": 1.6},
         # El fugitivo en el poste (−50, 95), a 70 cm, con la esquina de la lona de la pila hacia −x −y.
         # Desde −x +y, para que el árbol no quede detrás del poste.

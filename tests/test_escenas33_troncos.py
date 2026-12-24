@@ -297,6 +297,23 @@ def _eje(e, tronco: str, k: int, d: dict) -> np.ndarray:
     return np.linspace(d["a"], d["b"], 41) @ M[:3, :3].T + M[:3, 3]
 
 
+def test_en_el_vertical_se_ve_la_punta_fina_por_donde_pasa_el_lazo(lena):
+    d = lena.objeto(D.ESCENA).datos
+    r = np.broadcast_to(d["r"], 2)
+    punta = np.asarray(d["a"] if r[0] < r[1] else d["b"], float)
+    assert _adentro(_en_el_cuadro(lena, "silla-cerca", [punta, punta + [0.0, 0.0, r.min()]], ALTO), 0.02).all()
+
+
+def test_en_el_vertical_el_disparejo_sus_gazas_y_su_nudo_se_ven_todo_el_arrastre(lena, silla):
+    d = lena.objeto(D.ESCENA).datos
+    i0, i1 = silla.fases["arrastrar"]
+    for k in range(i0, i1 + 1, 20):
+        eje = _eje(silla, D.ESCENA, k, d)
+        X = np.asarray(silla.X[k], float)
+        cerca = X[X[:, 1] < eje[:, 1].mean() + D.DELANTE + 3.0]              # las gazas y el nudo, sin los firmes que tiran
+        assert len(cerca) > 200 and _adentro(_en_el_cuadro(lena, "silla-tira", np.vstack([eje, cerca]), ALTO)).all(), k
+
+
 def test_en_el_vertical_el_tronco_se_ve_todo_el_arrastre(lena, tres):
     d = lena.objeto(A.TRONCO).datos
     i0, i1 = tres.fases["arrastrar"]
@@ -316,13 +333,6 @@ def test_de_lejos_no_queda_la_punta_de_la_primera_gaza_en_el_aire(lena, tres, as
 def test_el_paso_5_del_arnes_va_a_la_mitad_de_rapido():
     atar = next(p for p in PL.PLANOS["tronco-entre-varios"] if p.clave == "atar")
     assert [(m.de, m.a or m.de, m.vel) for m in atar.motor] == [("paso 1", "paso 4", 4.0), ("paso 5", "paso 5", 2.0)]
-
-
-@pytest.mark.xfail(strict=True, reason="tronco-sube en horizontal, con la mira en (130, 150, 74), espera el sí de Gabriel")
-def test_la_punta_de_adelante_del_tronco_entra_desde_que_empieza_a_subir(lena, espanol):
-    d = lena.objeto("tronco-10").datos
-    for k in espanol.fases["levantar"]:
-        assert _adentro(_en_el_cuadro(lena, "tronco-sube", _eje(espanol, "tronco-10", k, d), ANCHO)).all(), k
 
 
 @pytest.mark.parametrize("asp", [ANCHO, ALTO])
