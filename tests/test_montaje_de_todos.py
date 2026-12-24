@@ -10,7 +10,7 @@ from nudos import armado as A
 from nudos import guion as G
 from nudos import montaje as M
 from nudos import video as V
-from nudos.armado import PILOTOS_HECHOS
+from nudos.armado import MESA_ESTUDIO, PILOTOS_HECHOS
 from nudos.aspecto import borde_en_la_mesa
 from nudos.cortado import corta
 from nudos.prueba_atar import mallas_anfitrion
@@ -328,7 +328,7 @@ def test_el_comienzo_del_firme_no_se_ve_en_la_mesa(slug, monkeypatch):
         poner(modelo, mo, mallas, aviso=lambda *a: None)      # con las cámaras del video: corridas para hacerle lugar a la tarjeta
         ancho, alto = FORMATOS[mo.formato]["css"]
         mesa_ = [c for c in mo.cuadros if c.escena == "estudio" and c.practica is None]
-        centro, semi = (np.array(escenario_video([c.X for c in mesa_], [], 0.0)["mesa"][k]) for k in ("centro", "semi"))
+        centro, semi = np.array(escenario_video([c.X for c in mesa_], [], 0.0)["mesa"]["centro"]), MESA_ESTUDIO
         for i, c in enumerate((*mesa_, *(q for q in mo.quietos.values() if q.escena == "estudio"))):
             Y, k = dibujada(c, mo.h)[0], firme_de_mas(c, mo.h)
             (x, y), = proyectar(c.camara, Y[:1], (ancho, alto))
