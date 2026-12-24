@@ -121,6 +121,37 @@ LINEAS["atado-de-lena"] = {
               ("soltar", 1.0, "braza-suelta")],
     "final": ["braza-suelta", "lena-oeste"],
 }
+LINEAS["tronco-disparejo"] = {
+    "lugar": "lena",
+    "fases": [(("paso 1", "paso 5"), 4.0, "silla"), ("ajustar", 2.0, "silla"), (("paso 6", "paso 7"), 1.0, "silla-cerca"),
+              ("arrastrar", 1.0, "silla-tira")],
+    "final": ["silla-cerca", "lena-norte"],
+}
+LINEAS["tronco-entre-varios"] = {
+    "lugar": "lena",
+    "fases": [(("paso 1", "paso 4"), 4.0, "arnes"), ("paso 5", 2.0, "arnes"), ("apretar", 1.0, "arnes-cerca"),
+              ("arrastrar", 1.0, "arneses-tiran")],
+    "final": ["arnes-cerca", "lena-sur"],
+}
+LINEAS["tronco-levantado"] = {
+    "lugar": "lena",
+    "fases": [(("paso 1", "paso 7"), 4.0, "espanol"), ("poner las gazas", 2.0, "espanol"), ("apretar", 1.0, "espanol-cerca"),
+              ("levantar", 1.0, "tronco-sube")],
+    "final": ["espanol-arriba", "tronco-sube", "rama-lejos"],
+}
+LINEAS["farol-del-comedor"] = {
+    "lugar": "comedor",
+    "fases": [(("paso 1", "paso 4"), 4.0, "farol"), ("enganchar", 2.0, "farol"), ("apretar", 1.0, "farol-cerca"),
+              ("colgar", 1.0, "mesa-farol")],
+    "final": ["farol-cerca", "comedor-mesa"],
+}
+LINEAS["balde-del-arroyo"] = {
+    "lugar": "arroyo",
+    "fases": [(("paso 1", "paso 4"), 4.0, "balde"), ("tensar", 1.0, "balde-cerca"), ("despegar", 1.0, "balde-sube"),
+              ("subir", 1.0, "puente-lejos")],
+    "cortes": {"despegar": ((0.0, "balde-sube"), (2.6, "balde-aire")), "subir": ((0.0, "balde-sube"), (1.0, "puente-lejos"))},
+    "final": ["puente-lejos"],
+}
 MANTA = (0.80, 0.74, 0.62)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
@@ -234,6 +265,46 @@ def cuerdas_previa(e, cuadros: list[int]) -> list:
     return out
 
 
+def _tronco(d: dict, M, partes: int = 10) -> list[dict]:
+    """Un tronco de la previa, en rodajas de su grosor, con sus matrices `M`."""
+    a, b = np.asarray(d["a"], float), np.asarray(d["b"], float)
+    return [{"tipo": "cilindro", "a": (a + (b - a) * i / partes).tolist(), "b": (a + (b - a) * (i + 1) / partes).tolist(),
+             "r": float(d["r"][0] + (d["r"][1] - d["r"][0]) * (i + 0.5) / partes), "color": MADERA, "matriz": M}
+            for i in range(partes)]
+
+
+def _lena(l, quieto, menos: str) -> list[dict]:
+    """La leña de la previa: el árbol con su rama y los troncos quietos, sin el de la escena (`menos`)."""
+    from .. import lugares as L
+    out = [{"tipo": "cilindro", "a": [*L.ARBOL_LENA, 0.0], "b": [*L.ARBOL_LENA, 700.0], "r": L.ARBOL_LENA_R, "color": MADERA,
+            "matriz": quieto}]
+    r = l.objeto("rama").datos
+    for q in np.arange(-15.0, 320.0, 5.0):
+        (a, _, _), (b, _, _), g = (L.en_la_rama(r, v) for v in (q, q + 5.0, max(q + 2.5, 0.0)))
+        out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
+    for nombre in ("tronco-10", "tronco-15", "tronco-disparejo"):
+        if nombre != menos:
+            out += _tronco(l.objeto(nombre).datos, quieto, 1 if nombre != "tronco-disparejo" else 10)
+    return out
+
+
+def _balde_con_asa(balde: dict, asa: dict, mov: dict) -> list[dict]:
+    """El balde, en rodajas de su perfil, y su asa, en tramos, con sus matrices (`mov`, por nombre). El agua no se ve."""
+    out = []
+    en, perfil = np.asarray(balde["en"], float), balde["perfil"][1:6]
+    for (r0, z0), (r1, z1) in zip(perfil[:-1], perfil[1:]):
+        n = max(int(round((z1 - z0) / 1.5)), 1)
+        for i in range(n):
+            za, zb = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n
+            out.append({"tipo": "cilindro", "a": (en + [0.0, 0.0, za]).tolist(), "b": (en + [0.0, 0.0, zb]).tolist(),
+                        "r": float(r0 + (r1 - r0) * (i + 0.5) / n), "color": BALDE, "matriz": mov["balde"]})
+    A = np.asarray(asa["puntos"], float)[::3]
+    for a, b in zip(A[:-1], A[1:]):
+        out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": float(asa["r"]),
+                    "color": ALAMBRE, "matriz": mov["balde-asa"]})
+    return out
+
+
 def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
     """Lo que la previa dibuja del lugar, en los `cuadros` de la escena: las estacas o el palo de la entrada y la
     linterna, que se mueve, y, para ubicarse, la tienda como una caja."""
@@ -292,18 +363,8 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         out.append({"tipo": "cilindro", "a": q["a"], "b": q["b"], "r": q["r"], "color": MADERA, "matriz": quieto})
         out.append({"tipo": "caja", "centro": t["centro"], "medio": [t["largo"] / 2, t["ancho"] / 2, t["grueso"] / 2],
                     "color": MADERA, "matriz": quieto})
-        mov = {k: np.asarray(e.movimientos[k])[cuadros] for k in ("balde", "balde-asa")}
-        en, perfil = np.asarray(e.datos["balde"]["en"], float), e.datos["balde"]["perfil"][1:6]
-        for (r0, z0), (r1, z1) in zip(perfil[:-1], perfil[1:]):
-            n = max(int(round((z1 - z0) / 1.5)), 1)
-            for i in range(n):
-                za, zb = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n
-                out.append({"tipo": "cilindro", "a": (en + [0.0, 0.0, za]).tolist(), "b": (en + [0.0, 0.0, zb]).tolist(),
-                            "r": float(r0 + (r1 - r0) * (i + 0.5) / n), "color": BALDE, "matriz": mov["balde"]})
-        A = np.asarray(e.datos["asa"]["puntos"], float)[::3]
-        for a, b in zip(A[:-1], A[1:]):
-            out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": float(e.datos["asa"]["r"]),
-                        "color": ALAMBRE, "matriz": mov["balde-asa"]})
+        out += _balde_con_asa(e.datos["balde"], e.datos["asa"],
+                              {k: np.asarray(e.movimientos[k])[cuadros] for k in ("balde", "balde-asa")})
     if escena == "saco-de-arroz":
         # El saco, como tres cilindros de su perfil (el cuerpo, el hombro y la boca), que se mueven con él.
         sa = e.datos["saco"]
@@ -463,6 +524,50 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for q in np.arange(-15.0, 320.0, 5.0):
             (a, _, _), (b, _, _), g = (L.en_la_rama(r, v) for v in (q, q + 5.0, max(q + 2.5, 0.0)))
             out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
+    if escena in ("tronco-disparejo", "tronco-entre-varios", "tronco-levantado"):
+        from .. import lugares as L
+        (nombre, M), = e.movimientos.items()
+        out += _lena(L.lugar("lena"), quieto, nombre) + _tronco(e.datos["tronco"], np.asarray(M)[cuadros])
+    if escena == "balde-del-arroyo":
+        # El puente, con el palo de donde cuelga la cuerda y sus amarres, y el balde en rodajas con su asa, que se mueven.
+        from .. import lugares as L
+        from ..utileria import apretado
+        from .puesto import en_el_mundo
+        l = L.lugar("arroyo")
+        for q in (o.datos for o in l.objetos if o.tipo in ("palo", "tronco") and "a" in o.datos):
+            out.append({"tipo": "cilindro", "a": q["a"], "b": q["b"], "r": float(np.max(q["r"])), "color": MADERA, "matriz": quieto})
+        (_, amarre, _, Ms), = l.copias
+        X = apretado(amarre)[0][::5]
+        for Y in (en_el_mundo(M, X) for M in Ms[-2:]):
+            out += [{"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": 0.5, "color": LONA, "matriz": quieto}
+                    for a, b in zip(Y[:-1], Y[1:])]
+        out += _balde_con_asa(l.objeto("balde").datos, l.objeto("balde-asa").datos,
+                              {k: np.asarray(e.movimientos[k])[cuadros] for k in ("balde", "balde-asa")})
+    if escena == "farol-del-comedor":
+        # La mesa con el poste, los árboles y la cumbrera; el mosquetón en tramos y el farol en dos cilindros, con su asa.
+        from .. import lugares as L
+        from .farol import arco_del_asa
+        l = L.lugar("comedor")
+        for o in l.objetos:
+            q = o.datos
+            if o.tipo in ("palo", "tronco"):
+                out.append({"tipo": "cilindro", "a": q["a"], "b": q["b"], "r": float(np.max(q["r"])), "color": MADERA, "matriz": quieto})
+            elif o.tipo in ("arbol", "poste"):
+                x, y = (float(v) for v in q["en"][:2])
+                out.append({"tipo": "cilindro", "a": [x, y, 0.0], "b": [x, y, float(q.get("alto", 700.0))], "r": float(q["r"]),
+                            "color": MADERA, "matriz": quieto})
+        C = np.asarray(next(c for c in l.cuerdas if c.nombre == "cumbrera").puntos, float)
+        out.append({"tipo": "cilindro", "a": C[0].tolist(), "b": C[-1].tolist(), "r": 0.5, "color": LONA, "matriz": quieto})
+        mov = {k: np.asarray(e.movimientos[k])[cuadros] for k in ("mosqueton", "farol")}
+        fa, mo = e.datos["farol"], np.asarray(e.datos["mosqueton"]["puntos"], float)[::4]
+        asa = np.asarray(fa["asa"], float)
+        A = arco_del_asa(fa)[::12]
+        for P_, r, nombre in ((np.vstack([mo, mo[:1]]), L.MOSQ_R, "mosqueton"), (A, 2 * L.FAROL_ALAMBRE, "farol")):
+            for a, b in zip(P_[:-1], P_[1:]):
+                out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": r, "color": ALAMBRE, "matriz": mov[nombre]})
+        for z0, z1, r in ((fa["pie"], fa["pie"] + 7.0, 6.1), (fa["pie"] + 7.0, asa[2] - L.FAROL_ASA - 2.0, 4.2),
+                          (asa[2] - L.FAROL_ASA - 2.0, asa[2] - L.FAROL_ASA + 1.0, 5.0)):
+            out.append({"tipo": "cilindro", "a": [*asa[:2], z0], "b": [*asa[:2], z1], "r": r, "color": BANDERA, "matriz": mov["farol"]})
     if escena == "rama-alta":
         # El árbol A y su rama, con su grosor.
         from .. import lugares as L

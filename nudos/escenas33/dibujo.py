@@ -49,7 +49,10 @@ CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
             "asta-de-dos-palos": (*_DOS, *((c, i) for c in ("amarre-2", "viento-1", "viento-2", "viento-3", "driza")
                                            for i in (0, -1))),
             "rama-alta": (("X", -1), ("larga", -1)), "balde-en-el-poste": (("X", -1), ("firme", -1)),
-            "atado-de-lena": (("X", -1), ("firme", -1))}
+            "atado-de-lena": (("X", -1), ("firme", -1)), "tronco-disparejo": _DOS,
+            "tronco-entre-varios": (("X", 0), ("arnes-3", -1)),
+            "tronco-levantado": (("firme-1", -1), ("firme-2", -1)), "farol-del-comedor": (("X", -1),),
+            "balde-del-arroyo": (("X", -1),)}
 
 
 def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
