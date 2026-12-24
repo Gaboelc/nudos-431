@@ -31,15 +31,23 @@ def escena_de(ap: dict):
     return e
 
 
-def con_tela(ap: dict, carpeta: Path, solo_guardado: bool = False, aviso=print) -> dict | None:
+def _falta_tela(slug: str, escena: str) -> str:
+    from .telas33.pieza import TELAS
+    return (f"{slug}: falta la tela que mueve el viento ({TELAS[escena][0]}, en {escena}), o es de una escena de antes. Sin ella "
+            f"saldría quieta: no se dibuja. La mueve el motor al armar «En la práctica» (`video.practica`)")
+
+
+def con_tela(ap: dict, slug: str, carpeta: Path, mover: bool = True, aviso=print) -> dict:
     """«En la práctica» con la tela que mueve su viento (nudos/telas33: la bandera, la tienda, la toalla o la lona), si su
     escena lleva una: en «tela», dónde está guardada, su huella y desde qué cuadro se mueve. Si falta, la mueve el motor (de 3 a
-    10 min) o, con `solo_guardado`, da None: sin ella, la tela saldría quieta en el video (24 dic)."""
+    12 min) o, sin `mover`, se niega (`TelaMala`): sin ella, la tela saldría quieta en el video (24 dic)."""
     from .telas33 import pieza as T
     if ap["escena"] not in T.TELAS:
         return ap
-    p = T.pieza(ap["escena"], escena_de(ap), Path(carpeta), solo_guardada=solo_guardado, aviso=aviso)
-    return None if p is None else {**ap, "tela": {"carpeta": str(carpeta), "huella": p["huella"], "desde": p["desde"]}}
+    p = T.pieza(ap["escena"], escena_de(ap), Path(carpeta), solo_guardada=not mover, aviso=aviso)
+    if p is None:
+        raise T.TelaMala(_falta_tela(slug, ap["escena"]))
+    return {**ap, "tela": {"carpeta": str(carpeta), "huella": p["huella"], "desde": p["desde"]}}
 
 
 def clave_tela(ap: dict, c) -> str | None:
@@ -48,14 +56,17 @@ def clave_tela(ap: dict, c) -> str | None:
     return t["huella"] if t is not None and c.practica >= t["desde"] else None
 
 
-def _tela_de(ap: dict, ks: list[int], carpeta: Path) -> dict[int, dict]:
-    """De cada cuadro de `ks` en que la tela se mueve, el archivo de sus vértices (render/blender/telas33.py) y lo que va con ella."""
+def _tela_de(ap: dict, slug: str, ks: list[int], carpeta: Path) -> dict[int, dict]:
+    """De cada cuadro de `ks` en que la tela se mueve, el archivo de sus vértices (render/blender/telas33.py) y lo que va con
+    ella. Una escena que lleva tela y viene sin ella (`con_tela`) no se dibuja."""
     from .telas33 import pieza as T
-    if "tela" not in ap:
+    if ap["escena"] not in T.TELAS:
         return {}
+    if "tela" not in ap:
+        raise T.TelaMala(_falta_tela(slug, ap["escena"]))
     p, nombre, out = T.leer(ap["tela"]["carpeta"]), T.TELAS[ap["escena"]][0], {}
     if p is None or p["huella"] != ap["tela"]["huella"]:
-        raise T.TelaMala(f"{ap['escena']}: la tela guardada en {ap['tela']['carpeta']} cambió después de montar el video")
+        raise T.TelaMala(f"{slug}: la tela guardada en {ap['tela']['carpeta']} cambió después de montar el video")
     carpeta.mkdir(parents=True, exist_ok=True)
     for k in ks:
         i = k - p["desde"]
@@ -100,7 +111,7 @@ def preparar(ap: dict, escena: str, slug: str, vistos: list, carpeta: Path, aspe
     for o in datos["objetos"]:
         if o["nombre"] in telas[0]:
             o["cuello"] = telas[0][o["nombre"]]
-    motor = _tela_de(ap, ks, Path(carpeta) / "telas")
+    motor = _tela_de(ap, slug, ks, Path(carpeta) / "telas")
     fijo = {k: {**({"telas": t} if t else {}), **motor.get(k, {})} for k, t in zip(ks, telas) if t or k in motor}
     return datos, fijo if toldo is None else {**fijo, "toldo": toldo}, [{"mece": t["mece"]} if "mece" in t else {} for t in trabajos]
 
