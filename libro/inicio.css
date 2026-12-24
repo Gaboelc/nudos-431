@@ -74,6 +74,9 @@ strong { font-weight: 600; }
   width: 5mm; height: 5mm; border-radius: 50%; background: var(--accent); color: #fff;
   font: 500 7pt/5mm var(--mono); text-align: center; box-shadow: 0 0 0 0.5mm #fff;
 }
+/* La clase la arma nudos/libro.py («en-» y el lugar de cada PARTE): fuera del borde, para no tapar el texto. */
+.llamada.en-izq-medio { transform: translate(-115%, -50%); }
+.llamada.en-der-medio { transform: translate(15%, -50%); }
 .partes { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 7mm; font-size: 8.8pt; line-height: 1.35; }
 .partes li { break-inside: avoid; position: relative; margin: 0 0 1.8mm; padding-left: 6.5mm; }
 .partes .num {
