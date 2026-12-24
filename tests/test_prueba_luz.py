@@ -69,9 +69,10 @@ def test_los_siete_son_los_lugares_que_faltaban():
 # --------------------------------------------------------------------------
 # El pasto delante de los nudos que se atan acostados
 # --------------------------------------------------------------------------
-# De lo que se ata en la tierra, en planta: las esquinas de la cuerda en todos sus pasos, medidas en las escenas (23 dic).
-CUERDA = {"asta": ((147.3, 164.3), (-285.3, -265.7)), "fogon": ((-74.8, -50.2), (320.6, 343.6)),
-          "lena": ((122.7, 137.1), (-290.7, -265.7))}
+# De lo que se ata en la tierra, en planta: las esquinas de la cuerda en todos sus pasos, medidas en las escenas (23 y 24 dic),
+# en el orden de ACOSTADAS_33. De la vuelta de braza, la que toca la tierra al atarla y al deshacerla.
+CUERDA = {("asta", 0): ((147.3, 164.3), (-285.3, -265.7)), ("fogon", 0): ((-74.8, -50.2), (320.6, 343.6)),
+          ("lena", 0): ((122.7, 137.1), (-290.7, -265.7)), ("lena", 1): ((44.6, 56.5), (135.0, 177.5))}
 ALTO, ALCANCE = 14.0, 7.0            # d: una mata con espiga
 
 
@@ -85,12 +86,12 @@ def _tablas(monkeypatch, despejado: bool):
     return pasto, escenas
 
 
-def _delante(pasto, clave: str) -> int:
+def _delante(pasto, clave: str, cual: int) -> int:
     """Cuántas matas pasan por delante de la cuerda, desde alguna de sus cámaras."""
-    sitios, mira, camaras = L.ACOSTADAS_33[clave]
+    _, mira, camaras = L.ACOSTADAS_33[clave][cual]
     m = pasto.pasto(clave, [mira], 420.0, [], [1.0], [(ALTO, ALCANCE)])
     pie, tam = np.asarray(m["pos"], float)[:, :2], np.asarray(m["tam"], float)
-    (x0, x1), (y0, y1) = CUERDA[clave]
+    (x0, x1), (y0, y1) = CUERDA[clave, cual]
     tapan = np.zeros(len(pie), bool)
     for c in np.array(camaras):
         for q in ((x, y, 3.0) for x in np.linspace(x0, x1, 5) for y in np.linspace(y0, y1, 5)):
@@ -100,18 +101,22 @@ def _delante(pasto, clave: str) -> int:
     return int(tapan.sum())
 
 
-@pytest.mark.parametrize("clave", sorted(L.ACOSTADAS_33))
-def test_ninguna_mata_tapa_el_nudo_acostado(clave, monkeypatch):
-    """El amarre redondo salía con tres espigas por delante (23 dic)."""
+def test_cada_nudo_acostado_tiene_su_cuerda_medida():
+    assert set(CUERDA) == {(clave, i) for clave, nudos in L.ACOSTADAS_33.items() for i in range(len(nudos))}
+
+
+@pytest.mark.parametrize("clave, cual", sorted(CUERDA))
+def test_ninguna_mata_tapa_el_nudo_acostado(clave, cual, monkeypatch):
+    """El amarre redondo salía con tres espigas por delante (23 dic), y la vuelta de braza, con una brizna borrosa (24 dic)."""
     pasto, _ = _tablas(monkeypatch, False)
-    assert _delante(pasto, clave) > 0
+    assert _delante(pasto, clave, cual) > 0
     pasto, _ = _tablas(monkeypatch, True)
-    assert _delante(pasto, clave) == 0
+    assert _delante(pasto, clave, cual) == 0
 
 
-@pytest.mark.parametrize("clave", sorted(L.ACOSTADAS_33))
-def test_el_suelo_de_cerca_lleva_cesped_fino(clave, monkeypatch):
-    _, (mx, my), _ = L.ACOSTADAS_33[clave]
+@pytest.mark.parametrize("clave, cual", sorted(CUERDA))
+def test_el_suelo_de_cerca_lleva_cesped_fino(clave, cual, monkeypatch):
+    _, (mx, my), _ = L.ACOSTADAS_33[clave][cual]
 
     def finas(escenas):
         return sum(int((np.hypot(x - mx, y - my) < 60.0).sum()) for nivel, x, y, *_ in escenas.matas(clave, escenas.MIRAN[clave], []) if nivel == 0)
@@ -122,25 +127,34 @@ def test_el_suelo_de_cerca_lleva_cesped_fino(clave, monkeypatch):
 @pytest.mark.parametrize("clave", sorted(L.ACOSTADAS_33))
 def test_ninguna_hoja_seca_cae_encima_del_nudo_acostado(clave, monkeypatch):
     """Una tapaba medio arnés (24 dic). Las demás hojas del lugar se quedan donde estaban."""
-    (x0, x1), (y0, y1) = CUERDA[clave]
+    cuerdas = [c for (lugar, _), c in CUERDA.items() if lugar == clave]
 
     def hojas(despejado):
         pasto, _ = _tablas(monkeypatch, despejado)
         return pasto.hojas(clave, 700.0, [], [], pasto.HOJAS, 1 / 420, 1 / 100)["pos"]
     antes, ahora = hojas(False), hojas(True)
-    fuera = lambda P: np.hypot(np.maximum(np.maximum(x0 - P[:, 0], P[:, 0] - x1), 0), np.maximum(np.maximum(y0 - P[:, 1], P[:, 1] - y1), 0))  # noqa: E731
+
+    def fuera(P):
+        """Lo que hay de cada hoja a la cuerda más cercana."""
+        return np.min([np.hypot(np.maximum(np.maximum(x0 - P[:, 0], P[:, 0] - x1), 0), np.maximum(np.maximum(y0 - P[:, 1], P[:, 1] - y1), 0))
+                       for (x0, x1), (y0, y1) in cuerdas], axis=0)
     assert fuera(ahora).min() > 5.0
     lejos = fuera(antes) > 40.0
-    assert np.array_equal(antes[lejos], ahora[fuera(ahora) > 40.0]) and len(antes) - len(ahora) < 25
+    assert np.array_equal(antes[lejos], ahora[fuera(ahora) > 40.0]) and len(antes) - len(ahora) < 25 * len(cuerdas)
 
 
 def test_las_camaras_de_la_lena_son_las_de_sus_tomas():
     from nudos import lugares, planos
     l = lugares.lugar("lena")
     tomas = [planos.tomas(l, None, asp)[n] for asp in (16 / 9, 9 / 16) for n in ("arnes", "arnes-cerca")]
-    _, mira, camaras = L.ACOSTADAS_33["lena"]
+    _, mira, camaras = L.ACOSTADAS_33["lena"][0]
     assert np.allclose(camaras, [t["pos"] for t in tomas], atol=0.5)
     assert np.allclose([mira] * 4, [t["target"][:2] for t in tomas], atol=0.5)
+    # La vuelta de braza se ve de cerca solo en el horizontal.
+    tomas = [planos.tomas(l, None, 16 / 9)[n] for n in ("braza", "braza-cerca", "braza-suelta")]
+    _, mira, camaras = L.ACOSTADAS_33["lena"][1]
+    assert np.allclose(camaras[::2], [t["pos"] for t in tomas], atol=0.5)
+    assert np.allclose([mira] * 2, [t["target"][:2] for t in tomas[:2]], atol=0.5)
 
 
 def test_los_pilotos_no_llevan_nada_nuevo():
