@@ -121,6 +121,13 @@ LINEAS["atado-de-lena"] = {
               ("soltar", 1.0, "braza-suelta")],
     "final": ["braza-suelta", "lena-oeste"],
 }
+LINEAS["cumbrera-tensa"] = {
+    "lugar": "comedor",
+    "fases": [(("paso 1", "paso 4"), 4.0, "tensor-b"), ("paso 5", 3.0, "tensor-b-cerca"), ("paso 6", 1.0, "cumbrera-b"),
+              ("viento", 1.0, "cumbrera-b")],
+    "cortes": {"viento": ((0.0, "cumbrera-b"), (4.0, "tensor-b-cerca"), (9.0, "cumbrera-b"), (10.0, "toldo-b"))},
+    "final": [],
+}
 MANTA = (0.80, 0.74, 0.62)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
@@ -477,6 +484,9 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for q in np.arange(-15.0, 220.0, 5.0):
             (a, _, _), (b, _, _), g = (L.en_la_rama(r, v) for v in (q, q + 5.0, max(q + 2.5, 0.0)))
             out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
+    if LINEAS[escena]["lugar"] == "comedor" and escena != "ojal-del-toldo":
+        from . import comedor
+        out += comedor.objetos(cuadros)
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")
