@@ -1,5 +1,5 @@
-"""Los troncos de la leña en «En la práctica» (nudos/escenas33): la pieza común (`tronco`) y las escenas del tronco disparejo y
-del tronco entre varios. Sin el motor: los cuadros del atado son todos el nudo ya apretado, guardado en `tests/datos`."""
+"""Los troncos de la leña en «En la práctica» (nudos/escenas33): la pieza común (`tronco`) y las escenas del tronco disparejo, del
+tronco entre varios y del tronco levantado. Sin el motor: los cuadros del atado son todos el nudo ya apretado, guardado en `tests/datos`."""
 from pathlib import Path
 
 import numpy as np
@@ -7,7 +7,7 @@ import pytest
 
 from nudos import lugares as L
 from nudos import planos as PL
-from nudos.escenas33 import ESCENAS, arnes as A, disparejo as D, puesto as P, tronco as T
+from nudos.escenas33 import ESCENAS, arnes as A, disparejo as D, espanol as E, puesto as P, tronco as T
 
 DATOS = Path(__file__).parent / "datos"
 TRONCO = {"a": [0.0, -60.0, 8.0], "b": [0.0, 60.0, 4.5], "r": [7.5, 4.0]}
@@ -219,3 +219,59 @@ def test_las_tres_gazas_tiran_del_tronco_con_la_cuerda_tensa(tres):
     assert X[-1, 1] > dos[-1, 1] > tercera[:, 1].min()
     cam = tres.datos["sigue"]["arnes-cerca"]
     assert len(cam) == len(tres.X) and np.abs(cam[i1] - cam[k] - np.tile(va, 2)).max() < 1e-6
+
+
+# --------------------------------------------------------------------------
+# El tronco levantado
+# --------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def espanol(lena):
+    """El as de guía español ya apretado en todos los cuadros: lo que se prueba es lo que la escena le hace."""
+    X = np.load(DATOS / "espanol-apretado.npz")["X"].astype(float)
+    p = next(q for _, slug, q in lena.nudos if slug == "as-de-guia-espanol")
+    toma = PL.tomas(lena, None, 16 / 9)["espanol-cerca"]
+    return E.armar([X] * 81, {f"paso {k}": (2 * k - 2, 2 * k) for k in range(1, 8)}, [], lena.objeto(p["tronco"]).datos,
+                   lena.objeto(p["rama"]).datos, p["cuelga"], (toma["pos"], toma["target"]))
+
+
+def test_el_levantado_esta_en_ESCENAS_con_las_fases_que_piden_sus_planos(espanol):
+    assert E.ESCENA in ESCENAS
+    planos = list(PL.PLANOS[E.ESCENA]) + [p for r in PL.REEL[E.ESCENA] for p in r]
+    for m in (m for p in planos for m in p.motor):
+        assert PL.fase({"fases": espanol.fases}, m.de) is not None, m.de
+    a = [espanol.fases[f] for f in ("paso 7", "poner las gazas", "apretar", "levantar")]
+    assert a[0][1] == a[1][0] and a[1][1] + 1 == a[2][0] and a[2][1] == a[3][0] and a[3][1] == len(espanol.X) - 1
+
+
+def test_el_levantado_no_tiene_fallas(espanol):
+    assert espanol.fallas == []
+
+
+def test_la_gaza_crece_con_sus_dos_patas_a_la_par_y_su_punta_igual():
+    X = np.load(DATOS / "espanol-apretado.npz")["X"].astype(float)
+    i, j = E.Atado([X]).gazas(X)[0]
+    G = np.column_stack([X[i:j + 1, 0], E.ARRIBA - X[i:j + 1, 1], X[i:j + 1, 2]])
+    lado = 1 if G[:, 0].mean() > 0 else -1
+    Y = E.crecida(G, lado, 50.0, 1.0)
+    assert np.abs(Y[[0, -1]] - G[[0, -1]]).max() < 0.5                      # sale del mismo lugar de su lazo
+    assert P.largo(Y) == pytest.approx(P.largo(G) + 100.0, abs=3.0)
+    assert (lado * Y[:, 0]).max() > (lado * G[:, 0]).max() + 45.0
+    n = len(Y) // 2                                                         # y las patas no se cruzan ni se juntan
+    una, otra = Y[:n - 300], Y[n + 300:]
+    assert np.linalg.norm(una[:, None, :2] - otra[None, :, :2], axis=2).min() > T.CERCA
+
+
+def test_el_tronco_sube_horizontal_con_las_dos_gazas_iguales_y_los_firmes_con_su_largo(espanol):
+    i0, i1 = espanol.fases["levantar"]
+    M = espanol.movimientos["tronco-10"]
+    assert np.abs(M[:, :3, :3] - np.eye(3)).max() == 0 and np.abs(M[:, :2, 3]).max() == 0
+    z = M[:, 2, 3]
+    assert (z[:i0 + 1] == 0).all() and z[i1] == pytest.approx(E.SUBE) and (np.diff(z) >= 0).all()
+    una, otra = espanol.medidas["gazas"]
+    assert una == pytest.approx(otra, abs=2.0)
+    # Los dos firmes pasan por encima de la rama y llegan a la tierra del mismo lado; lo que sube de uno baja del otro.
+    for nombre in ("firme-1", "firme-2"):
+        pos = espanol.cuerdas[nombre]["pos"]
+        assert np.allclose(np.linalg.norm(np.diff(pos[-1], axis=0), axis=1).sum(), np.linalg.norm(np.diff(pos[0], axis=0), axis=1).sum(), atol=0.3)
+        assert pos[-1][:, 2].max() > espanol.datos["rama"]["a"][2] - 40.0 and pos[-1][-1, 2] == pytest.approx(T.SUELO)
+        assert pos[-1][-1, 1] - pos[i0 - espanol.cuerdas[nombre]["desde"]][-1, 1] == pytest.approx(E.SUBE, abs=1.0)
