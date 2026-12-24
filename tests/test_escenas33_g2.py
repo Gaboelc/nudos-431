@@ -1,4 +1,5 @@
-"""Las escenas de «En la práctica» del grupo 2 (plan del 25 dic): la driza en la cornamusa, con cuerdas de mentira.
+"""Las escenas de «En la práctica» del grupo 2 (plan del 25 dic): la driza en la cornamusa y el destorcedor de la
+bandera, con cuerdas de mentira.
 
 El atado de verdad, con el motor, se revisa al armar cada escena; aquí se cuida lo que pone la escena.
 """
@@ -8,7 +9,7 @@ from scipy.interpolate import CubicSpline
 
 from nudos import lugares as L
 from nudos import planos as PL
-from nudos.escenas33 import cornamusa as EC, dibujo as DI, previa as EPv, puesto as P, redondo as RE
+from nudos.escenas33 import aguja as EA, cornamusa as EC, dibujo as DI, previa as EPv, puesto as P, redondo as RE
 
 CALLA = lambda *a: None         # noqa: E731
 
@@ -192,3 +193,136 @@ def test_el_viento_de_la_cornamusa_es_el_del_asta():
     from nudos.telas33 import pieza as TE
     assert EC.campo is RE.campo and mece33.VIENTOS[EC.ESCENA](None).media == RE.campo().media
     assert TE.TELAS[EC.ESCENA] == ("bandera", "cornamusa") and TE.viento(EC.ESCENA, None).media == RE.campo().media
+
+
+# --------------------------------------------------------------------------
+# El nudo aguja en el destorcedor de la bandera
+# --------------------------------------------------------------------------
+def en_calma(quieta, tramos, segundos):
+    """El viento, sin motor: la driza no vibra."""
+    return {n: np.zeros((2, 10, 3)) for n in tramos}, [], {}
+
+
+def ojo_del_destorcedor() -> np.ndarray:
+    des = L.lugar("asta").objeto("destorcedor").datos
+    return np.asarray(des["base"], float) + L.OJO_DESTORCEDOR[2] * np.asarray(des["R"], float)[:, 2]
+
+
+@pytest.fixture(scope="module")
+def aguja():
+    l = L.lugar("asta")
+    c, b, des = (l.objeto(n).datos for n in ("cornamusa", "bandera", "destorcedor"))
+    M = P.matriz(np.asarray(c["R"], float), np.asarray(c["base"], float))
+    d = driza_de_mentira(P.en_el_mundo(M, por([(-18, -3.8, .5), (-6, -3.8, .5), (4, -3.6, .5), (6, 0, .6), (2, 3.6, .8), (12, 5.2, .5)])))
+    # Del firme, por el ojo del destorcedor, al chicote, que vuelve junto al firme; al apretar, el firme sube 3 d.
+    z = L.OJO_DESTORCEDOR[2]
+    X = por([(-40, .6, .6), (-20, .6, .6), (-8, .6, 1), (0, .6, z), (1.2, 0, z), (0, -.8, z), (-8, -1, 1), (-14, -1, .6), (-20, -1, .6)])
+    n = len(X)
+    sube = X - np.column_stack([3.0 * np.clip(1 - np.arange(n) / 90, 0, 1), np.zeros(n), np.zeros(n)])
+    Xs = [X] * 301 + [X + (sube - X) * k / 40 for k in range(1, 41)]
+    fases = {"paso 1": (0, 10), "paso 2": (10, 80), "paso 3": (80, 150), "paso 4": (150, 180), "paso 5": (180, 300), "apretar": (300, 340)}
+    return EA.armar(Xs, fases, [], d, des, b, PL.tomas(l, None, 16 / 9), 0.2, soplar=en_calma, aviso=CALLA), d, b
+
+
+def test_el_destorcedor_tiene_las_fases_que_piden_sus_planos(aguja):
+    e, _, _ = aguja
+    assert list(e.fases) == [*(f"paso {k}" for k in range(1, 6)), "apretar", "izar", "viento"]
+    assert e.fases["izar"][0] == e.fases["apretar"][1] + 1                    # la bandera aparece en el corte
+    assert e.fases["viento"] == (e.fases["izar"][1], len(e.X) - 1)
+    for p in PL.PLANOS[EA.ESCENA]:
+        for m in p.motor:
+            assert m.de in e.fases and (m.a or m.de) in e.fases
+    assert all(c["desde"] == 0 and len(c["pos"]) == len(e.X) and len({len(q) for q in c["pos"]}) == 1 for c in e.cuerdas.values())
+    assert all(len(M) == len(e.X) for M in e.movimientos.values())
+
+
+def test_la_bandera_del_destorcedor_aparece_al_izar_y_nunca_toca_el_suelo(aguja):
+    e, _, b = aguja
+    z, (i, j) = e.movimientos["bandera"][:, 2, 3], e.fases["izar"]
+    assert np.all(z[:i] == RE.LEJOS)
+    assert float(b["abajo"][2]) + z[i:].min() - float(b["largo"]) >= RE.LIBRE_SUELO
+    assert z[i] < -50.0 and np.all(np.diff(z[i:j + 1]) >= 0) and np.allclose(z[j:], 0.0)
+    from nudos.telas33 import pieza as TE
+    assert TE.desde(EA.ESCENA, e) == i                                        # la tela sale con la bandera, y no con su destorcedor
+
+
+def test_la_driza_del_destorcedor_es_una_sola_cuerda(aguja):
+    """Mientras se ata, lo que sigue del chicote está en la mano; desde que cae, la cuerda va entera de punta a punta."""
+    e, d, _ = aguja
+    largos = {k: [P.largo(q[np.isfinite(q).all(1)]) for q in (e.cuerdas["driza"]["pos"][k], e.X[k], e.cuerdas["cola"]["pos"][k])]
+              for k in range(0, e.fases["izar"][1] + 1, 7)}
+    entera = max(sum(v) for v in largos.values())
+    for k, v in largos.items():
+        A, B = e.cuerdas["driza"]["pos"][k], e.cuerdas["cola"]["pos"][k]
+        assert np.allclose(A[-1], e.X[k][0], atol=0.02) and np.allclose(B[0], e.X[k][-1], atol=0.02), k
+        assert v[0] == pytest.approx(largos[0][0], rel=0.01), k
+        if k >= e.fases["paso 5"][1]:
+            assert sum(v) == pytest.approx(entera, rel=0.01), k
+        elif k < e.fases["paso 5"][1] - EA.CAE:
+            assert v[2] == 0.0, k
+
+
+def test_el_destorcedor_va_en_el_seno_del_nudo_en_la_mano_y_arriba(aguja):
+    e, _, _ = aguja
+    ojo = ojo_del_destorcedor()
+    ojos = np.einsum("kij,j->ki", e.movimientos["destorcedor"][:, :3, :3], ojo) + e.movimientos["destorcedor"][:, :3, 3]
+    for k in (0, 200, e.fases["apretar"][1]):
+        assert np.linalg.norm(e.X[k] - ojos[k], axis=1).min() < 1.0, k
+    k = e.fases["apretar"][1]
+    assert np.linalg.norm((ojos[k] - ojo)[:2] - EA.APARTA) < 0.5               # se ata lejos del asta
+    M = e.movimientos["destorcedor"][e.fases["izar"][1]]
+    assert np.allclose(M, np.eye(4))
+
+
+def test_el_destorcedor_gira_con_la_bandera_y_la_driza_no_se_tuerce(aguja):
+    e, _, _ = aguja
+    a, b = e.fases["viento"]
+    G, D = e.movimientos["bandera"][a:b + 1], e.movimientos["destorcedor"][a:b + 1]
+    assert np.allclose(G, D)
+    gira = np.degrees(np.arctan2(G[:, 1, 0], G[:, 0, 0]))
+    assert np.ptp(gira) > 30.0
+    # Lo de arriba del seno solo se mece desde la roldana, menos mientras más arriba: ningún nodo gira.
+    X = np.asarray(e.X[a:b + 1])
+    arriba = X[0][:, 2] > ojo_del_destorcedor()[2] + EA.GAZA
+    assert arriba.sum() > 20
+    v = X[:, arriba] - X[0][arriba]
+    guia = v[:, int(np.linalg.norm(v, axis=2).max(0).argmax())]                # el que más se mece
+    parte = np.einsum("fij,fj->i", v, guia) / np.sum(guia ** 2)
+    assert np.all((parte > -1e-6) & (parte < 1 + 1e-6))
+    assert np.abs(v - parte[None, :, None] * guia[:, None]).max() < 0.05
+
+
+def test_la_camara_va_con_el_nudo_mientras_se_ata_y_despues_es_la_de_la_toma(aguja):
+    e, _, _ = aguja
+    t = PL.tomas(L.lugar("asta"), None, 16 / 9)
+    i = e.fases["izar"][0]
+    for nombre in EA.TOMAS:
+        C = e.datos["sigue"][nombre]
+        quiere = np.r_[np.asarray(t[nombre]["pos"], float), np.asarray(t[nombre]["target"], float)]
+        assert np.allclose(C[i:], quiere) and np.allclose(C[:i, :3] - quiere[:3], C[:i, 3:] - quiere[3:])
+        assert np.allclose(C[0, :2] - quiere[:2], EA.APARTA, atol=0.5)
+
+
+def test_lo_que_sigue_del_chicote_da_la_vuelta_sin_quebrarse():
+    lado = np.linspace([5.0, 0.0, 0.0], [5.0, 0.0, 100.0], 400)
+    for t in ([0.0, 0.0, 1.0], [0.3, 0.5, 0.8], [-0.4, 0.2, 0.9]):
+        C = EA.lo_que_sigue([0.0, 0.0, 200.0], np.asarray(t) / np.linalg.norm(t), lado, 340, 110.0)
+        assert P.largo(C) == pytest.approx(110.0, abs=0.5) and P.quiebre(C)[0] < P.QUIEBRE
+        assert C[-1, 2] < 110.0
+
+
+def test_el_dibujo_el_viento_y_la_previa_del_destorcedor(aguja):
+    from nudos import mece33
+    from nudos.telas33 import pieza as TE
+    e, _, _ = aguja
+    E = EA.ESCENA
+    assert DI.ESTILO[E] == L.DRIZA_ESTILO
+    assert "driza" not in [n[0] for n in DI.lugar_sin_su_nudo(E, "nudo-aguja").nudos]
+    assert {t for _, t in EPv.linea(e, E)} == {t for p in PL.PLANOS[E] for _, t in p.camara}
+    k = len(e.X) - 1
+    assert len(DI.chicotes(e, k, DI.CHICOTES[E])) == 2
+    cajas = [o for o in EPv.objetos_previa(E, e, [0, k]) if o["tipo"] == "caja"]
+    assert len(cajas) == 1
+    P0 = np.array([[-20.0, 0.0, 500.0]])
+    assert TE.TELAS[E] == ("bandera", "aguja")
+    assert np.allclose(mece33.VIENTOS[E](None).velocidad(P0, 3.0), TE.viento(E, None).velocidad(P0, 3.0))

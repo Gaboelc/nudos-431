@@ -23,7 +23,7 @@ from . import telas as T
 # que van con None no están armadas todavía: cuando lo estén, aquí se pone su módulo.
 TELAS = {
     "asta-de-dos-palos": ("bandera", "redondo"),
-    "destorcedor-de-la-bandera": ("bandera", None),
+    "destorcedor-de-la-bandera": ("bandera", "aguja"),
     "driza-en-la-cornamusa": ("bandera", "cornamusa"),
     "viento-a-la-estaca": ("tienda", "tensor"),
     "viento-a-la-anilla": ("tienda", "anilla"),
@@ -81,7 +81,9 @@ def desde(escena: str, e) -> int:
     if TELAS[escena][0] != "bandera":
         return int(e.fases["viento"][0])
     from ..escenas33.redondo import LEJOS
-    return int(np.argmax(np.asarray(e.movimientos["destorcedor"])[:, 2, 3] > LEJOS / 2))
+    # La bandera y no su destorcedor, que en la escena del nudo aguja está desde el principio.
+    M = e.movimientos.get("bandera", e.movimientos["destorcedor"])
+    return int(np.argmax(np.asarray(M)[:, 2, 3] > LEJOS / 2))
 
 
 def mover(escena: str, e, aviso=print, guarda=None, **mas) -> dict:

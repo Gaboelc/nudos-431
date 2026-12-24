@@ -128,7 +128,21 @@ LINEAS["driza-en-la-cornamusa"] = {
     "cortes": {"viento": ((0.0, "bandera-medio"), (8.0, "cornamusa-cerca"))},      # los de sus planos
     "final": ["asta-baja"],
 }
-DEL_ASTA = ("asta-de-dos-palos", "driza-en-la-cornamusa")       # las que llevan el asta con su bandera
+LINEAS["destorcedor-de-la-bandera"] = {
+    "lugar": "asta",
+    "fases": [(("paso 1", "paso 5"), 4.0, "aguja"), ("apretar", 1.0, "aguja-cerca"), ("izar", 1.0, "bandera-medio"),
+              ("viento", 1.0, "bandera-medio")],
+    "cortes": {"viento": ((0.0, "bandera-medio"), (4.0, "aguja-cerca"), (11.0, "aguja"), (13.0, "bandera"))},     # los de sus planos
+    "final": [],
+}
+LINEAS["lona-de-la-lena"] = {
+    "lugar": "lena",
+    "fases": [(("paso 1", "paso 4"), 4.0, "poste"), ("apretar", 1.0, "poste-cerca"), ("viento", 1.0, "lona-viento"),
+              ("soltar", 1.0, "poste")],
+    "cortes": {"viento": ((0.0, "lona-viento"), (5.0, "poste-cerca"))},      # los de sus planos
+    "final": ["lona-viento", "pila-lona"],
+}
+DEL_ASTA = ("asta-de-dos-palos", "driza-en-la-cornamusa", "destorcedor-de-la-bandera")       # las que llevan el asta con su bandera
 MANTA = (0.80, 0.74, 0.62)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
@@ -239,6 +253,27 @@ def cuerdas_previa(e, cuadros: list[int]) -> list:
         cual = np.full(F, -1)
         cual[hay] = np.arange(len(hay))
         out.append((X, cual, M))
+    return out
+
+
+def _lona_en_palitos(V, esquina: dict, cuadros: list[int], n: tuple = (41, 31), cada: int = 5) -> list[dict]:
+    """La lona de la leña en palitos, uno por cada `cada` nodos de su malla. Es la forma quieta: solo su esquina suelta va con
+    la cuerda (`datos["esquina"]`), y lo de alrededor la sigue, para saber por dónde pasa. La tela de verdad la mueve el motor."""
+    V = np.asarray(V, float).reshape(*n, 3)
+    pos = np.asarray(esquina["pos"], float)
+    va = pos[np.clip(np.asarray(cuadros) - int(esquina["desde"]), 0, len(pos) - 1)] - V[-1, -1]
+    lejos = np.linalg.norm(V - V[-1, -1], axis=2)
+    sigue = np.clip(1.0 - lejos / 60.0, 0.0, 1.0)
+    out = []
+    for i in range(0, n[0], cada):
+        for j in range(0, n[1], cada):
+            for a, b in (((i, j), (i + cada, j)), ((i, j), (i, j + cada))):
+                if b[0] >= n[0] or b[1] >= n[1]:
+                    continue
+                # Cada palito va con su medio.
+                M = np.repeat(np.eye(4)[None], len(cuadros), axis=0)
+                M[:, :3, 3] = 0.5 * (sigue[a] + sigue[b]) * va
+                out.append({"tipo": "cilindro", "a": V[a].tolist(), "b": V[b].tolist(), "r": 0.5, "color": LONA, "matriz": M})
     return out
 
 
@@ -385,6 +420,17 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
                         ([0.0, 0.0, 1.5], [-2.0, 0.0, 1.5], 1.0)):
             out.append({"tipo": "cilindro", "a": (base + p).tolist(), "b": (base + q).tolist(), "r": r,
                         "color": (0.3, 0.3, 0.32), "matriz": va("cornamusa")})
+        if escena == "destorcedor-de-la-bandera":
+            for nombre in ("destorcedor", "destorcedor-abajo"):
+                o = l.objeto(nombre).datos
+                c, n, b = (np.asarray(x, float) for x in (o["ojo"]["centro"], o["ojo"]["normal"], o["baja"]))
+                g, R = np.linspace(0.0, 2 * math.pi, 17), o["ojo"]["radio"]
+                Q = c + R * (np.cos(g)[:, None] * b + np.sin(g)[:, None] * np.cross(n, b))
+                gancho = np.asarray(o["gancho"], float)
+                for p, q, r in (*((x, y, o["ojo"]["alambre"]) for x, y in zip(Q[:-1], Q[1:])), (c + 3.6 * b, gancho, 0.4),
+                                (c + 5.0 * b, c + 8.0 * b, 0.85)):
+                    out.append({"tipo": "cilindro", "a": p.tolist(), "b": q.tolist(), "r": r, "color": (0.66, 0.66, 0.68),
+                                "matriz": va(nombre)})
         b = l.objeto("bandera").datos
         arriba, abajo = np.asarray(b["arriba"], float), np.asarray(b["abajo"], float)
         out.append({"tipo": "caja", "centro": [arriba[0] - b["largo"] / 2, arriba[1], (arriba[2] + abajo[2]) / 2],
@@ -455,6 +501,17 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             en = np.asarray(o["en"], float)
             out.append({"tipo": "cilindro", "a": en.tolist(), "b": (en + [0.0, 0.0, o.get("alto", 6.0)]).tolist(),
                         "r": o["r"], "color": BANDERA, "matriz": np.asarray(mov)[cuadros]})
+    if escena == "lona-de-la-lena":
+        # El poste, la pila y la lona como está quieta: su malla en palitos, con la esquina que se lleva el viento.
+        from .. import lugares as L
+        l = L.lugar("lena")
+        q, d = l.objeto("poste").datos, l.objeto("lona-pila").datos
+        out.append({"tipo": "cilindro", "a": [*q["en"], 0.0], "b": [*q["en"], float(q["alto"])], "r": float(q["r"]),
+                    "color": MADERA, "matriz": quieto})
+        medidas = np.asarray(d["pila"]["medidas"], float)
+        out.append({"tipo": "caja", "centro": [*d["pila"]["centro"], medidas[2] / 2], "medio": (medidas / 2).tolist(),
+                    "color": MADERA, "matriz": quieto})
+        out += _lona_en_palitos(L.lona_sobre_la_pila(d["pila"], d["esquina"])["V"], e.datos["esquina"], cuadros)
     if escena == "atado-de-lena":
         # Los palitos del atado, que se mueven con él; el tronco de al lado, el árbol y la rama.
         from .. import lugares as L
