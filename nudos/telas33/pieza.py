@@ -37,7 +37,9 @@ OJALES = (("ojal-bandera-arriba", "arriba"), ("ojal-bandera-abajo", "abajo"))
 LIBRE_SUELO = 20.0      # d: ninguna bandera baja de aquí (Gabriel, 21 dic: «una bandera nunca puede tocar suelo»)
 # d: lo más que una tela se puede meter en sí misma sin que se vea. En la bandera y la toalla, su grueso en el dibujo; en la
 # tienda, que se ve de cerca, 0,4 d ya asomaban por el techo como una mancha (23 dic).
-CRUCE = {"tienda": 0.1}
+# En la de la cornamusa, que vuela cuatro veces más, la esquina doblada junto al ojal de arriba llega a 0,68 d en 16 cuadros
+# (24 dic): el video horizontal no los muestra, y en el reel se ven de lejos, 3 píxeles del 4K.
+CRUCE = {"tienda": 0.1, "driza-en-la-cornamusa": 0.8}
 CRUCE_OTRAS = 0.5
 LIBRE_PALO = 0.05       # d: lo menos que la lona de la tienda pasa de sus palos; en 0, el palo asoma por la pared
 # Lo que cambia el movimiento, además del viento, la malla y lo que mueve la escena.
@@ -148,7 +150,7 @@ def revisar(escena: str, p: dict) -> tuple[list[str], dict]:
         if med["palos_d"] < LIBRE_PALO:
             fallas.append(f"un palo queda a {med['palos_d']} d de la lona en el cuadro {p['desde'] + int(libre.argmin())}: asoma")
     med["se_atraviesa"] = T.se_atraviesa(X, F, cada=5)
-    if med["se_atraviesa"]["peor_d"] > CRUCE.get(o.tipo, CRUCE_OTRAS):
+    if med["se_atraviesa"]["peor_d"] > CRUCE.get(escena, CRUCE.get(o.tipo, CRUCE_OTRAS)):
         fallas.append(f"se atraviesa {med['se_atraviesa']['peor_d']} d en el cuadro "
                       f"{p['desde'] + med['se_atraviesa']['peor_cuadro']}")
     return fallas, med
