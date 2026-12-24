@@ -188,8 +188,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "margarita"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "margarita-punta"),), minimo=5.0,
               cola=0.4),
-        Plano("ropa", (Voz("uso"),), (Motor("tensar el tendedero", 1.0, espera=0.2), Motor("ropa", 1.0, espera=0.0)),
-              ((0.0, "ropa"),), minimo=8.5, cola=0.0),
+        # Nadie jala en los árboles: la cuerda ya quedó tensa al apretar (Gabriel, 23 dic).
+        Plano("ropa", (Voz("uso"),), (Motor("ropa", 1.0, espera=1.4),), ((0.0, "ropa"),), minimo=8.5, cola=0.0),
         Plano("margarita-tensa", (), (), ((0.0, "margarita-tensa"),), minimo=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "ropa"), (1.0, "largo-lejos")), minimo=4.0, cola=FIN_CAPITULO),
     ),
@@ -209,18 +209,20 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     ),
     # La tienda. El ballestrinque: una estaca del perímetro, la diagonal con los dos tramos por debajo, las estacas
     # que siguen, la cuerda que se tensa hacia la siguiente y el perímetro entero. Sin viento: su ficha dice que se
-    # corre si la carga cambia de dirección.
+    # corre si la carga cambia de dirección. La cuerda se tensa antes de atar cada estaca, y no al final (Gabriel, 23 dic):
+    # la mano la lleva a la 3 y la jala mientras la voz lo dice; las demás se atan con «se hace rápido», mientras la cámara
+    # se aleja, y al final no se mueve nada.
     "perimetro-de-estacas": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
               ((0.0, "estaca"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "estaca-cerca"),), minimo=5.0, cola=0.4),
-        Plano("estacas", (Voz("arma"),), (Motor("las otras estacas", 4.0, rampa=True, espera=0.2),),
-              ((0.0, "perimetro"),), minimo=5.5, aleja=ALEJA_PLANO),
+        Plano("llevar", (Voz("arma"),), (Motor("llevar", 1.0, espera=1.0),), ((0.0, "perimetro"),), minimo=5.5,
+              aleja=ALEJA_PLANO),
         Plano("tensar", (Voz("uso"),), (Motor("tensar", 1.0, espera=0.4),), ((0.0, "perimetro-tenso"),), minimo=3.0,
               sigue=True),
         Plano("estaca-tensa", (), (), ((0.0, "estaca-cerca"),), minimo=4.0, silencio=SILENCIO),
-        Plano("lejos", (Voz("cierre"),), (), ((0.0, "perimetro"), (1.0, "perimetro-lejos")), minimo=8.0,
-              cola=FIN_CAPITULO),
+        Plano("lejos", (Voz("cierre"),), (Motor("las otras estacas", 4.0, rampa=True, espera=0.2),),
+              ((0.0, "perimetro"), (0.8, "perimetro-lejos")), minimo=9.5, cola=FIN_CAPITULO),
     ),
     # El tensor ajustable (el ejemplo 1 de la regla): la estaca de cerca, el tensor que se corre por la cuerda floja,
     # las vueltas que se traban cuando la tienda tira, la ráfaga en la tela y en el nudo, y de la estaca a la tienda.
@@ -376,9 +378,13 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     "ojal-del-toldo": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),), ((0.0, "ojal"),),
               minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "ojal-cerca"),), minimo=5.0, cola=0.4),
-        Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4), *_VIENTO), ((0.0, "esquina-poste"),),
-              minimo=3.0, sigue=True, pide="viento"),
+        # El porqué, entero sobre el simple: se aprieta y corre hasta el ojal. La cuerda se tensa y después se ata al poste:
+        # el corte llega con las vueltas puestas, y los dos cotes van callados, unos 5 s (Gabriel, 23 dic: «La B»).
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0, a="correr"),), ((0.0, "ojal-cerca"),), minimo=7.5,
+              cola=0.4),
+        Plano("al-poste", (), (Motor("atar al poste", 5.0), Motor("apretar en el poste", 1.0, espera=0.0)),
+              ((0.0, "poste-nudo"),), minimo=5.0),
+        Plano("viento", (Voz("uso"),), _VIENTO, ((0.0, "esquina-poste"),), minimo=3.0, sigue=True, pide="viento"),
         Plano("topado", (), (), ((0.0, "ojal-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-alta"), (1.0, "poste-lejos")), minimo=6.0,
               cola=FIN_CAPITULO, pide="viento"),
@@ -669,6 +675,13 @@ def _reel_33(motor: tuple, prueba: str, cerca: str, lejos: str, pide: str | None
 AL_PIE = 1.4            # s: lo que se ve el pie del saco, que se despega del pasto, antes de pasar a su nudo
 
 
+def _con_todo(planos: tuple, fase: str) -> tuple:
+    """Un reel cuya prueba va antes de la última fase del motor: su plano de lejos muestra la escena terminada."""
+    from dataclasses import replace
+    return tuple(replace(p, motor=(Motor(fase, 1.0, espera=0.0, fin=True),)) if p.clave == "lejos" else
+                 replace(p, motor=tuple(replace(m, sigue=False) for m in p.motor)) for p in planos)
+
+
 def _al_pie(planos: tuple, pie: str, nudo: str) -> tuple:
     """Un reel con su prueba en dos planos: lo que sube, visto desde su pie, AL_PIE s, y el nudo que lo aguanta, en lo que
     queda del movimiento y de la voz. En el vertical, el nudo y el pasto no caben juntos sin que el nudo quede arriba, donde
@@ -685,11 +698,12 @@ def _al_pie(planos: tuple, pie: str, nudo: str) -> tuple:
 _COLGAR_ARGOLLAS = (Motor("colgar", 1.0, espera=0.1), *_VIENTO)
 REEL.update({
     "tendedero-de-argollas": _reel_33(_COLGAR_ARGOLLAS, "carga", "mariposa-viento", "tendedero-b", "viento"),
-    "tendedero-largo": _reel_33((Motor("tensar el tendedero", 1.0, espera=0.1), Motor("ropa", 1.0, espera=0.0)),
+    "tendedero-largo": _reel_33((Motor("ropa", 1.0, espera=0.1),),
                                 "ropa", "margarita-tensa", "largo-lejos"),
     "rama-alta": _reel_33((Motor("lanzar", 1.0, a="cuelga", espera=0.1),), "lanzar", "puno-colgado", "rama-lejos"),
-    "perimetro-de-estacas": _reel_33((Motor("tensar", 1.0, espera=0.1),), "perimetro-tenso", "estaca-cerca",
-                                     "perimetro-lejos"),
+    # La cuerda se tensa hacia la 3 antes de atar las demás (Gabriel, 23 dic).
+    "perimetro-de-estacas": tuple(_con_todo(r, "las otras estacas") for r in _reel_33(
+        (Motor("tensar", 1.0, espera=0.1),), "perimetro-tenso", "estaca-cerca", "perimetro-lejos")),
     "viento-a-la-estaca": _reel_33(_VIENTO, "viento-tela", "tensor-cerca", "tienda-costado", "viento"),
     "viento-a-la-anilla": _reel_33(_VIENTO, "anilla-tensa", "anilla-cerca", "tienda-costado", "viento"),
     "viento-roto": _reel_33(_VIENTO, "viento-roto", "pescador-cerca", "tienda-costado", "viento"),
@@ -704,7 +718,7 @@ REEL.update({
     "driza-en-la-cornamusa": _reel_33(_VIENTO, "bandera-medio", "cornamusa-cerca", "asta-entera", "viento"),
     "asta-de-dos-palos": _reel_33((Motor("izar", 2.0, espera=0.1), *_VIENTO), "asta-medio", "amarres-cerca",
                                   "asta-entera", "viento"),
-    "ojal-del-toldo": _reel_33((Motor("correr", 1.0, espera=0.1), *_VIENTO), "esquina-poste", "ojal-cerca",
+    "ojal-del-toldo": _reel_33(_VIENTO, "esquina-poste", "ojal-cerca",
                                "poste-lejos", "viento"),
     "farol-del-comedor": _reel_33((Motor("colgar", 1.0, espera=0.1),), "mesa-farol", "farol-cerca", "comedor-mesa"),
     "cuerda-del-toldo": _reel_33(_VIENTO, "esquina-c", "escota-cerca", "arbol-c", "viento"),
@@ -1024,6 +1038,8 @@ TOMAS = {
         "ojal-cerca": {"mira": (-7.0, -236.0, 163.0), "pos": (86.0, -255.0, 174.0), "alto": 1.8},
         "esquina-poste": {"mira": (0.0, -320.0, 110.0), "angosto": (-20.1, -281.5, 110.0),
                           "pos": (230.0, -200.0, 190.0), "alto": 1.5},
+        # El nudo del poste, que se ata con la cuerda ya tensa (Gabriel, 23 dic): del mismo lado que «esquina-poste».
+        "poste-nudo": {"mira": (-2.0, -415.0, 90.0), "pos": (78.0, -388.0, 112.0), "alto": 1.4},
         # De lejos, desde arriba y del lado del poste, hacia donde baja la lona: desde +y quedaba de canto y casi
         # no se veía (Gabriel, 21 dic). «esquina-alta» es donde empieza ese plano.
         "esquina-alta": {"mira": (0.0, -290.0, 125.0), "pos": (200.0, -370.0, 300.0), "alto": 1.5},
@@ -1137,7 +1153,7 @@ TOMAS = {
         # Con la margarita entera: con la mira en una punta, el seno de la otra se salía del cuadro (22 dic).
         "margarita-punta": {"mira": (206.4, 141.6, 191.0), "pos": (193.4, 168.6, 193.0), "alto": 2.4},
         "ropa": {"mira": (205.6, 142.8, 156.0), "pos": (17.9, 414.2, 141.0), "alto": 1.6},
-        "margarita-tensa": {"mira": (205.6, 142.8, 186.0), "pos": (174.0, 186.0, 176.0), "alto": 1.3},
+        "margarita-tensa": {"mira": (205.6, 142.8, 186.0), "pos": (174.0, 186.0, 176.0), "alto": 1.6},
         "largo-lejos": {"mira": (205.0, 143.0, 150.0), "pos": (-170.0, 640.0, 210.0), "alto": 1.6},
         # La rama alta del árbol A, a 3,5 m hacia −x; la cuerda pasa a 1,4 m de la corteza, y el puño cuelga a 1,3 m.
         # Con el puño entero y sus vueltas sueltas; al apretarlo, «puno-cerca» se acerca y gira (`escenas33.rama`).
@@ -1155,12 +1171,16 @@ TOMAS = {
     "tienda": {
         # La tienda (nudos/lugares.py, `tienda`), con la cumbrera a lo largo de x y la puerta hacia +x; el sol viene
         # de −x. El perímetro, a 2,5 m: el ballestrinque, en la estaca del medio del lado −y (0, −425).
-        "estaca": {"mira": (0.0, -425.0, 48.0), "pos": (-45.0, -470.0, 66.0), "alto": 1.3},
-        "estaca-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-27.0, -452.0, 60.0), "alto": 1.3},
+        # Las dos de cerca, giradas 16° alrededor de la estaca: desde (−45, −470), un viento de la tienda pasaba detrás del
+        # nudo y parecía salir de él (Gabriel, 23 dic).
+        "estaca": {"mira": (0.0, -425.0, 48.0), "pos": (-55.7, -455.9, 66.0), "alto": 1.3},
+        "estaca-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-33.4, -443.5, 60.0), "alto": 1.3},
         "perimetro": {"mira": (200.0, -425.0, 40.0), "angosto": (190.1, -399.3, 40.0), "pos": (-150.0, -560.0, 110.0),
                       "alto": 1.5},
-        "perimetro-tenso": {"mira": (110.0, -425.0, 45.0), "angosto": (104.8, -413.5, 45.0),
-                            "pos": (-110.0, -525.0, 90.0), "alto": 1.5},
+        # En el vertical, más a lo largo de la cuerda (`lado`): así caben la estaca que tiene el nudo y la siguiente, a donde
+        # llega y se tensa.
+        "perimetro-tenso": {"mira": (110.0, -425.0, 45.0), "angosto": (110.0, -428.5, 45.0),
+                            "pos": (-110.0, -525.0, 90.0), "lado": (-220.0, -64.0, 45.0), "alto": 1.55},
         # La mira, bajo el suelo: así entran enteros los dos nudos de la estaca 1 y sus chicotes (Gabriel, 21 dic: la B).
         # En el horizontal, más abajo todavía, para que haya suelo bajo el pie de la estaca.
         "perimetro-lejos": {"mira": (0.0, -150.0, -20.0), "ancho": (0.0, -150.0, -32.0), "angosto": (-32.3, -109.7, -20.0),
@@ -1191,7 +1211,8 @@ TOMAS = {
         # más lejos y más desde la tienda.
         "arbol": {"mira": (-377.0, 0.0, 125.0), "pos": (-338.0, -62.0, 140.0), "alto": 2.2, "angosto": (-369.0, 0.0, 125.0),
                   "lado": (1.0, -0.7, 0.25)},
-        "arbol-cerca": {"mira": (-372.0, 0.0, 125.0), "pos": (-347.0, -45.5, 134.0), "alto": 2.1, "angosto": (-364.0, 0.0, 125.0),
+        # El horizontal mira más abajo y de más lejos: la punta, que cuelga derecho, cabe entera (la gestora, 23 dic).
+        "arbol-cerca": {"mira": (-372.0, 0.0, 117.0), "pos": (-343.3, -52.3, 127.35), "alto": 1.826, "angosto": (-364.0, 0.0, 125.0),
                         "lado": (1.0, -1.0, 0.25)},
         # La ráfaga cruza la línea: se nota mirando a lo largo de ella, desde la tienda y desde arriba. La línea sale del
         # cuadro por debajo del nudo, sin taparlo. Más de lado, el corrimiento va a lo largo de la cuerda y no se ve.
@@ -1487,6 +1508,9 @@ def cuadros(e: EnTiempo, a: int, b: int, fps: int, hp: Horario, ap: dict, spec, 
         k, fase_ = motor_en(hp.segmentos, max(tau, e.desde + 1e-4))
         lista.append(Cuadro(cuerda_de(ap, k), total + 1, fase_, None, 0, practica=k))
     cams = K.ruta(metas(e, camaras, taus, fps, asp), fps).camaras()
+    if ap.get("escena") in LUGAR:                       # una de los 33: hay tomas que siguen algo o entran corridas
+        from .practica33 import mover_camaras
+        cams = mover_camaras(cams, e, hp.planos, [c.practica for c in lista], taus, ap, camaras, lugar_de(spec))
     nombres = [n for _, n in e.camara] or [next(iter(camaras))]
     foco = np.asarray(camaras[nombres[0]]["target"], float)
     for c, cam in zip(lista, cams):

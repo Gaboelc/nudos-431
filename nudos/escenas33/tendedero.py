@@ -1,12 +1,13 @@
-"""«En la práctica» de la margarita: el tendedero largo, que se acorta y se tensa, con la ropa (`tendedero-largo`).
+"""«En la práctica» de la margarita: el tendedero largo, que se acorta hasta quedar tenso, con la ropa (`tendedero-largo`).
 
 En los árboles (`lugares.arboles`), el tendedero largo va del árbol B al C, atado a cada uno con una media llave y dos
 cotes (`puntas.en_el_arbol`; Gabriel, 21 dic: las cuerdas de las escenas terminan en un nudo), con la copia de la margarita en medio (`lugares._poner_largo`). Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
 1. **Los pasos,** en medio del tendedero, con las manos que tienen el nudo a la altura de la copia del lugar (las
    tomas de cerca miran ahí). La cuerda no se estira: la margarita toma la que le sobra al tendedero, y sus dos
    lados, que empiezan flojos, se van templando mientras se ata.
-2. **Tensar el tendedero** (pieza 1): se jala la cuerda en los árboles; el nudo no se corre y sube con la cuerda,
-   que queda tensa (`TENSA`).
+2. **Apretar:** nadie jala en los árboles, donde la cuerda ya está atada (Gabriel, 23 dic: «Sí, cámbialo»): la margarita
+   recoge lo que sobra. Sus vueltas, al cerrarse, devuelven cuerda, y su cuerpo, los tres tramos del medio, se alarga
+   hasta que el tendedero queda tenso (`recoger`).
 3. **La ropa** (pieza 2): la toalla, la camisa, la pañoleta y las medias, una por una, a velocidad real: cada una
    sube desde abajo del cuadro, como la trae una mano, y se cuelga en su lugar; con cada una, el tendedero baja lo
    que le toca a su peso, hasta la comba del lugar (`lugares.LARGO_COMBA`), donde termina: la copia del lugar.
@@ -24,15 +25,16 @@ from .pieza import Escena33
 
 ESCENA = "tendedero-largo"
 Z = np.array([0.0, 0.0, 1.0])
-FLOJA = 10.0            # d: la comba propia de cada lado al terminar de apretar: todavía flojo
+SOBRA = 1.4             # d: lo que le sobra a cada lado al empezar a apretar: una comba propia de unos 10 d
+CUERPO = 2.0            # d: a cada lado del medio de la margarita, lo que se alarga
 TENSA = 1.0             # d: la comba del tendedero tenso, sin la ropa
-TENSAR = 1.2            # s
 TRAE = 0.8              # s: lo que tarda la mano en subir una prenda a la cuerda
 ENTRE = 0.8             # s: entre una prenda y la siguiente
 ASIENTA = 0.4           # s: lo que tarda el tendedero en bajar con el peso de una prenda
 SUBE = 160.0            # d: de dónde viene cada prenda: abajo del cuadro de la toma de la ropa
 DELANTE = 15.0          # d: y hacia quien mira, que la mano la cuelga por delante
 QUIETO = 1.0            # s: al final
+ESTIRA = 0.2            # d: lo que un lado puede pedir de más, por el redondeo
 LEJOS = -3000.0         # d: donde espera la ropa que todavía no se cuelga (bajo la tierra)
 PESOS = {"toalla": 0.8, "camisa": 0.4, "panoleta": 0.1, "media": 0.05}   # kg: lo que pesa cada prenda, húmeda
 MARGEN = 8.0            # d: de lo que ocupa el nudo a donde empieza la recta (`lugares._poner_largo`)
@@ -143,6 +145,66 @@ class Tendedero:
         return P.redondear(X, c - VUELTA, c + VUELTA)
 
 
+def medio_del_cuerpo(Xs: list, e) -> tuple[float, float]:
+    """Donde la margarita son solo sus tres tramos en todos los cuadros `Xs`: el medio de ese pedazo, a lo largo de e, y lo que
+    mide a cada lado."""
+    A = [np.asarray(X, float) @ e for X in Xs]
+    u = np.arange(max(a.min() for a in A), min(a.max() for a in A), 0.1)
+    tres = np.all([[np.count_nonzero(np.diff(a > v)) == 3 for v in u] for a in A], axis=0)
+    borde = np.flatnonzero(np.diff(np.r_[False, tres, False].astype(int)))
+    if not len(borde):
+        raise ValueError("la margarita no tiene un pedazo con solo sus tres tramos")
+    i, j = max(zip(borde[::2], borde[1::2]), key=lambda q: q[1] - q[0])
+    return float(u[i] + u[j - 1]) / 2, float(u[j - 1] - u[i]) / 2
+
+
+def alargada(X, e, medio: float, ancho: float, crece: float) -> np.ndarray:
+    """La margarita X con su cuerpo `crece` d más largo: sus dos mitades se apartan a lo largo de e, y los tres tramos del medio
+    se alargan en `ancho` d a cada lado."""
+    X = np.asarray(X, float)
+    return X + crece * (P.suave(((X @ e - medio) / ancho + 1) / 2) - 0.5)[:, None] * e
+
+
+def cortada(X, antes: float, h: float, n: int) -> np.ndarray:
+    """La cuerda X sin sus primeros `antes` d, en n nodos cada h: lo que se corta queda en los lados."""
+    X = np.asarray(X, float)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]
+    q = np.clip(antes + h * np.arange(n), 0.0, s[-1])
+    return np.column_stack([np.interp(q, s, X[:, j]) for j in range(3)])
+
+
+def recoger(Xs: list, fases: dict, ten: Tendedero, nudo) -> tuple[list, list, tuple, float]:
+    """Los cuadros del nudo ya en el tendedero (`nudo(Q, comba)` lo pone), con el cuerpo que se alarga al apretar; la comba de
+    cada uno, lo que mide la cuerda de cada lado, que no cambia, y lo que se alargó. Cada lado mide lo que pide el cuadro del
+    atado que más le pide, más `SOBRA`; al apretar, eso que sobra y lo que devuelven las vueltas lo toma el cuerpo."""
+    from ..lugares import LARGO_COMBA
+    a, b = fases["apretar"]
+    Ys = [nudo(Q, LARGO_COMBA) for Q in Xs[:a + 1]]
+    pide = np.array([ten.largos(Y, LARGO_COMBA) for Y in Ys])
+    lados = pide.max(axis=0) + SOBRA
+    combas = [LARGO_COMBA] * (a + 1)
+    e = ten.wl
+    M = ten.medio(0.0)
+    medio, ancho = medio_del_cuerpo([nudo(Xs[k], 0.0) - M for k in np.linspace(a, b, 7).astype(int)], e)
+    ancho = min(ancho, CUERPO)
+    sobra0 = lados - pide[a]
+    n, h = len(Ys[a]), P.largo(Ys[a]) / (len(Ys[a]) - 1)
+    crece = 0.0
+    for k in range(a + 1, b + 1):
+        g = float(P.suave((k - a) / (b - a)))
+        c = LARGO_COMBA + (TENSA - LARGO_COMBA) * g
+        Y = nudo(Xs[k], c)
+        pide_k = np.array(ten.largos(Y, c))
+        queda = (1 - g) * sobra0
+        # Cada d que crece el cuerpo toma tres de cuerda y acorta uno lo que falta hasta los árboles.
+        crece = max(0.0, float((lados - pide_k - queda).sum()) / 2)
+        entra = lados - pide_k + crece / 2 - queda
+        Y = alargada(Y, e, float(ten.medio(c) @ e) + medio, ancho, crece)
+        Ys.append(cortada(Y, max(0.0, float(entra[0])), h, n))
+        combas.append(c)
+    return Ys, combas, (float(lados[0]), float(lados[1])), crece
+
+
 def armar(Xs: list, fases: dict, fallas: list, ten: Tendedero, R, centro, ropa: list, h: float,
           aviso=print) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en la ficha, con sus fases y fallas), el tendedero `ten`, el giro `R`
@@ -150,32 +212,24 @@ def armar(Xs: list, fases: dict, fallas: list, ten: Tendedero, R, centro, ropa: 
     {"nombre", "prenda", "medio", "prensas": [(nombre, en)]} como en el lugar."""
     from ..lugares import LARGO_COMBA
     R, centro = np.asarray(R, float), np.asarray(centro, float)
-    Xf = np.asarray(Xs[-1], float)
 
     # La cuerda del atado entera, con sus dos puntas: las manos las llevan hacia afuera mientras atan (la copia del
     # lugar la recorta cerca de los senos, pero mientras se ata, ahí la cuerda puede ir hacia atrás).
     def nudo(Q, comba: float) -> np.ndarray:
         return (np.asarray(Q, float) - centro) @ R.T + ten.medio(comba)
 
-    # Mientras se ata, las manos tienen el nudo donde está la copia (comba del lugar) y cada lado mide lo mismo: lo
-    # que mide al terminar, con su comba propia FLOJA.
-    largos = ten.largos(nudo(Xf, LARGO_COMBA), LARGO_COMBA, (FLOJA, FLOJA))
-    X = []
-    for Q in Xs:
-        Y = nudo(Q, LARGO_COMBA)
-        X.append(ten.forma(Y, LARGO_COMBA, ten.bultos_para(Y, LARGO_COMBA, largos)))
+    # Mientras se ata, las manos tienen el nudo donde está la copia (comba del lugar) y cada lado mide siempre lo mismo.
+    # Al apretar, la margarita recoge lo que sobra y el tendedero sube a TENSA.
+    Ys, combas_atado, largos, crece = recoger(Xs, fases, ten, nudo)
+    pasa = max(float((np.array(ten.largos(Y, c)) - largos).max()) for Y, c in zip(Ys, combas_atado))
+    X = [ten.forma(Y, c, ten.bultos_para(Y, c, largos)) for Y, c in zip(Ys, combas_atado)]
     n_atado = len(X)
     fases = dict(fases)
-
-    # Tensar: la comba baja a TENSA y los lados se templan, jalados en los árboles.
-    tensos = ten.largos(nudo(Xf, TENSA), TENSA)
-    for k in range(1, _q(TENSAR) + 1):
-        g = float(P.suave(k / _q(TENSAR)))
-        c = LARGO_COMBA + (TENSA - LARGO_COMBA) * g
-        Y = nudo(Xf, c)
-        objetivo = [(1 - g) * a + g * b for a, b in zip(largos, tensos)]
-        X.append(ten.forma(Y, c, ten.bultos_para(Y, c, objetivo)))
-    fases["tensar el tendedero"] = (n_atado - 1, len(X) - 1)
+    fallas = list(fallas)
+    if pasa > ESTIRA:
+        fallas.append(f"la cuerda del tendedero se estira {pasa:.1f} d mientras se ata")
+    Yf = Ys[-1] - ten.medio(TENSA)            # la margarita apretada, desde el medio del tendedero
+    queda = np.array(ten.bultos_para(Ys[-1], TENSA, largos))    # lo poco que todavía cuelga cada lado: se va con el peso
 
     # La ropa, prenda por prenda: sube, se cuelga y el tendedero baja con su peso.
     total = sum(PESOS[r["prenda"]] for r in ropa)
@@ -196,7 +250,8 @@ def armar(Xs: list, fases: dict, fallas: list, ten: Tendedero, R, centro, ropa: 
                                combas[k] + (combas[k + 1] - combas[k]) * P.suave((f - llega) / asienta),
                                combas[k + 1])
     for f in range(t0 + 1, F):
-        X.append(ten.forma(nudo(Xf, comba_en[f]), comba_en[f]))
+        falta = (LARGO_COMBA - comba_en[f]) / (LARGO_COMBA - TENSA)
+        X.append(ten.forma(Yf + ten.medio(comba_en[f]), comba_en[f], tuple(falta * queda)))
     fases["ropa"] = (t0, F - 1)
 
     # Cada prenda y sus prensas: lejos hasta que le toca; después suben con la mano y siguen al tendedero, que baja
@@ -223,9 +278,10 @@ def armar(Xs: list, fases: dict, fallas: list, ten: Tendedero, R, centro, ropa: 
                 else:
                     m[f, :3, 3] = cuelga
             movimientos[nombre] = m
+    fallas += P.sin_tensar("tendedero", X, 0)          # sus dos puntas están atadas desde el principio
     con_quiebre, peor = P.quiebres(X, {}, F, [("X", False)], atado=n_atado - 1)
     medidas = {"cuadros": F, "segundos": round((F - 1) / P.FPS, 2), "cuadros_atado": n_atado,
-               "largos_al_apretar": [round(v, 1) for v in largos], "largos_tensos": [round(v, 1) for v in tensos],
+               "largos": [round(v, 1) for v in largos], "crece_el_cuerpo": round(crece, 2), "se_estira": round(pasa, 3),
                "combas": [round(c, 2) for c in combas],
                "flojo_al_empezar": [round(v, 1) for v in ten.bultos_para(nudo(Xs[0], LARGO_COMBA), LARGO_COMBA,
                                                                           largos)],

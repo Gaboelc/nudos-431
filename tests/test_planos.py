@@ -89,7 +89,7 @@ def _argollas(viento: float = 30.0, mueve: bool = True) -> dict:
 
 def _largo() -> dict:
     """La margarita en el tendedero largo: sus pasos, el apretado, el tendedero que se tensa y la ropa."""
-    return _fases({**_PASOS, "apretar": [720, 900], "tensar el tendedero": [900, 1020], "ropa": [1020, 1380]})
+    return _fases({**_PASOS, "apretar": [720, 900], "ropa": [900, 1260]})
 
 
 def _rama() -> dict:
@@ -108,7 +108,8 @@ def _viento_desde(fases: dict, a: int, mueve: bool, sigue: dict | None = None) -
 
 
 def _perimetro() -> dict:
-    return _fases({**_pasos(5), "apretar": [600, 780], "las otras estacas": [780, 1680], "tensar": [1680, 1860]})
+    return _fases({**_pasos(5), "apretar": [600, 780], "llevar": [780, 984], "tensar": [984, 1175],
+                   "las otras estacas": [1175, 2700]})
 
 
 def _estaca(mueve: bool = True) -> dict:
@@ -152,7 +153,8 @@ def _redondo(mueve: bool = True) -> dict:
 
 
 def _simple(mueve: bool = True) -> dict:
-    return _viento_desde({**_pasos(3), "apretar": [360, 540], "correr": [540, 720]}, 720, mueve)
+    return _viento_desde({**_pasos(3), "apretar": [360, 540], "correr": [540, 720], "atar al poste": [720, 1530],
+                          "apretar en el poste": [1530, 1628]}, 1628, mueve)
 
 
 def _escota(mueve: bool = True) -> dict:
@@ -842,7 +844,7 @@ def _segmentos(hp: PL.Horario) -> dict:
 
 USO = {"mariposa-alpina": "colgar", "margarita": "ropa", "puno-de-mono": "lanzar", "ballestrinque": "tensar",
        "presilla-de-alondra": "colgar", "rizo": "empujar", "cabeza-de-turco": "subir", "ocho": "correr",
-       "nudo-aguja": "izar", "simple": "correr", "ocho-doble": "colgar", "tensor": "paso 6",
+       "nudo-aguja": "izar", "simple": "viento", "ocho-doble": "colgar", "tensor": "paso 6",
        "refuerzo-de-cabo": "pasar", "as-de-guia-espanol": "levantar", "vuelta-de-braza": "subir",
        "arnes-de-hombre": "arrastrar", "silla-de-bombero": "arrastrar", "amarre-tripode": "llenar",
        "amarre-diagonal": "ollas", "ballestrinque-doble": "llenar", "constrictor": "levantar", "adujado": "sacar el seno", "eslinga-de-barril": "despegar",
@@ -1002,6 +1004,24 @@ def test_en_el_arbol_el_tiron_mas_grande_del_viento_se_ve_de_cerca():
     de, cerca = _plano(hp, "rafaga"), _plano(hp, "arbol-en-el-viento")
     assert de.hasta - de.desde <= 4.0 and [t for _, t in cerca.camara] == ["arbol-rafaga"]
     assert cerca.desde < sopla + 10.5 and cerca.hasta > sopla + 11.6 and hp.planos[-1].hasta - sopla <= 15.0
+
+
+def test_en_el_perimetro_la_cuerda_se_tensa_antes_de_atar_las_demas_estacas_y_al_final_nada_se_mueve():
+    """Gabriel, 23 dic: con los nudos hechos, la cuerda ya no se puede tensar. La voz aprobada no cambia."""
+    hp = _horario("ballestrinque", _perimetro())
+    s = _segmentos(hp)
+    tensar, otras, lejos = s["tensar"], s["las otras estacas"], _plano(hp, "lejos")
+    assert s["llevar"][0] >= _palabra(hp, "Atas la cuerda") and s["llevar"][0] + PL.dura(s["llevar"][1]) <= tensar[0]
+    assert tensar[1][3] == 1.0 and tensar[0] >= _palabra(hp, "Ahora la cuerda se tensa") - PL.CON_LA_VOZ - 1e-3
+    assert [t for _, t in _plano(hp, "tensar").camara] == ["perimetro-tenso"]
+    assert tensar[0] + PL.dura(tensar[1]) <= otras[0] and otras[0] >= lejos.desde
+    assert lejos.hasta - (otras[0] + PL.dura(otras[1])) >= 1.5 and hp.planos[-1] is lejos
+    # En los reels, la prueba se ve entera y de lejos está todo atado.
+    ap = _perimetro()
+    for lista in PL.REEL["perimetro-de-estacas"]:
+        prueba, ultimo = lista[0].motor[0], lista[-1].motor[0]
+        assert (prueba.de, prueba.sigue) == ("tensar", False)
+        assert PL._tramo(ap, ultimo)[1:3] == (2700, 2700)
 
 
 def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():

@@ -167,10 +167,12 @@ def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]
     toma) de `cuadros`, en `carpeta`/cuadros/f00000.png…"""
     from .. import lugares as L
     from .. import planos as PL
+    from ..armado import aspecto_practica
     from ..aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
     t0 = time.time()
     l = lugar_sin_su_nudo(escena, slug)
     datos = L.preparar(l, carpeta / "mallas", aviso)
+    datos["aspecto"].update(aspecto_practica(slug))         # la cinta y la luz de relleno (Gabriel, 22 dic)
     datos["tomas"] = []
     tomas = PL.tomas(l, None, ancho / alto)
     salida = carpeta / "cuadros"
@@ -207,11 +209,11 @@ def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]
 
 
 def dibujar(ruta: Path, aviso=print) -> None:
-    """Llama a Blender con el lote: render/blender/lugares.py o, si el viento mueve algo, render/blender/viento33.py."""
+    """Llama a Blender con el lote y el guion del video (`mece33.GUION`): la luz de relleno, la cinta y, si hay viento, lo que
+    mueve."""
     from ..blender import ejecutable
-    from ..lugares import RENDER_LUGARES
     orden = [ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1", "--python",
-             str(mece33.guion(ruta) or RENDER_LUGARES), "--", "--lote", str(ruta)]
+             str(mece33.GUION), "--", "--lote", str(ruta)]
     t0 = time.time()
     with open(ruta.parent / "blender.log", "w", encoding="utf-8") as log:
         r = subprocess.run(orden, stdout=log, stderr=subprocess.STDOUT)

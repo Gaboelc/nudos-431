@@ -52,6 +52,7 @@ def _pieza(X, fases, fallas, medidas, resaltado=None, solido=None, manos=None, e
 
 def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     """El error, el nudo terminado con el error y el uso con el error y bien hecho."""
+    from . import en_su_poste
     from . import fallas as con_cuerpos
     from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_con_error,
                          terminar_con_error)
@@ -69,7 +70,7 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     pasos = pasos_con_error(spec)
     PE = poses_con_error(modelo, pasos)
     tramos = terminar_con_error(spec, modelo, pasos)
-    X, fases, fallas = [tramos[0].X[0]], {}, []
+    X, fases, fallas = [tramos[0].X[0] if tramos else e.X[-1]], {}, []
     for tr, P in zip(tramos, PE[1:]):
         f0 = len(X) - 1
         X += list(tr.X[1:])
@@ -82,7 +83,8 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
         out |= _fallas_con_cuerpos(modelo, X[-1], None, aviso)
         return out
     t = time.time()
-    bien, mal = falla(spec, modelo, terminado=X[-1])
+    arma = en_su_poste.falla if en_su_poste.va_en_un_poste(spec) else falla
+    bien, mal = arma(spec, modelo, terminado=X[-1])
     for nombre, u in (("falla-bien", bien), ("falla-mal", mal)):
         out[nombre] = _pieza(u.X, u.fases, u.fallas, u.medidas, solido=u.solido, manos=u.manos,
                              utileria=u.utileria)
@@ -297,6 +299,9 @@ def _puntos_a_encuadrar(modelo, nombre: str, p: dict) -> np.ndarray:
     if modelo.spec.plantilla is not None:
         fin = np.asarray(Xs[-1], float)
         return fin[np.linalg.norm(fin[:, :2], axis=1) < CERCA_POSTE]
+    if "tramo" not in p:      # el uso en el poste del nudo (nudos/en_su_poste.py): como lo encuadra el video
+        from .montaje import _dentro
+        return _dentro(Xs[0], modelo.spec.encuadre)
     a, b = p["tramo"][-1]
     h = modelo.pasos[-1].h
     fin = np.asarray(Xs[-1], float)

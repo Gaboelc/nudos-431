@@ -488,9 +488,27 @@ def test_ninguna_falla_lleva_camara_lenta():
     """Gabriel, 30 nov: «No, a velocidad real»."""
     for spec, e, piezas in ((cargar(ESLINGA), _que_se_zafa(), ("mal", "bien", "sola")), (cargar(AMARRE), _amarre(), ("mal", "bien"))):
         for p in piezas:
-            r = MO._reloj_del_uso(spec, e, p, MO._vel_uso(e, (p,) if p == "sola" else ("mal", "bien")))
+            r = MO._reloj_del_uso(spec, e, p, MO._vel_uso(spec, e, (p,) if p == "sola" else ("mal", "bien")))
             assert (np.diff(r.ks) / np.diff(r.ts) / FPS).min() >= 1.0 - 1e-9, (spec.slug, p)
     assert min(MO.VEL_FALLA, MO.VEL_ESPERA, MO.VEL_VUELTA, MO.VEL_ERROR, MO.REEL_VEL_ERROR, *MO.VEL_CORRECTO) >= 1.0
+
+
+def test_un_uso_largo_va_mas_rapido_y_los_pilotos_como_siempre():
+    """Gabriel ya aprobó los errores de los tres pilotos: van exactamente a lo de antes de esta regla. Un uso que se ve
+    más rato se acelera, hasta el doble, y el bien hecho va igual que el del error."""
+    ambos, eslinga, amarre = ("mal", "bien"), cargar(ESLINGA), cargar(AMARRE)
+    def cuerda(mal, bien):
+        return MO._vel_uso(cargar("as-de-guia"), SimpleNamespace(mal=range(mal), bien=range(bien), movimientos={}), ambos)
+    assert cuerda(445, 198) == 1.5                                    # el as de guía, con los cuadros que tiene
+    assert MO._vel_uso(amarre, _amarre(), ambos) == 1.0               # poco rato: a velocidad real
+    e = _que_se_zafa(sube=223)
+    assert len(e.mal) == 562 and MO._vel_uso(eslinga, e, ambos) == MO._vel_uso(eslinga, e, ("sola",)) == 1.5
+    # Lo que se recorta no cuenta: con 10 s más de espera, la eslinga va igual.
+    _con_espera(e, "mal", "tablon", 600)
+    assert MO._vel_uso(eslinga, e, ambos) == 1.5
+    balle = cuerda(741, 235)
+    assert 1.9 < balle < 2.0 and 740 / FPS / balle == pytest.approx(MO.USO_LARGO)
+    assert cuerda(2000, 235) == MO.VEL_FALLA_MAX == 2.0
 
 
 def test_la_cuerda_que_se_suelta_va_fuera_de_la_cuenta_y_dicho(monkeypatch):

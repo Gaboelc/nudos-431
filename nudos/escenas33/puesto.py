@@ -157,6 +157,21 @@ def largo(P) -> float:
     return float(np.linalg.norm(np.diff(np.asarray(P, float), axis=0), axis=1).sum())
 
 
+SE_TENSA = 0.5          # d: lo que una cuerda atada en sus dos puntas puede perder de largo sin que sea tensarla
+
+
+def sin_tensar(nombre: str, pos, hechos: int) -> list[str]:
+    """La falla si la cuerda de `pos` (sus cuadros) se tensa cuando los nudos de sus dos puntas ya están hechos, en el cuadro
+    `hechos`: si se acorta. La regla es para todas las escenas (Gabriel, 23 dic); solo la tensa un tensor que corra. El viento
+    y la carga la mueven, pero no la acortan."""
+    mide = [largo(Q[np.all(np.isfinite(Q), axis=1)]) for Q in np.asarray(pos, float)[hechos:]]
+    pierde = mide[0] - np.array(mide)
+    if pierde.max() <= SE_TENSA:
+        return []
+    return [f"{nombre}: se tensa con sus dos nudos hechos: pierde {pierde.max():.1f} d, desde el cuadro "
+            f"{hechos + int(np.argmax(pierde > SE_TENSA))}"]
+
+
 def remuestrear(P, h: float, n: int | None = None) -> np.ndarray:
     """La curva P con sus puntos cada h a lo largo de ella, desde su principio. Con `n`, exactamente n puntos: los que
     no caben en la curva van como NaN al final (la cuerda que todavía está en la mano)."""

@@ -36,6 +36,15 @@ def _sigue(A, B) -> bool:
                 and a @ b > np.cos(np.radians(JUNTA_ANGULO)) * na * nb)
 
 
+def _simple(v):
+    """v con números y listas de Python: lo que no son cuadros se guarda en un .json."""
+    if isinstance(v, dict):
+        return {k: _simple(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_simple(x) for x in v]
+    return v.tolist() if isinstance(v, (np.ndarray, np.generic)) else v
+
+
 @dataclass
 class Escena33:
     X: list
@@ -94,7 +103,12 @@ class Escena33:
             X = W if punta else W[::-1]
         return [("cuerda", X, antes)] + [(nombre, Q, 0.0) for nombre, Q in otras.items()]
 
+    def pieza(self, escena: str) -> dict:
+        """La pieza que guarda `prueba_falla.guardar` y lee el video (`practica33.escena_de` la vuelve a armar)."""
+        from ..prueba_falla import _pieza
+        return _pieza(self.X, _simple(self.fases), self.fallas, _simple(self.medidas), extra=self.extra(escena))
+
     def extra(self, escena: str) -> dict:
         """Lo que lleva su pieza de prueba-falla, además de los cuadros, las fases, las fallas y las medidas."""
-        return {"escena": escena, "nodos": len(self.X[0]), "cuerdas": self.cuerdas,
-                "movimientos": self.movimientos, "datos": self.datos, "visible": self.visible}
+        return {"escena": escena, "nodos": len(self.X[0]), "cuerdas": self.cuerdas, "movimientos": self.movimientos,
+                "datos": _simple(self.datos), "visible": _simple(self.visible), "h": self.h}

@@ -117,11 +117,16 @@ ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linter
 # La pieza de una escena que no se arma con el atado de su video: su carpeta de `video.carpeta_cuadros`. El video del
 # ballestrinque va con la cola en U (Gabriel, 16 dic: «Sí, apruebo»), y el perímetro que aprobó es el de antes, con la cola
 # que cuelga: se quedan las dos (22 dic). La media llave va en el árbol de la tienda, de 20 cm, con la pieza de
-# `piezas_lugar`: apretada sin el gancho en la cuerda que baja del tronco (23 dic).
-PIEZA = {"perimetro-de-estacas": "ballestrinque-perimetro", "viento-al-arbol": "media-llave-y-dos-cotes-lugar-f"}
-# Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
-# entonces el video deja el hueco, como hoy: con la pieza puesta, `armado` la buscaría en los lugares de los pilotos.
-EN_EL_VIDEO: frozenset = frozenset()
+# `piezas_lugar`: apretada sin el gancho en la cuerda que baja del tronco (23 dic). El tensor ajustable, el del remate
+# pegado a las vueltas (Gabriel, 22 dic: «Apruebo»), va también en los vientos del asta (`redondo.tensor_al_dia`). El balde
+# y la liberación también van con la de su lugar: el poste de la repisa y la anilla no miden lo que el de la ficha.
+TENSOR = "tensor-ajustable-22dic"
+PIEZA = {"perimetro-de-estacas": "ballestrinque-perimetro", "viento-al-arbol": "media-llave-y-dos-cotes-lugar-f",
+         "viento-a-la-estaca": TENSOR, "balde-en-el-poste": "ballestrinque-doble-lugar-e",
+         "viento-a-la-anilla": "nudo-de-liberacion-rapida-lugar-d"}
+# Las que ya entran al video (`video.practica`): las aprobadas por Gabriel que ya se probaron en él, de a una (23 dic). Las
+# dibuja nudos/practica33.py en su lugar de nudos/lugares.py. Las demás dejan el hueco.
+EN_EL_VIDEO: frozenset = frozenset({"perimetro-de-estacas"})
 
 
 def tiene(spec) -> bool:

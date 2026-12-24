@@ -2,6 +2,7 @@
 se tensa (la pieza 1) y la escena del ballestrinque en el perímetro. Sin el atado del motor: un nudo de mentira, unas
 vueltas alrededor del poste de la ficha con su firme y su chicote, atado en unos pocos cuadros. Solo la prueba de
 `tensar` corre el motor, con un tramo corto."""
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -119,10 +120,10 @@ def test_la_escena_tiene_las_fases_que_piden_sus_planos(escena):
 
 
 def test_las_fases_van_seguidas_y_cubren_la_escena(escena):
-    orden = ["paso 1", "paso 2", "paso 3", "paso 4", "paso 5", "apretar", "las otras estacas", "tensar"]
+    orden = ["paso 1", "paso 2", "paso 3", "paso 4", "paso 5", "apretar", "llevar", "tensar", "las otras estacas"]
     for a, b in zip(orden, orden[1:]):
         assert escena.fases[a][1] == escena.fases[b][0]
-    assert escena.fases["tensar"][1] == len(escena.X) - 1
+    assert escena.fases["las otras estacas"][1] == len(escena.X) - 1
 
 
 def test_las_cuerdas_se_juntan_y_cubren_hasta_el_final(escena):
@@ -138,11 +139,118 @@ def test_las_cuerdas_se_juntan_y_cubren_hasta_el_final(escena):
 def test_al_final_todos_los_tramos_quedan_con_su_comba(escena):
     assert E.COMBA == 3.0 and L.PERIMETRO_COMBA == 6.0        # tensos solo en la escena (Gabriel, 23 dic: «Todos tensos»)
     for nombre, c in escena.cuerdas.items():
-        if nombre.startswith("tramo-") and nombre != f"tramo-{E.FOCAL}-{E.ORDEN[0]}":
+        if nombre.startswith("tramo-"):
             assert comba(c["pos"][-1]) == pytest.approx(E.COMBA, abs=0.3), nombre
+    # El firme del nudo de mentira sale casi de lado y la que llega de la 1 sube al salir: no puede colgar más que las otras.
+    assert comba(escena.cuerdas["llega"]["pos"][-1]) < E.COMBA + 0.3
     floja = escena.cuerdas[f"tramo-{E.FOCAL}-{E.ORDEN[0]}"]
     antes = floja["pos"][escena.fases["tensar"][0] - floja["desde"]]
     assert comba(antes) == pytest.approx(E.FLOJA, abs=1.0)
+
+
+def test_cada_tramo_se_tensa_antes_de_cerrar_su_nudo_y_despues_no_se_mueve(escena):
+    """Gabriel, 23 dic: una vez hechos los nudos, en la vida real no se puede tensar toda la cuerda. Se mira aquí en cada
+    cuadro, sin `quietos`, que es la medida de la escena."""
+    linea, F = escena.medidas["linea"], len(escena.X)
+    llega = escena.cuerdas["llega"]["pos"]                    # de la 1 a la 2: tensa desde antes del paso 1
+    hecho = escena.fases["apretar"][1]
+    assert all(comba(llega[fr]) < E.COMBA + 0.3 for fr in range(hecho + 1))
+    assert all(np.array_equal(llega[fr], llega[hecho], equal_nan=True) for fr in range(hecho, F))
+    cadena = (E.FOCAL, *E.ORDEN)
+    for a, b in zip(cadena, cadena[1:]):
+        c = escena.cuerdas[f"tramo-{a}-{b}"]
+        empieza, hecho = linea[f"atar {b}"]
+        Q = c["pos"][hecho - c["desde"]:]
+        assert len(Q) == F - hecho and all(np.array_equal(q, Q[0], equal_nan=True) for q in Q), (a, b)
+        if a != E.FOCAL:                                      # la de la 2 a la 3 la tensa el motor
+            assert comba(c["pos"][empieza - c["desde"]]) == pytest.approx(E.COMBA, abs=0.3), (a, b)
+    assert linea["tensar"][1] == linea[f"atar {E.ORDEN[0]}"][0] and linea["tensar"][0] >= escena.fases["apretar"][1]
+
+
+def test_el_perimetro_deja_ver_la_estaca_a_donde_se_tensa():
+    """En «llevar» y en «tensar» se ven la estaca del nudo y la siguiente, en los dos formatos (en el vertical, la siguiente
+    quedaba fuera justo al tensar)."""
+    l = L.lugar("tienda")
+    for asp, area in ((16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))):
+        for toma in ("perimetro", "perimetro-tenso"):
+            c = PL.tomas(l, None, asp, area)[toma]
+            p = np.asarray(c["pos"])
+            f = np.asarray(c["target"]) - p
+            f = f / np.linalg.norm(f)
+            r = np.cross(f, [0, 0, 1])
+            r = r / np.linalg.norm(r)
+            for x, y in ((q[0], q[1]) for q in (l.objeto(f"perimetro-{k}").datos["pie"] for k in (2, 3))):
+                d = np.array([x, y, 50.0]) - p
+                t = float(np.tan(np.radians(c["fov"]) / 2))
+                u, v = d @ r / (d @ f) / t / asp, d @ np.cross(r, f) / (d @ f) / t
+                assert abs(u) < 0.86 and abs(v) < 0.9, (asp, toma, x, u, v)
+
+
+def test_ningun_viento_de_la_tienda_pasa_detras_del_nudo_del_perimetro():
+    """En las tomas de cerca, un viento cruzaba detrás del nudo y parecía otra cuerda atada ahí (Gabriel, 23 dic)."""
+    l = L.lugar("tienda")
+    g = np.linspace(0.0, 2 * np.pi, 24, endpoint=False)
+    nudo = np.vstack([np.column_stack([2.5 * np.cos(g), -425.0 + 2.5 * np.sin(g), np.full(24, z)]) for z in (47.0, 50.0, 53.0)])
+    vientos = [v for v in next(d for n, _, d in l.nudos if n == "vientos")["vientos"] if v["estaca"]]
+    lineas = []
+    for v in vientos:                                     # el viento llega a su estaca a unos 8 d del suelo; y la estaca
+        anilla, estaca = l.objeto(v["anilla"]).datos["centro"], l.objeto(v["estaca"]).datos
+        lineas += [np.linspace(anilla, np.add(estaca["pie"], [0.0, 0.0, 8.0]), 300), np.linspace(estaca["pie"], estaca["b"], 60)]
+    assert lineas
+
+    def cerca(c, asp):
+        p = np.asarray(c["pos"], float)
+        f = np.asarray(c["target"], float) - p
+        lejos = np.linalg.norm(f)
+        f = f / lejos
+        r = np.cross(f, [0.0, 0.0, 1.0])
+        r /= np.linalg.norm(r)
+
+        def en(X):
+            d = X[(X - p) @ f > 5.0] - p
+            return np.column_stack([d @ r, d @ np.cross(r, f)]) / (d @ f)[:, None] * lejos       # en diámetros, a la altura del nudo
+        K = en(nudo)
+        return min(np.linalg.norm(K[:, None] - en(X)[None], axis=-1).min() for X in lineas)
+    for toma in ("estaca", "estaca-cerca"):
+        for asp, area in ((16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))):
+            c = PL.tomas(l, None, asp, area)[toma]
+            assert cerca(c, asp) > 3.0, (toma, asp, cerca(c, asp))
+    antes = {"pos": (-45.0, -470.0, 66.0), "target": (0.0, -425.0, 48.0)}
+    assert cerca(antes, 16 / 9) < 0.5
+
+
+def test_la_cuerda_cuelga_de_la_mano_en_todos_los_tramos(escena):
+    """Entre las otras estacas iba acostada: con la mano en el aire hacía un trapecio y una V (la gestora, 23 dic)."""
+    linea, cadena = escena.medidas["linea"], (E.FOCAL, *E.ORDEN)
+    for a, b in zip(cadena, cadena[1:]):
+        c = escena.cuerdas[f"tramo-{a}-{b}"]
+        a0, a1 = linea[f"caminar {b}"]
+        for fr in range(a0 + (a1 - a0) // 2, a1 + 1, 6):
+            Q = c["pos"][fr - c["desde"]]
+            Q = Q[np.all(np.isfinite(Q), axis=1)]
+            assert comba(Q) <= E.FLOJA + 1.0 and P.quiebre(Q)[0] < 15.0, (a, b, fr)
+        assert comba(c["pos"][a1 - c["desde"]]) == pytest.approx(E.FLOJA, abs=1.0), (a, b)
+
+
+def test_un_tramo_que_se_mueve_con_sus_dos_nudos_hechos_es_una_falla(escena):
+    n = escena.cuerdas["tramo-4-5"]
+    hechos = {"principio": 0, "X": escena.fases["apretar"][1], **{f"nudo-{k}": escena.medidas["linea"][f"atar {k}"][1] for k in E.ORDEN}}
+    assert E.quietos(escena.cuerdas, hechos) == []
+    movida = {**n, "pos": n["pos"].copy()}
+    movida["pos"][-1, 5, 2] += 0.5
+    fallas = E.quietos({**escena.cuerdas, "tramo-4-5": movida}, hechos)
+    assert len(fallas) == 1 and fallas[0].startswith("tramo-4-5: se mueve en el cuadro")
+    antes = {**n, "pos": n["pos"].copy()}
+    antes["pos"][hechos["nudo-5"] - n["desde"] - 1, 5, 2] += 0.5       # mientras se ata, sí puede
+    assert E.quietos({**escena.cuerdas, "tramo-4-5": antes}, hechos) == []
+
+
+def test_la_cuerda_que_tira_la_mano_termina_en_el_firme_del_nudo_que_sigue():
+    p, t = np.array([100.0, 0.0, 50.0]), np.array([1.0, 0.0, 0.0])
+    Q = np.column_stack([np.linspace(0.0, 106.0, 72), np.full(72, 0.4), np.full(72, 50.0)])     # 6 d más allá y 0,4 al lado
+    R = E._hasta(Q, p, t)
+    assert np.allclose(R[-1], p) and np.allclose(R[:50], Q[:50]) and P.quiebre(R)[0] < 3.0
+    assert np.allclose(E._hasta(Q[:60], Q[59], t), Q[:60])              # sin pasar de p, queda igual
 
 
 def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
@@ -1125,7 +1233,7 @@ def test_la_driza_suelta_dobla_sin_puntas():
 
 
 # --------------------------------------------------------------------------
-# La margarita en el tendedero largo: se ata con la cuerda floja, se tensa y se cuelga la ropa
+# La margarita en el tendedero largo: se ata con la cuerda floja, recoge lo que sobra y se cuelga la ropa
 # --------------------------------------------------------------------------
 from nudos.escenas33 import tendedero as ETe   # noqa: E402
 
@@ -1151,8 +1259,8 @@ def _margarita_falsa(n: int = 401) -> tuple[np.ndarray, np.ndarray]:
 @pytest.fixture(scope="module")
 def tendedero():
     derecha, S = _margarita_falsa()
-    Xs = [derecha] * 3 + [S] * 3
-    fases = {"paso 1": (0, 2), "apretar": (2, 5)}
+    Xs = [derecha] * 3 + [S] * 4
+    fases = {"paso 1": (0, 3), "apretar": (3, 6)}
     B1, C1 = np.array([0.0, 0.0, 195.0]), np.array([500.0, 0.0, 195.0])
     # Las vueltas de mentira llegan a su ancla de lado, como las del lugar (que doblan en seco ahí).
     vb = B1 + np.column_stack([np.zeros(40), np.linspace(-8.0, 0.0, 40), np.zeros(40)])
@@ -1167,8 +1275,8 @@ def tendedero():
 def test_el_tendedero_tiene_las_fases_que_piden_sus_planos(tendedero):
     e, _ = tendedero
     assert e.fallas == []
-    assert e.fases["tensar el tendedero"][0] == e.fases["apretar"][1]
-    assert e.fases["ropa"] == (e.fases["tensar el tendedero"][1], len(e.X) - 1)
+    assert list(e.fases) == ["paso 1", "apretar", "ropa"]             # nadie jala en los árboles (Gabriel, 23 dic)
+    assert e.fases["ropa"] == (e.fases["apretar"][1], len(e.X) - 1)
 
 
 def test_la_cuerda_no_se_estira_mientras_se_ata_y_empieza_floja(tendedero):
@@ -1178,11 +1286,40 @@ def test_la_cuerda_no_se_estira_mientras_se_ata_y_empieza_floja(tendedero):
     assert min(e.medidas["flojo_al_empezar"]) > 5.0
 
 
-def test_al_tensar_el_nudo_sube_y_con_la_ropa_vuelve_a_la_copia(tendedero):
+def test_la_margarita_recoge_lo_que_sobra_sin_que_nadie_jale_en_los_arboles(tendedero):
+    """Gabriel, 23 dic: «Sí, cámbialo». Las dos puntas siguen atadas; la cuerda queda tensa porque el cuerpo de la margarita se
+    alarga, y mide siempre lo mismo."""
+    e, ten = tendedero
+    a, b = e.fases["apretar"]
+    for X in e.X:
+        assert np.allclose(X[0], ten.vb[0]) and np.allclose(X[-1], ten.vc[-1])
+    largos = [P.largo(X) for X in e.X[:b + 1]]
+    assert max(largos) - min(largos) < 0.5 and P.sin_tensar("tendedero", e.X, 0) == []
+    baja = lambda X: ten.medio(ETe.TENSA)[2] - X[(X[:, 0] > 100.0) & (X[:, 0] < 150.0), 2].min()      # noqa: E731  (un lado)
+    assert baja(e.X[a]) > 10.0 and baja(e.X[b]) < 0.3 * baja(e.X[a])
+    assert np.linalg.norm(e.X[b + 1] - e.X[b], axis=1).max() < 0.2             # y no brinca al empezar la ropa
+    assert e.medidas["crece_el_cuerpo"] == pytest.approx(ETe.SOBRA, abs=0.3)   # la de mentira no devuelve cuerda: solo lo que sobra
+
+
+def test_el_cuerpo_de_la_margarita_se_alarga_solo_en_sus_tres_tramos():
+    _, S = _margarita_falsa()
+    e = np.array([1.0, 0.0, 0.0])
+    medio, ancho = ETe.medio_del_cuerpo([S], e)
+    assert abs(medio) < 0.5 and ancho > 8.0
+    Y = ETe.alargada(S, e, medio, 2.0, 6.0)
+    assert P.largo(Y) == pytest.approx(P.largo(S) + 18.0, abs=0.1)             # cada d que crece toma tres de cuerda
+    afuera = np.abs(S[:, 0] - medio) > 2.0
+    assert np.allclose(Y[afuera] - S[afuera], 3.0 * np.sign(S[afuera, 0] - medio)[:, None] * e)
+    assert np.allclose(Y[:, 1:], S[:, 1:])
+    with pytest.raises(ValueError):
+        ETe.medio_del_cuerpo([np.column_stack([np.linspace(0, 80, 400), np.zeros(400), np.zeros(400)])], e)
+
+
+def test_al_apretar_el_nudo_sube_y_con_la_ropa_vuelve_a_la_copia(tendedero):
     e, ten = tendedero
     from nudos.lugares import LARGO_COMBA
     medio = lambda x: x[np.argmin(np.abs(x[:, 0] - 250.0)), 2]   # noqa: E731  (el alto del nudo)
-    a, t = e.fases["apretar"][1], e.fases["tensar el tendedero"][1]
+    a, t = e.fases["apretar"]
     assert medio(e.X[t]) > medio(e.X[a]) + 2.0
     assert medio(e.X[-1]) == pytest.approx(ten.medio(LARGO_COMBA)[2], abs=1.0)
 
@@ -1325,7 +1462,9 @@ def test_el_diagonal_tiene_las_fases_que_piden_sus_planos(diagonal):
     assert set(e.fases) == {f"paso {i}" for i in range(1, 8)} | {"ollas"}
     assert e.fases["paso 7"] == (6, 8)
     assert e.fases["ollas"] == (8, len(e.X) - 1)
-    assert (e.fases["ollas"][1] - e.fases["ollas"][0]) / P.FPS == pytest.approx(6.0)
+    assert (e.fases["ollas"][1] - e.fases["ollas"][0]) / P.FPS == pytest.approx(6.1)
+    from nudos.apoyo import llegadas
+    assert max(a.cuadro for a in llegadas({"movimientos": e.movimientos}, diagonal[4])) < e.fases["ollas"][1] - 3
 
 
 def test_el_cruce_no_se_mueve_y_es_la_copia_del_lugar(diagonal):
@@ -1385,7 +1524,7 @@ def test_en_los_amarres_la_cuerda_crece_mientras_se_ata(slug, monkeypatch):
     escena = spec.video.aplicacion.escena
     e = ESCENAS[escena](spec, SimpleNamespace(pasos=[SimpleNamespace(h=h)]), tr, lambda *a: None)
     F = len(e.X)
-    assert len(e.visible) == F and e.extra(escena)["visible"] is e.visible
+    assert len(e.visible) == F and e.extra(escena)["visible"] == e.visible
     largos = [P.largo(e.cuerda(k)) for k in (0, e.fases["paso 3"][0], e.fases["paso 5"][0], F - 1)]
     assert largos[0] < 0.15 * largos[-1] and largos == sorted(largos)
     assert len(e.cuerda(F - 1)) == len(X)
@@ -1491,10 +1630,12 @@ def test_un_atado_con_los_cruces_de_hoy_pasa(modelo_tensor_ajustable):
 
 
 @pytest.mark.parametrize("cual", ["ultimo paso", "apretado"])
-def test_un_atado_con_un_cruce_al_reves_detiene_la_escena(modelo_tensor_ajustable, cual):
+def test_un_atado_con_un_cruce_al_reves_detiene_la_escena(modelo_tensor_ajustable, cual, monkeypatch):
     """El tensor ajustable del 14 dic, con el chicote por encima en el cruce 8, entró a una previa después de que
     Gabriel aprobara pasarlo por debajo (21 dic)."""
+    from nudos import escenas33 as E33
     from nudos.escenas33 import al_dia as AD, aplicacion
+    monkeypatch.setattr(E33, "PIEZA", {})              # con el atado que se le da, y no con el de su carpeta
     tr = _tramos_de_las_poses(modelo_tensor_ajustable)
     k = -2 if cual == "ultimo paso" else -1
     _voltear(tr[k], modelo_tensor_ajustable, tr[-2].n, 0)
@@ -1710,13 +1851,17 @@ def test_el_viento_mueve_el_asta_un_poco(redondo):
 
 
 def test_el_tensor_viejo_no_ata_los_vientos(monkeypatch, modelo_tensor_ajustable):
-    """El del 14 dic lleva el chicote por encima en el cruce 8."""
+    """El del 14 dic lleva el chicote por encima en el cruce 8. Sin carpeta, van con el del remate pegado (`TENSOR`)."""
     from nudos import construir as CO
+    from nudos.escenas33 import TENSOR
     from nudos.escenas33 import al_dia as AD
     tr = _tramos_de_las_poses(modelo_tensor_ajustable)
     monkeypatch.setattr(CO, "construir", lambda spec: modelo_tensor_ajustable)
-    monkeypatch.setattr(AD, "guardados", lambda carpeta: tr)
+    leidas = []
+    monkeypatch.setattr(AD, "guardados", lambda carpeta: leidas.append(Path(carpeta).name) or tr)
+    RE.tensor_al_dia(aviso=lambda *a: None)
     Xs = RE.tensor_al_dia("una-carpeta", aviso=lambda *a: None)
+    assert leidas == [TENSOR, "una-carpeta"]
     assert Xs[-1][0, 0] > Xs[-1][-1, 0]                                     # del firme al chicote
     _voltear(tr[-2], modelo_tensor_ajustable, tr[-2].n, 0)
     with pytest.raises(AD.AtadoViejo):
@@ -2044,6 +2189,61 @@ def test_una_copia_con_otros_cruces_no_sale(monkeypatch):
     from nudos.escenas33 import puntas as Q
     with pytest.raises(ValueError, match="radio 18.75"):
         Q.terminado(Q.LLAVE, 18.75, 3.0)
+
+
+def test_la_cuerda_tensa_del_perimetro_empieza_con_la_mano_en_la_punta():
+    """Sin largo no hay comba que corregir: daba nan y la escena no se armaba (23 dic)."""
+    p, t = np.array([10.0, 0.0, 90.0]), np.array([1.0, 0.0, 0.0])
+    assert np.allclose(E._tensa(p, t, p, t, 0.0), p)
+    C = E._tensa(p, t, p + [0.02, 0.0, 0.0], t, 0.01)
+    assert np.all(np.isfinite(C)) and np.allclose(C[-1], p + [0.02, 0.0, 0.0], atol=0.01)
+
+
+def test_lo_que_la_mano_jala_cuelga_de_ella_hasta_la_tierra():
+    lado = np.array([0.0, 1.0, 0.0])
+    for largo in (30.0, 90.0, 140.0):
+        C = EO.en_la_mano([0.0, -407.0, 98.0], [0.0, -0.97, -0.26], largo, lado)
+        assert P.largo(C) == pytest.approx(largo, abs=0.01) and np.allclose(C[0], [0.0, -407.0, 98.0])
+        assert C[:, 2].min() >= EO.ENCIMA - 1e-6 and P.quiebre(P.remuestrear(C, 0.2)[:int(largo / 0.2) - 1])[0] < 8.0
+    assert C[-1][1] > C[0][1] + 20.0                                            # lo que sobra, acostado hacia el toldo
+
+
+def _llave_en_la_ficha(n: int = 40) -> tuple[list, dict]:
+    """Una media llave de mentira en el poste de la ficha (radio 2,5, a lo largo de x): el firme, dos vueltas y el chicote, que
+    baja (−x) mientras se ata. Al apretar, el firme avanza 2 d."""
+    g = np.linspace(-np.pi / 2, 3.5 * np.pi, 400)
+    vueltas = np.column_stack([np.linspace(0.0, -2.2, 400), 3.0 * np.cos(g), 3.5 + 3.0 * np.sin(g)])
+    firme = np.column_stack([np.zeros(180), np.linspace(-36.0, -0.2, 180), np.full(180, 0.5)])
+    Xs = []
+    for k in range(n + 20):
+        chicote = np.column_stack([np.linspace(-2.4, -2.4 - 0.4 * min(k, n), 120), np.linspace(3.0, -9.0, 120), np.full(120, 0.5)])
+        X = np.vstack([firme, vueltas, chicote])
+        if k >= n:
+            X = P.remuestrear(np.vstack([[0.0, -40.0, 0.5], X]), 0.2)[int(10 * (1 - (k - n) / 19) + 10):]
+            X = X[np.all(np.isfinite(X), axis=1)][:640]
+        else:
+            X = P.remuestrear(X, 0.2)[:640]
+        Xs.append(X)
+    return Xs, {"paso 3": (0, 5), "paso 4": (5, 20), "paso 5": (20, n), "apretar": (n, n + 19)}
+
+
+def test_el_nudo_del_poste_del_toldo_lo_abraza_con_el_firme_quieto_en_la_mano():
+    """Gabriel, 23 dic: la mano jala desde el poste, y con la cuerda tensa se ata. El poste del toldo es más grueso que el de la
+    ficha."""
+    Xs, fases = _llave_en_la_ficha()
+    Xs = [x[np.all(np.isfinite(x), axis=1)] for x in Xs]
+    n = min(len(x) for x in Xs)
+    eje, r, meta = np.array([0.0, -430.0]), 4.375, np.array([0.0, -248.0, 139.0])
+    ata, cierra = EO.nudo_del_poste([x[:n] for x in Xs], fases, 2.5, eje, r, 94.0, meta)
+    assert len(ata) == len(Xs) - 5 and cierra == fases["apretar"][0] - 5
+    for Y in ata:
+        assert np.allclose(Y[0], ata[0][0], atol=1e-6)
+        assert np.hypot(Y[:, 0], Y[:, 1] + 430.0).min() > r + 0.3
+    assert np.linalg.norm(ata[0][0][:2] - eje) == pytest.approx(r + EO.FIRME_POSTE, abs=0.6)
+    t = -P.salida(ata[0], 0, -1)                                                # va de la mano al poste, en la línea del ojal
+    assert t @ ((ata[0][0] - meta) / np.linalg.norm(ata[0][0] - meta)) > 0.99
+    X = np.column_stack([np.zeros(300), 3.0 * np.cos(np.linspace(0, 6, 300)), 3.5 + 3.0 * np.sin(np.linspace(0, 6, 300))])
+    assert np.allclose(np.hypot(*(EO.en_otro_poste(X, 2.5, 4.375)[:, 1:] - [0.0, 3.5]).T), 4.875)
 
 
 def test_la_cuerda_del_toldo_termina_en_el_nudo_del_poste():
@@ -2403,7 +2603,8 @@ VERTICALES = {
 
 @pytest.mark.parametrize("cual", VERTICALES)
 def test_en_el_vertical_el_nudo_cabe_y_la_camara_no_gira(cual):
-    """La cámara del vertical se corre (`angosto`) o se aleja (`alto`), y el horizontal no cambia (Gabriel, 22 dic)."""
+    """La cámara del vertical se corre (`angosto`) o se aleja (`alto`), y el horizontal no cambia (Gabriel, 22 dic). Solo gira
+    la del perímetro al tensar (`lado`), para que quepa la estaca a donde va la cuerda (23 dic)."""
     from nudos.escenas33.previa import como_la_toma
     lugar, toma = cual.split("/")
     puntos, base = VERTICALES[cual]
@@ -2412,7 +2613,9 @@ def test_en_el_vertical_el_nudo_cabe_y_la_camara_no_gira(cual):
     h, v = PL.tomas(l, None, 16 / 9)[toma], PL.tomas(l, None, asp, (0.05, 0.22, 0.95, 0.62))[toma]
     assert np.allclose(h["target"], PL.TOMAS[lugar][toma]["mira"])
     ejes = [np.subtract(c["target"], c["pos"]) / np.linalg.norm(np.subtract(c["target"], c["pos"])) for c in (h, v)]
-    assert np.allclose(*ejes, atol=1e-6)
+    lado = PL.TOMAS[lugar][toma].get("lado")
+    assert (lado is not None) == (cual == "tienda/perimetro-tenso")
+    assert np.allclose(ejes[1], ejes[0] if lado is None else np.negative(lado) / np.linalg.norm(lado), atol=1e-6)
     c = np.r_[v["pos"], v["target"]] if base is None else como_la_toma(base, h, v)
     f = (c[3:] - c[:3]) / np.linalg.norm(c[3:] - c[:3])
     x = np.cross(f, [0.0, 0.0, 1.0])
@@ -2778,7 +2981,8 @@ def _lugar_que_dibuja(slug: str, monkeypatch, tmp_path) -> str | None:
     monkeypatch.setattr(U, "lugar", pide)
     monkeypatch.setattr(L, "lugar", pide)
     mo = SimpleNamespace(formato="horizontal", planos=[SimpleNamespace(tipo="practica", desde=0, hasta=1)],
-                         cuadros=[SimpleNamespace(practica=0)], practica={})
+                         cuadros=[SimpleNamespace(practica=0, camara={"pos": [9.0, 0, 5], "target": [0.0, 0, 0], "fov": 34.0})],
+                         practica={})
     try:
         armado._dibujar_practica(SimpleNamespace(spec=cargar(slug)), mo, ["cuadro"], {"cuadro"}, lambda *_: None)
     except _Lugar as e:
@@ -2807,7 +3011,9 @@ def test_el_perimetro_se_arma_con_su_pieza_y_no_con_la_del_video(monkeypatch, tm
     from nudos.escenas33 import al_dia
     from nudos.spec import cargar
     assert E33.PIEZA == {"perimetro-de-estacas": "ballestrinque-perimetro",
-                         "viento-al-arbol": "media-llave-y-dos-cotes-lugar-f"}
+                         "viento-al-arbol": "media-llave-y-dos-cotes-lugar-f", "viento-a-la-estaca": E33.TENSOR,
+                         "balde-en-el-poste": "ballestrinque-doble-lugar-e",
+                         "viento-a-la-anilla": "nudo-de-liberacion-rapida-lugar-d"}
     monkeypatch.setattr(video, "carpeta_cuadros", lambda s: tmp_path / s)
     monkeypatch.setattr(al_dia, "guardados", lambda d: [d.name])
     pedidos = []
@@ -2821,11 +3027,12 @@ def test_el_perimetro_se_arma_con_su_pieza_y_no_con_la_del_video(monkeypatch, tm
     lugar = tmp_path / "media-llave-y-dos-cotes-lugar-f" / "media-llave-y-dos-cotes-lugar.yaml"
     lugar.parent.mkdir()
     lugar.write_text(yaml.safe_dump(PLu.datos_lugar("media-llave-y-dos-cotes")[0]), encoding="utf-8")
-    for escena in ("perimetro-de-estacas", "viento-al-arbol", "saco-de-arroz"):
+    for escena in ("perimetro-de-estacas", "viento-al-arbol", "viento-a-la-estaca", "saco-de-arroz"):
         monkeypatch.setitem(E33.ESCENAS, escena, lambda spec, modelo, tramos, aviso: tramos)
         spec = cargar(_nudo_de(escena))
         assert E33.aplicacion(spec, SimpleNamespace(spec=spec), ["del video"]) == [E33.PIEZA.get(escena, "del video")]
-    assert pedidos == [["ballestrinque-perimetro"], ["media-llave-y-dos-cotes-lugar-f"], ["del video"]]
+    assert pedidos == [["ballestrinque-perimetro"], ["media-llave-y-dos-cotes-lugar-f"], ["tensor-ajustable-22dic"],
+                       ["del video"]]
     # La del árbol se revisa contra su especificación, con el tronco de 20 cm, y no contra la ficha.
     assert radios[1] == 12.5 != cargar("media-llave-y-dos-cotes").anfitrion.radio
 
@@ -2856,14 +3063,29 @@ def test_una_pieza_del_lugar_atada_con_otra_ficha_no_pasa(monkeypatch, tmp_path)
             pieza(cambia)
 
 
-def test_ninguna_escena_de_los_33_entra_todavia_al_video():
-    """Entran a `main` apagadas (22 dic): varias esperan a Gabriel y ninguna tiene su dibujo. Al encender la primera, esta
-    prueba pasa a decir cuáles son."""
+def test_el_firme_del_arbol_sube_sin_esquina_y_solo_el():
+    """La línea va tensa: el firme no se dobla de golpe en el aire al lado del tronco (23 dic)."""
+    from nudos.escenas33.arbol import DEJA, sin_esquina
+    o, d, v, ang, dobla = np.zeros(3), np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), math.radians(15), 13.6
+    x = np.arange(50.0, -5.0, -0.2)
+    firme = np.column_stack([x, np.full(len(x), 13.0), np.maximum(x - dobla, 0) * math.tan(ang)])
+    resto = np.column_stack([np.linspace(-5, 30, 80), np.full(80, -13.0), np.full(80, -1.0)])
+    W = np.vstack([firme, resto])
+    Y = sin_esquina(W, o, d, v, dobla, ang)
+    assert P.quiebre(firme)[0] > 14 and P.quiebre(Y[:len(firme)])[0] < 1.0
+    lejos = (x < DEJA) | (x > 2 * dobla - DEJA)
+    assert np.allclose(Y[:len(firme)][lejos], firme[lejos]) and np.array_equal(Y[len(firme):], resto)
+    assert np.abs(Y - W).max() < 0.7
+
+
+def test_que_escenas_de_los_33_entran_al_video():
+    """Se encienden de a una, ya aprobadas por Gabriel y probadas en el video (23 dic). Las demás dejan el hueco."""
     from nudos import RAIZ
     from nudos import escenas33 as E33
     from nudos.spec import cargar
-    assert E33.EN_EL_VIDEO == frozenset()
-    assert not [r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))]
+    # La linterna espera a Gabriel (el codo de sus ramales, 23 dic).
+    assert E33.EN_EL_VIDEO == {"perimetro-de-estacas"}
+    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"ballestrinque"}
 
 
 def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):
@@ -2875,11 +3097,10 @@ def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp
 
 
 def test_la_prueba_del_dibujo_conectado_distingue(monkeypatch, tmp_path):
-    """El piloto, que el video sí dibuja, pide su lugar; una de los 33 sin conectar, no."""
+    """El piloto pide su lugar de la utilería; una de los 33, el de su escena, y una que no tiene lugar, ninguno."""
     assert _lugar_que_dibuja("as-de-guia", monkeypatch, tmp_path) == "comedor"
-    from nudos.escenas33 import EN_EL_VIDEO
-    for escena in sorted(set(ESCENAS) - EN_EL_VIDEO)[:1]:
-        assert _lugar_que_dibuja(_nudo_de(escena), monkeypatch, tmp_path) is None
+    monkeypatch.delitem(PL.LUGAR, "saco-de-arroz")
+    assert _lugar_que_dibuja(_nudo_de("saco-de-arroz"), monkeypatch, tmp_path) is None
 
 
 # --------------------------------------------------------------------------
@@ -3206,11 +3427,57 @@ def test_la_media_llave_queda_en_el_arbol_a_su_altura_con_el_firme_hacia_la_tien
     for k in (0, 900, arbol.fases["apretar"][1], len(arbol.X) - 1):
         q = pos[k][np.isfinite(pos[k][:, 0])]
         assert np.allclose(q[-1], arbol.X[k][0], atol=1e-6) and np.linalg.norm(q - c, axis=1).min() < 3.0
-    # Floja mientras se ata y tensa después.
+    # Tensa desde que se empieza a atar, y quieta hasta el viento (Gabriel, 23 dic: «Sí, ya tensa»).
     def cuelga(k):
         q = pos[k][np.isfinite(pos[k][:, 0])]
         return comba(q[np.linalg.norm(q - c, axis=1) > 25.0])
-    assert cuelga(0) > cuelga(arbol.fases["apretar"][1]) + 3.0
+    for k in (0, 900, arbol.fases["apretar"][1]):
+        assert cuelga(k) == pytest.approx(EAr.COMBA, abs=0.3)
+        assert np.linalg.norm(arbol.X[k][0] - arbol.X[0][0]) < 0.1
+
+
+def test_una_cuerda_atada_en_sus_dos_puntas_que_se_acorta_es_una_falla(arbol):
+    """La regla de las escenas (Gabriel, 23 dic): ninguna cuerda se tensa entre dos nudos ya hechos, salvo con un tensor."""
+    u = np.linspace(0.0, 1.0, 400)
+    cuelga = lambda c: np.column_stack([200.0 * u, 0.0 * u, 100.0 - 4 * c * u * (1 - u)])                        # noqa: E731
+    pos = np.array([cuelga(c) for c in (14.0, 14.0, 10.0, 6.0, 1.0)])
+    falla = P.sin_tensar("linea", pos, 1)
+    assert len(falla) == 1 and falla[0].startswith("linea: se tensa con sus dos nudos hechos") and "cuadro 2" in falla[0]
+    assert P.sin_tensar("linea", pos, 4) == []                                # se tensa antes de cerrar el segundo nudo
+    sopla = np.array([cuelga(3.0) + [0.0, k, 0.0] * np.sin(np.pi * u)[:, None] for k in (0.0, 1.0, 2.0, 0.0)])
+    assert P.sin_tensar("linea", sopla, 0) == []
+    assert P.sin_tensar("linea", arbol.cuerdas["linea"]["pos"], arbol.fases["apretar"][0]) == []
+
+
+def test_al_apretar_en_el_arbol_el_firme_queda_quieto_y_la_cuerda_sale_por_el_chicote():
+    """El motor aprieta jalando el firme; con la línea ya tensa, el firme no avanza. La curva del nudo es la del motor."""
+    from scipy.spatial import cKDTree
+    from nudos.escenas33 import arbol as EAr
+    Xs, fases = _atado_en_el_tronco()
+    a, b = fases["apretar"]
+    X = P.remuestrear(Xs[a], 0.2)                             # con sus nodos parejos, como el atado del motor
+    X = X[np.all(np.isfinite(X), axis=1)]
+    Xs[:a + 1] = [X] * (a + 1)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]
+    # Un apretado en que la cuerda entera avanza 18 d por el firme, sin cambiar de curva.
+    antes = X[0] + np.linspace(18.0, 0.0, 91)[:-1, None] * (X[0] - X[3]) / np.linalg.norm(X[0] - X[3])
+    larga = np.vstack([antes, X])
+    sl = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(larga, axis=0), axis=1))]
+    for i, k in enumerate(range(a, b + 1)):
+        c = 18.0 * i / (b - a)
+        Xs[k] = np.column_stack([np.interp(s + 18.0 - c, sl, larga[:, j]) for j in range(3)])
+    Ys = EAr.firme_quieto(Xs, fases)
+    assert all(np.array_equal(p, q) for p, q in zip(Ys[:a + 1], Xs[:a + 1]))
+    assert np.linalg.norm(Xs[b][0] - Xs[a][0]) > 17.0
+    for k in range(a, b + 1):
+        assert len(Ys[k]) == len(X) and np.abs(Ys[k][:250] - X[:250]).max() < 0.05
+    fina = P.remuestrear(X, 0.05)
+    fina = fina[np.all(np.isfinite(fina), axis=1)]
+    d = cKDTree(fina).query(Ys[b])[0]
+    assert d[:-95].max() < 0.1                                # la misma curva; los últimos 18 d siguen derecho
+    cola = np.diff(Ys[b][-88:], axis=0)
+    assert np.allclose(cola / np.linalg.norm(cola, axis=1)[:, None], cola[0] / np.linalg.norm(cola[0]), atol=1e-6)
+    assert np.linalg.norm(np.diff(Ys[b], axis=0), axis=1).sum() == pytest.approx(s[-1], abs=0.2)
 
 
 def test_la_cola_que_espera_detras_del_arbol_cuelga_y_las_vueltas_no_cambian():

@@ -21,6 +21,7 @@ from .pieza import Escena33
 ESCENA = "diagonales-de-la-mesa"
 OLLA = 1.2              # s: cada cosa que se apoya en la mesa (con las cuatro, los 6 s que piden los planos)
 ENTRE = 0.4             # s: entre una y la siguiente
+QUIETAS = 0.1           # s: lo que se ven quietas al final; con la última apoyada en el último cuadro, el reel cortaba su golpe
 
 
 def _q(s: float) -> int:
@@ -37,7 +38,7 @@ def armar(Xs: list, fases: dict, fallas: list, M, cosas: list[str], aviso=print,
     n_atado = len(X)
     una, entre = _q(OLLA), _q(ENTRE)
     t0 = n_atado - 1
-    X += [X[-1]] * (len(cosas) * una + (len(cosas) - 1) * entre)
+    X += [X[-1]] * (len(cosas) * una + (len(cosas) - 1) * entre + _q(QUIETAS))
     F = len(X)
     fases = {**{k: v for k, v in fases.items() if k != "apretar"},
              "paso 7": (fases["paso 7"][0], fases["apretar"][1]), "ollas": (t0, F - 1)}

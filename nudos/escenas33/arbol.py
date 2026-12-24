@@ -2,10 +2,10 @@
 
 El viento de lo alto del palo de atrás baja al árbol de 20 cm y se ata a 1 m, con el nudo de la lección atado en un tronco de
 ese grueso. Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
-1. **Los pasos,** en el tronco, con la línea a la tienda floja. En la ficha la cola espera acostada en la mesa, detrás del
+1. **Los pasos,** en el tronco, con la línea a la tienda ya tensa (Gabriel, 23 dic: «Sí, ya tensa»). En la ficha la cola espera acostada en la mesa, detrás del
    poste; aquí, detrás del tronco, cuelga (`cola_colgada`). En el paso 2 (`mas_seguido`), la vuelta que la punta da por
    detrás, donde no se ve, va más rápido, y lo último, que casi no se mueve, en `ASIENTA_S`.
-2. **Apretar:** el firme tira, y la línea queda tensa, con la comba de los vientos del lugar.
+2. **Apretar:** el nudo se cierra con la línea quieta: lo que cede sale por el chicote (`firme_quieto`).
 3. **Viento** (pieza 4): las ráfagas llegan de un lado y terminan llegando del otro (`campo`). La línea se mueve desde el
    primer cote, y las vueltas y los cotes no se corren.
 
@@ -24,13 +24,14 @@ from .pieza import Escena33
 ESCENA = "viento-al-arbol"
 ANILLA = "anilla-palo-atras"
 ARBOL = "arbol"
-FLOJA = 8.0             # d: la comba de la línea mientras se ata
-COMBA = 1.5             # d: la de los vientos del lugar (`lugares.VIENTO_COMBA`)
+COMBA = 1.5             # d: la de la línea, como los vientos del lugar (`lugares.VIENTO_COMBA`)
+PUNTA = 6.0             # d: del final del chicote, donde se mide hacia dónde sigue
 ESCONDIDA = (11.0, 18.0)    # s del paso 2: la punta va por detrás del tronco y no se ve
 ESCONDIDA_RAPIDO = 3.0  # veces más rápido, para que la mano no se pierda
 CAMBIA_PASO = 1.0       # s: lo que tarda en tomar esa rapidez y en dejarla
 CORTA_EN = 30.3         # s del paso 2: de aquí a su final la cuerda se acomoda menos de 2 d, en 5 s
 ASIENTA_S = 0.6         # s: y aquí tarda esto
+DEJA = 4.0               # d: del eje del tronco a donde el firme empieza a subir hacia la tienda, recién salido de él
 DETRAS = 4.0            # d: de la cara del tronco, por detrás, donde la cola empieza a colgar: más que las vueltas
 COLA_R = 27.0           # d: el radio con que dobla: más de lo que la cola se separa hacia arriba (25 d), o se cruzaría consigo
 COLA_CAE = math.radians(75.0)
@@ -39,7 +40,7 @@ CAMBIA = (4.5, 8.5)     # s: entre la primera ráfaga y la última, el viento ca
 QUIETOS = 4             # nodos de cada punta de lo que mueve el viento que no se mueven
 SALE_DEL_COTE = 3.0     # d: del cote de afuera, por el firme, a donde la cuerda ya se mueve con el viento
 H_MOTOR = 0.6           # d: los nodos de la línea en el motor
-NODOS = 600             # de la línea, para pasar de floja a tensa
+NODOS = 600             # de la línea
 ENTRA_MAX = 0.1         # d: lo que la cuerda, que es blanda, se puede hundir en el tronco
 Z = np.array([0.0, 0.0, 1.0])
 
@@ -71,11 +72,47 @@ def mas_seguido(Xs: list, fases: dict) -> tuple[list, dict]:
                                                      for f, (x, y) in fases.items()}
 
 
+def firme_quieto(Xs: list, fases: dict) -> list:
+    """El atado con su firme quieto al apretar. En el motor, el firme jala y la cuerda entera da la vuelta al tronco (18 d); con
+    la línea ya tensa eso no pasa. Cada cuadro es la misma curva del motor, con sus nodos corridos a lo largo lo que el firme
+    avanzó: el nudo se cierra igual, y esa cuerda queda en el chicote, que sigue derecho."""
+    a, b = fases["apretar"]
+    Q0 = np.asarray(Xs[a], float)
+    s0 = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q0, axis=0), axis=1))]
+    u = (Q0[0] - Q0[3]) / np.linalg.norm(Q0[0] - Q0[3])
+    out = list(Xs)
+    for k in range(a + 1, b + 1):
+        Q = np.asarray(Xs[k], float)
+        s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
+        S = s0 + max(0.0, float((Q[0] - Q0[0]) @ u))
+        R = np.column_stack([np.interp(S, s, Q[:, j]) for j in range(3)])
+        t = Q[-1] - Q[int(np.searchsorted(s, s[-1] - PUNTA))]
+        pasa = S > s[-1]
+        R[pasa] = Q[-1] + (S[pasa] - s[-1])[:, None] * t / np.linalg.norm(t)
+        out[k] = R
+    return out
+
+
 def cola_colgada(W, o, d, r: float) -> np.ndarray:
     """La cuerda W (en el mundo) con lo que está detrás del tronco colgando: se dobla hacia abajo desde `DETRAS` d de su cara.
     Depende de dónde está cada nodo y no de su número, así que la cola que la mano va sacando no brinca."""
     from .redondo import doblado
     return doblado(W, o, -np.asarray(d, float), -Z, r + DETRAS, COLA_R, COLA_CAE)
+
+
+def sin_esquina(W, o, d, v, dobla: float, ang: float) -> np.ndarray:
+    """La cuerda W (del firme al chicote) con su firme sin la esquina de `doblado`, que quedaba en el aire a `dobla` d del eje:
+    con la línea tensa, sube poco a poco desde que deja el tronco (`DEJA`). El redondeo es una parábola que sale y llega con la
+    dirección de los dos lados. Lo que está pegado al firme, los cotes, sube con él; lo demás no cambia."""
+    from scipy.spatial import cKDTree
+    W = np.array(W, float)
+    x = (W - o) @ d
+    fin = int(np.argmax(x < DEJA)) if (x < DEJA).any() else len(W)     # el firme: hasta que llega al tronco
+    m = dobla - DEJA
+    sube = np.where(x < dobla + m, np.maximum(x - DEJA, 0.0) ** 2 / (4.0 * m), x - dobla) - np.maximum(x - dobla, 0.0)
+    lejos = np.zeros(len(W)) if fin == len(W) else np.r_[np.zeros(fin), cKDTree(W[:fin]).query(W[fin:])[0]]
+    con_el = P.suave(np.clip((4.0 - lejos) / 2.5, 0.0, 1.0))           # entero hasta 1,5 d del firme, nada desde 4
+    return W + (math.tan(ang) * sube * con_el)[:, None] * v
 
 
 def en_el_tronco(Xs: list, o, r: float) -> list[str]:
@@ -156,24 +193,21 @@ def armar(Xs: list, fases: dict, fallas: list, arbol: dict, z: float, nudo, h: f
     R = np.column_stack([Z, -d, np.cross(Z, -d)])
     o = np.array([eje[0], eje[1], z])
     M = P.matriz(R, o - R @ np.array([0.0, 0.0, r + 1.0]))
-    Xs, fases = mas_seguido(Xs, fases)
+    Xs, fases = mas_seguido(firme_quieto(Xs, fases), fases)
     v = Z if q[2] >= z else -Z
     desde = r + SOBRE_LA_CARA
     ang = _hasta(P.en_el_mundo(M, Xs[-1]), 0, q, o, d, v, desde, INCLINA_R)
-    X = [cola_colgada(doblado(P.en_el_mundo(M, Q), o, d, v, desde, INCLINA_R, ang), o, d, r) for Q in Xs]
-    i0, i1 = fases["apretar"]
+    dobla = desde + INCLINA_R * math.tan(ang / 2)
+    X = [cola_colgada(sin_esquina(doblado(P.en_el_mundo(M, Q), o, d, v, desde, INCLINA_R, ang), o, d, v, dobla, ang), o, d, r)
+         for Q in Xs]
     lineas = []
 
     def entera(C):
         """La curva con sus puntos cada h o un poco menos, de punta a punta: su final es donde empieza el nudo."""
         return P.remuestrear(C, P.largo(C) / math.ceil(P.largo(C) / h))
-    for k, W in enumerate(X):
-        g = float(P.suave((k - i0) / (i1 - i0)))
-        w0 = _u(W[0] - W[3])
-        # `linea` y `curva` van del firme a la tienda; la escena, de la tienda al firme.
-        tensa = _repartida(P.unir(*linea(W[0], w0, q, -t, COMBA)), NODOS)
-        L = g * tensa + (1.0 - g) * _repartida(P.curva(W[0], w0, q, -t, comba=FLOJA), NODOS) if g < 1.0 else tensa
-        lineas.append(L[::-1])
+    for W in X:
+        # `linea` va del firme a la tienda; la escena, de la tienda al firme.
+        lineas.append(_repartida(P.unir(*linea(W[0], _u(W[0] - W[3]), q, -t, COMBA)), NODOS)[::-1])
     lineas[-1] = entera(lineas[-1])
     n_atado = len(X)
     i = donde_empieza_el_nudo(X[-1])
@@ -191,7 +225,8 @@ def armar(Xs: list, fases: dict, fallas: list, arbol: dict, z: float, nudo, h: f
                "sube": round(math.degrees(ang), 1), "viento": med,
                "quiebre": max((a for k, (a, _) in peor.items() if not k.endswith(P.EN_EL_ATADO)), default=0.0),
                "quiebres": peor}
-    return Escena33(X, fases, list(fallas) + en_el_tronco(X, o, r) + con_quiebre + [f"viento: {x}" for x in malas], medidas,
+    fallas = list(fallas) + en_el_tronco(X, o, r) + con_quiebre + P.sin_tensar("linea", pos, fases["apretar"][0])
+    return Escena33(X, fases, fallas + [f"viento: {x}" for x in malas], medidas,
                     cuerdas=cuerdas, datos={"centro": o.tolist()})
 
 

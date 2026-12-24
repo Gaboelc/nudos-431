@@ -24,8 +24,11 @@ LINEAS = {
     "perimetro-de-estacas": {
         "lugar": "tienda",
         "fases": [(("paso 1", "paso 5"), 4.0, "estaca"), ("apretar", 1.0, "estaca-cerca"),
-                  ("las otras estacas", 4.0, "perimetro"), ("tensar", 1.0, "perimetro-tenso")],
-        "final": ["estaca-cerca", "perimetro-lejos"],
+                  ("llevar", 1.0, "perimetro"), ("tensar", 1.0, "perimetro-tenso"),
+                  ("las otras estacas", 4.0, "perimetro")],
+        # Atada la 4, las demás se ven de lejos: en el video, la cámara se aleja mientras se atan.
+        "cortes": {"las otras estacas": ((0.0, "perimetro"), (2.0, "perimetro-lejos"))},
+        "final": ["perimetro-lejos"],
     },
     "linterna-en-la-entrada": {
         "lugar": "tienda",
@@ -35,6 +38,7 @@ LINEAS = {
     "ojal-del-toldo": {
         "lugar": "comedor",
         "fases": [(("paso 1", "paso 3"), 4.0, "ojal"), ("apretar", 1.0, "ojal-cerca"), ("correr", 1.0, "esquina-poste"),
+                  ("atar al poste", 5.0, "poste-nudo"), ("apretar en el poste", 1.0, "poste-nudo"),
                   ("viento", 1.0, "ojal-cerca")],
         "final": ["esquina-alta", "poste-lejos"],
         "final_con": "viento",      # la lona se ve moverse en todo el plano (Gabriel, 21 dic)
@@ -74,7 +78,7 @@ LINEAS["driza-en-la-roldana"] = {
 LINEAS["tendedero-largo"] = {
     "lugar": "arboles",
     "fases": [(("paso 1", "paso 6"), 4.0, "margarita"), ("apretar", 1.0, "margarita-punta"),
-              ("tensar el tendedero", 1.0, "ropa"), ("ropa", 1.0, "ropa")],
+              ("ropa", 1.0, "ropa")],
     "final": ["margarita-tensa", "largo-lejos"],
 }
 LINEAS["tripode-del-fogon"] = {
@@ -149,16 +153,17 @@ def linea(e, escena: str, vertical: bool = False) -> list[tuple[int, str]]:
     return out
 
 
-def camaras(e, escena: str, lugar, lin: list, tomas: dict) -> np.ndarray:
+def camaras(e, escena: str, lugar, lin: list, tomas: dict, entran: bool = True) -> np.ndarray:
     """La posición y la mira de la cámara en cada (cuadro de la escena, toma) de `lin`: la de la toma (`planos.tomas`) o,
     si la toma sigue algo, la de ese cuadro: la que da la escena (`datos["sigue"]`) o, mientras un amarre se ata
     acostado, la de `LINEAS`. Las que siguen son del horizontal; con las tomas del vertical, se pasan a él. Las que
-    entran corridas o se acercan (`planos.entrando`) cuentan desde el primer cuadro de su fase."""
+    entran corridas o se acercan (`planos.entrando`) cuentan desde el primer cuadro de su fase; sin `entran`, no se corren: el
+    video las cuenta desde su plano (`practica33.mover_camaras`)."""
     from .. import planos as PL
     camara = np.array([[*tomas[t]["pos"], *tomas[t]["target"]] for _, t in lin], float)
     for i, (k, t) in enumerate(lin):
         toma = PL.TOMAS[lugar.clave][t]
-        if "entra" in toma or "acerca" in toma:
+        if entran and ("entra" in toma or "acerca" in toma):
             fase, vel = next((f, v) for f, v, n in LINEAS[escena]["fases"] if n == t)
             f0 = e.fases[fase if isinstance(fase, str) else fase[0]][0]
             camara[i] = PL.entrando(camara[i], toma, (k - f0) / FPS / vel, tomas[t]["aspecto"])
