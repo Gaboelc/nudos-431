@@ -133,6 +133,29 @@ def test_la_escena_tiene_las_fases_que_piden_sus_planos(escena):
     assert all(np.asarray(o["matriz"]).shape == (len(cuadros), 4, 4) for o in EP.objetos_previa(N.ESCENA, escena, cuadros))
 
 
+@pytest.mark.parametrize("aspecto, tam, area", ((16 / 9, (1920, 1080), None), (9 / 16, (1080, 1920), (0.05, 0.22, 0.95, 0.62))))
+def test_las_tomas_ven_la_panoleta_entera_y_el_anillo_donde_esta(escena, aspecto, tam, area):
+    """De lejos, la pañoleta con su percha y sus puntas, en todos los cuadros. De cerca, el anillo entero: en las puntas mientras la
+    voz dice por qué, y arriba cuando ya subió. Lejos de los bordes."""
+    from nudos import montaje as MO
+    T, C = N.tela_de(escena), PL.tomas(L.lugar("tienda"), None, aspecto, area)
+    fin = len(escena.X) - 1
+    planos = {p.clave: [t for _, t in p.camara] for p in PL.PLANOS[N.ESCENA]}
+    ganchos = np.vstack([Q for Q, _ in N.percha_en_la_tienda().values()])
+
+    def cabe(toma, puntos, orilla):
+        q = np.array([MO._proyectar(C[toma], x, tam) for x in puntos]) / tam
+        assert orilla < q.min() and q.max() < 1 - orilla, (toma, q.min(axis=0), q.max(axis=0))
+
+    assert planos["panoleta"] == planos["subir"] == ["panoleta"]
+    for k in (0, fin):
+        cabe("panoleta", np.vstack([T.V(k)[::40], ganchos]), 0.02)
+    for clave, k in (("por-que", 0), ("anillo-quieto", fin)):
+        for toma in planos[clave]:
+            cabe(toma, np.asarray(escena.X[k])[::4], 0.1)
+    assert PL.REEL[N.ESCENA][0][0].camara[0][1] == "panoleta"
+
+
 def test_el_dibujo_pone_la_panoleta_y_quita_la_linterna(escena, tmp_path):
     l = DI.lugar_sin_su_nudo(N.ESCENA, "cabeza-de-turco")
     nombres = {o.nombre: o for o in l.objetos}
