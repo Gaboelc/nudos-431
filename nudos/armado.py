@@ -239,6 +239,20 @@ def _base_plano(escenas: dict, p) -> str:
     return base if not p.utileria else _huella(base, list(_nombres(p)))
 
 
+# El sol de la apertura, a un lado del nudo y no atrás: en el ballestrinque, a contraluz, la cuerda se veía casi negra
+# (Gabriel, 23 dic: «Sí, sol de lado»). En grados desde la cámara, como `aspecto.SOL_CAMPAMENTO`, que sigue en los demás
+# nudos y en los demás planos del campamento.
+SOL_APERTURA = {"ballestrinque": -55.0}
+
+
+def _cielo(spec, escenas: dict, p) -> float | None:
+    """El giro del HDRI de la apertura de los nudos de SOL_APERTURA, o None si el plano lleva el de su escena."""
+    from .aspecto import SOL_CAMPAMENTO
+    if p.capitulo != "apertura" or spec.slug not in SOL_APERTURA:
+        return None
+    return escenas[p.escena]["aspecto"]["hdri_giro"] + math.radians(SOL_CAMPAMENTO - SOL_APERTURA[spec.slug])
+
+
 def _luz(spec, escenas: dict, p, lista: list) -> dict | None:
     """La luz de un plano, o None si es la de su escena. La del estudio va alrededor del nudo; en una falla con
     cuerpos se ve la tabla entera, de 1 m, y la mancha no la alcanzaba (Gabriel, 30 nov y «Sí, la misma luz», 1 dic): es
@@ -282,6 +296,8 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         base = _base_plano(escenas, p)
         luz = _luz(modelo.spec, escenas, p, lista)
         base = base if luz is None else _huella(base, luz)
+        cielo = _cielo(modelo.spec, escenas, p)
+        base = base if cielo is None else _huella(base, {"hdri_giro": round(cielo, 6)})
         for j, c in enumerate(lista):
             vel = velocidad_vista(lista, j, F["fps"], mo.h)
             out[p.desde + j] = carpeta / f"r-{_clave(c, mo.h, dos, mo.formato, _base_cuadro(base, c), fs[j], vel)}{EXT}"
@@ -1085,7 +1101,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos,
                 lista[0]["quieto"].mallas if propias else mallas, aviso,
                 f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})", trenza=TRENZA.get(mo.formato))
-    # Los que se mueven, por tramos seguidos de la misma escena, la misma utilería y la misma luz.
+    # Los que se mueven, por tramos seguidos de la misma escena, la misma utilería, la misma luz y el mismo cielo.
     from .aspecto import focos
     corridas: list = []
     for p in mo.planos:
@@ -1093,11 +1109,12 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         if not lista or lista[0].quieto is not None or p.tipo == "practica":
             continue
         luz = _luz(modelo.spec, escenas, p, lista)
-        if corridas and corridas[-1][0] == (p.escena, _nombres(p), luz):
+        cual = (p.escena, _nombres(p), luz, _cielo(modelo.spec, escenas, p))
+        if corridas and corridas[-1][0] == cual:
             corridas[-1][1].append(p)
         else:
-            corridas.append(((p.escena, _nombres(p), luz), [p]))
-    for (escena, _, luz), planos in corridas:
+            corridas.append((cual, [p]))
+    for (escena, _, luz, cielo), planos in corridas:
         pend, vistos = [], set()
         for p in planos:
             lista = mo.cuadros[p.desde:p.hasta]
@@ -1110,6 +1127,8 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         if estado.get("error") is not None:
             return
         info = escenas[escena] if luz is None else {**escenas[escena], "luz": luz}
+        if cielo is not None:
+            info = {**info, "aspecto": {**info["aspecto"], "hdri_giro": cielo}}
         blender(pend, info, F["tam"], F["fps"], F["muestras"], mo.h, dos,
                 mallas_de(mallas, planos[0]), aviso,
                 f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})",
