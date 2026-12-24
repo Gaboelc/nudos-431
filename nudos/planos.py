@@ -85,7 +85,8 @@ class Plano:
     (idea, frase, cláusula) con la que empieza a moverse hacia ella, en ABRIR s), lo menos que dura, lo que
     sigue después de su voz (`cola`) y, si la espera, lo que sigue callado después de la última
     (`silencio`). Con `sigue`, no espera a su voz: termina en el plano siguiente. `pide` es lo que le falta
-    al motor, si todavía no lo tiene (PIDE)."""
+    al motor, si todavía no lo tiene (PIDE). Con `empieza` (fase, segundos), el corte cae cuando el motor lleva esos
+    segundos de esa fase, contados a velocidad real, y no cuando termina el plano de antes: el motor sigue andando."""
     clave: str
     voces: tuple = ()
     motor: tuple = ()
@@ -96,11 +97,13 @@ class Plano:
     sigue: bool = False
     aleja: float = 0.0
     pide: str | None = None
+    empieza: tuple | None = None
 
 
 FIN_CAPITULO = 1.5      # s después de la última voz (montaje.MARGEN de la aplicación)
 
 _VIENTO = (Motor("viento", 1.0, sigue=True, espera=0.0),)
+PRIMERA_VUELTA = ("deshacer", 1.8)      # s del motor: cuando la primera vuelta de la aduja ya bajó
 # La carga sigue en el plano de después, con la fase «quieta»: el peso de la última cosa entra cuando ya se
 # apoyó, y la eslinga termina de tensarse de cerca.
 _CARGA_REPISA = (Motor("taza-2", 1.0, a="quieta", sigue=True),)
@@ -166,7 +169,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # Los árboles. La mariposa alpina: una argolla atada en la cuerda floja, sus firmes que tiran, las otras dos y el
     # tendedero que se tensa, las cargas en el viento y el tendedero entero.
     "tendedero-de-argollas": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 6", rampa=True),),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 7", rampa=True),),
               ((0.0, "mariposa"),), minimo=8.0),
         # Los dos firmes se tensan a velocidad real, y la gaza queda entre ellos.
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "mariposa-cerca"),), minimo=5.0, cola=0.4),
@@ -615,11 +618,14 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("por-que", (Voz("por-que"),), (), ((0.0, "aduja-arriba"),), minimo=6.0, cola=0.4),
         Plano("soltar", (Voz("uso"),),
               # La aduja colgada: el último cuadro de «colgar», donde empieza a soltarse.
-              (Motor("colgar", 1.0, fin=True, espera=0.0), Motor("sacar el seno", 1.0, con=("uso", 0, 0)),
-               Motor("deshacer", 1.0, con=("uso", 0, 1), espera=0.0),
-               Motor("caer", 1.0, con=("uso", 0, 2), espera=0.0)),
-              ((0.0, "aduja-cae"),), minimo=6.0, sigue=True),
-        Plano("cuerda-en-el-suelo", (), (), ((0.0, "cuerda-suelo"),), minimo=4.0, silencio=SILENCIO),
+              # La mano, más rápida para que no se quede atrás de la voz, y la caída a velocidad real (Gabriel, 24 dic: «Apruebo»).
+              (Motor("colgar", 1.0, fin=True, espera=0.0), Motor("sacar el seno", 1.5, con=("uso", 0, 0)),
+               Motor("deshacer", 2.0, con=("uso", 0, 1), espera=0.0),
+               Motor("caer", 1.0, a="quedar", con=("uso", 0, 2), espera=0.0)),
+              ((0.0, "aduja-cerca"),), minimo=4.0, sigue=True),
+        # De cerca hasta que baja la primera vuelta; y al suelo mientras cae: así el gancho no se queda vacío en el cuadro.
+        Plano("vueltas", (), (), ((0.0, "aduja-cae"),), minimo=2.0, sigue=True, empieza=PRIMERA_VUELTA),
+        Plano("cuerda-en-el-suelo", (), (), ((0.0, "cuerda-suelo"),), minimo=4.9, silencio=SILENCIO, empieza=("caer", 1.1)),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "aduja-cae"), (1.0, "almacen-lejos")), minimo=6.0,
               cola=FIN_CAPITULO),
     ),
@@ -713,6 +719,15 @@ def _al_pie(planos: tuple, pie: str, nudo: str) -> tuple:
             *planos[1:])
 
 
+def _de_cerca(planos: tuple, cerca: str, clave: str, hasta: tuple) -> tuple:
+    """Un reel cuya prueba empieza en la toma `cerca` y sigue en la suya, en el plano `clave`, desde `hasta` (`Plano.empieza`)."""
+    from dataclasses import replace
+    p = planos[0]
+    return (replace(p, camara=((0.0, cerca),), sigue=True),
+            Plano(clave, (), (), p.camara, minimo=1.0, silencio=None if p.sigue else p.cola, sigue=p.sigue, empieza=hasta, pide=p.pide),
+            *planos[1:])
+
+
 # Con «por-que», su plano muestra el nudo que ya carga: los firmes tensos, la vuelta sobre su seno, el puño colgado.
 _COLGAR_ARGOLLAS = (Motor("colgar", 1.0, espera=0.1), *_VIENTO)
 REEL.update({
@@ -761,8 +776,9 @@ REEL.update({
                                   "balde-lejos"),
     "saco-de-arroz": tuple(_al_pie(r, "saco-pie", "saco-nudo") for r in _reel_33(
         (Motor("levantar", 1.0, espera=0.1),), "saco-sube-cerca", "saco-cerca", "saco-lejos")),
-    "cuerda-en-el-gancho": _reel_33((Motor("sacar el seno", 1.0, espera=0.1), Motor("deshacer", 1.0, espera=0.0),
-                                     Motor("caer", 1.0, espera=0.0)), "aduja-cae", "cuerda-suelo", "almacen-lejos"),
+    "cuerda-en-el-gancho": tuple(_de_cerca(r, "aduja-cerca", "vueltas", PRIMERA_VUELTA) for r in _reel_33(
+        (Motor("sacar el seno", 1.5, espera=0.1), Motor("deshacer", 2.0, espera=0.0),
+         Motor("caer", 1.0, a="quedar", espera=0.0)), "aduja-cae", "cuerda-suelo", "almacen-lejos")),
     "balde-del-arroyo": _reel_33((Motor("despegar", 1.0, espera=0.1),), "balde-sube", "balde-aire", "puente-lejos"),
 })
 
@@ -962,6 +978,7 @@ def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, p
     hechos: list[EnTiempo] = []
     fin_voz = (primera if primera is not None else t0 + VOZ_PLANO) - ENTRE_IDEAS
     t = t0
+    anda = t0               # hasta cuándo se mueve el motor de los planos de antes
 
     def decir(idea: str, k: int | None, ini: float) -> None:
         nonlocal fin_voz
@@ -984,13 +1001,18 @@ def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, p
         ini, f = dichas[(idea, k)]
         return ini + _clausula(f, c)
 
-    for p in planos:
+    def corte(p: Plano | None) -> float | None:
+        """Cuándo llega el motor a donde empieza el plano (`Plano.empieza`), si lo dice y la escena tiene esa fase."""
+        f = fase(ap, p.empieza[0]) if p is not None and p.empieza is not None and ap is not None else None
+        return cuando(segs, f[0] + int(round(p.empieza[1] * FPS_MOTOR))) if f is not None else None
+
+    for p, otro in zip(planos, (*planos[1:], None)):
         a = t
         voces_p = [v for v in p.voces if v.idea in voces and (v.frase is None or v.frase < len(partes[v.idea]))]
         for v in voces_p:
             if v.con is None or ap is None:
                 decir(v.idea, v.frase, max(fin_voz + ENTRE_IDEAS, a + VOZ_PLANO))
-        cur, espera_a = a, a
+        cur = espera_a = max(a, anda) if p.empieza is not None else a
         for m in p.motor:
             s = _tramo(ap, m) if ap is not None else None
             if s is None:
@@ -1012,6 +1034,10 @@ def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, p
             fin = max(fin, fin_voz + p.cola)
         if p.silencio is not None:
             fin = max(fin, fin_voz + p.silencio)
+        c = corte(otro)
+        if c is not None and c > a:
+            fin = c
+        anda = espera_a
         instantes = _instantes(p, a, fin, palabra, espera_a)
         fin = max(fin, max((x for x, _ in instantes), default=a))
         hechos.append(EnTiempo(p.clave, round(a, 4), round(fin, 4), instantes, p.aleja))
@@ -1190,12 +1216,17 @@ TOMAS = {
         # farol, en −125.
         "mariposa": {"mira": (-250.0, 0.0, 186.0), "pos": (-268.0, 64.0, 192.0), "alto": 1.3},
         "mariposa-cerca": {"mira": (-250.0, 0.0, 191.0), "pos": (-236.0, 44.0, 197.0), "alto": 1.3},
-        "argollas": {"mira": (-250.0, 0.0, 176.0), "pos": (-372.0, 259.0, 168.0), "alto": 1.5},
-        "carga": {"mira": (-190.0, 0.0, 172.0), "pos": (-262.0, 190.0, 166.0), "alto": 1.5},
-        "farol-viento": {"mira": (-125.0, 0.0, 166.0), "pos": (-99.0, 110.0, 172.0), "alto": 1.4},
+        # «argollas» y «carga», más lejos en el vertical; y «farol-viento», un poco más arriba, con la mariposa entera (Gabriel,
+        # 24 dic: «Apruebo»).
+        "argollas": {"mira": (-250.0, 0.0, 176.0), "pos": (-372.0, 259.0, 168.0), "alto": 2.4},
+        "carga": {"mira": (-190.0, 0.0, 172.0), "pos": (-262.0, 190.0, 166.0), "alto": 2.1},
+        "farol-viento": {"mira": (-125.0, 0.0, 172.0), "pos": (-99.0, 110.0, 172.0), "alto": 1.8},
         "mariposa-viento": {"mira": (-125.0, 0.0, 190.0), "pos": (-110.0, 60.0, 196.0), "alto": 1.3},
         "tendedero-a": {"mira": (-330.0, 0.0, 180.0), "pos": (-470.0, 300.0, 190.0), "alto": 1.6},
-        "tendedero-b": {"mira": (-260.0, 0.0, 170.0), "pos": (-430.0, 640.0, 235.0), "alto": 1.7},
+        # En el vertical se mira más a lo largo, desde el lado del árbol A: caben los dos árboles y las tres cargas, más de
+        # cerca (Gabriel, 24 dic: «Apruebo»).
+        "tendedero-b": {"mira": (-260.0, 0.0, 170.0), "pos": (-430.0, 640.0, 235.0), "angosto": (-350.0, 0.0, 172.0),
+                        "lado": (-633.0, 256.0, 96.0), "alto": 1.037},
         # El tendedero largo va de B a C (hacia 35°) a 1,56 m, con la margarita en medio.
         # En el vertical, la margarita entera. La cámara entra con el doblez del paso 2, que viene de la izquierda, en los
         # dos formatos (Gabriel, 22 dic: «Apruebo con el arreglo»).
@@ -1395,7 +1426,10 @@ TOMAS = {
         "aduja-arriba": {"mira": (0.0, -40.0, 2.0), "dist": 55.0, "elev": 70.0, "giro": 0.0, "alto": 1.3},
         # La aduja y la cuerda que cae, de medio plano, con el palo del toldo de −x fuera de la línea.
         "aduja-cae": {"mira": (0.0, -5.0, 150.0), "dist": 340.0, "elev": 5.0, "giro": 20.0, "alto": 1.5},
-        "cuerda-suelo": {"mira": (0.0, -30.0, 5.0), "dist": 110.0, "elev": 35.0, "giro": 20.0, "alto": 1.3},
+        # Más cerca, para ver cómo sale el seno; y en el vertical, la cuerda del suelo entera (Gabriel, 24 dic: «Apruebo»).
+        "aduja-cerca": {"mira": (0.0, -12.0, 200.0), "dist": 130.0, "elev": 5.0, "giro": 20.0, "alto": 1.5},
+        "cuerda-suelo": {"mira": (0.0, -30.0, 5.0), "angosto": (20.0, -24.0, 5.0), "dist": 110.0, "elev": 35.0, "giro": 20.0,
+                         "alto": 2.2},
         "almacen-lejos": {"mira": (0.0, -20.0, 90.0), "dist": 520.0, "elev": 10.0, "giro": 20.0, "alto": 1.6},
     },
     "arroyo": {

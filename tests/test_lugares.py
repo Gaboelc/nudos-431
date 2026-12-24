@@ -2795,3 +2795,39 @@ def test_blender_arma_los_lugares_de_t19(con_blender, tmp_path, monkeypatch):
     log = (tmp_path / "blender.log").read_text(encoding="utf-8")
     assert all(f"tierra y utilería de {clave}" in log for clave in L.CLAVES)
     assert U.RENDER_UTILERIA.name == "utileria.py"
+
+
+def test_la_colchoneta_enrollada_se_apoya_en_la_tierra_y_no_sale_de_su_radio():
+    o = L.colchoneta("colchoneta", (182.5, -75.0), (1.0, 1.0, 0.0), 75.0, 8.7)
+    assert o.tipo in L.TIPOS and o.choque is None
+    d, w = o.datos, np.asarray(o.datos["eje"])
+    y, r = np.asarray(d["perfil"]).T
+    hundida = r - 2.0 * np.exp(-(y / 7.0) ** 2)
+    for radio, alto in ((r, 8.7), (hundida, 9.8), (hundida + 1.1, 9.8)):
+        m = L.malla_colchoneta(d, radio, alto)
+        V, F = m["V"], m["F"]
+        q = V - [*d["en"], alto]
+        a = q @ w
+        lejos = np.linalg.norm(q - a[:, None] * w, axis=1)
+        # Va acostada: ni un punto afuera de su radio (ahí va la cuerda) ni más allá de sus dos bocas, y se apoya.
+        assert np.all(lejos <= np.interp(a, y, radio) + 1e-9) and np.abs(a).max() <= 37.5 + 1e-9
+        assert 0.0 <= V[:, 2].min() - (alto - radio.max()) < 0.1
+        # Donde la cuerda la hunde, queda pareja: la orilla no levanta la cuerda.
+        if np.ptp(radio) > 1:
+            medio = np.abs(a) < 0.3
+            medio &= lejos > 0.99 * np.interp(a, y, radio)
+            assert np.ptp(lejos[medio]) < 0.02
+        # Cerrada y con las caras hacia afuera: por la divergencia, lo que encierra es casi todo su cilindro.
+        T = np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]])
+        volumen = float(np.einsum("ij,ij->i", q[T[:, 0]], np.cross(q[T[:, 1]], q[T[:, 2]])).sum()) / 6
+        lleno = float(math.pi * np.trapezoid(radio ** 2, y))
+        assert 0.93 * lleno < volumen < lleno
+        assert set(np.unique(m["material"])) == {0, 1} and m["uv"].shape == (len(V), 2)
+    # Las mismas caras en todos los cuadros: Blender solo mueve los vértices.
+    assert np.array_equal(L.malla_colchoneta(d)["F"], m["F"])
+    # Las bocas llevan las vueltas del rollo, sin escalón donde la vuelta se cierra (a la mitad de su radio).
+    n, m = 161, L.malla_colchoneta(d)
+    q = (m["V"] - [*d["en"], 8.7]).reshape(n, -1, 3)
+    boca = q[:, :109] @ w
+    assert np.ptp(boca[:, 40:90]) > 0.5
+    assert np.abs(boca[0, 5:70] - boca[-1, 5:70]).max() < 0.12

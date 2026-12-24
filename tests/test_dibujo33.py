@@ -266,9 +266,10 @@ def test_con_el_toldo_en_el_suelo_no_cuelga_nada_de_el(dibujada):
         assert t["movimientos"]["algodon-refuerzo"][2][3] == D.ESCONDIDO
 
 
-def test_la_escena_del_prusik_lleva_solo_los_suyos(tensor, tmp_path):
+@pytest.mark.parametrize("escena", ["esquina-en-la-cumbrera", "anillo-del-prusik"])
+def test_la_escena_del_prusik_lleva_solo_los_suyos(tensor, tmp_path, escena):
     e = _con_toldo(tensor)
-    _, _, (t,) = _cuadros(e, "esquina-en-la-cumbrera", tmp_path, [VIENTO])
+    _, _, (t,) = _cuadros(e, escena, tmp_path, [VIENTO])
     assert not [c for c in t["cuerdas"] if c["nombre"].startswith("prusik")]
 
 

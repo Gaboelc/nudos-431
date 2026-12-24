@@ -19,6 +19,11 @@ pide al motor»), con piezas comunes:
 - `balde`: el ballestrinque doble en el poste de la repisa, con su firme hasta el asa del balde, que se llena con el
   motor;
 - `braza`: la vuelta de braza en el atado de leña, que sube desde la rama, cuelga con su peso y baja, con el motor;
+- `argollas`: las tres mariposas alpinas del tendedero de argollas, que se tensa y mueve el viento con lo que cuelga, con el motor;
+- `colchoneta`: el rizo alrededor de la colchoneta enrollada, que lo aprieta cuando empuja, con el motor;
+- `anillo_prusik`: el pescador doble que cierra el anillo del prusik en la cumbrera, con el toldo del as de guía (`comedor`);
+- `aduja`: la cuerda adujada del almacén, que la mano descuelga, deshace y suelta en la tierra, con el motor;
+- `panoleta`: el anillo de la cabeza de turco, que sube por las dos puntas de la pañoleta colgada en la entrada de la tienda;
 - `arbol`: la media llave y dos cotes en el árbol de atrás de la tienda, con el viento que cambia de lado;
 - `tronco`: la pieza de los troncos que se arrastran: el nudo atado encima de uno acostado, y la gaza que lo abraza y tira;
 - `disparejo`: la silla de bombero, con una gaza en cada punta del tronco disparejo, que se arrastra;
@@ -184,6 +189,31 @@ def _refuerzo(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
+def _colchoneta(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .colchoneta import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
+def _argollas(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .argollas import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
+def _aduja(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .aduja import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
+def _anillo(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .anillo_prusik import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
+def _panoleta(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .panoleta import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
 ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
            "viento-a-la-estaca": _tensor, "viento-a-la-anilla": _anilla,
            "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero,
@@ -197,7 +227,12 @@ ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linter
            "cumbrera-tensa": _cumbrera, "viento-roto": _roto,
            "cuerda-del-toldo": _escota, "esquina-en-la-cumbrera": _esquina,
            "driza-en-la-cornamusa": _cornamusa, "destorcedor-de-la-bandera": _aguja,
-           "lona-de-la-lena": _fugitivo, "punta-por-el-ojal": _refuerzo}
+           "lona-de-la-lena": _fugitivo, "punta-por-el-ojal": _refuerzo,
+           "colchoneta-enrollada": _colchoneta, "tendedero-de-argollas": _argollas,
+           "cuerda-en-el-gancho": _aduja, "anillo-del-prusik": _anillo,
+           "anillo-de-panoleta": _panoleta}
+# Las que muestran el nudo ya hecho, sin atarlo: se arman con el de la especificación y no piden ningún atado.
+SIN_ATADO = frozenset({"anillo-de-panoleta"})
 # La pieza de una escena que no se arma con el atado de su video: su carpeta de `video.carpeta_cuadros`. El video del
 # ballestrinque va con la cola en U (Gabriel, 16 dic: «Sí, apruebo»), y el perímetro que aprobó es el de antes, con la cola
 # que cuelga: se quedan las dos (22 dic). La media llave va en el árbol de la tienda, de 20 cm, con la pieza de
@@ -227,6 +262,8 @@ def aplicacion(spec, modelo, tramos, aviso=print) -> Escena33:
     (`al_dia.AtadoViejo`)."""
     from .al_dia import exigir, guardados, modelo_del_lugar
     escena = spec.video.aplicacion.escena
+    if escena in SIN_ATADO:
+        return ESCENAS[escena](spec, modelo, (), aviso)
     if escena in PIEZA:
         from ..video import carpeta_cuadros
         carpeta = carpeta_cuadros(PIEZA[escena])

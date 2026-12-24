@@ -58,6 +58,9 @@ TIPOS = {
     "balde": "balde de plástico de 28 cm de ancho y 26 de alto: una revolución",
     "asa": "asa de alambre de acero (la del balde): un barrido",
     "saco": "saco de manta de 30 × 45 cm, lleno y cerrado arriba; su boca fruncida, un cilindro",
+    "colchoneta": "colchoneta de espuma de 60 × 15 cm, enrollada y acostada en la tierra: una malla de numpy, sin choque",
+    "panoleta-enrollada": "la pañoleta de la ropa, enrollada y colgada de un gancho por el medio de su cuello: la malla la trae su "
+                          "escena en cada cuadro (nudos/escenas33/panoleta.py), sin choque",
     "tienda": "tienda canadiense de lona caqui (2,2 × 1,8 m y 1,5 m de alto), con la puerta recogida: una malla de numpy, "
               "sin choque",
     "estaca": "estaca de 2,4 cm clavada, inclinada contra lo que tira de ella, con la cabeza aplastada: un cilindro",
@@ -300,6 +303,66 @@ def saco(nombre: str, en, semilla: int = 7) -> Objeto:
                                    "boca": [z0, z1], "semilla": int(semilla)},
                   Choque("cilindro", {"centro": (o + (z0 + z1) / 2 * Z).tolist(), "eje": [0.0, 0.0, 1.0],
                                       "radio": SACO[8][0], "largo": z1 - z0}))
+
+
+# La colchoneta enrollada de la entrada de la tienda (T22c, «Tienda»: 60 cm, de 15 de grueso, de espuma con relieve).
+ESPUMA_AZUL = (61, 92, 128)     # la de su previa
+ESPUMA_LAMINA = 1.25            # d: lo grueso de la espuma (1 cm), de una vuelta del rollo a la siguiente
+ORILLA = (100.0, 0.8, 0.5)      # la orilla con que termina el rollo: a cuántos grados de lo más alto, lo que sobresale (d) y en
+#   cuántos radianes se empareja con la vuelta de abajo
+
+
+def colchoneta(nombre: str, en, eje, largo: float, radio: float) -> Objeto:
+    """Una colchoneta de espuma enrollada, acostada en la tierra (`en`: el medio, en planta; `eje`: hacia dónde va). Su `perfil` es
+    su radio a lo largo; donde una cuerda la aprieta, lo da la escena (`malla_colchoneta`)."""
+    w = U._unitario(np.array([*np.asarray(eje, float)[:2], 0.0]))
+    y = np.linspace(-largo / 2, largo / 2, int(round(2 * largo)) + 1)
+    return Objeto(nombre, "colchoneta", {"en": [float(x) for x in en[:2]], "eje": w.tolist(), "alto": float(radio),
+                                         "perfil": np.column_stack([y, np.full(len(y), float(radio))]).tolist(),
+                                         "color": list(ESPUMA_AZUL)})
+
+
+def malla_colchoneta(d: dict, r=None, alto: float | None = None, lados: int = 160) -> dict:
+    """La colchoneta `d` con el radio `r` en cada lugar de su perfil y su eje a `alto` (sin ellos, los suyos): la espuma por
+    fuera, con la orilla en que termina, y las dos bocas, donde se ven las vueltas del rollo. Nada sale del radio, así que no entra
+    en la cuerda que la rodea; y donde la cuerda la hunde, la orilla queda pareja. Da `V`, `F` (cuadriláteros), `uv` (en d) y el
+    `material` de cada cara: 0, la espuma con relieve, y 1, las bocas."""
+    y, r0 = np.asarray(d["perfil"], float).T
+    r = r0 if r is None else np.asarray(r, float)
+    grados, sale, empareja = ORILLA
+    # La vuelta empieza y termina en la orilla: `a` es lo que va desde ella.
+    a = np.linspace(0.0, 2 * math.pi, lados + 1)
+    suelta = np.clip((r - r.min()) / max(np.ptp(r), 1e-9), 0.0, 1.0) if np.ptp(r) > 0.05 else np.ones(len(r))
+    puntas = np.abs(y).max() - np.abs(y)
+    redondo = 0.5 * np.clip(1 - puntas / 0.5, 0.0, 1.0) ** 2
+    fuera = r - redondo - sale * suelta * np.exp(-a / empareja)[:, None]            # (vuelta, a lo largo)
+    # Las bocas: las vueltas de la espuma, en espiral, con el surco entre una y otra; unas salen un poco más que otras, sin saltos
+    # a lo largo de la lámina. Solo la de afuera sigue la orilla: así la espiral calza donde la vuelta se cierra.
+    f = np.linspace(0.04, 1.0, 110)[:-1]
+    capas = []
+    for punta in (0, -1):
+        dentro = r[punta] - redondo[punta] - sale
+        R = f * dentro + f ** 14 * (fuera[:, [punta]] - dentro)
+        vuelta = (r[punta] - R) / ESPUMA_LAMINA + a[:, None] / (2 * math.pi)
+        surco = np.exp(-((vuelta - np.round(vuelta)) * ESPUMA_LAMINA / 0.16) ** 2) * (vuelta > 1.5)
+        lamina = a[:, None] - 2 * math.pi * np.floor(vuelta)
+        corre = 0.3 * np.sin(0.37 * lamina + punta) * np.clip((1 - f) / 0.15, 0.0, 1.0)
+        capas.append((R, 0.55 * surco * np.clip((1 - f) / 0.05, 0.0, 1.0) + 0.3 * np.clip((1 - f) / 0.15, 0.0, 1.0) + corre))
+    (Ra, ha), (Rb, hb) = capas
+    R = np.hstack([Ra, fuera, Rb[:, ::-1]])
+    Y = np.hstack([y[0] + ha, np.tile(y, (lados + 1, 1)), y[-1] - hb[:, ::-1]])
+    w = np.asarray(d["eje"], float)
+    u, t = np.cross(w, Z), math.radians(grados) + a
+    fuera_ = np.cos(t)[:, None] * Z + np.sin(t)[:, None] * u
+    P = R[..., None] * fuera_[:, None] + Y[..., None] * w + np.array([*d["en"], d["alto"] if alto is None else alto])
+    uv = np.stack([np.tile((a * float(r0.max()))[:, None], (1, R.shape[1])), Y], -1)
+    V, F, uv = _rejilla(P, uv)
+    n = R.shape[1]
+    j = np.arange(n - 1)
+    ultima = lados * n
+    F = np.vstack([F, np.column_stack([ultima + j, j, j + 1, ultima + j + 1])])            # el canto de la orilla
+    k, m = np.tile(j, lados + 1), len(f)
+    return {"V": V, "F": F, "uv": uv, "material": ((k < m) | (k >= m + len(y) - 1)).astype(np.int32)}
 
 
 def mesa(px: float, py: float, largo_h: float, corto_h: float, cruz) -> tuple[list, list, float]:

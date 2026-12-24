@@ -44,6 +44,39 @@ LINEAS = {
         "final_con": "viento",      # la lona se ve moverse en todo el plano (Gabriel, 21 dic)
     },
 }
+LINEAS["tendedero-de-argollas"] = {
+    "lugar": "arboles",
+    "fases": [(("paso 1", "paso 7"), 4.0, "mariposa"), ("apretar", 1.0, "mariposa-cerca"), ("las otras argollas", 4.0, "argollas"),
+              ("tensar el tendedero", 2.0, "argollas"), ("colgar", 1.0, "carga"), ("viento", 1.0, "carga")],
+    "cortes": {"viento": ((0.0, "carga"), (3.0, "farol-viento"), (6.0, "mariposa-viento"), (9.0, "tendedero-a"),
+                          (13.0, "tendedero-b"))},      # los de sus planos
+    "final": [],
+}
+LINEAS["anillo-del-prusik"] = {
+    "lugar": "comedor",
+    "fases": [(("paso 1", "paso 6"), 4.0, "anillo"), ("apretar", 1.0, "anillo-cerca"), ("viento", 1.0, "esquina-a")],
+    "cortes": {"viento": ((0.0, "esquina-a"), (3.0, "anillo-cerca"), (7.0, "esquina-a"), (9.0, "toldo-a"))},
+    "final": [],
+}
+LINEAS["cuerda-en-el-gancho"] = {
+    "lugar": "almacen",
+    "fases": [(("paso 1", "paso 2"), 4.0, "aduja-suelo"), ("colgar", 1.0, "aduja-cerca"), ("sacar el seno", 1.5, "aduja-cerca"),
+              ("deshacer", 2.0, "aduja-cerca"), ("caer", 1.0, "aduja-cae"), ("quedar", 1.0, "cuerda-suelo")],
+    "cortes": {"deshacer": ((0.0, "aduja-cerca"), (0.9, "aduja-cae")), "caer": ((0.0, "aduja-cae"), (1.1, "cuerda-suelo"))},
+    "cortes_vertical": {"caer": ((0.0, "aduja-cae"),)},
+    "final": ["cuerda-suelo", "almacen-lejos"],
+}
+LINEAS["colchoneta-enrollada"] = {
+    "lugar": "tienda",
+    "fases": [(("paso 1", "paso 5"), 4.0, "colchoneta"), ("apretar", 1.0, "colchoneta-arriba"),
+              ("empujar", 1.0, "colchoneta")],
+    "final": ["colchoneta-arriba", "entrada"],
+}
+LINEAS["anillo-de-panoleta"] = {
+    "lugar": "tienda",
+    "fases": [("quieto", 1.0, "panoleta"), ("subir", 1.0, "panoleta"), ("quedar", 1.0, "panoleta")],
+    "final": ["anillo-a", "panoleta", "entrada"],
+}
 LINEAS["saco-de-arroz"] = {
     "lugar": "cocina",
     "fases": [(("paso 1", "paso 5"), 4.0, "saco"), ("apretar", 1.0, "saco-cerca"),
@@ -209,6 +242,8 @@ LINEAS["punta-por-el-ojal"] = {
 }
 DEL_ASTA = ("asta-de-dos-palos", "driza-en-la-cornamusa", "destorcedor-de-la-bandera")       # las que llevan el asta con su bandera
 MANTA = (0.80, 0.74, 0.62)
+ESPUMA = (0.24, 0.36, 0.50)      # la colchoneta
+PANOLETA, ALAMBRE_GANCHO = (0.69, 0.11, 0.13), (0.30, 0.31, 0.33)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
@@ -217,17 +252,18 @@ ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, 
 def linea(e, escena: str, vertical: bool = False) -> list[tuple[int, str]]:
     """El cuadro de la escena y la toma de cada cuadro de la previa. En el vertical, las tomas de `vertical` se parten en
     dos: la primera, `planos.AL_PIE` s, y la segunda, lo que queda. Una fase con `cortes` cambia de toma en esos segundos
-    de la previa."""
+    de la previa; con `cortes_vertical`, en el vertical en otros."""
     from ..planos import AL_PIE
     L = LINEAS[escena]
     en_dos = L.get("vertical", {}) if vertical else {}
+    corta = {**L.get("cortes", {}), **(L.get("cortes_vertical", {}) if vertical else {})}
     out = []
     for fase, vel, toma in L["fases"]:
         de, a = (fase, fase) if isinstance(fase, str) else fase
         f0, f1 = e.fases[de][0], e.fases[a][1]
         n = int(round((f1 - f0) / FPS / vel * FPS_PREVIA))
         una, otra = en_dos.get(toma, (toma, toma))
-        cortes = L.get("cortes", {}).get(fase) or ((0.0, una), (AL_PIE, otra))
+        cortes = corta.get(fase) or ((0.0, una), (AL_PIE, otra))
         out += [(int(round(f0 + (f1 - f0) * i / max(n, 1))), [t for s, t in cortes if s * FPS_PREVIA <= i][-1])
                 for i in range(n)]
     ultimo = len(e.X) - 1
@@ -478,6 +514,8 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             T[:3, 3] = c
             out.append({"tipo": "caja", "centro": [0.0, 0.0, 0.0], "medio": medio, "color": color,
                         "matriz": np.asarray([np.asarray(mov)[k] @ T @ G for k in cuadros])})
+    if escena == "tendedero-de-argollas":
+        out += _argollas(e, cuadros, quieto)
     if escena == "driza-en-la-roldana":
         # El asta (sus dos palos), la roldana y la cornamusa. La driza va sola: la bandera ya está guardada.
         from .. import lugares as L
@@ -709,6 +747,12 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for q in np.arange(-15.0, 220.0, 5.0):
             (a, _, _), (b, _, _), g = (L.en_la_rama(r, v) for v in (q, q + 5.0, max(q + 2.5, 0.0)))
             out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
+    if escena == "colchoneta-enrollada":
+        out += _colchoneta(e, cuadros, quieto)
+    if escena == "cuerda-en-el-gancho":
+        out += _almacen(quieto)
+    if escena == "anillo-de-panoleta":
+        out += _panoleta(e, cuadros, quieto)
     if LINEAS[escena]["lugar"] == "comedor" and escena != "ojal-del-toldo":
         from . import comedor
         out += comedor.objetos(cuadros)
@@ -721,6 +765,130 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
                             "color": MADERA, "matriz": quieto})
         out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [137.5, 112.5, 90.0], "color": LONA,
                     "matriz": quieto})
+    return out
+
+
+def _argollas(e, cuadros: list[int], quieto) -> list[dict]:
+    """Los árboles A y B, y lo que cuelga de cada mariposa, que se mueve: su gancho en S en palitos, y la bolsa, la taza y el farol en
+    cilindros de su tamaño."""
+    from .. import lugares as L
+    from .. import utileria as U
+    l = L.lugar("arboles")
+    p = next(q for nombre, slug, q in l.nudos if slug == "mariposa-alpina")
+    METAL = (0.30, 0.31, 0.33)
+    out = []
+    for nombre in p["arboles"]:
+        T = U.Tronco(l.objeto(nombre).datos)
+        x, y = (float(v) for v in T.eje(p["alto"]))
+        r = min(float(T.radio(a, p["alto"])) for a in np.linspace(0.0, 2 * np.pi, 72))
+        out.append({"tipo": "cilindro", "a": [x, y, 0.0], "b": [x, y, 400.0], "r": r, "color": MADERA, "matriz": quieto})
+
+    def barra(nombre, a, b, r, color):
+        out.append({"tipo": "cilindro", "a": list(map(float, a)), "b": list(map(float, b)), "r": float(r), "color": color,
+                    "matriz": np.asarray(e.movimientos[nombre])[cuadros]})
+    for k, q in enumerate(p["argollas"], 1):
+        g = l.objeto(f"gancho-{k}").datos
+        Q = np.asarray(g["puntos"], float)[::6]
+        for a, b in zip(Q[:-1], Q[1:]):
+            barra(f"gancho-{k}", a, b, g["r"], METAL)
+        W = Q[np.argmin(Q[:, 2])]
+        o = l.objeto(q["que"]).datos
+        if q["que"] == "bolsa":
+            en = np.asarray(o["en"], float)
+            perfil = np.asarray(o["perfil"], float)
+            for (r0, z0), (r1, z1) in zip(perfil[:-1], perfil[1:]):
+                if z1 - z0 > 0.2:
+                    barra("bolsa", en + [0, 0, z0], en + [0, 0, z1], (r0 + r1) / 2, LONA)
+            barra("bolsa", en + [0, 0, o["boca"][0]], W, 0.4, LONA)
+        elif q["que"] == "taza":
+            M, r = np.asarray(o["matriz"], float), o["r"]
+            barra("taza", M[:3, 3], M[:3, 3] + 2.1 * r * M[:3, 2], r, ESPUMA)
+        else:
+            asa = np.asarray(o["asa"], float)
+            barra("farol", [asa[0], asa[1], o["pie"]], [asa[0], asa[1], o["pie"] + 5.0], 7.5, METAL)
+            barra("farol", [asa[0], asa[1], o["pie"] + 5.0], [asa[0], asa[1], o["pie"] + 20.0], 5.0, (0.85, 0.80, 0.55))
+            barra("farol", [asa[0], asa[1], o["pie"] + 20.0], [asa[0], asa[1], asa[2] - 5.0], 4.0, METAL)
+            f = np.linspace(0.0, np.pi, 9)
+            A = asa + np.column_stack([L.FAROL_ASA * np.cos(f), 0 * f, L.FAROL_ASA * (np.sin(f) - 1)])
+            for a, b in zip(A[:-1], A[1:]):
+                barra("farol", a, b, 0.25, METAL)
+    return out
+
+
+def _almacen(quieto) -> list[dict]:
+    """El perchero con su viga y sus ganchos, y las otras adujas, como bultos de su tamaño: la del medio es la de la escena."""
+    from .. import lugares as L
+    l = L.lugar("almacen")
+    METAL = (0.30, 0.31, 0.33)
+    out = []
+
+    def barra(a, b, r, color):
+        out.append({"tipo": "cilindro", "a": list(map(float, a)), "b": list(map(float, b)), "r": float(r), "color": color,
+                    "matriz": quieto})
+    for o in l.objetos:
+        if o.nombre.startswith("perchero") or o.nombre == "viga":
+            barra(o.datos["a"], o.datos["b"], o.datos["r"], MADERA)
+        elif o.nombre.startswith("gancho"):
+            Q = np.asarray(o.datos["puntos"], float)[::5]
+            for a, b in zip(Q[:-1], Q[1:]):
+                barra(a, b, o.datos["r"], METAL)
+    p = next(q for nombre, _, q in l.nudos if nombre == "aduja")
+    for k, (W, g) in enumerate(zip(np.asarray(p["ganchos"], float), p["gruesos"])):
+        if k != L.ADUJA_FOCO:
+            barra(W + [0, 0, -40 * g], W + [0, 0, -1.5 * g], 5.0 * g, ESPUMA)
+    return out
+
+
+def _panoleta(e, cuadros: list[int], quieto) -> list[dict]:
+    """El gancho en palitos, el palo de la entrada, la tienda como una caja, y la pañoleta: sus dos mitades en rodajas, cada una con el
+    grueso y el lugar que tiene en cada cuadro."""
+    from .. import lugares as L
+    from .panoleta import ALAMBRE, gancho_en_la_tienda, tela_de
+    out, Q, T = [], gancho_en_la_tienda()[::2], tela_de(e)
+    for a, b in zip(Q[:-1], Q[1:]):
+        out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": ALAMBRE, "color": ALAMBRE_GANCHO, "matriz": quieto})
+    V = np.stack([T.V(k)[::2, :-1] for k in cuadros])                                       # (cuadros, filas, lados, 3)
+    C = V.mean(axis=2)
+    r = np.sqrt(np.prod(np.ptp(V[..., :2], axis=2) / 2, axis=-1))
+    for i in range(V.shape[1] - 1):
+        a, b = C[:, i], C[:, i + 1]
+        eje = b - a
+        z = eje / np.linalg.norm(eje, axis=1)[:, None]
+        x = np.cross(z, [1.0, 0.0, 0.0])
+        x /= np.linalg.norm(x, axis=1)[:, None]
+        M = np.repeat(np.eye(4)[None], len(cuadros), axis=0)
+        g = np.maximum((r[:, i] + r[:, i + 1]) / 2, 0.05)
+        M[:, :3, :3] = np.stack([x * g[:, None], np.cross(z, x) * g[:, None], eje], axis=2)
+        M[:, :3, 3] = a
+        out.append({"tipo": "cilindro", "a": [0.0, 0.0, 0.0], "b": [0.0, 0.0, 1.0], "r": 1.0, "color": PANOLETA, "matriz": M})
+    p = L.lugar("tienda").objeto("palo-adelante").datos
+    out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})
+    out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [134.0, 112.5, 90.0], "color": LONA, "matriz": quieto})
+    return out
+
+
+def _colchoneta(e, cuadros: list[int], quieto) -> list[dict]:
+    """La colchoneta en rodajas a lo largo de su eje, cada una con su radio en cada cuadro (`colchoneta.cara`), y detrás, la
+    tienda como una caja y el palo de su entrada."""
+    from .. import lugares as L
+    from .colchoneta import cara
+    c = e.datos["colchoneta"]
+    w = np.asarray(c["eje"], float)
+    libre, fondo = (np.asarray(c[k], float)[cuadros] for k in ("libre", "fondo"))
+    base = np.column_stack([w, np.cross([0.0, 0.0, 1.0], w), [0.0, 0.0, 1.0]])
+    orillas = np.linspace(-c["largo"] / 2, c["largo"] / 2, 51)
+    out = []
+    for i, (a, b) in enumerate(zip(orillas[:-1], orillas[1:])):
+        r = cara((a + b) / 2, libre, fondo)
+        M = np.repeat(np.eye(4)[None], len(cuadros), axis=0)
+        # La rodaja mide 1 de radio y la matriz la agranda de través.
+        M[:, :3, :3] = np.einsum("ij,fj,kj->fik", base, np.column_stack([np.ones(len(r)), r, r]), base)
+        M[:, :3, 3] = np.column_stack([np.tile(c["en"], (len(r), 1)), libre])
+        out.append({"tipo": "cilindro", "a": (a * w).tolist(), "b": (b * w).tolist(), "r": 1.0, "color": ESPUMA, "matriz": M})
+    l = L.lugar("tienda")
+    p = l.objeto("palo-adelante").datos
+    out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})
+    out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [134.0, 112.5, 90.0], "color": LONA, "matriz": quieto})
     return out
 
 

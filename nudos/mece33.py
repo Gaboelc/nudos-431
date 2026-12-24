@@ -90,6 +90,11 @@ def _del_fugitivo(e):
     return campo()
 
 
+def _de_las_argollas(e):
+    from .escenas33.argollas import campo
+    return campo()
+
+
 # El campo de cada escena con viento. Una escena nueva que lo tenga se agrega aquí: lo cuida
 # `test_mece33.test_toda_escena_con_viento_mece_su_pasto`.
 VIENTOS = {"viento-a-la-estaca": _del_tensor, "viento-a-la-anilla": _de_la_anilla, "viento-al-arbol": _del_arbol,
@@ -97,7 +102,8 @@ VIENTOS = {"viento-a-la-estaca": _del_tensor, "viento-a-la-anilla": _de_la_anill
            "viento-roto": _del_roto, "cuerda-del-toldo": _del_toldo,
            "esquina-en-la-cumbrera": _del_toldo,
            "driza-en-la-cornamusa": _de_la_cornamusa, "destorcedor-de-la-bandera": _de_la_aguja,
-           "lona-de-la-lena": _del_fugitivo}
+           "lona-de-la-lena": _del_fugitivo,
+           "tendedero-de-argollas": _de_las_argollas, "anillo-del-prusik": _del_toldo}
 
 
 def movimiento(escena: str, e) -> M.Mece | None:

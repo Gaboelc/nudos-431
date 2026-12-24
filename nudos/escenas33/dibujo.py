@@ -28,7 +28,8 @@ from .previa import FPS_PREVIA, camaras, linea
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema", "viento-a-la-estaca": "crema",
           "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "viento-roto": "crema", "driza-en-la-roldana": "crema",
           "driza-en-la-cornamusa": "crema", "destorcedor-de-la-bandera": "crema",
-          "tendedero-largo": "real-claro"}
+          "tendedero-largo": "real-claro", "tendedero-de-argollas": "real-claro",
+          "anillo-de-panoleta": "real-claro"}      # el anillo, claro: la negra se pierde en el rojo y el azul de la pañoleta
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
 MALLA = {"h": 0.2, "sub": 3, "lados": 64}
@@ -62,7 +63,12 @@ CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
             "esquina-en-la-cumbrera": (("X", -1), *((b, -1) for b in ("barril-1", "barril-2", "barril-b1", "barril-b2"))),
             "driza-en-la-cornamusa": (("driza", 0), ("punta", -1)),
             "destorcedor-de-la-bandera": (("driza", 0), ("cola", -1)), "lona-de-la-lena": (("X", 0), ("linea", -1)),
-            "punta-por-el-ojal": (("X", 0), ("X", -1), ("algodon", -1))}
+            "punta-por-el-ojal": (("X", 0), ("X", -1), ("algodon", -1)),
+            "tendedero-de-argollas": (("nudo-a", 0), ("nudo-b", 0)),
+            "colchoneta-enrollada": _DOS, "cuerda-en-el-gancho": _DOS,
+            # En el comedor, la cumbrera sigue en el as de guía del árbol A; y el prusik de B, con las dos puntas de su pescador doble.
+            "anillo-del-prusik": (("X", -1), ("cordino", 0), ("cordino", -1), ("barril-b1", -1), ("barril-b2", -1)),
+            "anillo-de-panoleta": ()}          # sus dos puntas van cortadas y escondidas por dentro (la ficha)
 
 
 def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
@@ -102,7 +108,13 @@ SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "dest
        "asta-de-dos-palos": {"nudos": ("driza", "vientos")},
        **dict.fromkeys(("viento-a-la-estaca", "viento-a-la-anilla"), {"vientos": ("viento-alero-1",)}),
        "viento-al-arbol": {"vientos": ("viento-palo-atras",)},
-       "viento-roto": {"vientos": ("viento-alero-2",)}, "destorcedor-de-la-bandera": {"nudos": ("driza",)}}
+       "viento-roto": {"vientos": ("viento-alero-2",)}, "destorcedor-de-la-bandera": {"nudos": ("driza",)},
+       # La linterna cuelga en el mismo sitio que la pañoleta: aquí no va, ni su presilla.
+       "anillo-de-panoleta": {"nudos": ("presilla",), "objetos": ("linterna",)},
+       "cuerda-en-el-gancho": {"adujas": (3,)}}       # la del medio (`lugares.ADUJA_FOCO`); las otras seis siguen en sus ganchos
+
+
+POR_ADUJA = ("ganchos", "radios", "estilos", "gruesos")        # lo que el lugar dice de cada aduja
 
 
 def _sin_nan(P) -> np.ndarray:
@@ -120,10 +132,33 @@ def lugar_sin_su_nudo(escena: str, slug: str):
     if "vientos" in sin:
         l.nudos = [(n, s, {**p, "vientos": [v for v in p["vientos"] if v["nombre"] not in sin["vientos"]]})
                    if n == "vientos" else (n, s, p) for n, s, p in l.nudos]
+    elif "adujas" in sin:
+        l.nudos = [(n, s, {c: [x for k, x in enumerate(v) if k not in sin["adujas"]] if c in POR_ADUJA else v for c, v in p.items()})
+                   if n == "aduja" else (n, s, p) for n, s, p in l.nudos]
     else:
         l.nudos = [n for n in l.nudos if n[1] != slug and n[0] not in sin.get("nudos", ())]
     l.objetos = [o for o in l.objetos if o.nombre not in sin.get("objetos", ())]
+    if escena == "colchoneta-enrollada":            # solo en la suya: las demás de la tienda siguen como se aprobaron
+        l.objetos.append(la_colchoneta())
+    if escena == "anillo-de-panoleta":
+        l.objetos += la_panoleta()
     return l
+
+
+def la_colchoneta():
+    """La colchoneta del rizo, donde la pone su escena, con el radio que tiene mientras se ata."""
+    from .. import lugares as L
+    from . import colchoneta as CO
+    return L.colchoneta("colchoneta", CO.EN, CO.Rollo().ejes[1], CO.LARGO, CO.LIBRE[0])
+
+
+def la_panoleta() -> list:
+    """El gancho del palo de la entrada y la pañoleta enrollada que cuelga de él (su malla la trae la escena, `panoleta_de`)."""
+    from .. import lugares as L
+    from . import panoleta as PN
+    ancho, alto, color = PN.prenda()
+    return [L.Objeto("gancho-panoleta", "gancho", {"puntos": PN.gancho_en_la_tienda().tolist(), "r": PN.ALAMBRE}),
+            L.Objeto("panoleta", "panoleta-enrollada", {"ancho": ancho, "alto": alto, "color": list(color), "ribete": list(L.RIBETE)})]
 
 
 def chicotes(e, k: int, cuales) -> list[np.ndarray]:
@@ -170,7 +205,7 @@ def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict, cuales=(), t
 # El toldo del comedor que se mueve
 # --------------------------------------------------------------------------
 # Las escenas que atan ellas mismas los prusiks de las esquinas.
-CON_SUS_PRUSIKS = ("esquina-en-la-cumbrera",)
+CON_SUS_PRUSIKS = ("esquina-en-la-cumbrera", "anillo-del-prusik")
 # Lo que el lugar cuelga del toldo (`lugares.comedor`): el grosor de cada cuerda y qué puntas llevan cinta.
 CUELGAN = {"farol": (1.0, (True, True)), "escota-gruesa": (1.5, (True, True)), "escota-cordel": (1.0, (True, True)),
            "algodon": (1.5, (False, True))}
@@ -397,9 +432,13 @@ def _traslado(v) -> np.ndarray:
 
 
 def telas_de(e, escena: str, cuadros: list[int], carpeta: Path) -> list[dict]:
-    """La tela que la cuerda mueve (el cuello del saco) en cada uno de los `cuadros` que se dibujan, en `carpeta`: el
-    objeto y su archivo. La cuerda se lleva al saco parado en su lugar, así que mientras lo levantan la tela es la
-    misma."""
+    """La tela que la cuerda mueve (el cuello del saco, o la colchoneta que empuja) en cada uno de los `cuadros` que se dibujan,
+    en `carpeta`: el objeto y su archivo. La cuerda se lleva al saco parado en su lugar, así que mientras lo levantan la tela es
+    la misma."""
+    if escena == "colchoneta-enrollada":
+        return colchoneta_de(e, cuadros, carpeta)
+    if escena == "anillo-de-panoleta":
+        return panoleta_de(e, cuadros, carpeta)
     if escena != "saco-de-arroz":
         return [{} for _ in cuadros]
     from .saco import tela_del_cuello, tela_suave
@@ -418,6 +457,35 @@ def telas_de(e, escena: str, cuadros: list[int], carpeta: Path) -> list[dict]:
             rutas[clave] = str(carpeta / f"tela-saco-{i:05d}.npz")
             np.savez(rutas[clave], z=t["z"], libre=t["libre"], tope=tope)
         out.append({"saco": rutas[clave]})
+    return out
+
+
+def colchoneta_de(e, cuadros: list[int], carpeta: Path) -> list[dict]:
+    """El radio de la colchoneta a lo largo y lo alto de su eje en cada uno de los `cuadros`, los que le dio el motor
+    (`colchoneta.cara`), en `carpeta`: el mismo archivo mientras no cambia."""
+    from .colchoneta import cara
+    d, y = e.datos["colchoneta"], np.asarray(la_colchoneta().datos["perfil"], float)[:, 0]
+    out, rutas = [], {}
+    for k in cuadros:
+        clave = (float(d["libre"][k]), float(d["fondo"][k]))
+        if clave not in rutas:
+            rutas[clave] = str(carpeta / f"colchoneta-{k:05d}.npz")
+            np.savez(rutas[clave], r=cara(y, *clave), alto=clave[0])
+        out.append({"colchoneta": rutas[clave]})
+    return out
+
+
+def panoleta_de(e, cuadros: list[int], carpeta: Path) -> list[dict]:
+    """La pañoleta en cada uno de los `cuadros`, en `carpeta`: el mismo archivo mientras no cambia."""
+    from .panoleta import tela_de
+    T, rutas, out = tela_de(e), {}, []
+    for k in cuadros:
+        V = T.V(k).reshape(-1, 3)
+        clave = V.tobytes()
+        if clave not in rutas:
+            rutas[clave] = str(carpeta / f"panoleta-{k:05d}.npz")
+            np.savez(rutas[clave], V=V, F=T.F, uv=T.uv.reshape(-1, 2))
+        out.append({"panoleta": rutas[clave]})
     return out
 
 

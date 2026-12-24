@@ -83,9 +83,9 @@ _PASOS = {f"paso {k}": [120 * (k - 1), 120 * k] for k in range(1, 7)}
 def _argollas(viento: float = 30.0, mueve: bool = True) -> dict:
     """La mariposa alpina en el tendedero de argollas: sus pasos, el apretado, las otras dos, el tendedero que se
     tensa, las tres cargas y el viento (30 s: el reel con «por-que», alargado hasta 45 s, sopla más que el video)."""
-    return _fases({**_PASOS, "apretar": [720, 900], "las otras argollas": [900, 1800],
-                   "tensar el tendedero": [1800, 2040], "colgar": [2040, 2400],
-                   "viento": [2400, 2400 + int(round(viento * 60))]}, "viento" if mueve else None)
+    return _fases({**_pasos(7), "apretar": [840, 1020], "las otras argollas": [1020, 1920],
+                   "tensar el tendedero": [1920, 2160], "colgar": [2160, 2520],
+                   "viento": [2520, 2520 + int(round(viento * 60))]}, "viento" if mueve else None)
 
 
 def _largo() -> dict:
@@ -204,8 +204,8 @@ AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa
       "constrictor": lambda: _fases({**_pasos(5), "apretar": [600, 780], "levantar": [780, 1020]}),
       "eslinga-de-barril": lambda: _fases({**_pasos(4), "tensar": [480, 660], "despegar": [660, 900],
                                            "subir": [900, 1260]}),
-      "adujado": lambda: _fases({**_pasos(7), "colgar": [840, 960], "sacar el seno": [960, 1050], "deshacer": [1050, 1200],
-                                 "caer": [1200, 1380]}),
+      "adujado": lambda: _fases({**_pasos(2), "colgar": [240, 270], "sacar el seno": [270, 456], "deshacer": [456, 702],
+                                 "caer": [702, 822], "quedar": [822, 882]}),
       "arnes-de-hombre": lambda: _fases({**_pasos(5), "apretar": [600, 780], "arrastrar": [780, 1080]}),
       "silla-de-bombero": lambda: _fases({**_pasos(5), "ajustar": [600, 720], "paso 6": [720, 840],
                                           "paso 7": [840, 960], "arrastrar": [960, 1260]}),
@@ -259,9 +259,15 @@ def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cu
     assert all(a.hasta == pytest.approx(b.desde) and a.hasta > a.desde for a, b in zip(hp.planos, hp.planos[1:]))
     assert hp.planos[-1].hasta == pytest.approx(hp.fin)
     # Cada fase termina en su plano; solo siguen en el siguiente el viento, la carga de la repisa y la cuerda de la lona, que
-    # se corta a verla mientras cae. Las banderas, solo en su corte (CORTADAS): terminan de moverse en el segundo plano.
+    # se corta a verla mientras cae. Las banderas, solo en su corte (CORTADAS): terminan de moverse en el segundo plano. Y lo que
+    # se corta andando (`Plano.empieza`) termina en el plano donde cae el corte.
+    empiezan = {p.clave for p in PL.PLANOS[cargar(slug).video.aplicacion.escena] if p.empieza is not None}
+    assert empiezan == ({"vueltas", "cuerda-en-el-suelo"} if slug == "adujado" else set())
     for t, s in hp.segmentos:
-        e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta - 1e-6)
+        i = next(i for i, e in enumerate(hp.planos) if e.desde - 1e-6 <= t < e.hasta - 1e-6)
+        while i + 1 < len(hp.planos) and hp.planos[i + 1].clave in empiezan and t + PL.dura(s) > hp.planos[i].hasta + 1e-6:
+            i += 1
+        e = hp.planos[i]
         if (slug, e.clave, s[0]) in CORTADAS:
             e = _plano(hp, CORTADAS[slug, e.clave, s[0]])
         assert s[0] in ("viento", "taza-2", "caer la cuerda") or t + PL.dura(s) <= e.hasta + 1e-6, s
@@ -731,8 +737,10 @@ def test_el_reel_sigue_mostrando_el_uso_despues_de_la_voz(slug, cuadros):
     assert [c for _, c, _ in hp.frases] == ["aplicacion"]
     assert hp.frases[0][2].texto == G.frase_aplicacion_reel(cargar(slug))
     assert hp.fin >= hp.ultima_voz + G.USO_REEL - 1e-3
-    # El saco sube en dos planos: su pie, que se despega del pasto, y el nudo (`planos._al_pie`).
-    assert [e.clave for e in hp.planos] == ["prueba", *(["nudo-que-sube"] if slug == "constrictor" else []), "lejos"]
+    # El saco sube en dos planos: su pie, que se despega del pasto, y el nudo (`planos._al_pie`). La aduja, de cerca y entera
+    # (`planos._de_cerca`).
+    en_medio = {"constrictor": ["nudo-que-sube"], "adujado": ["vueltas"]}.get(slug, [])
+    assert [e.clave for e in hp.planos] == ["prueba", *en_medio, "lejos"]
 
 
 @pytest.mark.parametrize("slug", CON_PLANOS)
@@ -893,7 +901,8 @@ def test_en_los_33_se_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real(slug)
     assert prueba.clave not in ("atar", "por-que") and prueba.hasta >= uso + 2.0 - 1e-3
     assert all(t >= prueba.hasta for t, c, _ in hp.frases if c == "aplicacion-cierre")
     assert hp.planos[-1].hasta - hp.planos[-1].desde >= 3.0
-    assert s[USO[slug]][1][3] == 1.0 and s[USO[slug]][0] < prueba.desde + 1.0
+    # La mano que suelta la aduja va más rápido, para no quedarse atrás de la voz (Gabriel, 24 dic: «Apruebo»).
+    assert s[USO[slug]][1][3] == (1.5 if slug == "adujado" else 1.0) and s[USO[slug]][0] < prueba.desde + 1.0
     # El viento lo llevan los que su diseño dice, y ninguno más.
     escena = cargar(slug).video.aplicacion.escena
     planos = [*PL.PLANOS[escena], *(p for lista in PL.REEL[escena] for p in lista)]
@@ -1062,10 +1071,48 @@ def test_el_adujado_se_suelta_como_dice_su_ficha_cada_cosa_con_su_palabra():
     s = _segmentos(hp)
     # Los senos, en cámara rápida en el primer plano; las vueltas y el colgarla quedan en el corte.
     assert s["paso 1"][0] + PL.dura(s["paso 1"][1]) <= _plano(hp, "por-que").desde + 1e-6 and "paso 3" not in s
-    for fase, dicho in (("sacar el seno", "Sacas el seno"), ("deshacer", "deshaces las vueltas,"),
-                        ("caer", "y la cuerda cae")):
-        assert s[fase][1][3] == 1.0 and s[fase][0] >= _palabra(hp, dicho) - PL.CON_LA_VOZ - 1e-3, fase
+    # La mano, más rápida; la caída, a velocidad real (Gabriel, 24 dic: «Apruebo»).
+    for fase, dicho, vel in (("sacar el seno", "Sacas el seno", 1.5), ("deshacer", "deshaces las vueltas,", 2.0),
+                             ("caer", "y la cuerda cae", 1.0)):
+        assert s[fase][1][3] == vel and s[fase][0] >= _palabra(hp, dicho) - PL.CON_LA_VOZ - 1e-3, fase
     assert s["caer"][0] >= s["deshacer"][0] + PL.dura(s["deshacer"][1]) - 1e-6
+
+
+def test_en_el_adujado_los_cortes_caen_con_la_cuerda_andando():
+    """Lo que aprobó Gabriel (24 dic): de cerca hasta que baja la primera vuelta, y al suelo mientras la cuerda cae."""
+    ap = AP["adujado"]()
+    hp = _horario("adujado", ap)
+    s = _segmentos(hp)
+    vueltas, suelo = _plano(hp, "vueltas"), _plano(hp, "cuerda-en-el-suelo")
+    assert [t for _, t in _plano(hp, "soltar").camara] == ["aduja-cerca"] and [t for _, t in vueltas.camara] == ["aduja-cae"]
+    assert vueltas.desde == pytest.approx(s["deshacer"][0] + 1.8 / 2.0, abs=1e-3)
+    assert suelo.desde == pytest.approx(s["caer"][0] + 1.1, abs=1e-3)
+    # El motor no se detiene ni salta en ninguno de los dos cortes, y termina con la cuerda quieta en el suelo.
+    for corte, vel in ((vueltas.desde, 2.0), (suelo.desde, 1.0)):
+        antes, despues = (PL.motor_en(hp.segmentos, corte + x)[0] for x in (-0.05, 0.05))
+        assert despues - antes == pytest.approx(0.1 * 60 * vel, abs=1.01)
+    assert PL.motor_en(hp.segmentos, suelo.hasta)[0] == ap["fases"]["quedar"][1]
+    # En el vertical la caída se ve entera: la cuerda llega al suelo antes de que la cámara baje.
+    escena = cargar("adujado").video.aplicacion.escena
+    ideas = {i: L for i, L in _ideas("adujado").items() if i in ("para", "por-que")}
+    for planos in PL.REEL[escena]:
+        hr = PL.horario(escena, ap, ideas, 0.0, planos=planos)
+        assert [e.clave for e in hr.planos][:2] == ["prueba", "vueltas"]
+        assert hr.planos[0].camara[0][1] == "aduja-cerca" and hr.planos[1].camara[0][1] == "aduja-cae"
+        assert hr.planos[1].desde == pytest.approx(_segmentos(hr)["deshacer"][0] + 0.9, abs=1e-3)
+    assert hr.planos[2].desde >= _segmentos(hr)["caer"][0] + PL.dura(_segmentos(hr)["caer"][1])
+
+
+def test_un_plano_que_empieza_con_el_motor_sin_esa_fase_va_despues_del_de_antes():
+    planos = (PL.Plano("a", (), (PL.Motor("uno", 1.0, espera=0.0),), ((0.0, "x"),), minimo=3.0),
+              PL.Plano("b", (), (), ((0.0, "y"),), minimo=2.0, empieza=("dos", 1.0)))
+    for ap in (None, _fases({"uno": [0, 60]})):
+        a, b = PL.horario("x", ap, {}, 10.0, planos=planos).planos
+        assert (a.desde, a.hasta, b.desde, b.hasta) == (10.0, 13.0, 13.0, 15.0)
+    # Con la fase, corta en su segundo, y el plano que sigue no termina antes que el motor.
+    a, b = PL.horario("x", _fases({"uno": [0, 300], "dos": [300, 400]}), {}, 10.0,
+                      planos=(planos[0], replace(planos[1], empieza=("uno", 1.0)))).planos
+    assert a.hasta == b.desde == pytest.approx(11.0) and b.hasta == pytest.approx(15.1)
 
 
 def test_de_lejos_la_camara_sube_con_el_balde_hasta_el_puente():
@@ -1117,6 +1164,33 @@ def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
     assert falta == ["carga", "argolla-en-el-viento", "lejos"]
 
 
+def test_la_mariposa_se_ata_entera_antes_de_apretarla():
+    """La ficha tiene siete pasos, y el último saca la gaza: con el plano hasta el sexto, el video se lo saltaba."""
+    pasos = cargar("mariposa-alpina").pasos
+    atar = PL.PLANOS["tendedero-de-argollas"][0].motor[0]
+    assert (atar.de, atar.a) == ("paso 1", f"paso {len(pasos)}") == ("paso 1", "paso 7")
+
+
+def test_en_el_vertical_el_tendedero_termina_con_sus_dos_arboles_y_sus_tres_cargas():
+    """La última toma, aprobada por Gabriel (24 dic): entero y más cerca que antes. El horizontal no cambia."""
+    lugar = _de_los_33("arboles")
+    alta, ancha = (PL.tomas(lugar, None, asp, area)["tendedero-b"] for asp, area in
+                   ((9 / 16, (0.05, 0.22, 0.95, 0.62)), (16 / 9, None)))
+    assert np.allclose(ancha["target"], (-260.0, 0.0, 170.0)) and np.allclose(ancha["pos"], (-430.0, 640.0, 235.0))
+    assert np.linalg.norm(np.subtract(alta["pos"], alta["target"])) < 700.0
+    arboles = [o.datos for o in lugar.objetos if o.nombre in ("arbol-a", "arbol-b")]
+    for d in arboles:
+        for lado in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            x, y = MO._proyectar(alta, np.array([d["en"][0] + lado[0] * d["r"], d["en"][1] + lado[1] * d["r"], 185.0]), (1080, 1920))
+            assert 0.02 < x / 1080 < 0.98 and 0.22 < y / 1920 < 0.62, (d["en"], x, y)
+    argollas = next(p for n, _, p in lugar.nudos if n == "argollas")["argollas"]
+    for q in argollas:
+        # De la mariposa al pie de lo que cuelga, con lo que lo mece el viento a cada lado.
+        for z, corre in ((q["centro"][2], 0.0), (q["gaza"][2] - 45.0, -20.0), (q["gaza"][2] - 45.0, 20.0)):
+            x, y = MO._proyectar(alta, np.array([q["centro"][0] + corre, 0.0, z]), (1080, 1920))
+            assert 0.05 < x / 1080 < 0.95 and 0.22 < y / 1920 < 0.62, (q["que"], x, y)
+
+
 def test_un_nudo_de_los_33_va_en_su_lugar():
     assert PL.lugar_de(cargar("margarita")).clave == "arboles"
     assert PL.lugar_de(cargar("as-de-guia")).clave == "comedor"
@@ -1148,7 +1222,7 @@ def test_en_los_33_la_camara_no_se_para_ni_da_tirones(slug):
 
 
 CERCA = {
-    "arboles": {"mariposa-alpina": ("mariposa", "mariposa-cerca", "argollas", "carga"),
+    "arboles": {"mariposa-alpina": ("mariposa", "mariposa-cerca", "argollas", "carga", "tendedero-b"),
                 "margarita": ("margarita", "margarita-punta", "margarita-tensa", "ropa", "largo-lejos"),
                 "puno-de-mono": ("puno", "puno-cerca", "puno-colgado")},
     "tienda": {"ballestrinque": ("estaca", "estaca-cerca", "perimetro", "perimetro-tenso"),
@@ -1170,7 +1244,7 @@ CERCA = {
     "fogon": {"amarre-tripode": ("amarre", "amarre-cerca", "tripode")},
     "cocina": {"amarre-diagonal": ("diagonal", "diagonal-cerca", "mesa-diagonal"),
                "constrictor": ("saco", "saco-cerca", "saco-sube")},
-    "almacen": {"adujado": ("aduja-cae",)},
+    "almacen": {"adujado": ("aduja-cae", "aduja-cerca")},
     "arroyo": {"eslinga-de-barril": ("balde", "balde-cerca", "balde-sube")}}
 # El ballestrinque doble no va: no está en el lugar (lo ata el motor) y no tiene foco.
 # El refuerzo de cabo no va: su foco en el lugar es el del toldo sin relajar, unos 30 d más arriba de su punta.

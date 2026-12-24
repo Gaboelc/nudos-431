@@ -30,7 +30,7 @@ TELAS = {
     "viento-a-la-anilla": ("tienda", "anilla"),
     "viento-al-arbol": ("tienda", "arbol"),
     "viento-roto": ("tienda", "tensor"),
-    "tendedero-de-argollas": ("toalla-1", None),       # el viento con que se probó: `telas.campo_toalla`
+    "tendedero-de-argollas": ("toalla-1", "argollas"),
     "lona-de-la-lena": ("lona-pila", "fugitivo"),
 }
 OJALES = (("ojal-bandera-arriba", "arriba"), ("ojal-bandera-abajo", "abajo"))
