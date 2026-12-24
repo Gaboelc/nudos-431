@@ -87,6 +87,7 @@ FUERA_CAIDA = ("la cuerda que sale de la punta de la tabla, suelta de golpe, pas
 SUAVIZA_VEL = 25        # cuadros del motor en que se pasa de una velocidad a otra
 POLAR_TABLA = 1.0       # rad: un uso con la tabla se mira más de lado, para que se note si sube derecha o se inclina
 CALLA_QUIETA = 2.0      # s: lo menos que se queda el paso correcto, con la ✓, de un error que se ve quieto
+VOZ_QUIETA = 0.35       # s: la voz de un error que se ve quieto empieza esto después de su plano
 CERCA_POSTE = 11.0      # d: en un uso, la cámara encuadra la cuerda a menos de esto del poste
 HOLGURA_VOLTEO = 0.5    # mientras se voltea, ningún punto de la cuerda a menos de esto por la distancia de la cámara
 VOLTEO_ANTES, VOLTEO_DESPUES = 0.5, 0.3   # s: la cámara se aleja esto antes del volteo y vuelve esto después
@@ -1034,8 +1035,9 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     """El video completo de un nudo ya atado, en `formato` («horizontal» o «previa»): sus cuadros
     con la cámara, sus tarjetas, sus locuciones y los eventos del sonido. `voces` da la locución de
     cada parte (`voces()` o `voces_estimadas()`). Con `errores` (`video.errores`), el capítulo de
-    errores muestra el error con imagen atado, la falla y el paso correcto; sin él, va su hueco. Con
-    `practica` (`video.practica`), «En la práctica» muestra la escena de la utilería con el motor."""
+    errores muestra el error con imagen atado, la falla y el paso correcto; sin él, va su hueco, o quieto,
+    si no lleva falla (`uso: ninguno`). Con `practica` (`video.practica`), «En la práctica» muestra la escena de la
+    utilería con el motor."""
     from . import guion as G
     from . import planos as PL
     from . import tarjetas as T
@@ -1170,6 +1172,16 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
                   suelta=_se_suelta(horario_err["reloj"].get(clave_), desde_))
         tt, ultima = otros_errores(horario_err["fin"], horario_err["ultima_voz"])
         t, ultima_voz = tt, ultima
+    elif spec.error is not None and "error" in por_clave and spec.error.uso == "ninguno":
+        t0 = capitulo("errores", t, ultima_voz)
+        hz = _horario_quieto(spec, voces["error"], t0)
+        dichos += [Dicho(round(tt_, 4), "error", "errores", fr) for tt_, fr in hz["frases"]]
+        for d_ in hz["tarjetas"]:
+            tarjeta(d_)
+        plano("errores", "estudio", "quieto", t0 + CORTE, clave="error")
+        plano("errores", "estudio", "quieto", hz["corte"], clave="error-bien")
+        t, ultima_voz = otros_errores(hz["fin"], hz["ultima_voz"])
+        otros["poses"]["error"] = _error_quieto(modelo)
     elif spec.error is not None and "error" in por_clave:
         t0 = capitulo("errores", t, ultima_voz)
         d = decir("error", t0 + VOZ_CAPITULO)
@@ -1471,7 +1483,7 @@ def _camaras_del_final(cierre: list, mesa, alto, n: int, fps: float) -> list | N
 def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, asp, area, fov, az_base, toma_nudo,
             otros=None):
     """El render de un cuadro quieto y el acercamiento de cada cuadro del plano. `otros`: la pose de cada
-    «otro error» que se ve quieto, por su clave."""
+    «otro error» que se ve quieto, por su clave, y la del error con imagen (`_error_quieto`), si también."""
     from .video import POLAR, _foco_de
     sube = np.exp(ACERCA_QUIETO * np.linspace(0.0, 1.0, n))       # de 1 a e^ACERCA_QUIETO, parejo
     if clave == "materiales":
@@ -1498,7 +1510,7 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         Z = float(sube[-1])
         return Quieto(X_f, _ancho(cam, 1.0), "campamento", None, vis_f, centro_f, Z), sube
     spec = modelo.spec
-    if clave == "error" and modelo.error is not None:
+    if clave == "error" and modelo.error is not None and "error" not in (otros or {}):
         X, resaltado, visible = np.asarray(modelo.error.puntos, float), modelo.error.resaltado, None
         from .dos_cuerdas import es_de_varias
         if es_de_varias(modelo):
@@ -1862,7 +1874,7 @@ def _horario_otra_quieta(o, correcto: str, L, t0: float) -> dict:
     """«Otro error» sin falla: se ve quieto, con la ✗, mientras se cuenta, y con la última frase se corta al
     paso correcto (`correcto`, su título), con la ✓."""
     fr = frases(L)
-    v = t0 + 0.35
+    v = t0 + VOZ_QUIETA
     salida, fin_voz = [], v - 0.4
     for f in fr[:-1] or fr:
         t_f = fin_voz + 0.4
@@ -1878,6 +1890,25 @@ def _horario_otra_quieta(o, correcto: str, L, t0: float) -> dict:
                 {"tipo": "error", "si": True, "desde": round(corte + 0.1, 3), "hasta": round(fin - 0.2, 3),
                  "titulo": correcto}]
     return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz, "corte": corte}
+
+
+def _error_quieto(modelo):
+    """La pose del error con imagen que se ve quieto (`uso: ninguno`): la cuerda del video en su paso, con el error. Se
+    compara con el paso bien hecho como los otros errores, con la misma cámara y el encuadre del error."""
+    from .animar import pose_error
+    from .otros import Quieta
+    p, e = pose_error(modelo)[1], modelo.spec.error
+    return Quieta(e.paso, np.asarray(p.X, float), p.resaltado, encuadre=e.encuadre)
+
+
+def _horario_quieto(spec, L, t0: float) -> dict:
+    """El error con imagen que se ve quieto (`uso: ninguno`), desde la tarjeta de su capítulo: los tiempos de
+    `_horario_otra_quieta`, con la suya sin «Otro error» y cuando ya pasó la del capítulo."""
+    hz = _horario_otra_quieta(spec.error, _correcto(spec), L, t0 + VOZ_CAPITULO - VOZ_QUIETA)
+    x = hz["tarjetas"][0]
+    del x["mono"]
+    x["desde"] = round(max(x["desde"], t0 + DESPUES_CAPITULO), 3)
+    return hz
 
 
 REEL_VEL_ERROR = 1.5    # en el reel, el error se ata a esta velocidad
@@ -2436,7 +2467,7 @@ def _tarjeta_cierre_reel(spec, cierre, t0: float, golpe: float, hasta: float) ->
 def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practica=None) -> Montaje:
     """El reel vertical (45 a 60 s): el gancho sobre el nudo girando en el campamento, el título de
     cada paso dicho mientras se ata a unas dos veces la velocidad, el error con la ✗ y la ✓ (con
-    `errores`, el error atado y el paso correcto; sin él, un hueco), la aplicación (la primera frase
+    `errores`, el error atado y el paso correcto; sin él, quieto o un hueco), la aplicación (la primera frase
     sobre la prueba y de lejos, con `practica`, o un hueco) y el cierre, con los subtítulos palabra por
     palabra quemados entre el 65 % y el 75 % del alto. Con la voz por ideas, lleva también «por-que» si
     sin ella no llega a 45 s (`guion.lleva_por_que`), con lo que duran las voces de verdad; si ni con ella
@@ -2509,8 +2540,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         eventos.append(Evento("tarjeta", round(p.voz - TARJETA_ANTES + CLIC, 4), X_TARJETA_VERTICAL))
     plano("pasos", "estudio", "pasos", t0)
     t, ultima = pasos[-1].fin, pasos[-1].voz + pasos[-1].dura_voz
-    # El error: atado y con el paso correcto (T21e) o, sin él, su hueco.
-    hz_reel = None
+    # El error: atado y con el paso correcto (T21e) o, sin él, quieto o su hueco.
+    hz_reel = error_quieto = None
     if spec.error is not None and "error" in rl and errores is not None:
         t0 = _pulso(t, pulso, ultima + 0.2)
         caps.append(["errores", t0])
@@ -2523,20 +2554,23 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
             plano("errores", "estudio", "anima", desde_, clave=clave_)
         t, ultima = hz_reel["fin"], d.fin
     elif spec.error is not None and "error" in rl:
+        falta = {} if spec.error.uso == "ninguno" else {"pendiente": PENDIENTE["errores"]}
+        error_quieto = None if falta else {"error": _error_quieto(modelo)}
         t0 = _pulso(t, pulso, ultima + 0.2)
         caps.append(["errores", t0])
         d = decir("error", t0 + 0.3)
         tarjetas.append({"tipo": "error", "desde": round(t0 + 0.05, 3), "hasta": round(d.fin + 0.4, 3),
                          "titulo": spec.error.titulo})
         eventos.append(Evento("tarjeta", round(t0 + 0.05 + CLIC, 4), X_TARJETA_VERTICAL))
-        plano("errores", "estudio", "quieto", t0, clave="error", pendiente=PENDIENTE["errores"])
+        plano("errores", "estudio", "quieto", t0, clave="error", **falta)
         tc = d.fin + 0.6
         tarjetas.append({"tipo": "error", "si": True, "desde": round(tc, 3), "hasta": round(tc + 1.8, 3),
                          "titulo": _correcto(spec)})
         eventos.append(Evento("tarjeta", round(tc + CLIC, 4), X_TARJETA_VERTICAL))
-        plano("errores", "estudio", "quieto", tc - 0.1, clave="correcto", pendiente=PENDIENTE["errores"])
-        tarjetas.append({"tipo": "pendiente", "desde": round(t0, 3), "hasta": round(tc + 1.9, 3),
-                         "texto": PENDIENTE["errores"]})
+        plano("errores", "estudio", "quieto", tc - 0.1, clave="correcto" if falta else "error-bien", **falta)
+        if falta:
+            tarjetas.append({"tipo": "pendiente", "desde": round(t0, 3), "hasta": round(tc + 1.9, 3),
+                             "texto": PENDIENTE["errores"]})
         t, ultima = tc + 2.1, d.fin
     # La aplicación: la primera frase sobre la prueba y de lejos, o su hueco; con «por-que» si hace falta.
     horario_practica = None
@@ -2638,7 +2672,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
             continue
         clave = pt["clave"]
         quieto, zooms = _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, asp, area, fov,
-                                az_base, toma_nudo)
+                                az_base, toma_nudo, error_quieto)
         quietos[clave] = quieto
         poner(pt, [Cuadro(quieto.X, total + 1, "pausa", quieto.resaltado, 0, camara=quieto.camara, foco=quieto.foco,
                           visible=quieto.visible, quieto=clave, zoom=float(z)) for z in zooms])

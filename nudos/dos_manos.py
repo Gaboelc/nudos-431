@@ -2,7 +2,7 @@
 
 Una mano puede tomar la cuerda más tarde, cuando la otra ya no avanza, y puede abrirse (`ManoATurnos`). La corrida
 sigue siendo la de `en_su_poste.tirar`, con su poste, su aire y sus medidas: `con_manos` solo le cambia las manos.
-Lo usan aprieta_y_mueve.py (el constrictor) y tira_del_chicote.py (los que se sueltan de un tirón).
+Lo usa tira_del_chicote.py, el de los nudos que se sueltan de un tirón.
 
 Unidades: diámetros (8 mm), newtons y segundos.
 """
@@ -64,9 +64,9 @@ class ManoATurnos(E.ManoEnfrente):
         return super().rapidez(t - self.toma, avance, antes)
 
 
-def del_firme(mano: E.ManoEnfrente, clase=ManoATurnos, **mas) -> ManoATurnos:
-    """La mano del firme de `en_su_poste.tirar`, con el mismo camino, la misma fuerza y el mismo recorrido, como `clase`."""
-    return clase(mano.nodos, mano.direccion, mano.velocidad, mano.fuerza, mano.recorrido, puntos=mano.puntos, **mas)
+def del_firme(mano: E.ManoEnfrente, **mas) -> ManoATurnos:
+    """La mano del firme de `en_su_poste.tirar`, con el mismo camino, la misma fuerza y el mismo recorrido."""
+    return ManoATurnos(mano.nodos, mano.direccion, mano.velocidad, mano.fuerza, mano.recorrido, puntos=mano.puntos, **mas)
 
 
 def del_chicote(X, puntos, recorrido: float = math.inf, **mas) -> ManoATurnos:

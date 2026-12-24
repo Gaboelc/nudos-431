@@ -254,7 +254,6 @@ CODIGO_FALLAS = ("nudos/fallas.py", "nudos/fisica/cuerpos.py", "nudos/fisica/aco
 # uno con sus NUDOS, y los archivos de cada uno que van en la huella del error. No se juntan en uno: cambiar un archivo
 # pide atar otra vez los errores que lo llevan.
 EN_EL_POSTE = {"firme_acostado": ("nudos/firme_acostado.py",),
-               "aprieta_y_mueve": ("nudos/dos_manos.py", "nudos/aprieta_y_mueve.py"),
                "tira_del_chicote": ("nudos/dos_manos.py", "nudos/tira_del_chicote.py")}
 
 
@@ -362,6 +361,8 @@ def huella_errores(modelo) -> tuple[str, list | None] | None:
         huella = _huella(huella, _codigo(*CODIGO_FALLAS))
     elif (poste := falla_en_el_poste(spec)) is not None:
         huella = _huella(huella, _codigo(*poste[1]))
+        if hasattr(poste[0], "apretado") and modelo.apretado is not None:     # su falla parte del nudo apretado
+            huella = _huella(huella, modelo.apretado.puntos)
     return huella, resaltado
 
 

@@ -201,12 +201,12 @@ error:
     El error más común está en el último paso: pasar el chicote por encima del firme. Te queda
     un ballestrinque, que se afloja. Si te pasa, sácalo, y vuelve a pasarlo por debajo de la
     diagonal, y también del firme.
-  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  # Lo que se ve en el video: el error va quieto (Gabriel, 23 dic: «A, quieto»). Con cuerda se afloja muy poco, solo al
+  # moverla, y en el motor no se distingue del bien hecho.
   falla: >-
-    El nudo se termina con el chicote por encima del firme, y sale un ballestrinque. Se tira de
-    los dos extremos y después se sueltan: el ballestrinque se afloja y deja de apretar el palo.
-    Después, el constrictor bien hecho muerde el palo y sigue apretado.
-  uso: tirar-del-firme
+    El último paso, quieto, con el chicote por encima del firme: es un ballestrinque. Después, el
+    mismo paso bien hecho, con el chicote por debajo de la diagonal y del firme.
+  uso: ninguno
   encuadre:
     x: [-4.0, 3.5]
     y: [-4.5, 3.5]
