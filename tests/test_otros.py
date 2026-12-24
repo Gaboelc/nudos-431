@@ -473,6 +473,24 @@ def test_las_vueltas_del_ballestrinque_doble_van_del_otro_lado(modelos):
     assert np.asarray(bien.puntos)[-1][0] > 2.5 and np.asarray(mal.puntos)[-1][0] < -2.5
 
 
+def test_con_cola_el_chicote_suelto_se_dobla_como_en_el_paso(modelos, monkeypatch, tmp_path):
+    """En el ballestrinque doble iba derecho y se cortaba con el borde, mientras el del paso se doblaba. Sin quiebre donde
+    se unen."""
+    m = modelos("ballestrinque-doble")
+    f = O.formas(m.spec)["Las vueltas del lado equivocado"]
+    p = poses_atado(m)[f.paso - 1]
+    X, Y = np.asarray(p.puntos), np.asarray(O.pose(m, _otro(m.spec, f.titulo)).puntos)
+    n = int(20 / p.h)          # de la cola, 26 d
+    corre = Y[-n:, :2] - X[-n:, :2]
+    assert np.ptp(corre, axis=0).max() < 1e-6 and corre[0][0] < -4
+    u = np.diff(Y[-n - 40:], axis=0)
+    u /= np.linalg.norm(u, axis=1)[:, None]
+    assert np.degrees(np.arccos(np.clip((u[1:] * u[:-1]).sum(axis=1), -1, 1))).max() < 13.5     # radio de 0,85 d
+    _escribe(monkeypatch, tmp_path, "ballestrinque-doble", titulo=f.titulo, corta=None, trazado=["firme"], cola="derecha")
+    with pytest.raises(SpecError, match="«cola» solo puede ser «paso»"):
+        O.formas(cargar("ballestrinque-doble"))
+
+
 def test_empezar_por_el_cuerno_cercano_es_el_del_lado_del_firme():
     spec, f, X = _forma("vuelta-de-cornamusa", "Empezar por el cuerno cercano")
     firme = X[0, 0]

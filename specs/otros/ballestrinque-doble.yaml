@@ -6,6 +6,7 @@ formas:
     paso: 3
     trazado: [firme, entra, vueltas, punta-3]
     secuencia: ""
+    cola: paso            # el chicote suelto se dobla como en el paso: derecho, se cortaba con el borde
     resaltar: {desde: "vueltas[16]", hasta: fin}
     segmentos:
       firme:
