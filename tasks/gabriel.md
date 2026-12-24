@@ -5,7 +5,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 - **Lanzar la fila de los 4K, esta noche** (24 dic: «Sí, esta noche»), cuando la gestora avise que está lista: `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. Antes ve la previa nueva del ballestrinque, con la mesa grande. Si no llega, van solo el amarre cuadrado y el as de guía.
-- **Oír ocho líneas de voz** (2 min y medio): `D:/nudos/voces-24dic/para-elegir.m4a`, con su lista numerada (`para-elegir.md`). De la 1 a la 3 están la de antes y la nueva, que tomó la gestora (eslinga de barril, cierre; adujado, el error; liberación rápida, paso 4). De la 4 a la 8, cinco dudosas con sus tres tomas. Contesta «1 la nueva, 4 la 2…». La muestra de los 15 nudos, 5 min: `todas.m4a`.
 - **Probar con cuerda el ballestrinque doble con las vueltas del lado equivocado:** el texto dice que «se corre apenas lo cargas», y en la simulación el mal hecho aguanta y el bien hecho se corre 4 cm. Átalo de las dos formas en un palo delgado y tira del firme a lo largo del palo: ¿cuál se corre? De paso, en el fugitivo: ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
 - **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`): ya pide la tapa transparente y la de atrás. Nada del libro lo frena.
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
