@@ -207,25 +207,27 @@ def test_al_rizo_le_da_el_sol_y_no_la_sombra_de_la_tienda():
     assert math.degrees(math.acos(d @ s / np.linalg.norm(d))) == pytest.approx(math.degrees(MO.SOL_AMARRE), abs=2.0)
 
 
-def test_el_sol_solo_se_gira_en_la_escena_de_la_colchoneta():
+def test_el_sol_solo_se_gira_en_las_escenas_de_la_colchoneta_y_de_la_panoleta():
     """La luz y el suelo pintado de las demás escenas, de la tienda y de los otros lugares, son los que aprobó Gabriel."""
     from nudos import lugares as L, utileria as U
     from nudos.escenas33 import dibujo as D
-    assert set(D.SOL) == {C.ESCENA}
-    otras = [e for e in PL.LUGAR if e in ESCENAS and e != C.ESCENA]
+    assert set(D.SOL) == {C.ESCENA, "anillo-de-panoleta"}
+    otras = [e for e in PL.LUGAR if e in ESCENAS and e not in D.SOL]
     assert len([e for e in otras if PL.LUGAR[e] == "tienda"]) >= 6
     for e in otras:
         l, suyo = L.lugar(PL.LUGAR[e]), D.lugar_sin_su_nudo(e, "")
         assert U.aspecto_de(suyo) == U.aspecto_de(l) and np.array_equal(U.sol_en_planta(suyo), U.sol_en_planta(l)), e
-    # En la suya giran juntos el sol y el suelo pintado, y nada más: ni la altura del sol, ni la tienda.
-    l, suyo = L.lugar("tienda"), D.lugar_sin_su_nudo(C.ESCENA, "")
-    a, b = U.aspecto_de(l), U.aspecto_de(suyo)
-    assert {k for k in a if a[k] != b[k]} == {"hdri_giro"}
+    # En esas dos giran juntos el sol y el suelo pintado, y nada más: ni la altura del sol, ni la tienda.
+    l = L.lugar("tienda")
     gira = lambda x: math.degrees(math.remainder(x, 2 * math.pi))   # noqa: E731
-    s, t = U.sol_en_planta(l), U.sol_en_planta(suyo)
-    assert gira(math.atan2(t[1], t[0]) - math.atan2(s[1], s[0])) == pytest.approx(D.SOL[C.ESCENA])
-    assert gira(a["hdri_giro"] - b["hdri_giro"]) == pytest.approx(D.SOL[C.ESCENA])
-    assert [o.nombre for o in suyo.objetos] == [*(o.nombre for o in l.objetos), "colchoneta"]
+    for e in D.SOL:
+        suyo = D.lugar_sin_su_nudo(e, "")
+        a, b = U.aspecto_de(l), U.aspecto_de(suyo)
+        assert {k for k in a if a[k] != b[k]} == {"hdri_giro"}
+        s, t = U.sol_en_planta(l), U.sol_en_planta(suyo)
+        assert gira(math.atan2(t[1], t[0]) - math.atan2(s[1], s[0])) == pytest.approx(D.SOL[e])
+        assert gira(a["hdri_giro"] - b["hdri_giro"]) == pytest.approx(D.SOL[e])
+    assert [o.nombre for o in D.lugar_sin_su_nudo(C.ESCENA, "").objetos] == [*(o.nombre for o in l.objetos), "colchoneta"]
 
 
 def test_blender_sabe_dibujar_la_colchoneta():

@@ -18,7 +18,8 @@ brazos, se suelta y ahí se queda. El nudo ya está hecho y no se ata: la escena
   con la misma tela que afuera. Donde él ya pasó, se abren otra vez en `ABRE` s. Arriba los brazos son más gruesos: ahí llenan el
   hueco, y el anillo se queda.
 - **El lugar:** el anillo sube hasta 30 d por debajo de la percha, a la altura del foco del nudo en la tienda, y apartado del palo para
-  que el triángulo cuelgue entre los dos. La linterna cuelga en ese mismo sitio, así que en esta escena no va (`dibujo.SIN`).
+  que el triángulo cuelgue entre los dos. Todo va a la altura en que las hojas enrolladas de la puerta le dejan lugar. La linterna
+  cuelga en ese mismo sitio, así que en esta escena no va (`dibujo.SIN`).
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ from .pieza import Escena33
 
 ESCENA = "anillo-de-panoleta"
 ESCALA = 0.5             # el cordón del anillo, de 4 mm, en las cuerdas de 8 mm del lugar
-ABAJO, ARRIBA = 121.5, 132.5   # d: la altura del anillo al empezar y donde se queda (30 d bajo la percha, el foco del nudo)
+ABAJO, ARRIBA = 91.5, 102.5   # d: la altura del anillo al empezar y donde se queda (30 d bajo la percha, el foco del nudo)
 QUIETO, SUBE, QUEDA = 0.5, 1.3, 1.0   # s: antes de subir; lo que tarda en subir (9 cm); y ahí se queda
 GIRO = -49.0             # grados: el anillo alrededor de su eje, con sus dos puntas del lado del palo
 
@@ -59,7 +60,8 @@ JUNTA = 0.08             # la tela que el anillo va juntando delante de él mien
 
 # La percha, en el gancho del palo.
 SEPARA = 5.6             # d: del palo a la pañoleta
-PERCHA_ALTO = 162.5      # d: 1,3 m, lo aprobado para el gancho del palo de la entrada (`tasks/t/t22c.md`): ahí se apoya la tela
+PERCHA_ALTO = 132.5      # d: 1,06 m; ahí se apoya la tela. A 1,3 m, lo aprobado para ese gancho (`tasks/t/t22c.md`), la percha y los
+#                          brazos atravesaban las hojas enrolladas de la puerta (la gestora, 24 dic; falta Gabriel)
 PERCHA, FLECHA, MADERA = 14.5, 3.6, 1.35   # d: la mitad de su ancho, lo que baja en las puntas y su radio, con la holgura
 ALAMBRE = 0.3            # d: el radio del alambre del gancho, el de los del tendedero
 CUELGA = 10.5            # d: el gancho del palo, sobre la percha
@@ -110,6 +112,20 @@ def que_color(uv) -> np.ndarray:
     for (x0, y0), (x1, y1) in zip(q, np.roll(q, -1, axis=0)):
         dentro &= (x1 - x0) * (t - y0) - (y1 - y0) * (a - x0) >= 0
     return np.where(ribete, 1, np.where(dentro, 2, 0))
+
+
+def _al_hilo(psi, gira, lados: int) -> np.ndarray:
+    """Las caras del rollo, entre cada dos filas de `lados` puntos: cada punto va con el que tiene al lado en el lugar, y no con el
+    que tiene el mismo número. La orilla gira con el brazo (`gira`, por fila) y los puntos con ella, pero el filo donde se tocan los
+    dos brazos va derecho: con las caras a lo largo de la tela salía dentado (24 dic, con luz)."""
+    n, F = len(psi), []
+    for i in range(len(gira) - 1):
+        a, b, p, q = (psi + gira[i]).tolist(), (psi + gira[i + 1]).tolist(), 0, 0
+        while p < n - 1 or q < n - 1:                                   # de las dos caras que siguen, la de la diagonal más corta
+            de_b = p == n - 1 or (q < n - 1 and abs(b[q + 1] - a[p]) <= abs(a[p + 1] - b[q]) + 1e-9)
+            F.append((i * lados + p, (i + 1) * lados + q, (i + 1) * lados + q + 1 if de_b else i * lados + p + 1))
+            p, q = (p, q + 1) if de_b else (p + 1, q)
+    return np.array(F)
 
 
 def anillo_en(puntos, h: float) -> tuple[np.ndarray, float, dict]:
@@ -319,7 +335,8 @@ class Tela:
         gira += 2 * math.pi * DE_MAS * np.clip((q - S) / (lineas[ARRIBA][3] - S), 0.0, 1.0)
         self.vueltas = gira[-1] / (2 * math.pi)
         psi = np.r_[0.0, np.linspace(0.02, 2 * math.pi - 0.02, LADOS), 2 * math.pi][None]      # alrededor, desde la orilla
-        fi = math.pi - np.interp(self.u, q, gira)[:, None] - psi
+        gira = np.interp(self.u, q, gira)
+        fi = math.pi - gira[:, None] - psi
         self.cos, self.sen = np.cos(fi), np.sin(fi)
         lejos = lambda d: (d + math.pi) % (2 * math.pi) - math.pi
         u = self.u[:, None]
@@ -335,12 +352,12 @@ class Tela:
         sube = np.r_[0.0, np.diff(self.alturas)]
         self.junta = JUNTA * sube / max(float(sube.max()), 1e-9)
         self.lleno = np.minimum(1.0, 2 * self.r ** 2 / medidas["hueco"] ** 2)[:, None]
-        # Las caras: las del rollo (la última de cada fila es el canto de la orilla, del color de ella) y las del triángulo.
+        # Las caras: las del rollo, las del canto de su orilla, del color de ella, y las del triángulo.
         n, lados = len(self.a), psi.shape[1] + 2
         k = np.arange(n * lados).reshape(n, lados)
-        q = np.delete(np.stack([k[:-1, :-1], k[1:, :-1], k[1:, 1:], k[:-1, 1:]], axis=-1), lados - 3, axis=1).reshape(-1, 4)
+        canto = np.stack([k[:-1, -2], k[1:, -2], k[1:, -1], k[:-1, -1]], axis=-1)
         _, _, tela, F = _rejilla(REJILLA * FINA)
-        self.F = np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]], F + k.size])
+        self.F = np.vstack([_al_hilo(psi[0], gira, lados), canto[:, [0, 1, 2]], canto[:, [0, 2, 3]], F + k.size])
         self.del_rollo = k.shape
         uv = np.stack([np.repeat(self.a[:, None] + ANCHO / 2, lados, axis=1), np.hstack([y, y[:, :1], y[:, :1]])], axis=2)
         self.uv = np.vstack([uv.reshape(-1, 2), tela + [ANCHO / 2, 0.0]])
@@ -405,6 +422,8 @@ def a_la_barra(V, Q) -> float:
 def armar(puntos, h: float, palo: dict) -> Escena33:
     """La escena con el anillo de la ficha (`puntos`, cada h) y el palo de la entrada (sus datos)."""
     from scipy.spatial import cKDTree
+
+    from .. import lugares as L
     A, h, m = anillo_en(puntos, h)
     alturas, fases = camino()
     eje, fallas = donde(palo), []
@@ -427,10 +446,16 @@ def armar(puntos, h: float, palo: dict) -> Escena33:
     a_la_percha = min(a_la_barra(V, Q) - g for Q, g in percha(palo).values())
     if a_la_percha < 0.0:
         fallas.append(f"la tela se mete {-a_la_percha:.2f} d en la percha")
+    hojas = L.malla_tienda()["rollos"]                                  # las de la puerta, enrolladas a los lados de la boca
+    a_las_hojas = min(a_la_barra(Q, np.asarray(hoja)) - g for hoja in hojas
+                      for Q, g in ((V, 0.0), *((x, ESCALA / 2) for x in (X[0], X[-1])), *percha(palo).values())) - L.ROLLO_R
+    if a_las_hojas < 0.0:
+        fallas.append(f"la pañoleta se mete {-a_las_hojas:.2f} d en las hojas de la puerta")
     return Escena33(X=X, fases=fases, fallas=fallas, h=h,
                     medidas={"cuadros": len(X), "sube": round(ARRIBA - ABAJO, 1), "brazos": [round(min(ancho), 2), round(max(ancho), 2)],
                              "llena": round(2 * r[-1] ** 2 / m["hueco"] ** 2, 2), "aire": round(aire, 3), "al_palo": round(al_palo, 2),
-                             "a_la_percha": round(a_la_percha, 2), "vueltas": round(float(T.vueltas), 1),
+                             "a_la_percha": round(a_la_percha, 2), "a_las_hojas": round(a_las_hojas, 2),
+                             "vueltas": round(float(T.vueltas), 1),
                              "puntas": [round(ANCHO / 2 - T.lineas[k][3], 1) for k in (0, -1)],
                              **{k: round(v, 4) for k, v in tela.items()}, **{k: round(v, 2) for k, v in m.items()}},
                     datos={"panoleta": {"eje": eje.tolist(), "medidas": m, "alturas": alturas.tolist(),

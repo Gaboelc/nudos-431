@@ -1,5 +1,6 @@
 """El anillo de la pañoleta (`nudos/escenas33/panoleta.py`): la cabeza de turco ya hecha, que sube por los dos brazos torcidos."""
 import json
+import math
 
 import numpy as np
 import pytest
@@ -53,13 +54,42 @@ def test_sube_de_un_tiron_y_ahi_se_queda(escena, palo):
 
 def test_la_tela_no_se_mete_en_nada(escena, palo):
     T, m = N.tela_de(escena), escena.medidas
-    assert not escena.fallas and m["aire"] >= 0 and m["al_palo"] >= 1.0 and m["a_la_percha"] >= 0
+    assert not escena.fallas and m["aire"] >= 0 and m["al_palo"] >= 1.0 and m["a_la_percha"] >= 0 and m["a_las_hojas"] >= 0.8
     for k in (0, 60, 80, len(escena.X) - 1):
         V, R = T.V(k), T.rollo(k)
         assert np.isfinite(V).all() and V.shape == (len(T.uv), 3) and T.F.min() == 0 and T.F.max() == len(V) - 1
         brazos = T.u > 30.0                                                # cada uno, de su lado
         assert (R[brazos][..., 1] * T.lado[brazos][:, None]).min() > 0
         assert R[:, 0] == pytest.approx(R[:, -1]) and np.linalg.norm(R[:, 0] - R[:, -2], axis=1).max() < 1.3 * N.ORILLA    # se cierra
+
+
+def test_a_la_altura_de_antes_atravesaba_las_hojas_de_la_puerta(modelo, palo, monkeypatch):
+    """Con el gancho a 1,3 m, la percha y los brazos se metían en las dos hojas enrolladas (24 dic, visto con luz), y la escena no lo
+    decía. Bajar todo 24 cm la libra: ahí la boca de la puerta es más ancha."""
+    p = modelo.pasos[-1]
+    for n in ("ABAJO", "ARRIBA", "PERCHA_ALTO"):
+        monkeypatch.setattr(N, n, getattr(N, n) + 30.0)
+    monkeypatch.setattr(N, "PASOS", (2, 2))
+    assert any("hojas de la puerta" in f for f in N.armar(p.puntos, p.h, palo).fallas)
+
+
+def test_las_caras_siguen_el_filo_donde_se_tocan_los_dos_brazos(escena):
+    """Con luz, encima del anillo, el filo salía dentado (24 dic): los puntos de cada fila giran con la tela, y las caras cruzaban el
+    filo, que va derecho. Ahora cada arista entre dos filas va por el mismo ángulo del brazo, y la malla sigue cerrada."""
+    T = N.tela_de(escena)
+    (n, l), rollo = T.del_rollo, T.del_rollo[0] * T.del_rollo[1]
+    F = T.F[(T.F < rollo).all(axis=1)]
+    assert len(F) == 2 * (n - 1) * (l - 2) and len(np.unique(np.sort(F, axis=1), axis=0)) == len(F)
+    E = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1)
+    E, veces = np.unique(E, axis=0, return_counts=True)
+    assert veces.max() == 2
+    i, j = E // l, E % l
+    entre = (i[:, 0] != i[:, 1]) & (j < l - 2).all(axis=1)
+    orilla = ((j == 0) | (j == l - 3)).any(axis=1)                         # ahí empieza y termina la tela: las caras se abren
+    assert (veces[entre & ~orilla] == 2).all()
+    fi = np.arctan2(T.sen, T.cos)
+    gira = np.abs(np.angle(np.exp(1j * (fi[i[:, 0], j[:, 0] % (l - 2)] - fi[i[:, 1], j[:, 1] % (l - 2)]))))
+    assert gira[entre & ~orilla].max() < 1.1 * 2 * np.pi / N.LADOS
 
 
 def test_el_ribete_sube_en_espiral_por_los_dos_brazos_en_espejo(escena):
@@ -130,7 +160,12 @@ def test_la_escena_tiene_las_fases_que_piden_sus_planos(escena):
     pide = {m.de for p in PL.PLANOS[N.ESCENA] for m in p.motor}
     assert pide <= set(escena.fases) and {f for f, _, _ in EP.LINEAS[N.ESCENA]["fases"]} == set(escena.fases)
     cuadros = [k for k, _ in EP.linea(escena, N.ESCENA)][::40]
-    assert all(np.asarray(o["matriz"]).shape == (len(cuadros), 4, 4) for o in EP.objetos_previa(N.ESCENA, escena, cuadros))
+    objetos = EP.objetos_previa(N.ESCENA, escena, cuadros)
+    assert all(np.asarray(o["matriz"]).shape == (len(cuadros), 4, 4) for o in objetos)
+    hojas = [o for o in objetos if o["tipo"] == "cilindro" and o["r"] == L.ROLLO_R]        # las de la puerta también se ven
+    for o, h in zip(hojas, L.malla_tienda()["rollos"], strict=True):
+        assert N.a_la_barra(np.asarray(h), np.array([o["a"], o["b"]])) < 1e-6
+        assert max(N.a_la_barra(q[None], np.array([o["a"], o["b"]])) for q in np.asarray(h)) < 0.05
 
 
 @pytest.mark.parametrize("aspecto, tam, area", ((16 / 9, (1920, 1080), None), (9 / 16, (1080, 1920), (0.05, 0.22, 0.95, 0.62))))
@@ -172,6 +207,33 @@ def test_el_dibujo_pone_la_panoleta_y_quita_la_linterna(escena, tmp_path):
     # Lo que se ve es de la tela: la uv no sale del triángulo de la pañoleta.
     u, v = z["uv"].T
     assert (v >= 0).all() and (v <= N.alto_en(u - N.ANCHO / 2) + 1e-9).all()
+
+
+def test_al_anillo_le_da_el_sol_en_su_escena(escena):
+    """Con el sol del lugar, la entrada queda a la sombra de la tienda. En la escena viene del lado de la cámara, y le da a buena parte
+    de lo que se ve del anillo, abajo y arriba, aunque las hojas de la puerta y la misma pañoleta le hagan sombra."""
+    from nudos import utileria as U
+    from test_colchoneta33 import _con_sol
+    m, T, X = L.malla_tienda(), N.tela_de(escena), escena.X
+    lona = np.asarray(m["F"])
+    hojas = [(np.asarray(Q), L.ROLLO_R) for Q in m["rollos"]]
+    da = {}
+    for nombre, l in (("lugar", L.lugar("tienda")), ("escena", DI.lugar_sin_su_nudo(N.ESCENA, "cabeza-de-turco"))):
+        s, alto = U.sol_en_planta(l), math.radians(U.aspecto_de(l)["sol_elev"])
+        S = np.array([*(s * math.cos(alto)), math.sin(alto)])
+        for toma, k in (("anillo-abajo-b", 0), ("anillo-a", len(X) - 1)):
+            ojo = np.asarray(PL.tomas(l, None, 16 / 9)[toma]["pos"], float)
+            c = np.asarray(X[k], float)
+            afuera = c - c.mean(axis=0)
+            P = c[(afuera[:, :2] @ (ojo - c.mean(axis=0))[:2]) > 0][::12] + 0.4 * S          # la mitad que ve la cámara
+            V, F = T.V(k), T.F
+            tela = np.column_stack([F, F[:, 2]])
+            libre = _con_sol(P, S, np.asarray(m["V"], float), lona) & _con_sol(P, S, V, tela)
+            for Q, r in hojas:
+                rayo = P[:, None] + np.linspace(0.0, 120.0, 400)[None, :, None] * S
+                libre &= np.array([N.a_la_barra(R, Q) > r for R in rayo])
+            da[nombre, toma] = float(libre.mean())
+    assert max(v for (n, _), v in da.items() if n == "lugar") < 0.05 and min(v for (n, _), v in da.items() if n == "escena") > 0.3, da
 
 
 def test_blender_sabe_dibujar_la_panoleta():
