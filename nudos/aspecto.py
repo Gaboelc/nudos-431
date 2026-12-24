@@ -568,7 +568,7 @@ def vineta_y_grano(im: Image.Image, semilla: int = 0) -> Image.Image:
 # La prueba entera, el costo y la página
 # --------------------------------------------------------------------------
 CUADROS_VIDEO = 7200        # cuadros en 4K del video largo de un nudo (unos 2 min a 60 fps)
-CUADROS_REEL = 3000         # cuadros en 1080 × 1920 del reel (de 45 a 60 s)
+CUADROS_REEL = 3000         # cuadros en 1080 × 1920 del reel (50 s a 60 cuadros)
 NUDOS = 36
 META_DIAS = 14.0            # la meta de Gabriel: unas 2 semanas para los 36 nudos
 TOMAS_VIDEO = ("paso4", "amarre")    # las que se parecen a un cuadro del video: su promedio

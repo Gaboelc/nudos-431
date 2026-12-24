@@ -154,6 +154,24 @@ def test_la_tarjeta_sale_antes_de_que_la_cuerda_la_toque(monkeypatch, tmp_path):
     assert (mo.tarjetas[0]["desde"], mo.tarjetas[0]["hasta"]) == (0.0, 10.0) and "paso 1" in avisos[0]
 
 
+def test_en_el_nudo_aguja_la_tarjeta_se_aparta_del_firme_que_solo_se_dibuja(monkeypatch, tmp_path):
+    """El firme de más llega a la tarjeta a los 7 s; la cuerda atada, nunca. En los demás nudos solo cuenta la atada."""
+    def cuerda(c, h):
+        X = np.asarray(c.X if c.firme is None else np.vstack([c.firme, c.X]), float)
+        return X, np.arange(len(X)) * h
+
+    def pon(slug):
+        mo = _cuerda_que_llega(monkeypatch)
+        lejos, cerca = mo.cuadros[0], mo.cuadros[-1]
+        lejos.firme, cerca.firme, cerca.X = None, cerca.X, lejos.X
+        monkeypatch.setattr("nudos.video.dibujada", cuerda)
+        L.poner(SimpleNamespace(spec=SimpleNamespace(slug=slug)), mo, [], tmp_path / "c.json")
+        return mo.tarjetas[0]["hasta"]
+
+    assert pon("nudo-aguja") == pytest.approx(7.0)
+    assert pon("ocho") == 10.0
+
+
 def test_el_sonido_entra_con_la_tarjeta(monkeypatch, tmp_path):
     mo = _cuerda_que_llega(monkeypatch, desde_s=3.0)
     mo.cuadros.reverse()                                  # ahora la cuerda está cerca hasta los 7 s... y se va

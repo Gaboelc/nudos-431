@@ -8,15 +8,15 @@ import pytest
 
 from nudos import armado as A
 from nudos import video as V
-from nudos.prueba_atar import fallas_de_ondas
+from nudos.prueba_atar import ONDA_ACOMODA, ONDA_CUANTOS, fallas_de_ondas, ondas
 
 H = 0.2
 
 
-def _cuerda(alto, largo=60.0, paso=4.0):
-    """Una cuerda derecha con ondas de `alto` d en el medio, un ciclo cada `paso` d, con los nodos cada H."""
+def _cuerda(alto, largo=60.0, paso=4.0, ancho=8.0):
+    """Una cuerda derecha con ondas de `alto` d en los 2·`ancho` d del medio, un ciclo cada `paso` d, con los nodos cada H."""
     x = np.linspace(0, largo, 6000)
-    y = alto * np.sin(2 * np.pi * x / paso) * np.exp(-((x - largo / 2) / 8) ** 4)
+    y = alto * np.sin(2 * np.pi * x / paso) * np.exp(-((x - largo / 2) / ancho) ** 4)
     s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
     t = np.arange(0, largo, H)
     return np.column_stack([np.interp(t, s, x), np.interp(t, s, y), np.full(len(t), 0.5)])
@@ -110,6 +110,14 @@ def test_el_apretado_se_nombra_y_lo_que_lleva_la_mano_no_cuenta():
     X = _paso(0.5 * np.sin(np.linspace(0, np.pi, 61)))
     o, = V.ondas_del_atado("x", [V.Tramo(4, "apretar", X, {}, [], {}), V.Tramo(3, "mano", X, {}, [], {}, [15.0] * 61)])
     assert o.startswith("x, el apretado: ")
+
+
+def test_donde_la_mano_solo_acomoda_bastan_menos_dobleces():
+    """El rizo 4 (24 dic): 6 dobleces durante 1,05 s, y la revisión pedía 8. Al enhebrar, esos los hace el propio nudo."""
+    X = [_cuerda(a, ancho=4.5) for a in 0.5 * np.sin(np.linspace(0, np.pi, 61))]
+    assert ONDA_ACOMODA <= max(n for _, _, n in ondas(X[30], H)) < ONDA_CUANTOS
+    for modo, marca in (("mano", True), ("barrido", True), ("punta", False), ("apretar", False)):
+        assert bool(V.ondas_del_atado("x", [V.Tramo(4, modo, X, {}, [], {})])) == marca, modo
 
 
 def test_la_cola_repite_las_ondas_al_final(monkeypatch, tmp_path, capsys):

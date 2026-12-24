@@ -342,9 +342,9 @@ error:
     encima del primero.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    Los lazos se arman con el de la derecha debajo del de la izquierda, y se sacan las gazas: no
-    queda nudo, los lazos se deshacen y la cuerda queda suelta. Después, con el lazo encima,
-    salen las dos gazas y aguantan el mismo tirón.
+    El tercer paso, quieto, con el lazo de la derecha debajo del de la izquierda. Después,
+    el mismo paso bien hecho, con el lazo de la derecha encima.
+  uso: ninguno
   encuadre:
     x: [-7.5, 7.5]
     y: [-6.5, 4.0]

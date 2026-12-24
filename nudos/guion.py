@@ -225,7 +225,9 @@ FPS = 60
 
 # El reel vertical: el gancho, el título de cada paso dicho con su movimiento a unas dos veces la
 # velocidad, el error, la aplicación y el cierre.
-REEL = (45.0, 60.0)
+# Dura lo que necesita el nudo (Gabriel, 23 dic: «Más largos»; antes, de 45 a 60 s): 14 de 35 pasan de 60 s, hasta 77.
+REEL = (45.0, 60.0)        # s: lo menos que dura, y hasta dónde puede llegar con «por-que»
+REEL_LARGO = 90.0          # s: con más, se avisa
 USO_REEL = 3.0             # s: lo que el reel sigue mostrando el uso después de la voz de la aplicación
 # Los pasos, con lo que midieron las previas del 29 nov: con 2,2 s, el reel estimado se pasaba de 0,8 a
 # 1,1 s por paso (53,3, 57,9 y 46,0 s los pilotos, y midieron 46,6, 52,3 y 41,5).
@@ -479,8 +481,8 @@ def problemas(spec) -> list[str]:
     for problema in estilo_del_guion(" ".join(textos)):
         out.append(problema)
     largo = sum(p.dura for p in reel_con_tiempos(spec))
-    if largo > REEL[1]:
-        out.append(f"el reel dura unos {largo:.0f} s, y no debe pasar de {REEL[1]:.0f}")
+    if largo > REEL_LARGO:
+        out.append(f"el reel dura unos {largo:.0f} s, y no debe pasar de {REEL_LARGO:.0f}")
     return out
 
 
@@ -730,7 +732,7 @@ def _html(spec, lista: list[Parte], total: float, rl: list[Parte], malos: list[s
     cuerpo = ['<div class="cifras">',
               f'<div class="cifra"><b>{reloj(total)}</b><span>el video, estimado</span></div>',
               f'<div class="cifra"><b>{reloj(voz)}</b><span>de voz ({medidas} de {len(lista)} medidas)</span></div>',
-              f'<div class="cifra"><b>{reloj(largo_reel)}</b><span>el reel (de {REEL[0]:.0f} a {REEL[1]:.0f} s)</span></div>',
+              f'<div class="cifra"><b>{reloj(largo_reel)}</b><span>el reel (desde {REEL[0]:.0f} s)</span></div>',
               f'<div class="cifra"><b>{horas} h</b><span>de render en 4K, a {por_cuadro} s por cuadro '
               f'(EEVEE)</span></div>', '</div>']
     barra = "".join(f'<div style="flex: {b - a:.2f}; background: {COLOR[c]}" title="{e(NOMBRES[c])}: '

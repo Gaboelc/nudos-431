@@ -87,6 +87,7 @@ FUERA_CAIDA = ("la cuerda que sale de la punta de la tabla, suelta de golpe, pas
 SUAVIZA_VEL = 25        # cuadros del motor en que se pasa de una velocidad a otra
 POLAR_TABLA = 1.0       # rad: un uso con la tabla se mira más de lado, para que se note si sube derecha o se inclina
 CALLA_QUIETA = 2.0      # s: lo menos que se queda el paso correcto, con la ✓, de un error que se ve quieto
+VOZ_QUIETA = 0.35       # s: la voz de un error que se ve quieto empieza esto después de su plano
 CERCA_POSTE = 11.0      # d: en un uso, la cámara encuadra la cuerda a menos de esto del poste
 HOLGURA_VOLTEO = 0.5    # mientras se voltea, ningún punto de la cuerda a menos de esto por la distancia de la cámara
 VOLTEO_ANTES, VOLTEO_DESPUES = 0.5, 0.3   # s: la cámara se aleja esto antes del volteo y vuelve esto después
@@ -128,9 +129,14 @@ AIRE_NUMERO = 8.0       # px de CSS entre el círculo y la cuerda
 SUAVE_NUMERO = 0.3      # s: su lugar, promediado, para que no salte de un nodo a otro
 NUMERO_TRAS = 0.6       # s después de que empieza el paso a paso, si el primer paso no se mueve
 POLAR_REVISA = 0.42     # el plano cenital de la revisión, desde la vertical (unos 24°)
-SEMIANCHO_REVISA = 4.5  # d: lo más cerca que encuadra la revisión
+SEMIANCHO_REVISA = 4.5  # d: lo más cerca que encuadra la revisión, y el paso que corta las puntas (`_cuadros_corte`)
 POLAR_APERTURA = 1.2     # la apertura, el cierre y los quietos del campamento, bajos: se ven los árboles (T20a)
 GIRO_APERTURA = 0.3     # rad que gira la cámara alrededor del nudo en la apertura
+# Un nudo que se abre desde otro lado: el azimut del medio de su apertura, en el video y en el reel, y lo que gira. El refuerzo de
+# cabo (Gabriel, 23 dic: «Sí, del otro lado»): desde el de los demás se veían la punta cortada, en el hueco que dejan las vueltas
+# de encima, y la mesa iluminada por las rendijas. Más allá de esos giros asoma una de las dos puntas. El sol se queda donde
+# estaba (`Montaje.sol_de`): así el cierre y lo demás del campamento no cambian.
+APERTURA_LADO = {"refuerzo-de-cabo": (math.radians(13), math.radians(4), 0.1)}
 AREA_APERTURA = (0.32, 0.06, 0.95, 0.70)   # el nudo, lejos de la tarjeta del nombre (abajo a la izquierda)
 # En el cierre, el nudo va abajo: el nombre ocupa la izquierda a media altura y, en los últimos 10 s,
 # los elementos de YouTube la derecha (T22a). En el reel, entre el nombre y los subtítulos.
@@ -217,6 +223,8 @@ class Quieto:
     visible: float | None = None
     foco: np.ndarray | None = None
     zoom: float = 1.0       # lo más que se acerca la composición: el render va a esta escala
+    cinta: bool = True      # si las puntas llevan la cinta (`video.Cuadro.cinta`)
+    firme: np.ndarray | None = None     # hasta dónde sigue el firme que se dibuja (`video.Cuadro.firme`)
     mallas: list | None = None      # lo que va en lugar del anfitrión (una forma sobre una tabla, nudos/otros.py)
 
 
@@ -236,6 +244,7 @@ class Montaje:
     pasos: tuple = (0.0, 0.0)    # (inicio, fin) del paso a paso: el video del visor
     h: float = 0.2
     practica: object = None      # los cuadros de «En la práctica» (`video.practica`), para dibujarlos
+    sol_de: dict | None = None   # la cámara que pone el sol del campamento, si no es la primera (APERTURA_LADO)
 
     @property
     def duracion(self) -> float:
@@ -443,6 +452,19 @@ def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4, sol: float | None = Non
     return min(empatan, key=lambda t: abs(math.remainder(luz - t[0], 2 * math.pi)))[1]
 
 
+def _apertura(spec, toma_en, az0: float, giro: float, n: int, fov: float, asp: float, fps: int, reel: bool = False) -> tuple:
+    """Las cámaras de la apertura, que gira `giro` desde `az0`, con la toma `toma_en(az)`. Un nudo que se abre desde otro lado
+    (APERTURA_LADO) da también la primera de la de siempre, que es la que pone el sol del campamento."""
+    def gira(az0, giro):
+        b, dd, po, az = _componentes(toma_en(az0))
+        return K.ruta(K.orbita(b, dd, po, az, giro, n, fov, asp), fps).camaras()
+    camaras = gira(az0, giro)
+    if spec.slug not in APERTURA_LADO:
+        return camaras, None
+    video, vertical, otro = APERTURA_LADO[spec.slug]
+    return gira((vertical if reel else video) - otro / 2, otro), camaras[0]
+
+
 def _amarre(spec) -> bool:
     """Si es un amarre: su anfitrión son los palos que junta."""
     return spec.anfitrion is not None and spec.anfitrion.tipo in ("cruz", "palos")
@@ -473,10 +495,13 @@ def _correcto(spec) -> str:
 
 def _de_frente(spec, camara: dict) -> bool:
     """En un nudo con un anillo (el prusik), si la cámara ve la gruesa atravesada y los tramos hacia ella, como la ficha: de lado,
-    la gruesa se iba de frente y se le veía la punta. En los demás nudos, siempre."""
+    la gruesa se iba de frente y se le veía la punta. En el refuerzo de cabo, si ve el cabo atravesado: de punta se veían los
+    dos cortes del cordel. En los demás nudos, siempre."""
+    x, y, _ = np.asarray(camara["pos"], float) - np.asarray(camara["target"], float)
+    if spec.anfitrion is not None and spec.anfitrion.tipo == "cabo":
+        return abs(y) >= math.cos(math.radians(35.0)) * math.hypot(x, y)
     if not any(c.dos_firmes for c in spec.cuerdas or ()):
         return True
-    x, y, _ = np.asarray(camara["pos"], float) - np.asarray(camara["target"], float)
     return -x >= math.cos(math.radians(35.0)) * math.hypot(x, y)
 
 
@@ -694,8 +719,14 @@ def region_mira(modelo, P: dict, mira: str | None) -> tuple[float, float] | None
 
 def _en_el_terminado(P: dict, X_f, visible, region):
     """Una región de la última pose (`region_mira`), en el nudo apretado X_f. En un anillo la cuerda corre por el nudo al juntar
-    las vueltas (`vueltas_juntas.donde_queda`); en los demás, es la misma."""
-    if region is None or not np.ndim(visible):
+    las vueltas (`vueltas_juntas.donde_queda`); con las puntas cortadas, empieza más adelante (`cortado.PoseCortada`); en los
+    demás, es la misma."""
+    if region is None:
+        return None
+    quitado = getattr(P[max(P)], "quitado", 0.0)
+    if quitado:
+        return max(0.0, region[0] - quitado), region[1] - quitado       # lo que se cortó ya no está
+    if not np.ndim(visible):
         return region
     from .vueltas_juntas import donde_queda
     return donde_queda(P[max(P)], X_f, region)
@@ -807,6 +838,12 @@ class _Paso:
     m1: float = 0.0
     s: float = 1.0
     inicio_apretado: int | None = None   # el primer cuadro del motor que es del apretado
+    corta: bool = False           # si corta las puntas (nudos/cortado.py): entra con un corte de toma, y quieto
+
+    @property
+    def entra(self) -> float:
+        """Desde cuándo se ve: con un corte de toma, desde que aparece su tarjeta."""
+        return self.voz - TARJETA_ANTES if self.corta else self.voz
 
 
 def _cuadros_motor(tramo, pose, apretar: bool) -> list:
@@ -836,7 +873,7 @@ def horario_pasos(modelo, tramos, P: dict, voces: dict, t0: float, fps_motor: fl
     for p in spec.pasos:
         L = voces[f"paso-{p.n}"]
         v = float(L.segundos)
-        paso = _Paso(p.n, t, v, 0.0)
+        paso = _Paso(p.n, t, v, 0.0, corta=hasattr(P.get(p.n), "quitado"))
         tramo = por_n.get(p.n)
         if tramo is not None:
             cs = _cuadros_motor(tramo, P[p.n], False)
@@ -862,7 +899,7 @@ def _estado_pasos(pasos: list[_Paso], P: dict, tau: float, h: float, fps_motor: 
     índice del paso en `pasos`, avance del movimiento o None en una pausa)."""
     from .video import _foco_apretado, _foco_de, _foco_mano, mano
     k = 0
-    while k + 1 < len(pasos) and tau >= pasos[k + 1].voz - 1e-9:
+    while k + 1 < len(pasos) and tau >= pasos[k + 1].entra - 1e-9:
         k += 1
     p = pasos[k]
     if p.cuadros is not None and p.m0 - 1e-9 <= tau < p.m1:
@@ -996,6 +1033,78 @@ def metas_pasos(modelo, pasos: list[_Paso], P: dict, ts: dict, cuadros: list, fp
     return metas
 
 
+def _sin_cinta(cuadros: list, quietos: dict, X) -> None:
+    """Les quita la cinta de las puntas a los cuadros con la cuerda recién cortada, X."""
+    for c in (*cuadros, *quietos.values()):
+        if c.X is X:
+            c.cinta = False
+
+
+def _giro_del_comienzo(X, h: float) -> float:
+    """Cuánto dobla la cuerda, en grados, en sus primeros 2,5 d."""
+    u = np.diff(np.asarray(X, float)[:int(round(2.5 / h)) + 1], axis=0)
+    u /= np.linalg.norm(u, axis=1, keepdims=True)
+    return float(np.degrees(np.arccos(np.clip(np.sum(u[:-1] * u[1:], axis=1), -1, 1)).sum()))
+
+
+def _firme_sin_gancho(spec, cuadros: list, h: float) -> None:
+    """En el paso de `video.FIRME_GANCHO`, mientras el comienzo del firme se enrosca, sus primeros GANCHO_LARGO d se dibujan con
+    la forma que tenían antes, que pasa poco a poco a la de después, llevados por la cuerda que les sigue."""
+    from .video import FIRME_GANCHO, GANCHO_LARGO
+    cs = [c for c in cuadros if c.escena == "estudio" and c.capitulo == "pasos" and c.paso == FIRME_GANCHO.get(spec.slug)]
+    giros = [_giro_del_comienzo(c.X, h) for c in cs]
+    mal = [i for i, g in enumerate(giros) if g > giros[0] + 35]
+    if not mal:
+        return
+    m, q = int(round(GANCHO_LARGO / h)), int(round(1 / h))
+    # Desde el último cuadro sano de antes hasta el primero de después.
+    a = max((i for i in range(mal[0]) if giros[i] <= giros[0] + 5), default=0)
+    b = min((i for i in range(mal[-1], len(cs)) if giros[i] <= giros[0] + 5), default=len(cs) - 1)
+
+    def ejes(X):
+        d = (X[m + q, :2] - X[m, :2]) / np.linalg.norm(X[m + q, :2] - X[m, :2])
+        return np.array([[d[0], d[1], 0], [-d[1], d[0], 0], [0, 0, 1]])
+    antes, despues = ((X[:m] - X[m]) @ ejes(X).T for X in (np.asarray(cs[i].X, float) for i in (a, b)))
+    for i in range(a + 1, b):
+        X, t = np.array(cs[i].X, float), (i - a) / (b - a)
+        t = t * t * (3 - 2 * t)
+        X[:m] = ((1 - t) * antes + t * despues) @ ejes(X) + X[m]
+        X[:m, 2] = np.maximum(X[:m, 2], 0.5)
+        tramos = np.diff(X[:m + 1], axis=0)
+        X[:m] = X[m] - np.cumsum((tramos * (h / np.linalg.norm(tramos, axis=1, keepdims=True)))[::-1], axis=0)[::-1]
+        cs[i].X = X
+
+
+def _firme_que_sigue(spec, cuadros: list, quietos: dict, h: float) -> None:
+    """En los nudos de `video.FIRME_SIGUE`, el firme que se dibuja en la mesa del estudio sigue siempre hasta un mismo punto: por
+    donde salía al empezar, y FIRME_PASA d (o FIRME_PASA_MAS) más allá de donde llega la cuerda en todo el video. Ahí todavía
+    hay mesa, que no cambia. Una forma sobre una tabla, que va en otro lugar, queda como está."""
+    from .video import FIRME_PASA, FIRME_PASA_MAS, FIRME_SIGUE, rumbo_firme
+    en_mesa = [c for c in cuadros if c.escena == "estudio" and c.practica is None]
+    if spec.slug not in FIRME_SIGUE or not en_mesa:
+        return
+    Xs = [c.X for c in (*en_mesa[::20], en_mesa[-1])]      # los cuadros con que se hace la mesa (`aspecto.escenario_video`)
+    orilla = np.min([X[:, :2].min(axis=0) for X in Xs], axis=0), np.max([X[:, :2].max(axis=0) for X in Xs], axis=0)
+    X = next((c.X for c in en_mesa if c.capitulo == "pasos"), en_mesa[0].X)
+    d, pasa = rumbo_firme(X, h), FIRME_PASA_MAS.get(spec.slug, FIRME_PASA)
+    lejos = X[0, :2] + d * min((orilla[int(d[j] > 0)][j] - X[0, j] + math.copysign(pasa, d[j])) / d[j]
+                               for j in (0, 1) if abs(d[j]) > 1e-6)
+    for c in (*en_mesa, *(q for q in quietos.values() if q.escena == "estudio" and q.mallas is None)):
+        c.firme = lejos
+
+
+def _cuadros_corte(pose, previa: dict, n: int, fps: float, asp: float, area, foco, abajo=None) -> list:
+    """Los n cuadros del paso que corta las puntas, después del corte de toma: la cuerda quieta y ya cortada, desde el mismo
+    lado que `previa`, la última cámara del paso de antes, y más cerca, porque ya no hay puntas que encuadrar. `abajo` baja el
+    nudo en el cuadro (`lado.bajar`)."""
+    from .video import POLAR, Cuadro, toma
+    c = toma(_con_minimo(pose.puntos, SEMIANCHO_REVISA), POLAR, K.angulos(previa)[2], asp, area, previa["fov"])
+    b, d, po, az = _componentes(c if abajo is None else abajo(c))
+    metas = K.Metas(np.tile(b, (n, 1)), np.full(n, d), np.full(n, po), np.full(n, az), previa["fov"], asp)
+    K.deriva(metas, np.ones(n, bool), fps)
+    return [Cuadro(pose.puntos, pose.n, "pausa", None, pose.n, camara=cam, foco=foco) for cam in K.ruta(metas, fps).camaras()]
+
+
 # --------------------------------------------------------------------------
 # El montaje del video completo
 # --------------------------------------------------------------------------
@@ -1040,12 +1149,14 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     """El video completo de un nudo ya atado, en `formato` («horizontal» o «previa»): sus cuadros
     con la cámara, sus tarjetas, sus locuciones y los eventos del sonido. `voces` da la locución de
     cada parte (`voces()` o `voces_estimadas()`). Con `errores` (`video.errores`), el capítulo de
-    errores muestra el error con imagen atado, la falla y el paso correcto; sin él, va su hueco. Con
-    `practica` (`video.practica`), «En la práctica» muestra la escena de la utilería con el motor."""
+    errores muestra el error con imagen atado, la falla y el paso correcto; sin él, va su hueco, o quieto,
+    si no lleva falla (`uso: ninguno`). Con `practica` (`video.practica`), «En la práctica» muestra la escena de la
+    utilería con el motor."""
     from . import guion as G
     from . import planos as PL
     from . import tarjetas as T
     from .animar import poses_atado
+    from .cortado import con_el_corte
     from .foley import Evento
     from .musica import cancion_de
     from .video import FORMATOS, POLAR, Cuadro, toma, tomas, simulacion, visto
@@ -1062,7 +1173,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         raise MontajeError(f"{spec.slug}: faltan las voces de {', '.join(faltan)}")
     por_clave = {p.clave: p for p in partes}
     pulso = cancion_de(spec.slug).pulso
-    P = {p.n: p for p in poses_atado(modelo)}
+    P = con_el_corte(modelo, {p.n: p for p in poses_atado(modelo)})
     X_f, vis_f = _final(tramos, P, modelo)
     nudo_f = _nudo(P, X_f, modelo, vis_f)
     centro_f = np.array([*((nudo_f[:, :2].min(axis=0) + nudo_f[:, :2].max(axis=0)) / 2), 0.8])
@@ -1117,13 +1228,15 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     # ---- El paso a paso -----------------------------------------------------------------
     t0 = capitulo("pasos", t, ultima_voz, con_tarjeta=False)
     pasos = horario_pasos(modelo, tramos, P, voces, t0 + (VOZ_PASOS if caps[:-1] else VOZ_APERTURA))
-    total = len(spec.pasos)
+    total = len(pasos)
     for k, p in enumerate(pasos):
         decir(f"paso-{p.n}", p.voz)
         hasta = (pasos[k + 1].voz - TARJETA_ANTES - ENTRE_TARJETAS) if k + 1 < len(pasos) else p.fin - 0.3
         tarjeta({"tipo": "paso", "desde": round(p.voz - TARJETA_ANTES, 3), "hasta": round(hasta, 3), "n": p.n,
                  "total": total, "titulo": spec.pasos[p.n - 1].titulo})
     plano("pasos", "estudio", "pasos", t0)
+    if pasos[-1].corta:
+        plano("pasos", "estudio", "corte", pasos[-1].entra)
     pasos_t = (t0, pasos[-1].fin)
     t, ultima_voz = pasos[-1].fin, pasos[-1].voz + pasos[-1].dura_voz
     # ---- Cómo saber que quedó bien ------------------------------------------------------
@@ -1176,6 +1289,16 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
                   suelta=_se_suelta(horario_err["reloj"].get(clave_), desde_))
         tt, ultima = otros_errores(horario_err["fin"], horario_err["ultima_voz"])
         t, ultima_voz = tt, ultima
+    elif spec.error is not None and "error" in por_clave and spec.error.uso == "ninguno":
+        t0 = capitulo("errores", t, ultima_voz)
+        hz = _horario_quieto(spec, voces["error"], t0)
+        dichos += [Dicho(round(tt_, 4), "error", "errores", fr) for tt_, fr in hz["frases"]]
+        for d_ in hz["tarjetas"]:
+            tarjeta(d_)
+        plano("errores", "estudio", "quieto", t0 + CORTE, clave="error")
+        plano("errores", "estudio", "quieto", hz["corte"], clave="error-bien")
+        t, ultima_voz = otros_errores(hz["fin"], hz["ultima_voz"])
+        otros["poses"]["error"] = _error_quieto(modelo, P)
     elif spec.error is not None and "error" in por_clave:
         t0 = capitulo("errores", t, ultima_voz)
         d = decir("error", t0 + VOZ_CAPITULO)
@@ -1268,25 +1391,29 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     camaras_de["pasos"] = camaras
     poner(pp, lista)
     tarjetas.extend(_numeros(modelo, P, lista, pp["a"], fps, (W, H), dichos))
+    for pt in planos_t:
+        if pt["tipo"] == "corte":
+            lista = _cuadros_corte(P[total], camaras[-1], pt["b"] - pt["a"], fps, asp, area, centro_f)
+            camaras_de["pasos"] = camaras + [c.camara for c in lista]
+            poner(pt, lista)
 
     az_base = K.angulos(camaras[0])[2]
     fov = camaras[0]["fov"]
+    sol_de = None
 
     def toma_nudo(X, polar, az, area_=area, semi=7.0, nudo=None):
         pts = nudo if nudo is not None else X
         return toma(_con_minimo(np.asarray(pts, float), semi), polar, az, asp, area_, fov)
 
     for pt in planos_t:
-        if pt["tipo"] == "pasos":
+        if pt["tipo"] in ("pasos", "corte"):
             continue
         n = pt["b"] - pt["a"]
         if n <= 0:
             continue
         if pt["tipo"] == "orbita":
-            c0 = toma_nudo(X_f, POLAR_APERTURA, az_base - GIRO_APERTURA / 2, AREA_APERTURA, 6.0, nudo_f)
-            b, dd, po, az = _componentes(c0)
-            metas = K.orbita(b, dd, po, az, GIRO_APERTURA, n, fov, asp)
-            camaras = K.ruta(metas, fps).camaras()
+            camaras, sol_de = _apertura(spec, lambda az_: toma_nudo(X_f, POLAR_APERTURA, az_, AREA_APERTURA, 6.0, nudo_f),
+                                        az_base - GIRO_APERTURA / 2, GIRO_APERTURA, n, fov, asp, fps)
             lista = [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
                      for cam in camaras]
             camaras_de["orbita"] = camaras
@@ -1346,11 +1473,15 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         poner(pt, lista)
     if any(c is None for c in cuadros):
         raise MontajeError(f"{spec.slug}: quedaron cuadros sin plano")
+    if pasos[-1].corta:
+        _sin_cinta(cuadros, quietos, X_f)
+    _firme_sin_gancho(spec, cuadros, h)
+    _firme_que_sigue(spec, cuadros, quietos, h)
     planos.sort(key=lambda p: p.desde)
     capitulos = [(nombre, t0, caps[k + 1][1] if k + 1 < len(caps) else duracion) for k, (nombre, t0) in enumerate(caps)]
     tarjetas.sort(key=lambda d: d["desde"])
     return Montaje(spec.slug, formato, fps, cuadros, planos, tarjetas, dichos, eventos, capitulos, golpe,
-                   quietos, pasos_t, h, practica if horario_practica is not None else None)
+                   quietos, pasos_t, h, practica if horario_practica is not None else None, sol_de)
 
 
 def _anfitrion_puntos(spec) -> np.ndarray:
@@ -1477,7 +1608,7 @@ def _camaras_del_final(cierre: list, mesa, alto, n: int, fps: float) -> list | N
 def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, asp, area, fov, az_base, toma_nudo,
             otros=None):
     """El render de un cuadro quieto y el acercamiento de cada cuadro del plano. `otros`: la pose de cada
-    «otro error» que se ve quieto, por su clave."""
+    «otro error» que se ve quieto, por su clave, y la del error con imagen (`_error_quieto`), si también."""
     from .video import POLAR, _foco_de
     sube = np.exp(ACERCA_QUIETO * np.linspace(0.0, 1.0, n))       # de 1 a e^ACERCA_QUIETO, parejo
     if clave == "materiales":
@@ -1508,7 +1639,7 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         Z = float(sube[-1])
         return Quieto(X_f, _ancho(cam, 1.0), "campamento", None, vis_f, centro_f, Z), sube
     spec = modelo.spec
-    if clave == "error" and modelo.error is not None:
+    if clave == "error" and modelo.error is not None and "error" not in (otros or {}):
         X, resaltado, visible = np.asarray(modelo.error.puntos, float), modelo.error.resaltado, None
         from .dos_cuerdas import es_de_varias
         if es_de_varias(modelo):
@@ -1531,19 +1662,20 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         # El encuadre del error es del principal: una forma va con el suyo o con el del nudo entero.
         from .otros import Quieta
         e, vistas = spec.error.encuadre or spec.encuadre, [otro.puntos, P[otro.n].puntos]
+        giro, vertical = 0.0, None          # el paso de una plantilla también lleva `giro`, y es otra cosa
         if isinstance(otro, Quieta):
             # Y con lo que se ve: en una plantilla, la cuerda del paso lleva también lo que falta por atar.
             from .animar import cuerda_visible
-            e = otro.encuadre or spec.encuadre
+            e, giro, vertical = otro.encuadre or spec.encuadre, otro.giro, otro.giro_vertical
             vistas = [cuerda_visible(np.asarray(p.puntos, float), P[otro.n].h, getattr(p, "visible", None))[0]
                       for p in (otro, P[otro.n])]
         region = np.vstack([_dentro(X, e) for X in vistas])
-        c = toma_nudo(region, POLAR, az_base, area, 6.0, region)
+        c = toma_nudo(region, POLAR, az_base + math.radians(vertical if asp < 1 and vertical is not None else giro), area, 6.0, region)
         if clave.endswith("-bien") and getattr(otro, "bien", None) is not None:
             return Quieto(X_f, c, "estudio", None, vis_f, centro_f, float(sube[-1])), sube
         pose = P[otro.n] if clave.endswith("-bien") else otro
         return Quieto(np.asarray(pose.puntos, float), c, "estudio", pose.resaltado, getattr(pose, "visible", None),
-                      None, float(sube[-1]), getattr(pose, "mallas", None)), sube
+                      None, float(sube[-1]), mallas=getattr(pose, "mallas", None)), sube
     if clave == "correcto" and spec.error is not None:
         pose = P[spec.error.paso]
         Xv = pose.puntos
@@ -1775,10 +1907,10 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
 # --------------------------------------------------------------------------
 def _modo_de_otro(spec, o, err) -> tuple[str, str | None]:
     """Cómo se muestra un «otro error»: con su «falla», si el motor la hizo (y su id en `Errores.otras`: el
-    `cambio` o, sin él, el `uso`); «quieta», con su forma de specs/otros (nudos/otros.py) o la variante de la
+    `cambio`, el `uso` o su lugar, `otro-1`…); «quieta», con su forma de specs/otros (nudos/otros.py) o la variante de la
     plantilla, si no lleva escena (`uso: ninguno`); o con su «hueco»."""
     from . import otros
-    que = o.cambio or o.uso
+    que = o.cambio or o.uso or f"otro-{spec.error.otros.index(o) + 1}"
     if o.uso != "ninguno" and que in (getattr(err, "otras", None) or {}):
         return "falla", que
     if o.uso == "ninguno" and o.variante is not None and _se_rehace(spec) or otros.tiene(spec, o):
@@ -1873,7 +2005,7 @@ def _horario_otra_quieta(o, correcto: str, L, t0: float) -> dict:
     """«Otro error» sin falla: se ve quieto, con la ✗, mientras se cuenta, y con la última frase se corta al
     paso correcto (`correcto`, su título), con la ✓."""
     fr = frases(L)
-    v = t0 + 0.35
+    v = t0 + VOZ_QUIETA
     salida, fin_voz = [], v - 0.4
     for f in fr[:-1] or fr:
         t_f = fin_voz + 0.4
@@ -1889,6 +2021,41 @@ def _horario_otra_quieta(o, correcto: str, L, t0: float) -> dict:
                 {"tipo": "error", "si": True, "desde": round(corte + 0.1, 3), "hasta": round(fin - 0.2, 3),
                  "titulo": correcto}]
     return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz, "corte": corte}
+
+
+def _error_quieto(modelo, P):
+    """La pose del error con imagen que se ve quieto (`uso: ninguno`): la cuerda del video en su paso, con el error. Se
+    compara con el paso bien hecho como los otros errores, con la misma cámara y el encuadre del error. En una plantilla
+    es su variante; con varias cuerdas, la de cada una (`dos_cuerdas_dibujo.pose_error_cuerdas`). `P`: las poses del
+    video, por paso."""
+    from .animar import _paso_de_variante, pose_error
+    from .dos_cuerdas import es_de_varias
+    from .otros import Quieta, con_su_cola, vista_del_error
+    spec = modelo.spec
+    e = spec.error
+    cerca, giro, vertical = vista_del_error(spec)
+    vista = {"encuadre": cerca or e.encuadre, "giro": giro, "giro_vertical": vertical}
+    if spec.plantilla is not None:
+        p, bien = _paso_de_variante(spec, e.variante, e.paso), P[e.paso]
+        # La cuerda sale de la mano tan cerca de lo atado como en el paso bien hecho (como `otros._pose`).
+        sale = getattr(bien, "visible", None)
+        visible = float(p.resaltado[1] + sale - bien.resaltado[1]) if sale is not None and p.resaltado else None
+        return Quieta(e.paso, np.asarray(p.puntos, float), p.resaltado, visible, **vista)
+    if es_de_varias(modelo):
+        from .dos_cuerdas_dibujo import pose_error_cuerdas
+        return Quieta(e.paso, *pose_error_cuerdas(modelo, P[e.paso]), **vista)
+    p = pose_error(modelo)[1]
+    return Quieta(e.paso, con_su_cola(p, P[e.paso]), p.resaltado, **vista)
+
+
+def _horario_quieto(spec, L, t0: float) -> dict:
+    """El error con imagen que se ve quieto (`uso: ninguno`), desde la tarjeta de su capítulo: los tiempos de
+    `_horario_otra_quieta`, con la suya sin «Otro error» y cuando ya pasó la del capítulo."""
+    hz = _horario_otra_quieta(spec.error, _correcto(spec), L, t0 + VOZ_CAPITULO - VOZ_QUIETA)
+    x = hz["tarjetas"][0]
+    del x["mono"]
+    x["desde"] = round(max(x["desde"], t0 + DESPUES_CAPITULO), 3)
+    return hz
 
 
 REEL_VEL_ERROR = 1.5    # en el reel, el error se ata a esta velocidad
@@ -2445,9 +2612,9 @@ def _tarjeta_cierre_reel(spec, cierre, t0: float, golpe: float, hasta: float) ->
 
 
 def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practica=None) -> Montaje:
-    """El reel vertical (45 a 60 s): el gancho sobre el nudo girando en el campamento, el título de
+    """El reel vertical (desde 45 s, y lo que necesite el nudo): el gancho sobre el nudo girando en el campamento, el título de
     cada paso dicho mientras se ata a unas dos veces la velocidad, el error con la ✗ y la ✓ (con
-    `errores`, el error atado y el paso correcto; sin él, un hueco), la aplicación (la primera frase
+    `errores`, el error atado y el paso correcto; sin él, quieto o un hueco), la aplicación (la primera frase
     sobre la prueba y de lejos, con `practica`, o un hueco) y el cierre, con los subtítulos palabra por
     palabra quemados entre el 65 % y el 75 % del alto. Con la voz por ideas, lleva también «por-que» si
     sin ella no llega a 45 s (`guion.lleva_por_que`), con lo que duran las voces de verdad; si ni con ella
@@ -2457,6 +2624,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     from . import planos as PL
     from . import tarjetas as T
     from .animar import poses_atado
+    from .cortado import con_el_corte
     from .foley import Evento
     from .video import FORMATOS, POLAR, Cuadro, toma, tomas, simulacion
     spec = modelo.spec
@@ -2467,7 +2635,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     area = F["area"]
     h = modelo.pasos[-1].h
     rl = {p.clave: p for p in G.reel(spec, por_que=True)}
-    P = {p.n: p for p in poses_atado(modelo)}
+    P = con_el_corte(modelo, {p.n: p for p in poses_atado(modelo)})
     X_f, vis_f = _final(tramos, P, modelo)
     nudo_f = _nudo(P, X_f, modelo, vis_f)
     centro_f = np.array([*((nudo_f[:, :2].min(axis=0) + nudo_f[:, :2].max(axis=0)) / 2), 0.8])
@@ -2480,6 +2648,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     pulso = cancion_de(spec.slug).pulso
     tarjetas, dichos, eventos, caps, planos_t = [], [], [], [], []
     quietos: dict = {}
+    sol_de = None
 
     def decir(clave, t):
         p = rl[clave]
@@ -2501,7 +2670,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     caps.append(["pasos", t0])
     voces_pasos = {f"paso-{p.n}": voces[f"paso-{p.n}"] for p in spec.pasos}
     pasos = horario_pasos(modelo, tramos, P, voces_pasos, t0 + 0.3, estirar=REEL_ESTIRAR)
-    total = len(spec.pasos)
+    total = len(pasos)
     # El mismo horario, con las pausas cortas del reel.
     t = t0 + 0.3
     for p in pasos:
@@ -2519,9 +2688,11 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
                          "total": total, "titulo": spec.pasos[p.n - 1].titulo})
         eventos.append(Evento("tarjeta", round(p.voz - TARJETA_ANTES + CLIC, 4), X_TARJETA_VERTICAL))
     plano("pasos", "estudio", "pasos", t0)
+    if pasos[-1].corta:
+        plano("pasos", "estudio", "corte", pasos[-1].entra)
     t, ultima = pasos[-1].fin, pasos[-1].voz + pasos[-1].dura_voz
-    # El error: atado y con el paso correcto (T21e) o, sin él, su hueco.
-    hz_reel = None
+    # El error: atado y con el paso correcto (T21e) o, sin él, quieto o su hueco.
+    hz_reel = error_quieto = None
     if spec.error is not None and "error" in rl and errores is not None:
         t0 = _pulso(t, pulso, ultima + 0.2)
         caps.append(["errores", t0])
@@ -2534,20 +2705,23 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
             plano("errores", "estudio", "anima", desde_, clave=clave_)
         t, ultima = hz_reel["fin"], d.fin
     elif spec.error is not None and "error" in rl:
+        falta = {} if spec.error.uso == "ninguno" else {"pendiente": PENDIENTE["errores"]}
+        error_quieto = None if falta else {"error": _error_quieto(modelo, P)}
         t0 = _pulso(t, pulso, ultima + 0.2)
         caps.append(["errores", t0])
         d = decir("error", t0 + 0.3)
         tarjetas.append({"tipo": "error", "desde": round(t0 + 0.05, 3), "hasta": round(d.fin + 0.4, 3),
                          "titulo": spec.error.titulo})
         eventos.append(Evento("tarjeta", round(t0 + 0.05 + CLIC, 4), X_TARJETA_VERTICAL))
-        plano("errores", "estudio", "quieto", t0, clave="error", pendiente=PENDIENTE["errores"])
+        plano("errores", "estudio", "quieto", t0, clave="error", **falta)
         tc = d.fin + 0.6
         tarjetas.append({"tipo": "error", "si": True, "desde": round(tc, 3), "hasta": round(tc + 1.8, 3),
                          "titulo": _correcto(spec)})
         eventos.append(Evento("tarjeta", round(tc + CLIC, 4), X_TARJETA_VERTICAL))
-        plano("errores", "estudio", "quieto", tc - 0.1, clave="correcto", pendiente=PENDIENTE["errores"])
-        tarjetas.append({"tipo": "pendiente", "desde": round(t0, 3), "hasta": round(tc + 1.9, 3),
-                         "texto": PENDIENTE["errores"]})
+        plano("errores", "estudio", "quieto", tc - 0.1, clave="correcto" if falta else "error-bien", **falta)
+        if falta:
+            tarjetas.append({"tipo": "pendiente", "desde": round(t0, 3), "hasta": round(tc + 1.9, 3),
+                             "texto": PENDIENTE["errores"]})
         t, ultima = tc + 2.1, d.fin
     # La aplicación: la primera frase sobre la prueba y de lejos, o su hueco; con «por-que» si hace falta.
     horario_practica = None
@@ -2609,6 +2783,12 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     camaras_de["pasos"] = camaras
     poner(pp, lista)
     tarjetas.extend(_numeros(modelo, P, lista, pp["a"], fps, (W, H), dichos))
+    for pt in planos_t:
+        if pt["tipo"] == "corte":
+            lista = _cuadros_corte(P[total], camaras[-1], pt["b"] - pt["a"], fps, asp, area, centro_f,
+                                   (lambda c: lado.bajar(c, abajo, (W, H))) if abajo else None)
+            camaras_de["pasos"] = camaras + [c.camara for c in lista]
+            poner(pt, lista)
     az_base = K.angulos(camaras[0])[2]
     fov = camaras[0]["fov"]
 
@@ -2618,12 +2798,12 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
 
     for pt in planos_t:
         n = pt["b"] - pt["a"]
-        if n <= 0 or pt["tipo"] == "pasos":
+        if n <= 0 or pt["tipo"] in ("pasos", "corte"):
             continue
         if pt["tipo"] == "orbita":
-            c0 = toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_APERTURA_AMARRE if _amarre(spec) else area, 5.0, nudo_f)
-            b, dd, po, az = _componentes(c0)
-            metas = K.orbita(b, dd, po, az, 0.35, n, fov, asp)
+            camaras, sol_de = _apertura(spec, lambda az_: toma_nudo(X_f, POLAR_APERTURA, az_, AREA_APERTURA_AMARRE
+                                                                    if _amarre(spec) else area, 5.0, nudo_f),
+                                        az_base - 0.2, 0.35, n, fov, asp, fps, reel=True)
         if pt["tipo"] == "cierre":
             # Como en el video: el nudo, quieto en su lugar, entre el nombre y los subtítulos.
             c0 = _toma_cierre_vertical(spec, lambda az_, area_: toma_nudo(X_f, POLAR_APERTURA, az_, area_, 5.0, nudo_f),
@@ -2632,8 +2812,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
             K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
             K.retroceder(metas, centro_f, TASA_CIERRE, fps)
-        if pt["tipo"] in ("orbita", "cierre"):
             camaras = K.ruta(metas, fps).camaras()
+        if pt["tipo"] in ("orbita", "cierre"):
             camaras_de[pt["tipo"]] = camaras
             poner(pt, [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
                        for cam in camaras])
@@ -2649,18 +2829,22 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
             continue
         clave = pt["clave"]
         quieto, zooms = _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, asp, area, fov,
-                                az_base, toma_nudo)
+                                az_base, toma_nudo, error_quieto)
         quietos[clave] = quieto
         poner(pt, [Cuadro(quieto.X, total + 1, "pausa", quieto.resaltado, 0, camara=quieto.camara, foco=quieto.foco,
                           visible=quieto.visible, quieto=clave, zoom=float(z)) for z in zooms])
     if any(c is None for c in cuadros):
         raise MontajeError(f"{spec.slug}: quedaron cuadros del reel sin plano")
+    if pasos[-1].corta:
+        _sin_cinta(cuadros, quietos, X_f)
+    _firme_sin_gancho(spec, cuadros, h)
+    _firme_que_sigue(spec, cuadros, quietos, h)
     planos.sort(key=lambda p: p.desde)
     capitulos = [(nombre, t0, caps[k + 1][1] if k + 1 < len(caps) else duracion) for k, (nombre, t0) in enumerate(caps)]
     tarjetas.sort(key=lambda d: d["desde"])
     return Montaje(spec.slug, formato, fps, cuadros, planos, tarjetas, dichos, eventos, capitulos, golpe, quietos,
                    (capitulos[1][1], capitulos[1][2]) if len(capitulos) > 1 else (0.0, 0.0), h,
-                   practica if horario_practica is not None else None)
+                   practica if horario_practica is not None else None, sol_de)
 
 
 # --------------------------------------------------------------------------

@@ -809,6 +809,15 @@ APRETAR_CON_EL_MOTOR = {"constrictor", "as-de-guia"}
 # solo del video.
 APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "arnes-de-hombre": {}, "fugitivo": {},
                             "eslinga-de-barril": {}}
+# Los que se aprietan con los firmes rectos hasta el final (`_firmes_rectos`). El rizo (Gabriel, 23 dic: «Con la cuerda
+# recta»): lo que queda a más de 6 d de los cruces está sujeto, el nudo jala el resto, y cada firme quedaba con una esquina
+# de 33° a 9,4 d del medio. La ficha impresa termina igual, pero su encuadre corta en 9,0. En los demás no se ve: la silla
+# de bombero, 16° en el borde del cuadro, y la vuelta de escota, 10° fuera de él.
+APRETAR_RECTO = {"rizo"}
+RECTO_BRAZO = 4.0      # d: el tramo junto al nudo que da la dirección del firme
+RECTO_BORDE = 1.5      # d: lo que se mete en el nudo desde lo sujeto, donde la esquina todavía es redonda
+RECTO_SUAVE = 0.35     # s: lo que tarda en tomar cada giro. Sin esto, cuando la cuerda se tensa (a los 0,5 s) la punta, a
+                       # 20 d, arrancaba de golpe: de 3 a 14 d/s en tres cuadros
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
 CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
                        # vecinos siempre están cerca)
@@ -1049,6 +1058,45 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     return rondas[:mejor]
 
 
+def firmes_sujetos(pose) -> list[tuple[int, int]]:
+    """El primer nodo de cada cuerda y el primero que ya no gira con su firme (`_firmes_rectos`), en la última pose: lo
+    que queda a más de `apretar.DISTANCIA_NUDO` de los cruces, y RECTO_BORDE más. Sin las que no llegan tan lejos."""
+    from .apretar import DISTANCIA_NUDO
+    X0, h = np.asarray(pose.X, float), float(pose.h)
+    varias = hasattr(pose, "cuerdas")
+    cruces = np.array([c.xy for c in encontrar_cruces(X0, h, pose.seguido if varias else None)]).reshape(-1, 2)
+    cortes = list(pose.cortes) if varias else [0, len(X0)]
+    out = []
+    for a, b in zip(cortes[:-1], cortes[1:]):
+        lejos = np.linalg.norm(X0[a:b, None, :2] - cruces[None], axis=2).min(axis=1) > DISTANCIA_NUDO
+        if lejos[0] and not lejos.all():
+            out.append((a, a + int(np.argmin(lejos)) + int(round(RECTO_BORDE / h))))
+    return out
+
+
+def _firmes_rectos(X: list, pose) -> list:
+    """Los cuadros del apretado con el firme de cada cuerda recto hasta su extremo: lo que el apretado deja sujeto
+    (`firmes_sujetos`) gira entero con el tramo que lo une al nudo, lo mismo que ese tramo ha girado desde el primer
+    cuadro (que queda igual), y sin tirones (RECTO_SUAVE). Solo sobre la mesa: las alturas no cambian, ni el nudo en
+    ningún cuadro."""
+    from .fisica.atar import FPS as _FPS
+    X0, h = np.asarray(X[0], float), float(pose.h)
+    out = [np.array(Y, float) for Y in X]
+    w = min(int(round(RECTO_SUAVE * _FPS / 2)), len(X) - 1)
+    peso = np.hanning(2 * w + 3)[1:-1]
+    for a, i in firmes_sujetos(pose):
+        m = i + int(round(RECTO_BRAZO / h))
+        u = np.array([Y[i, :2] - Y[m, :2] for Y in out])
+        g = np.unwrap(np.arctan2(u[:, 1], u[:, 0]))
+        # El reflejo impar deja el primer giro y el último como están.
+        g = np.convolve(np.pad(g, w, mode="reflect", reflect_type="odd"), peso / peso.sum(), mode="valid")
+        suelta = X0[a:i, :2] - X0[i, :2]
+        for Y, gira in zip(out[1:], g[1:] - g[0]):
+            c, s = math.cos(gira), math.sin(gira)
+            Y[a:i, :2] = Y[i, :2] + suelta @ np.array([[c, s], [-s, c]])
+    return out
+
+
 def animar_apretado(spec, modelo) -> Animado | None:
     """El nudo terminado apretándose, del último paso a `modelo.apretado`, en APRETAR s (T18; unos
     cuadros más si hace falta para que nada salte: en un nudo libre, `_repartir_apretado`; en un
@@ -1157,6 +1205,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
                             "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)},
                            finales=finales, elige=elige)
         X = _repartir_apretado(estados)
+        if pose is not None and spec.slug in APRETAR_RECTO:
+            X = _firmes_rectos(X, pose)
         if pose is not None and spec.slug in CHICOTE_A_LA_MESA:
             caida = _chicote_a_la_mesa(estados[-1], pose.X)
             estados += caida
@@ -1623,7 +1673,7 @@ class PoseVideo:
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
-    barre: bool = False                # si la cola gira entera, aunque sea más de media vuelta (`BARRER`)
+    barre: float | None = None         # si la cola gira entera, aunque sea más de media vuelta: su radio (`BARRER`)
     gaza_arco: bool = False            # si la gaza por el chicote cambia también el arco hasta la cola (`GAZA_CON_ARCO`)
     saca: bool = False                 # si salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`)
     lazo: tuple | None = None          # si un lazo entero da media vuelta: cómo, y su medida (`LAZOS`, nudos/lazos.py)
@@ -3387,7 +3437,8 @@ def _par_imposible(nacidos) -> bool:
     return False
 
 
-def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo, maximo: float = BARRIDO_MAX) -> Tramo | None:
+def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo, maximo: float = BARRIDO_MAX,
+                         radio: float = BARRIDO_RADIO) -> Tramo | None:
     """La guía del paso A al B por un barrido (T21c): la cola gira entera, como un
     limpiaparabrisas, hasta su lugar en B (`_mezcla_angular`), y pasa por debajo (o por encima)
     de lo que cruza, que sube mientras pasa. Es pasar el chicote por debajo del firme en el paso
@@ -3395,7 +3446,7 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo, maximo: float = BARRIDO_MAX
     Traer la punta junto al nudo la amontonaba en un rollo, y con dos puntas casi paralelas junto
     al nudo la bolsa del lazo se cruzaba a sí misma (Gabriel, 27 nov). None si la cola gira más
     que BARRIDO_MAX (no es un barrido), si A y B no tienen el mismo depósito o si al girar la cola
-    pediría atravesarse (`_par_imposible`). Con `maximo`, gira hasta eso (`BARRER`)."""
+    pediría atravesarse (`_par_imposible`). Con `maximo`, gira hasta eso, y con `radio`, en ese tiempo (`BARRER`)."""
     h, N, o = B.h, len(B.X), B.o
     if abs(A.o - o) > 1e-9:
         return None
@@ -3403,7 +3454,7 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo, maximo: float = BARRIDO_MAX
     ia = int(math.ceil((o + s0) / h - 1e-9))
     if ia > N - 4:
         return None
-    return _mezcla_angular(A, B, ia, maximo=maximo)
+    return _mezcla_angular(A, B, ia, maximo=maximo, radio=radio)
 
 
 def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float = 0.0,
@@ -5896,8 +5947,11 @@ DOBLAR = {("margarita", 2)}   # (nudo, paso)
 # BARRIDO_MAX. En el paso 2 de la mariposa alpina («Lleva el otro firme hacia el fondo, dale la vuelta… y
 # bájalo en diagonal»), la cola de 69 d da casi una vuelta entera; nodo a nodo, con la mano, la guía medía a
 # mitad de camino un 36 % menos que la cuerda, y el motor metía lo que sobraba en ondas y en un rollo
-# (la previa del 21 dic, no-atan). Girando, la guía mide lo que la cuerda.
-BARRER = {("mariposa-alpina", 2)}   # (nudo, paso)
+# (la previa del 21 dic, no-atan). Girando, la guía mide lo que la cuerda. En el rizo pasaba lo mismo con la punta que
+# la mano acuesta (el grupo 4, 24 dic): en el paso 4 la guía medía un 19 % menos, y la cola se ondulaba 1,05 s; en el 2,
+# un 3 % menos y ondas bajas. El radio (como BARRIDO_RADIO) dice cuánto tarda: en el rizo 2, lo mismo que antes; con el
+# de los demás, la punta, a 29 d, iba al doble.
+BARRER = {("mariposa-alpina", 2): BARRIDO_RADIO, ("rizo", 2): 37.0, ("rizo", 4): BARRIDO_RADIO}   # (nudo, paso): radio, en d
 # Los pasos «firme» que van con la cuerda que corre por su camino (`_corrimiento`) aunque en línea recta no den
 # un cruce al revés: el arnés 5, «pasa la punta del seno por encima del lado izquierdo de la vuelta y sácala», y
 # la mariposa 7, «saca la gaza». Nodo a nodo, la gaza que sale se aplastaba hasta un punto al cruzar lo que tiene
@@ -6237,7 +6291,7 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
         tr = _tramo_largo_doblar(A, B)
     elif B.al_final:
         tr = _tramo_al_reves(A, B)
-    elif B.barre and (barrido := _tramo_largo_barrido(A, B, maximo=2 * math.pi)) is not None:
+    elif B.barre and (barrido := _tramo_largo_barrido(A, B, maximo=2 * math.pi, radio=B.barre)) is not None:
         tr = barrido
     elif isinstance(solido, Tablon):
         from .guia_mapa import tramo as tramo_mapa
@@ -6537,7 +6591,7 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
     if (spec.slug, B.n) in DOBLAR:
         B = dataclasses.replace(B, doblar=True)
     if (spec.slug, B.n) in BARRER:
-        B = dataclasses.replace(B, barre=True)
+        B = dataclasses.replace(B, barre=BARRER[spec.slug, B.n])
     if (spec.slug, B.n) in FIRME_AL_FINAL:
         B = dataclasses.replace(B, al_final=True)
     if (spec.slug, B.n) in FIRME_CORRE:

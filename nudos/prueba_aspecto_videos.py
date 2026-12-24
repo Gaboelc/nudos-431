@@ -97,7 +97,7 @@ def guardar_toma(caso: str, modelo, mo, k: int) -> str:
     from . import blender
     from . import video as V
     from .aspecto import focos
-    from .prueba_atar import _tramos, mallas_anfitrion
+    from .prueba_atar import mallas_anfitrion
     mallas = mallas_anfitrion(modelo)
     p = next(p for p in mo.planos if p.desde <= k < p.hasta)
     lista, j = mo.cuadros[p.desde:p.hasta], k - p.desde
@@ -107,7 +107,7 @@ def guardar_toma(caso: str, modelo, mo, k: int) -> str:
     esc.write_text(json.dumps({"mallas": A.mallas_de(mallas, p), "mesa": info["mesa"], "fondo": info["fondo"],
                                "luz": info["luz"]}), encoding="utf-8")
     V._iniciar_mallas(str(esc), blender.APLASTAR)
-    X, s = V.visto(c, mo.h)
+    X, s = V.dibujada(c, mo.h)
     malla, vel, dos = TRABAJO / f"{caso}-cuerda.npz", V.velocidad_vista(lista, j, mo.fps, mo.h), modelo.spec.plantilla is not None
     cuerdas = []
     if "cuerdas" in info:
@@ -117,8 +117,8 @@ def guardar_toma(caso: str, modelo, mo, k: int) -> str:
         cuerdas = [{"malla": str(TRABAJO / f"{caso}-cuerda-{i}.npz"), "estilo": p["estilo"]} for i, p in enumerate(ps)]
         D.preparar_mallas(ps, [x["malla"] for x in cuerdas], mo.h)
     else:
-        V._preparar_malla(np.asarray(X, np.float32), _tramos(len(X), mo.h, c.resaltado, dos), str(malla), mo.h, vel, info["estilo"],
-                          None if c.visible is None else s)
+        V._preparar_malla(np.asarray(X, np.float32), V.tramos_de(c, len(X), mo.h, dos), str(malla), mo.h, vel, info["estilo"],
+                          None if c.visible is None and s[0] == 0 else s)
     datos = {"nombre": caso, "escena": str(esc), "malla": str(malla), "cuerdas": cuerdas,
              "camara": V._datos_camara(c.camara),
              "foco": focos(lista, mo.fps)[j], "aspecto": info["aspecto"], "estilo": info["estilo"],

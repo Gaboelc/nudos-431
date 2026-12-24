@@ -210,9 +210,9 @@ error:
     al revés, y engánchala otra vez.
   # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
   falla: >-
-    La vuelta se termina con el cote al revés, y el viento tira de la bandera: el cote no se
-    traba, se suelta, y la driza se corre por la cornamusa. Después, la vuelta bien hecha
-    aguanta los mismos tirones.
+    El último paso, quieto, con el cote al revés: el chicote queda por encima de la
+    diagonal. Después, el mismo paso bien hecho, con el chicote por debajo de la diagonal.
+  uso: ninguno
   otros:
     - titulo: Empezar por el cuerno cercano
       texto: >-

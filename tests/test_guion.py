@@ -377,7 +377,8 @@ def test_el_reel_dice_la_frase_de_la_aplicacion_que_nombra_el_nudo():
 def test_el_reel_de_los_33_cierra_mandando_al_video_completo():
     """Gabriel, «La 1, la revisión» (4 dic): en el reel, «Ya sabes hacer el <nudo>.» se cambia por la pregunta que el largo
     contesta al empezar (en los amarres, la de la prueba), dicha y en la tarjeta del cierre. El largo no cambia, ni el reel
-    de los tres pilotos, ya hecho. Ningún reel pasa de 60 s."""
+    de los tres pilotos, ya hecho. Con lo que estima el guion, ninguno pasa de 60 s; el montaje, con las voces y el atado de
+    verdad, puede pasar (Gabriel, 23 dic: «Más largos»)."""
     otros = sorted(f.stem for f in SPECS.glob("*.yaml") if f.stem not in PILOTOS)
     assert len(otros) == 33
     amarres = []
