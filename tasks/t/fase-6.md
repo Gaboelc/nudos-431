@@ -8,14 +8,15 @@ Gabriel (29 nov): «Sí, que espere toda la fase 5». Reabierto el 1 dic: T11 y 
 
 ## Estado
 
-T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/libro-t13-2f427c`, sin integrar):** `python -m nudos libro` arma el libro entero en un solo PDF de 80 páginas. El borrador, `D:/nudos/libro/edicion-1-borrador.pdf`. Falta lo que no depende del código: las imágenes por volver a dibujar, las decisiones de Gabriel y la imprenta (abajo, «T13: lo hecho»).
+T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/libro-t13-2f427c`, sin integrar):** `python -m nudos libro` arma el libro entero en un solo PDF de 80 páginas. El borrador, `D:/nudos/libro/edicion-1-borrador.pdf`. Las cinco decisiones de la edición 1, contestadas (Gabriel, 24 dic: «Sí, las cinco»; abajo). Falta lo que no depende del código: volver a dibujar las imágenes, con el turno de la gestora, y la imprenta.
 
 ## Para la próxima sesión
 
-1. Con las fichas ya sin cambios, volver a dibujar las imágenes: la lista y la orden exacta, en `D:/nudos/libro/imagenes-por-dibujar.md`. Usa la tarjeta.
-2. `python -m nudos libro`, y mirar las páginas que cambiaron.
+1. Con las fichas ya sin cambios y el turno de la gestora, traer lo último de `main` y dibujar los 36 de una vez: `powershell -ExecutionPolicy Bypass -File D:\nudos\libro\dibujar-36.ps1`. Usa la tarjeta, de 25 a 35 minutos y unos 2,5 GB; de dónde salen las medidas, en `D:/nudos/libro/imagenes-por-dibujar.md`. Arma también el libro.
+2. Mirar las páginas que cambiaron, contra `D:/nudos/libro/edicion-1-borrador.pdf`.
 3. Con la respuesta de la imprenta, cambiar `config/libro.yaml` y volver a armarlo. Si piden CMYK o PDF/X, hay que programarlo.
-4. Con el ejemplar de prueba aprobado y los 36 QR escaneados en el papel, la etiqueta `edicion-1` en git.
+4. Al pedir el primer ejemplar, poner ese mes en `CHANGELOG.md` (hoy, diciembre de 2026) y volver a armarlo.
+5. Con el ejemplar de prueba aprobado y los 36 QR escaneados en el papel, la etiqueta `edicion-1` en git.
 
 ## Qué falta
 
@@ -26,8 +27,7 @@ T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/l
 
 ## Qué espera a Gabriel
 
-- **Las cinco decisiones de la edición 1,** con su recomendación: `D:/nudos/libro/decisiones.md`.
-- **D8:** mandarle el mensaje a la imprenta (`D:/nudos/imprenta/mensaje.txt`).
+- **D8:** mandarle el mensaje a la imprenta (`D:/nudos/imprenta/mensaje.txt`). Desde el 24 dic dice también: «Por fuera: una tapa transparente adelante y un cartón o plástico atrás».
 
 ## Archivos y órdenes
 
@@ -98,6 +98,16 @@ Los de cada tarea, abajo. `python -m nudos libro` arma `build/libro/libro.pdf` (
 ## Lo medido
 
 Nada todavía.
+
+## T13: las decisiones de la edición 1 (24 dic)
+
+Gabriel: «Sí, las cinco», a «¿Dejo las cinco decisiones del libro como las recomiendo?», con `D:/nudos/libro/decisiones.md`.
+
+1. **Las imágenes:** se vuelven a dibujar las de los 36 nudos de una vez, cuando no quede ningún cambio por aprobar en las fichas.
+2. **El colofón** queda como está, sin nombres.
+3. **La fecha** de la edición 1 es el mes en que se pida el primer ejemplar.
+4. **La edición 2** empieza cuando cambie un texto o una imagen; con el mismo archivo sigue siendo la 1, aunque se pida varias veces.
+5. **Por fuera:** quedan las 80 páginas, con tapa transparente adelante y cartón o plástico atrás.
 
 ## T13: lo hecho (23 dic)
 
