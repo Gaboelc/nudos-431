@@ -206,7 +206,7 @@ def estorbos(datos: dict, e, ks, desde) -> list:
             sueltos.append((z["vertices"].astype(float), 0.05))
     for o in datos["objetos"]:
         if "a" in o and "b" in o and "r" in o:
-            sueltos.append((_recta(o["a"], o["b"]), float(o["r"])))
+            sueltos.append((_recta(o["a"], o["b"]), float(np.max(o["r"]))))        # los troncos y las ramas traen dos
         elif o["tipo"] in ("arbol", "poste"):
             sueltos.append((_recta([*o["en"], 0.0], [*o["en"], ALTO]), float(o["r"]) * (1.35 if o["tipo"] == "arbol" else 1.0)))
         elif o["tipo"] in ("tienda", "lona-pila") and "malla" in o:
