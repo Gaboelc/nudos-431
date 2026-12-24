@@ -12,7 +12,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **La previa de la silla de bombero, con el firme largo** (23 dic, revisada por la gestora): `D:/nudos/atar-33/sesion/sello-23dic/previas/silla-de-bombero-firme-largo-previa-corta.mp4`. Recomendación: aprobarla.
 - **El tendedero con la margarita, tenso** (23 dic, en líneas, revisado): `D:/nudos/escenas-33/lineas/tendedero-h.mp4` y `D:/nudos/escenas-33/lineas/tendedero-v.mp4`. Recomendación: aprobarlo.
 - **El toldo del comedor, con la cuerda jalada desde el poste** (23 dic, en líneas, revisado): `D:/nudos/escenas-33/lineas/toldo-h.mp4`; y en vertical, ¿la cámara de hoy o la propuesta, donde se ve el poste? `D:/nudos/escenas-33/lineas/toldo-v-hoy-y-propuesta.mp4`. Recomendación: la propuesta.
 - **La luz de la apertura del ballestrinque, con el sol de lado** (23 dic): `D:/nudos/escenas-33/lamina-5-sol.png`. **Espera** a que las escenas digan si se puede cambiar solo la apertura.
