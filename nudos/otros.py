@@ -24,11 +24,13 @@ from .spec import CLAVE_SOBRE, SpecError, _anfitrion, _encuadre, _paso, _segment
 CARPETA = SPECS / "otros"
 CUERDAS = CARPETA / "cuerdas"
 CAMPOS = {"titulo", "paso", "bien", "como", "corta", "trazado", "secuencia", "segmentos", "resaltar", "anfitrion",
-          "metodo", "cuerda", "encuadre"}
+          "cola", "metodo", "cuerda", "encuadre", "letreros"}
 MANERAS = ("como", "corta", "trazado", "metodo", "cuerda")
 MISMO_LUGAR = 0.5            # d
 CERCA, SE_JUNTAN = 1.6, 8.0  # d: si terminan a menos de CERCA, las dos colas se juntan en los primeros SE_JUNTAN d
+ANTES = 1.2                  # d: `cola`, desde dónde se dobla como la del paso
 TERMINADO = "terminado"      # `bien`: se compara con el nudo ya apretado, y no con el paso
+USADO = "usado"              # `bien`: con el bien hecho después de usarlo como en el error principal, que va animado
 
 
 @dataclass(frozen=True)
@@ -36,7 +38,7 @@ class Forma:
     """La forma de un otro error, por una de MANERAS."""
     titulo: str
     paso: int                              # el paso bien hecho con el que se compara
-    bien: str | None = None                # TERMINADO, si se compara con el nudo apretado
+    bien: str | None = None                # TERMINADO o USADO, si no se compara con el paso
     como: tuple[str, int] | None = None    # el paso de otro nudo, o uno del mismo
     corta: float | None = None             # d que le quedan a cada chicote después de su último cruce, en el paso o,
                                            # con `bien`, en el nudo apretado
@@ -45,6 +47,8 @@ class Forma:
     anfitrion: object | None = None        # el de `trazado`, si no es el del nudo: una tabla en vez del palo
     encuadre: object | None = None         # lo que se ve, si no es el nudo entero
     cuerda: tuple | None = None            # la que calculó el motor (nudos/otros_tirados.py): su nombre y su secuencia
+    cola: bool = False                     # con `trazado`: el chicote suelto se dobla como en el paso, y no va derecho
+    letreros: tuple[str, str] | None = None    # lo que dicen la tarjeta de la ✗ y la de la ✓, además de su título
 
 
 @dataclass(frozen=True)
@@ -59,6 +63,8 @@ class Quieta:
     encuadre: object | None = None  # lo que se ve, si no es el nudo entero
     giro: float = 0.0               # grados que gira la cámara alrededor del nudo, desde donde lo mira el video
     giro_vertical: float | None = None      # y en el reel, si es otro
+    usado: object | None = None     # con `bien: usado`, la Quieta del bien hecho después de usarlo (nudos/montaje.py)
+    letreros: tuple[str, str] | None = None
 
 
 def _datos(spec) -> dict:
@@ -117,7 +123,10 @@ def formas(spec) -> dict[str, Forma]:
 
 
 def _forma(spec, d: dict, falla) -> Forma:
-    f = _manera(spec, d, falla)
+    f, dicen = _manera(spec, d, falla), d.get("letreros")
+    if dicen is not None and not (isinstance(dicen, list) and len(dicen) == 2 and all(isinstance(x, str) and x for x in dicen)):
+        raise falla("«letreros» son dos textos: el de la ✗ y el de la ✓")
+    f = replace(f, letreros=None if dicen is None else tuple(dicen))
     return f if d.get("encuadre") is None else replace(f, encuadre=_encuadre(d["encuadre"], falla))
 
 
@@ -130,8 +139,10 @@ def _manera(spec, d: dict, falla) -> Forma:
         raise falla(f"«paso» es el paso bien hecho con el que se compara, de 1 a {len(spec.pasos)}")
     if sum(d.get(k) is not None for k in MANERAS) != 1:
         raise falla(f"lleva una sola de estas: {', '.join(MANERAS)}")
-    if bien not in (None, TERMINADO):
-        raise falla(f"«bien» solo puede ser «{TERMINADO}»")
+    if bien not in (None, TERMINADO, USADO):
+        raise falla(f"«bien» solo puede ser «{TERMINADO}» o «{USADO}»")
+    if bien == USADO and (como is None or spec.error.uso == "ninguno"):
+        raise falla(f"«{USADO}» va con «como», y en un nudo cuyo error principal va animado")
     if d.get("metodo") is not None:
         return Forma(d["titulo"], n, bien, metodo=_metodo(spec, n, d["metodo"], falla))
     if d.get("cuerda") is not None:
@@ -145,20 +156,22 @@ def _manera(spec, d: dict, falla) -> Forma:
     if corta is not None and not (isinstance(corta, (int, float)) and corta > 0):
         raise falla("«corta» son los diámetros que le quedan a cada chicote después de su último cruce")
     if d.get("trazado") is None:
-        if {"secuencia", "segmentos", "resaltar", "anfitrion"} & set(d):
-            raise falla("«secuencia», «segmentos», «resaltar» y «anfitrion» van con «trazado»")
+        if {"secuencia", "segmentos", "resaltar", "anfitrion", "cola"} & set(d):
+            raise falla("«secuencia», «segmentos», «resaltar», «anfitrion» y «cola» van con «trazado»")
         return Forma(d["titulo"], n, bien, como, corta)
     anfitrion = _anfitrion(d.get("anfitrion"), falla)
     if anfitrion is not None and anfitrion.tipo != "tablon":
         raise falla("por ahora, el «anfitrion» de una forma solo puede ser un tablón")
+    if d.get("cola") not in (None, "paso"):
+        raise falla("«cola» solo puede ser «paso»: el chicote suelto se dobla como en él")
     return Forma(d["titulo"], n, bien, None, None, _trazado(spec, n, d, anfitrion or spec.anfitrion, falla),
-                 None, anfitrion)
+                 None, anfitrion, cola="cola" in d)
 
 
 def _cuerda(d: dict, falla) -> tuple[str, tuple[str, ...] | None]:
     """La cuerda guardada en CUERDAS y, si se busca desde arriba, los cruces con que se ve."""
-    if {"segmentos", "resaltar", "anfitrion"} & set(d):
-        raise falla("«segmentos», «resaltar» y «anfitrion» van con «trazado»")
+    if {"segmentos", "resaltar", "anfitrion", "cola"} & set(d):
+        raise falla("«segmentos», «resaltar», «anfitrion» y «cola» van con «trazado»")
     if not (CUERDAS / f"{d['cuerda']}.txt").exists():
         raise falla(f"falta la cuerda specs/otros/cuerdas/{d['cuerda']}.txt: la calcula `python -m nudos.otros_tirados`")
     if d.get("secuencia") is None:
@@ -228,7 +241,7 @@ def pose(modelo, o, terminado=None) -> Quieta:
     hechas = modelo.__dict__.setdefault("_otros_quietos", {})
     if o.titulo not in hechas:
         f = formas(modelo.spec)[o.titulo]
-        hechas[o.titulo] = replace(_pose(modelo, f, terminado=terminado), encuadre=f.encuadre)
+        hechas[o.titulo] = replace(_pose(modelo, f, terminado=terminado), encuadre=f.encuadre, letreros=f.letreros)
     return hechas[o.titulo]
 
 
@@ -243,7 +256,8 @@ def _pose(modelo, f: Forma, otro_modelo=_otro_modelo, terminado=None) -> Quieta:
         slug, n = f.como
         de = modelo if slug == modelo.spec.slug else otro_modelo(slug)
         p = poses_atado(de)[n - 1]
-        return Quieta(f.paso, np.asarray(p.puntos, float), p.resaltado, getattr(p, "visible", None), f.bien)
+        # Si se compara cómo queda al usarlo, lo que hace el paso no se resalta.
+        return Quieta(f.paso, np.asarray(p.puntos, float), None if f.bien == USADO else p.resaltado, getattr(p, "visible", None), f.bien)
     if f.cuerda is not None:
         return Quieta(f.paso, construida(modelo.spec, f).puntos, bien=f.bien)
     p = poses_atado(modelo)[f.paso - 1]
@@ -328,7 +342,23 @@ def _trazada(p, r, f: Forma) -> tuple[np.ndarray, tuple | None]:
     tramos = int(np.ceil((p.o + ficha + cola) / p.h - 1e-9))
     # Lo que falta para un nodo entero va en el firme: si el paso no lleva cola, después de su punta puede no caber nada.
     q = pose_con_trazado(replace(p, X=np.zeros((tramos + 1, 3)), o=tramos * p.h - ficha - cola), r, f.trazado or p.paso)
-    return q.puntos, q.resaltado
+    X = np.array(q.puntos, float)
+    if f.cola:
+        # La del paso, corrida, desde ANTES de la punta: después, el trazado ya baja pegado al anfitrión. La altura se junta con
+        # la del paso de a poco, porque las dos terminan en la mesa.
+        fin = p.tramo_ficha()[1] - round(ANTES / p.h)
+        suya = np.asarray(p.puntos, float)[fin + 1:]
+        i = len(X) - 1 - len(suya)
+        corre, s = X[i] - p.puntos[fin], np.arange(1, len(suya) + 1) * p.h / SE_JUNTAN
+        baja = 0.5 + 0.5 * np.cos(np.pi * np.minimum(s, 1.0))
+        X[i + 1:] = suya + np.column_stack([np.full(len(s), corre[0]), np.full(len(s), corre[1]), baja * corre[2]])
+        # La unión, sin quiebre: el promedio de los vecinos, que se apaga a ANTES de ella.
+        v = round(ANTES / p.h)
+        peso = (1.0 - np.abs(np.arange(-v, v + 1)) / v)[:, None]
+        for _ in range(12):
+            medio = X[i - v:i + v + 1]
+            medio += peso * (0.25 * X[i - v - 1:i + v] + 0.5 * medio + 0.25 * X[i - v + 1:i + v + 2] - medio)
+    return X, q.resaltado
 
 
 def _trazadas(p, r) -> tuple[np.ndarray, tuple | None, np.ndarray | None]:

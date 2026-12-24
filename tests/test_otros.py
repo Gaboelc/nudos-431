@@ -39,8 +39,9 @@ def test_cada_archivo_es_de_un_nudo_y_de_sus_errores(slug):
     spec = cargar(slug)
     formas = O.formas(spec)
     assert formas and set(formas) <= {o.titulo for o in spec.error.otros}
+    quietas = {t for t, f in formas.items() if f.bien != O.USADO}      # la que se compara con el uso pide el error atado
     for o in spec.error.otros:
-        assert MO._modo_de_otro(spec, o, None)[0] == ("quieta" if o.titulo in formas or o.uso == "ninguno" else "hueco")
+        assert MO._modo_de_otro(spec, o, None)[0] == ("quieta" if o.titulo in quietas or o.uso == "ninguno" else "hueco")
 
 
 def _escribe(monkeypatch, tmp_path, slug, **cambios):
@@ -57,6 +58,8 @@ def _escribe(monkeypatch, tmp_path, slug, **cambios):
     ({"como": {"paso": 2}}, "una sola de estas"),
     ({"corta": None, "como": {"paso": 3}}, "no se vería ningún error"),
     ({"bien": "paso"}, "«terminado»"),
+    ({"bien": "usado"}, "«usado» va con «como»"),
+    ({"letreros": ["No abre"]}, "«letreros» son dos textos"),
     ({"segmentos": {"a": [[0, 0], [1, 1]]}}, "van con «trazado»"),
     ({"corta": None, "metodo": {"juegos": [3, 3, 4]}}, "nudo de plantilla"),
 ])
@@ -190,6 +193,63 @@ def test_la_camara_gira_en_el_video_y_en_el_reel_por_su_cuenta(vista, video, ree
             assert c.camara["az"] == pytest.approx(0.5 + np.radians(giro))
 
 
+def test_el_tripode_cerrado_se_compara_con_el_que_ya_se_abrio(modelos):
+    """Las vueltas demasiado apretadas: en la ✗, el amarre cerrado; en la ✓, el bien hecho al final del uso del error
+    principal, con sus palos donde quedaron. Se ven enteros, con la misma cámara, y las tarjetas dicen «No abre» y «Abre»."""
+    from nudos import cuerpos_video, guion, lado, palos_en_uso, video
+    m = modelos("amarre-tripode")
+    s, P = m.spec, {p.n: p for p in poses_atado(m)}
+    o, n = _otro(s, "Las vueltas demasiado apretadas"), len(s.pasos)
+    X, p = palos_en_uso.bien_hecho(m), palos_en_uso._palos(s.anfitrion)
+    a = np.radians(10.0)
+    M = np.eye(4)
+    M[:3, :3] = [[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]
+    M[:3, 3] = np.array([0, p.ys[1], p.zc]) - M[:3, :3] @ (0, p.ys[1], p.zc)
+    T = palos_en_uso.apoyado(p, M)
+    abierto = {"palo-1": np.array([np.eye(4), T]), "palo-2": np.array([np.eye(4), T @ M]), "palo-3": np.array([np.eye(4), T])}
+    usada = X @ T[:3, :3].T + T[:3, 3]
+    err = video.Errores([X] * 60, None, [X] * 60, [X, usada], [X, usada], [], None, {}, {}, {"mal": abierto, "bien": abierto})
+    assert MO._modo_de_otro(s, o, None) == ("hueco", None) and MO._modo_de_otro(s, o, err) == ("quieta", None)
+    tramos = [video.Tramo(k, "mano", [np.asarray(P[k].puntos, float)] * 40, {"mano": (0, 39)}, [], {}) for k in P if k > 1]
+    partes = guion.partes(s)
+    for formato in ("horizontal", "vertical"):
+        mo = MO.montar(m, tramos, formato, MO.voces_estimadas(partes), partes, errores=err)
+        mal, bien = mo.quietos["otro-2"], mo.quietos["otro-2-bien"]
+        assert np.array_equal(mal.X, P[n].puntos) and mal.mallas is None and mal.resaltado is None
+        assert np.array_equal(bien.X, usada) and [x["cuerpo"] for x in bien.mallas] == ["palo-1", "palo-2", "palo-3"]
+        assert np.array_equal(mal.camara["pos"], bien.camara["pos"]) and np.array_equal(mal.camara["target"], bien.camara["target"])
+        ancho, alto = 1000.0, 1000.0 / bien.camara["aspecto"]
+        for malla in (*cuerpos_video.mallas(s), *bien.mallas):
+            q = lado.proyectar(bien.camara, np.reshape(malla["pos"], (-1, 3)), (ancho, alto))
+            assert q.min() > 0 and q[:, 0].max() < ancho and q[:, 1].max() < alto
+        # Las patas quedan abiertas lo que se abrió la del medio, y ningún palo atraviesa la mesa.
+        eje = [np.subtract(*np.reshape(x["pos"], (-1, 3))[[-1, -2]]) for x in bien.mallas]
+        assert np.degrees(np.arccos(eje[0] @ eje[1] / np.linalg.norm(eje[0]) / np.linalg.norm(eje[1]))) == pytest.approx(10.0, abs=0.01)
+        bajo = [min(np.reshape(x["pos"], (-1, 3))[:, 2].min() for x in ms) for ms in (cuerpos_video.mallas(s), bien.mallas)]
+        assert bajo[1] > bajo[0] - 0.05
+        suyas = [(t.get("si", False), t.get("mono"), t["titulo"]) for t in mo.tarjetas if t["tipo"] == "error"][-2:]
+        assert suyas == [(False, "Otro error: no abre", o.titulo), (True, "Abre", "Termina el ballestrinque")]
+        # Los demás conservan sus tarjetas de siempre.
+        assert [t.get("mono") for t in mo.tarjetas if t["tipo"] == "error"][-4:-2] == ["Otro error", None]
+
+
+def test_la_tarjeta_correcta_lleva_el_titulo_del_video(monkeypatch):
+    """La ✓ de un error, el principal o uno de los otros, dice lo mismo que la tarjeta de ese paso en el video (Gabriel, 24 dic)."""
+    from nudos import guion
+    for slug in CON_FORMA:
+        s = cargar(slug)
+        if s.error.variante not in MO.CORRECTO:
+            assert MO._correcto(s) == guion.titulo_en_video(s, s.error.paso)
+    s = cargar("simple")
+    (o,), n = s.error.otros, len(s.pasos)
+    voz = MO.voces_estimadas(guion.partes(s))
+    monkeypatch.setitem(guion.TITULO_EN_VIDEO, ("simple", n), "El corto")
+    monkeypatch.setitem(guion.TITULO_EN_VIDEO, ("simple", s.error.paso), "El corto")
+    d = MO._otros_errores(s, None, ["otro-1"], voz, lambda o: O.Quieta(n, np.zeros((2, 3))), 0.0, 0.0)
+    assert [t["titulo"] for t in d["tarjetas"]] == [o.titulo, "El corto"]
+    assert MO._correcto(s) == "El corto"
+
+
 def test_su_forma_va_antes_que_el_hueco_y_despues_de_la_falla():
     """Si algún día el motor anima ese error, manda su falla."""
     spec = cargar("simple")
@@ -290,6 +350,7 @@ def test_con_tres_vueltas_en_cada_juego_es_el_puno_de_la_plantilla():
 # Por cada forma trazada, los cruces que dice su texto: los que van al revés que en el paso bien hecho, los de más y los que
 # faltan. Los demás son los del paso.
 CRUCES_MAL = [
+    ("ballestrinque-doble", "Las vueltas del lado equivocado", "", "", "1 2"),  # los de las dos vueltas con el firme
     ("cabeza-de-turco", "Empezar a tejer por encima", "5 6 7 8", "", ""),       # los cuatro del primer tejido, al revés
     ("cabeza-de-turco", "Cruzar la primera pasada", "", "33", ""),              # la segunda pasada, sobre la primera
     ("constrictor", "Apretarlo sobre algo plano", "", "", ""),
@@ -445,6 +506,33 @@ def test_el_nudo_del_tensor_queda_junto_al_palo(modelos):
         X = np.asarray(r.puntos, float)[:int(r.resaltado[0] / r.h)]
         return X[:, 1].min() - 0.5 - m.spec.anfitrion.radio
     assert luz(O.construida(m.spec, f)) < 1.7 and luz(m.pasos[f.paso - 1]) > 3.5
+
+
+def test_las_vueltas_del_ballestrinque_doble_van_del_otro_lado(modelos):
+    """El firme tira hacia +x: bien hechas, las dos vueltas avanzan hacia él; mal hechas, se alejan."""
+    m = modelos("ballestrinque-doble")
+    f = O.formas(m.spec)["Las vueltas del lado equivocado"]
+    mal, bien = O.construida(m.spec, f), m.pasos[f.paso - 1]
+    assert np.asarray(bien.puntos)[0][0] > 12 and np.asarray(mal.puntos)[0][0] > 12
+    assert np.asarray(bien.puntos)[-1][0] > 2.5 and np.asarray(mal.puntos)[-1][0] < -2.5
+
+
+def test_con_cola_el_chicote_suelto_se_dobla_como_en_el_paso(modelos, monkeypatch, tmp_path):
+    """En el ballestrinque doble iba derecho y se cortaba con el borde, mientras el del paso se doblaba. Sin quiebre donde
+    se unen."""
+    m = modelos("ballestrinque-doble")
+    f = O.formas(m.spec)["Las vueltas del lado equivocado"]
+    p = poses_atado(m)[f.paso - 1]
+    X, Y = np.asarray(p.puntos), np.asarray(O.pose(m, _otro(m.spec, f.titulo)).puntos)
+    n = int(20 / p.h)          # de la cola, 26 d
+    corre = Y[-n:, :2] - X[-n:, :2]
+    assert np.ptp(corre, axis=0).max() < 1e-6 and corre[0][0] < -4
+    u = np.diff(Y[-n - 40:], axis=0)
+    u /= np.linalg.norm(u, axis=1)[:, None]
+    assert np.degrees(np.arccos(np.clip((u[1:] * u[:-1]).sum(axis=1), -1, 1))).max() < 13.5     # radio de 0,85 d
+    _escribe(monkeypatch, tmp_path, "ballestrinque-doble", titulo=f.titulo, corta=None, trazado=["firme"], cola="derecha")
+    with pytest.raises(SpecError, match="«cola» solo puede ser «paso»"):
+        O.formas(cargar("ballestrinque-doble"))
 
 
 def test_empezar_por_el_cuerno_cercano_es_el_del_lado_del_firme():

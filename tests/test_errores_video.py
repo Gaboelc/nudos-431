@@ -53,6 +53,32 @@ def test_las_mallas_son_las_del_anfitrion_y_miran_hacia_afuera(slug, nombres):
         assert {"rol", "color", "rugosidad", "metal"} <= set(m) and m["rol"] in ("madera", "testa")
 
 
+def test_el_balde_que_se_mueve_es_el_de_la_ficha():
+    """El de la eslinga de barril (nudos/otros_en_uso.py): el perfil y los colores con que lo dibuja render/escena.js, para que
+    no cambie al cortar a su plano. Se comparó con el que exporta la escena: los mismos vértices y las mismas normales."""
+    from nudos import RAIZ
+    from nudos.anfitrion import solido
+    spec = cargar("eslinga-de-barril")
+    ms, d = CV.mallas(spec), solido(spec.anfitrion).datos()
+    escena = (RAIZ / "render" / "escena.js").read_text(encoding="utf-8")
+    assert [(m["cuerpo"], m["rol"]) for m in ms] == [("balde", "plastico")] * 2
+    assert f"[[cuerpo, 0x{ms[0]['color'][1:]}], [tapa, 0x{ms[1]['color'][1:]}]]" in escena
+    del_corte = 0
+    for m, (z0, z1) in zip(ms, ((d["base"], d["tapa"]), (d["tapa"], d["base"] + d["alto"]))):
+        P, N, T = _arreglos(m)
+        assert (P[:, 2].min(), P[:, 2].max()) == pytest.approx((z0, z1), abs=0.02)
+        Q = np.column_stack([np.hypot(P[:, 0], P[:, 1]), P[:, 2]])
+        del_corte += sum(np.linalg.norm(Q[:, None] - np.array(d["perfil"])[None], axis=2).min(axis=1) > 1e-6)
+        assert np.allclose(np.linalg.norm(N, axis=1), 1.0)
+        cara = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        assert (np.einsum("ij,ij->i", cara, N[T].mean(axis=1)) > 0).all()        # miran hacia afuera, y ninguna sin área
+    assert del_corte == 2 * 96          # los puntos del perfil, y el anillo donde se cortan el cuerpo y la tapa
+    # Se encuadra entero, también donde un palo se encuadra en parte.
+    M = _giro((0, 1, 0), 30, (0, 0, 6))
+    assert np.allclose(CV.esquinas(spec, M, "balde", None, CV.PARTE_PALO), CV.esquinas(spec, M, "balde"))
+    assert np.ptp(CV.esquinas(spec, None, "balde"), axis=0) == pytest.approx([2 * d["radio"]] * 2 + [d["alto"]])
+
+
 def _mallas_de_antes(m: dict) -> set:
     """Los triángulos de un cuerpo como se armaban antes: los dos de cada gajo de su faja, desde el mismo
     vértice, y las tapas. Cada uno empieza por su vértice menor, sin cambiar hacia dónde mira."""

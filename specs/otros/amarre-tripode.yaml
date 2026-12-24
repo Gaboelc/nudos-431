@@ -1,0 +1,9 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/amarre-tripode.yaml.
+formas:
+  # Animado no se notaba: con las vueltas al triple de tensión la pata se abre 5,3°, y en el bien hecho, 10,6° (24 dic).
+  # Va el amarre cerrado, que no se deja abrir, y el bien hecho con las patas abiertas, como queda al usarlo.
+  - titulo: Las vueltas demasiado apretadas
+    paso: 7
+    como: {paso: 7}
+    bien: usado
+    letreros: [No abre, Abre]

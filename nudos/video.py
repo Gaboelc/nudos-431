@@ -334,11 +334,15 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     el código del atado (codigo_atar(), que tiene también fisica/usar.py, las manos y los sólidos).
     None si el nudo no tiene error con imagen o si el motor todavía no lo arma (un `uso` que no está en
     USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
-    `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
+    `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar). Si el error se ve quieto (`uso:
+    ninguno`) y otro va animado, solo trae `otras` (`_solo_otros`). Si los dos van animados, el otro se suma
+    a lo guardado del principal, sin entrar en su huella (`_sumar_otro`)."""
     from . import fallas as con_cuerpos
     from . import firme_acostado, palos_en_uso
     from .animar import animar_error, falla, pasos_con_error, terminar_con_error
     spec = modelo.spec
+    if spec.error is not None and spec.error.uso == "ninguno":
+        return _solo_otros(modelo, rehacer, solo_guardado)
     if spec.error is None or spec.error.uso not in USOS_DEL_MOTOR:
         return None
     hr = huella_errores(modelo)
@@ -356,9 +360,11 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
                 mov = {n: {c: z[f"{n}-mov-{c}"].astype(float) for c in cs}
                        for n, cs in info.get("movimientos", {}).items()}
             res = info.get("resaltado")
-            return Errores(X["error"], None if res is None else tuple(res), X["terminar"], X["mal"], X["bien"],
-                           info["utileria"], info["solido"], info.get("medidas", {}), info.get("visible", {}), mov,
-                           {n: x for n, x in X.items() if n not in piezas})
+            err = Errores(X["error"], None if res is None else tuple(res), X["terminar"], X["mal"], X["bien"],
+                          info["utileria"], info["solido"], info.get("medidas", {}), info.get("visible", {}), mov,
+                          {n: x for n, x in X.items() if n not in piezas})
+            _sumar_otro(modelo, err, False, solo_guardado)
+            return err
     if solo_guardado:
         return None
     t = time.time()
@@ -401,7 +407,34 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     ruta_json.write_text(json.dumps(info, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     aviso(f"  {spec.slug}: el error atado en {medidas['segundos'] / 60:.0f} min "
           f"(bien: {bien.medidas.get('termina')}; mal: {mal.medidas.get('termina')})")
-    return errores(modelo, aviso=aviso)
+    err = errores(modelo, aviso=aviso)
+    if rehacer:
+        _sumar_otro(modelo, err, True, False)
+    return err
+
+
+ANTES_DE_SOLTAR = 54    # cuadros: lo que se ve la carga sostenida antes de que la mano suelte: 0,6 s a VEL_FALLA (nudos/montaje.py)
+
+
+def _solo_otros(modelo, rehacer: bool, solo_guardado: bool) -> Errores | None:
+    """Lo animado de un nudo cuyo error con imagen se ve quieto: un otro error (nudos/otros_en_uso.py, que lo guarda aparte y
+    con su huella), en `otras`. Las piezas del error van vacías, y el montaje lo muestra quieto. None si no lleva."""
+    err = Errores([], None, [], [], [], [], None)
+    return err if _sumar_otro(modelo, err, rehacer, solo_guardado) else None
+
+
+def _sumar_otro(modelo, err: Errores, rehacer: bool, solo_guardado: bool) -> bool:
+    """Suma a `err` el otro error que anima nudos/otros_en_uso.py. False si el nudo no lleva uno o no está atado."""
+    from . import otros_en_uso
+    que = otros_en_uso.clave(modelo.spec)
+    u = otros_en_uso.atado(modelo, rehacer, solo_guardado) if que else None
+    if u is None:
+        return False
+    desde = max(0, u.fases["cargar"][1] - ANTES_DE_SOLTAR) if "cargar" in u.fases else 0
+    err.medidas[que], err.otras[que] = u.medidas, u.X[desde:]
+    if u.movimientos:
+        err.movimientos[que] = u.movimientos
+    return True
 
 
 def huella_errores(modelo) -> tuple[str, list | None] | None:

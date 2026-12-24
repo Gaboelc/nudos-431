@@ -489,8 +489,9 @@ CORRECTO = {"floja": "Mantén la cuerda tensa"}
 
 
 def _correcto(spec) -> str:
-    """Lo que dice la tarjeta «Correcto» del error de un nudo: lo de su variante o el título de su paso."""
-    return CORRECTO.get(spec.error.variante) or spec.pasos[spec.error.paso - 1].titulo
+    """Lo que dice la tarjeta «Correcto» del error de un nudo: lo de su variante o el título de su paso en el video."""
+    from .guion import titulo_en_video
+    return CORRECTO.get(spec.error.variante) or titulo_en_video(spec, spec.error.paso)
 
 
 def _de_frente(spec, camara: dict) -> bool:
@@ -1266,7 +1267,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     def otros_errores(tt: float, ultima: float) -> tuple[float, float]:
         """Pone los «otros errores» desde tt (`_otros_errores`). Da cuándo terminan y cuándo calla la voz."""
         otros.update(_otros_errores(spec, errores, [k for k in por_clave if k.startswith("otro-")], voces,
-                                    lambda o: _otro_quieto(modelo, o, X_f), tt, ultima))
+                                    lambda o: _otro_quieto(modelo, o, X_f, errores), tt, ultima))
         for desde_, tipo, kw in otros["planos"]:
             plano("errores", "estudio", tipo, desde_, **kw)
         dichos.extend(Dicho(round(t_, 4), clave, "errores", L) for t_, clave, L in otros["dichos"])
@@ -1277,7 +1278,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
                 tarjeta(d_)
         return otros["fin"], otros["ultima_voz"]
 
-    if spec.error is not None and "error" in por_clave and errores is not None:
+    if spec.error is not None and "error" in por_clave and errores is not None and spec.error.uso != "ninguno":
         t0 = capitulo("errores", t, ultima_voz)
         horario_err = _horario_errores(spec, errores, tramos, voces["error"], t0)
         for tt_, fr in horario_err["frases"]:
@@ -1671,10 +1672,14 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
             vistas = [cuerda_visible(np.asarray(p.puntos, float), P[otro.n].h, getattr(p, "visible", None))[0]
                       for p in (otro, P[otro.n])]
         region = np.vstack([_dentro(X, e) for X in vistas])
+        usado = getattr(otro, "usado", None)
+        if usado is not None:       # los palos, enteros: lo que se compara es cómo quedan
+            from .cuerpos_video import mallas
+            region = np.vstack([region, usado.puntos, *(np.reshape(m["pos"], (-1, 3)) for m in (*mallas(modelo.spec), *usado.mallas))])
         c = toma_nudo(region, POLAR, az_base + math.radians(vertical if asp < 1 and vertical is not None else giro), area, 6.0, region)
-        if clave.endswith("-bien") and getattr(otro, "bien", None) is not None:
+        if clave.endswith("-bien") and getattr(otro, "bien", None) is not None and usado is None:
             return Quieto(X_f, c, "estudio", None, vis_f, centro_f, float(sube[-1])), sube
-        pose = P[otro.n] if clave.endswith("-bien") else otro
+        pose = (usado or P[otro.n]) if clave.endswith("-bien") else otro
         return Quieto(np.asarray(pose.puntos, float), c, "estudio", pose.resaltado, getattr(pose, "visible", None),
                       None, float(sube[-1]), mallas=getattr(pose, "mallas", None)), sube
     if clave == "correcto" and spec.error is not None:
@@ -1693,9 +1698,9 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
 def _con_que_se_usa(spec, err, pieza: str) -> dict:
     """Con qué se dibuja un plano del error además de la cuerda: los cuerpos que se mueven (la tabla, los
     palos), en lugar del anfitrión, o la utilería del uso (el poste), además de él."""
-    if (getattr(err, "movimientos", None) or {}).get(pieza):
+    if mueve := (getattr(err, "movimientos", None) or {}).get(pieza):
         from .cuerpos_video import mallas
-        return {"utileria": mallas(spec), "cuerpos": True}
+        return {"utileria": mallas(spec, mueve), "cuerpos": True}
     return {"utileria": err.utileria if pieza in ("mal", "bien") else None}
 
 
@@ -1921,15 +1926,30 @@ def _modo_de_otro(spec, o, err) -> tuple[str, str | None]:
     if o.uso != "ninguno" and que in (getattr(err, "otras", None) or {}):
         return "falla", que
     if o.uso == "ninguno" and o.variante is not None and _se_rehace(spec) or otros.tiene(spec, o):
-        return "quieta", None
+        # El que se compara con el bien hecho ya usado necesita el error principal atado.
+        falta = otros.tiene(spec, o) and otros.formas(spec)[o.titulo].bien == otros.USADO and not getattr(err, "bien", None)
+        return "hueco" if falta else "quieta", None
     return "hueco", None
 
 
-def _otro_quieto(modelo, o, X_f):
+def _otro_quieto(modelo, o, X_f, err=None):
     """La pose de un «otro error» que se ve quieto: su forma (nudos/otros.py), que puede salir del nudo apretado X_f, o su
-    variante."""
+    variante. Con `bien: usado`, trae también el bien hecho como queda al final del uso del error principal, `err`."""
+    from dataclasses import replace
+
     from . import otros
-    return otros.pose(modelo, o, X_f) if otros.tiene(modelo.spec, o) else _variante_quieta(modelo, o.variante)
+    if not otros.tiene(modelo.spec, o):
+        return _variante_quieta(modelo, o.variante)
+    p = otros.pose(modelo, o, X_f)
+    return replace(p, usado=_ya_usado(modelo.spec, err, p.n)) if p.bien == otros.USADO else p
+
+
+def _ya_usado(spec, err, n: int):
+    """El nudo bien hecho en el último cuadro del uso del error principal, con los palos donde quedaron."""
+    from .cuerpos_video import mallas, movida
+    from .otros import Quieta
+    M = {nombre: m[-1] for nombre, m in err.movimientos["bien"].items()}
+    return Quieta(n, np.asarray(err.bien[-1], float), mallas=[movida(m, M.get(m["cuerpo"], np.eye(4))) for m in mallas(spec, M)])
 
 
 def _variante_quieta(modelo, variante: str):
@@ -1956,6 +1976,7 @@ def _otros_errores(spec, err, claves: list, voces: dict, quieto, tt: float, ulti
     quieto. Da los planos (desde, tipo y con qué), las tarjetas, las locuciones (cuándo, la clave y cuál),
     el horario de cada uno con escena, la pose de cada uno que se ve quieto, cuándo terminan y cuándo calla
     la voz."""
+    from .guion import titulo_en_video
     planos, tarjetas, dichos, horarios, poses = [], [], [], {}, {}
     for clave in claves:
         o = spec.error.otros[int(clave.split("-")[1]) - 1]
@@ -1979,7 +2000,10 @@ def _otros_errores(spec, err, claves: list, voces: dict, quieto, tt: float, ulti
                                          "suelta": _se_suelta(hz["reloj"], hz["tM"])}))
         else:
             poses[clave] = quieto(o)
-            hz = _horario_otra_quieta(o, spec.pasos[poses[clave].n - 1].titulo, voces[clave], tt)
+            hz = _horario_otra_quieta(o, titulo_en_video(spec, poses[clave].n), voces[clave], tt)
+            if dicen := getattr(poses[clave], "letreros", None):
+                for x, letrero in zip(hz["tarjetas"], (f"Otro error: {dicen[0].lower()}", dicen[1])):
+                    x["mono"] = letrero
             planos += [(tt, "quieto", {"clave": clave}), (hz["corte"], "quieto", {"clave": f"{clave}-bien"})]
         dichos += [(t_, clave, L) for t_, L in hz["frases"]]
         tarjetas += hz["tarjetas"]
@@ -2279,14 +2303,15 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
             parte = "error"
         lista.append(Cuadro(np.asarray(X, float), paso, fase, res, 0, visible=visible, cuerpos=cuerpos, en_el_motor=motor))
         partes.append(parte)
-    # Lo que encuadra cada parte, y su foco.
+    # Lo que encuadra cada parte, y su foco. Si el error con imagen se ve quieto, no trae cuadros: solo va el uso.
     regiones = {"error": _con_margen(_dentro(E[-1], spec.error.encuadre or spec.encuadre), 1.5),
-                "terminar": _con_margen(_dentro(T[-1], _encuadre_terminado(spec)), 1.5)}
+                "terminar": _con_margen(_dentro(T[-1], _encuadre_terminado(spec)), 1.5)} if len(E) else {}
     if clave in usos or "pieza" in hz:
         piezas = ("mal", "bien") if clave in usos else (hz["pieza"],)
         con_cuerpos = any(movs.get(p) for p in piezas)
         regiones["uso"] = _con_margen(_region_del_uso(spec, err, piezas), 1.0 if con_cuerpos else 2.5)
-    polar = lambda k: POLAR_TABLA if k == "uso" and con_cuerpos and not rehecho_spec else POLAR   # noqa: E731
+    # Un amarre flojo se mira como se ató; los palos del otro error del redondo, de costado: desde arriba no se nota que giran.
+    polar = lambda k: POLAR_TABLA if k == "uso" and con_cuerpos and not (rehecho_spec and clave in usos) else POLAR   # noqa: E731
     camaras = {k: toma_nudo(v, polar(k), az_base, semi=6.0, nudo=v) for k, v in regiones.items()}
     focos = {}
     for k, v in regiones.items():
@@ -2303,7 +2328,7 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
     comp = {k: _componentes(c) for k, c in camaras.items()}
     metas = K.Metas(np.array([comp[p][0] for p in metas_de], float), np.array([comp[p][1] for p in metas_de]),
                     np.array([comp[p][2] for p in metas_de]), np.array([comp[p][3] for p in metas_de]),
-                    camaras["error"]["fov"], camaras["error"]["aspecto"])
+                    *(next(iter(camaras.values()))[k] for k in ("fov", "aspecto")))
     if clave in usos or "pieza" in hz:
         K.alejar(metas, 0.01, fps)
     K.deriva(metas, np.ones(n, bool), fps, aleja=False)
@@ -2709,7 +2734,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     t, ultima = pasos[-1].fin, pasos[-1].voz + pasos[-1].dura_voz
     # El error: atado y con el paso correcto (T21e) o, sin él, quieto o su hueco.
     hz_reel = error_quieto = None
-    if spec.error is not None and "error" in rl and errores is not None:
+    if spec.error is not None and "error" in rl and errores is not None and spec.error.uso != "ninguno":
         t0 = _pulso(t, pulso, ultima + 0.2)
         caps.append(["errores", t0])
         hz_reel = _horario_errores_reel(spec, errores, tramos, voces["error"], t0)
