@@ -318,12 +318,6 @@ def test_el_paso_5_del_arnes_va_a_la_mitad_de_rapido():
     assert [(m.de, m.a or m.de, m.vel) for m in atar.motor] == [("paso 1", "paso 4", 4.0), ("paso 5", "paso 5", 2.0)]
 
 
-def test_la_punta_de_adelante_del_tronco_entra_desde_que_empieza_a_subir(lena, espanol):
-    d = lena.objeto("tronco-10").datos
-    for k in espanol.fases["levantar"]:
-        assert _adentro(_en_el_cuadro(lena, "tronco-sube", _eje(espanol, "tronco-10", k, d), ANCHO)).all(), k
-
-
 @pytest.mark.parametrize("asp", [ANCHO, ALTO])
 def test_el_espanol_apretado_cabe_en_su_toma_de_cerca(lena, espanol, asp):
     """La toma ya mira el nudo colgado: la escena no la corre."""

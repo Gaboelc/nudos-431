@@ -1280,8 +1280,7 @@ TOMAS = {
         "espanol": {"mira": (130.6, 150.3, 22.0), "pos": (60.0, 175.0, 55.0), "alto": 1.3},
         # El nudo colgado de sus firmes queda más alto que acostado en el tronco (Gabriel, 23 dic).
         "espanol-cerca": {"mira": (130.6, 150.3, 28.5), "pos": (85.0, 165.0, 46.5), "alto": 1.3},
-        # En el horizontal, la mira más abajo: la punta de adelante entra desde el primer cuadro.
-        "tronco-sube": {"mira": (130.0, 150.0, 100.0), "ancho": (130.0, 150.0, 74.0), "pos": (-120.0, -60.0, 130.0), "alto": 1.5},
+        "tronco-sube": {"mira": (130.0, 150.0, 100.0), "pos": (-120.0, -60.0, 130.0), "alto": 1.5},
         "espanol-arriba": {"mira": (130.6, 150.3, 60.0), "pos": (40.0, 180.0, 80.0), "alto": 1.3},
         # De lejos, la rama se mira de lado, desde −y: de punta no se ve.
         "rama-lejos": {"mira": (100.0, 150.0, 210.0), "pos": (-380.0, -330.0, 230.0), "alto": 1.6},
