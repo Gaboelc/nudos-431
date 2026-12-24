@@ -11,6 +11,8 @@ Lo que la gestora elige con la opción recomendada desde las 05:40 («mismo prot
 - **La cuerda del toldo, en el nudo simple** (la tomó la gestora): la de abajo cambia de forma en un tercio de segundo, y ya no de golpe. El nudo queda igual y no sale en los reels. `D:/nudos/escenas-33/saltos/simple-firme-antes-despues.png`.
 - **La ropa del tendedero, en la margarita** (la tomó la gestora): en el reel, la pañoleta y las medias aparecían en el aire; ahora la ropa entra por el costado, y de lejos ya está toda colgada. En el video casi no se nota. Va en un commit aparte, para poder quitarla. `D:/nudos/escenas-33/ropa/reel-antes-despues.png` y `video-antes-despues.png`.
 - **La pañoleta torcida, la A** (la tomó la gestora): cada punta girada sobre sí misma, y atrás queda un pedazo de 15 cm, con el cuadro blanco entero. La B deja 10 cm y el cuadro se mete en el rollo. Mientras tanto, la escena se rehace en líneas; con luz, cuando la apruebes. `D:/nudos/escenas-g4/panoleta-torcida.png`.
+- **La mesa más grande** (la tomó la gestora): en la eslinga de barril, el arnés de hombre, la margarita y el tensor ajustable ya no se ve el canto de la mesa; la cuerda y la luz quedan iguales. Va también en los demás donde se vea el canto. Las previas aprobadas no se repiten por esto. `D:/nudos/atar-33/sesion/sello-23dic/mesa-tres-antes-y-despues.png`.
+- **La raya clara en la sombra del balde, eslinga de barril** (la tomó la gestora): se queda. Con la calidad del video final es un grano muy suave. `D:/nudos/atar-33/sesion/sello-23dic/eslinga-raya-final.png`.
 
 ## Decidido mientras no estabas (23 dic)
 
@@ -23,7 +25,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 ## Ahora
 
 - **El balde del ballestrinque doble, con luz** (24 dic): espera el arreglo de la repisa, que sale sin las cuerdas que la cuelgan.
-- **La mesa más grande** (24 dic): en la eslinga de barril, el arnés de hombre y la margarita se ve el canto de la mesa. El atado mide en cuáles otros pasa y prepara una lámina con el antes y el después. Recomendación: ponerla.
 - **La previa corta de la vuelta de cornamusa** (24 dic): el paso 4 ya está elegido, sin el rizo. Espera la previa nueva, con ese paso.
 - **Lanzar la fila de los 4K, cuando se acueste** (Gabriel, 24 dic, 01:14: «Cuando me acueste»): amarre cuadrado, ballestrinque y as de guía, unas 5 h 30. `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. Los tres, revisados y listos (24 dic, 05:17), con el arreglo del corte del as de guía. Pide 14 GB libres y espera sola si no alcanzan; no hace falta avisar.
 - **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`): ya pide la tapa transparente y la de atrás. Nada del libro lo frena.
