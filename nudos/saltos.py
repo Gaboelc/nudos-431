@@ -1,5 +1,5 @@
 """Lo que cambia de golpe a la vista dentro de un plano de «En la práctica»: una cuerda, un objeto o una tela que aparece,
-desaparece o salta de un cuadro del video al siguiente, sin corte (Gabriel, 24 dic: la bandera del destorcedor).
+desaparece o salta de un cuadro del video al siguiente, sin corte (24 dic: la bandera del destorcedor).
 
 Pasa por dos cosas. Un plano que empieza con `espera` muestra mientras tanto el último cuadro de la fase anterior
 (`planos.motor_en`), y si la escena cambia de golpe entre esas dos fases, el cambio cae a la vista: se arregla con
@@ -23,7 +23,7 @@ FPS = 60
 SALTO = 2.5              # d (2 cm): lo que tiene que cambiar de un cuadro al siguiente; menos es una cuerda que va rápido
 VECES = 4.0              # y cuántas veces lo que cambia en los cuadros de al lado: lo que solo va rápido no salta
 VENTANA = 2              # cuadros a cada lado
-MENOR = SALTO / VECES     # d: lo que se anota de cada cuadro, para comparar
+MENOR = SALTO / VECES    # d: lo que se anota de cada cuadro, para comparar
 CHICO = 0.01             # del alto del cuadro: lo que salta y mide menos no se nota
 PASO = 0.6               # d entre los puntos con que se compara una cuerda
 _PUNTOS = ("a", "b", "en", "centro", "medio", "base", "arriba", "abajo", "asa", "pos", "puntos", "oreja", "eslabones")
