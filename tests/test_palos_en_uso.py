@@ -134,30 +134,36 @@ def _abierta(p, grados, x=0.0):
     return M
 
 
-@pytest.mark.parametrize("grados", [0, 30, 60, -60])
-def test_el_tripode_se_para(tripode, grados):
-    """Con los pies en la mesa, el amarre arriba, y las patas abiertas hacia los dos lados."""
+@pytest.mark.parametrize("grados, x", [(0, 0), (-4, 0), (-53, -6.5), (-60, 3)])
+def test_la_pata_que_se_levanta_no_atraviesa_la_mesa(tripode, grados, x):
+    """Los pies de afuera no se mueven, la otra punta de la pata del medio se queda a la altura de los palos y el amarre sube entre los dos."""
     p = P._palos(tripode.anfitrion)
-    M = _abierta(p, grados)
-    T = P.de_pie(p, M)
+    M = _abierta(p, grados, x)
+    assert (M @ (p.largo / 2, p.ys[1], p.zc, 1.0))[2] <= p.zc                   # el motor la baja
+    T = P.apoyado(p, M)
     assert T[:3, :3] @ T[:3, :3].T == pytest.approx(np.eye(3)) and np.linalg.det(T[:3, :3]) == pytest.approx(1.0)
-    pie = lambda y, N: (T @ N @ (-p.largo / 2, y, p.zc, 1.0))[:3]   # noqa: E731
-    pies = np.array([pie(p.ys[0], np.eye(4)), pie(p.ys[1], M), pie(p.ys[2], np.eye(4))])
-    assert pies[:, 2] == pytest.approx(p.radio, abs=1e-9) and pies[0, 0] == pytest.approx(pies[2, 0]) == pytest.approx(-pies[1, 0])
-    assert (T @ (0.0, p.ys[1], p.zc, 1.0))[:3] == pytest.approx([0, 0, p.radio + p.largo / 2 * np.cos(np.radians(grados / 2))])
+    for y in (p.ys[0], p.ys[2]):
+        assert (T @ (-p.largo / 2, y, p.zc, 1.0))[:3] == pytest.approx([-p.largo / 2, y, p.zc])
+    punta, pie, amarre = ((T @ q)[:3] for q in (M @ (p.largo / 2, p.ys[1], p.zc, 1.0), M @ (-p.largo / 2, p.ys[1], p.zc, 1.0), (0.0, p.ys[1], p.zc, 1.0)))
+    assert punta[2] == pytest.approx(p.zc)
+    if grados:
+        assert p.zc < amarre[2] < pie[2]
+    else:
+        assert np.allclose(T, np.eye(4))
+    # Abierta hacia el otro lado, la punta sube sola: no hay nada que apoyar.
+    assert np.allclose(P.apoyado(p, _abierta(p, 5)), np.eye(4))
 
 
-def test_al_pararlo_nada_se_deforma(tripode):
-    """La cuerda va con los palos: entre ellos, nada cambia; y al abrirse las patas, el amarre baja."""
+def test_al_apoyarlo_nada_se_deforma(tripode):
+    """La cuerda va con los palos: entre ellos, nada cambia."""
     p = P._palos(tripode.anfitrion)
     X = np.random.default_rng(1).normal(size=(50, 3)) * 6
-    Ms = np.array([_abierta(p, g) for g in (0, 25, 70)])
-    u = P.parado(Usado([X, X, X], [[X[0], None]] * 3, None, {}, [], {}, [], {"palo-2": Ms}), tripode.anfitrion)
+    Ms = np.array([_abierta(p, g) for g in (0, -25, -70)])
+    u = P.en_la_mesa(Usado([X, X, X], [[X[0], None]] * 3, None, {}, [], {}, [], {"palo-2": Ms}), tripode.anfitrion)
     assert sorted(u.movimientos) == ["palo-1", "palo-2", "palo-3"] and u.manos[1][1] is None and u.manos[2][0] == pytest.approx(u.X[2][0])
     for i, M in enumerate(Ms):
         T = u.movimientos["palo-1"][i]
         assert (u.X[i] - T[:3, 3]) @ T[:3, :3] == pytest.approx(X) and np.linalg.inv(T) @ u.movimientos["palo-2"][i] == pytest.approx(M)
-    assert u.medidas["alto"] == pytest.approx(p.radio + p.largo / 2 * np.cos(np.radians(35)), abs=0.01)
 
 
 def test_la_falla_del_tripode_tiene_que_verse(tripode, monkeypatch):
@@ -169,7 +175,7 @@ def test_la_falla_del_tripode_tiene_que_verse(tripode, monkeypatch):
         return Usado([X], [[]], None, {}, [], {"resbala_max": x, "sigue": sigue}, [], {"palo-2": np.array([_abierta(p, g, x)])})
     monkeypatch.setattr(P, "abrir_las_patas", abre)
     assert [u.fallas for u in P.falla_del_tripode(_lejos(), _lejos(), tripode.anfitrion)] == [[], []]
-    hace.update({98.0: (30, 0.1, 4.0), 0.0: (35, 1.0, 0.0)})
+    hace.update({98.0: (30, 0.1, 4.0), 0.0: (35, 0.3, 0.0)})
     bien, mal = P.falla_del_tripode(_lejos(), _lejos(), tripode.anfitrion)
     assert "no aguanta" in bien.fallas[0] and "la falla no se ve" in mal.fallas[0]
 
