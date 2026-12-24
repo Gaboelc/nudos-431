@@ -1,0 +1,13 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/amarre-diagonal.yaml.
+formas:
+  # El ballestrinque con que empieza el amarre cuadrado, en el palo de abajo: no rodea el otro.
+  - titulo: Empezar con un ballestrinque en un solo palo
+    paso: 1
+    metodo:
+      plantilla:
+        tipo: amarre-cuadrado
+        vueltas: 3
+        ahorcados: 3
+        inicio: {poste: abajo, lado: delante}
+        cierre: {poste: arriba, lado: derecha}
+      hasta: inicio

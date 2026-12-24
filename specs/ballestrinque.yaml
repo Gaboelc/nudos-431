@@ -56,10 +56,6 @@ video:
     - voz: El firme y el chicote salen por debajo de la diagonal, cada uno hacia su lado.
       mira: metido
       etiqueta: Salen hacia lados opuestos
-    - voz: Por detrás se ven dos vueltas paralelas, una junto a la otra.
-      mira: vuelta-2
-      lado: detras
-      etiqueta: Por detrás, dos vueltas
     - voz: Y la prueba. Tira del firme. Las vueltas aprietan el poste, y el nudo no se corre.
       etiqueta: Aprieta y no se corre
   aplicacion:

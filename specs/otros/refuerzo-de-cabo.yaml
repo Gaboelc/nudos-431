@@ -1,0 +1,10 @@
+# Las formas de los otros errores, para verlos quietos en el video. Sus textos, en specs/refuerzo-de-cabo.yaml.
+formas:
+  # El seno sale de las vueltas de encima y suelta el chicote: ya no hay cruce entre ellos.
+  - titulo: Tirar de más
+    paso: 6
+    metodo: {mal: seno-afuera}
+  # Las cuatro primeras vueltas, a 2,3 d una de otra en vez de 1,1. Los cruces son los mismos.
+  - titulo: Las vueltas flojas
+    paso: 2
+    metodo: {mal: vueltas-separadas}

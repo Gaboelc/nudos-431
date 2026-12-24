@@ -210,13 +210,35 @@ def test_ningun_viento_de_la_tienda_pasa_detras_del_nudo_del_perimetro():
             d = X[(X - p) @ f > 5.0] - p
             return np.column_stack([d @ r, d @ np.cross(r, f)]) / (d @ f)[:, None] * lejos       # en diámetros, a la altura del nudo
         K = en(nudo)
-        return min(np.linalg.norm(K[:, None] - en(X)[None], axis=-1).min() for X in lineas)
-    for toma in ("estaca", "estaca-cerca"):
+        # Lo que queda a espaldas de la cámara no cuenta.
+        return min((np.linalg.norm(K[:, None] - Y[None], axis=-1).min() for Y in map(en, lineas) if len(Y)), default=np.inf)
+    for toma in ("estaca", "estaca-gira", "estaca-cerca", "estaca-diagonal", "estaca-diagonal-cerca"):
         for asp, area in ((16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))):
             c = PL.tomas(l, None, asp, area)[toma]
             assert cerca(c, asp) > 3.0, (toma, asp, cerca(c, asp))
     antes = {"pos": (-45.0, -470.0, 66.0), "target": (0.0, -425.0, 48.0)}
     assert cerca(antes, 16 / 9) < 0.5
+
+
+def test_la_diagonal_se_ve_mientras_la_voz_la_nombra_y_ningun_corte_cambia_la_cuerda_de_lado():
+    """Desde afuera se veían las dos vueltas de atrás mientras la voz decía «La diagonal pasa por encima» (la gestora, 23 dic)."""
+    t = PL.tomas(L.lugar("tienda"), None, 16 / 9)
+    D = np.array([-0.09, 1.0])                            # hacia dónde mira la diagonal en la estaca, medido en la pieza del motor
+
+    def de_frente(toma):
+        c = np.subtract(t[toma]["pos"], t[toma]["target"])
+        return float(c[:2] @ D / np.linalg.norm(c[:2]))
+
+    def lado(toma):                                       # de qué lado del cuadro queda el firme, que va hacia −x
+        f = np.subtract(t[toma]["target"], t[toma]["pos"])
+        return np.sign(np.cross(f, [0.0, 0.0, 1.0]) @ [-1.0, 0.0, 0.0])
+    assert de_frente("estaca-diagonal") > 0.7 and de_frente("estaca-diagonal-cerca") > 0.7
+    assert de_frente("estaca-cerca") < 0.0                # como estaba
+    planos = {p.clave: [n for _, n in p.camara] for p in PL.PLANOS["perimetro-de-estacas"]}
+    assert planos["por-que"][0] == planos["por-que"][1] == "estaca-diagonal-cerca"
+    orden = [planos[p] for p in ("atar", "por-que", "llevar", "tensar", "estaca-tensa", "lejos")]
+    for a, b in zip(orden, orden[1:]):
+        assert lado(a[-1]) == lado(b[0]), (a[-1], b[0])
 
 
 def test_la_cuerda_cuelga_de_la_mano_en_todos_los_tramos(escena):
