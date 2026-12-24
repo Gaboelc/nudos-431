@@ -1,4 +1,5 @@
-"""El dibujo de «En la práctica» de los 33 en su video (nudos/practica33.py), sin motor, sin Blender y sin tarjeta."""
+"""El dibujo de «En la práctica» de los 33 en su video (nudos/practica33.py), sin motor. Solo lo que lleva «blender» en el
+nombre abre Blender."""
 from __future__ import annotations
 
 import json
@@ -134,6 +135,107 @@ def test_el_video_dibuja_la_escena_de_uno_de_los_33(guardada, tmp_path, monkeypa
     assert lugar["clave"] == "tienda" and lugar["aspecto"] == {"sol": 1, **A.aspecto_practica("presilla-de-alondra")}
     assert [t["k"] for t in b.trabajos] == [1, 2, 3, 4, 5] and [t["camara"]["pos"][0] for t in b.trabajos] == [101, 102, 103, 104, 105]
     assert all(t["cuerdas"] and t["movimientos"] for t in b.trabajos)
+
+
+MIRA_BLENDER = """
+import json, sys
+sys.path.insert(0, {carpeta!r})
+import bpy, viento33, mece
+import cuerda_33 as C, luz_practica as LP
+cintas, _m = {{}}, C._materiales
+
+
+def materiales(a, estilo, resaltado, sufijo=""):
+    cintas[estilo] = list(a["cinta"])
+    return _m(a, estilo, resaltado, sufijo)
+
+
+def mira(escena, trabajos, poner, nombre=str):
+    poner(trabajos[0])
+    # Solo los de lo que se dibuja: los originales de las plantas de Poly Haven quedan cargados sin que nada los use.
+    usa = {{s.material.name for i in bpy.context.evaluated_depsgraph_get().object_instances if i.object.type == "MESH"
+           for s in i.object.material_slots if s.material}}
+    brillo = {{m.name: n.inputs["Specular IOR Level"].default_value for m in bpy.data.materials if m.name in usa and m.node_tree
+              for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED" and not n.inputs["Specular IOR Level"].is_linked}}
+    relleno = [tuple(n.inputs[1].default_value)[0] for n in escena.world.node_tree.nodes
+               if n.type == "VECT_MATH" and n.operation == "MULTIPLY_ADD"]
+    ee = escena.eevee
+    json.dump({{"cintas": cintas, "brillo": brillo, "relleno": relleno, "muestras": ee.taa_render_samples,
+               "temblor": ee.use_bokeh_jittered, "trazado": ee.use_raytracing, "aclarada": "cielo-claro" in bpy.data.images}},
+              open({sale!r}, "w"))
+
+
+C._materiales, LP._dibujar = materiales, mira
+mece.LG.escenas_del_lote()
+mece.U.main()
+"""
+
+
+def lo_que_arma_blender(slug: str, mo, carpeta, monkeypatch) -> dict:
+    """El dibujo del video (`armado._dibujar_practica`) hasta que Blender tiene puesto el primer cuadro, sin dibujarlo: con qué
+    muestras va, la luz, la cinta de cada cuerda y el brillo de cada material."""
+    import concurrent.futures as cf
+    import subprocess
+    from nudos.spec import cargar
+    dice = {}
+
+    class Blender:
+        def __init__(self, guion, lote, *_):
+            assert guion == D33.GUION
+            self.lote = lote
+
+        def lugar(self, *_):
+            return True
+
+    class Grupo:
+        def __init__(self, *_):
+            pass
+
+        def al_terminar(self, hacer):
+            return lambda f: hacer(f.result())
+
+        def dibujar(self, pend, abrir, cuantos):
+            b, dar = abrir(pend, "a", self)
+            dar(b)
+            guion, sale = carpeta / "mira.py", carpeta / "dice.json"
+            guion.write_text(MIRA_BLENDER.format(carpeta=str(D33.GUION.parent), sale=str(sale)), encoding="utf-8")
+            r = subprocess.run(V.orden_blender(guion, b.lote), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                               encoding="utf-8", errors="replace")
+            assert r.returncode == 0, r.stdout[-3000:]
+            dice.update(json.loads(sale.read_text(encoding="utf-8")))
+    monkeypatch.setattr(V, "carpeta_cuadros", lambda s: carpeta / s)
+    monkeypatch.setattr(cf, "ProcessPoolExecutor", _Aqui)
+    monkeypatch.setattr(A, "_Blender", Blender)
+    monkeypatch.setattr(A, "_Grupo", Grupo)
+    A._dibujar_practica(SimpleNamespace(spec=cargar(slug)), mo, [carpeta / "p.png"] * len(mo.cuadros), {carpeta / "p.png"}, lambda *_: None)
+    return dice
+
+
+def con_lo_aprobado(d: dict) -> None:
+    """Lo que Gabriel aprobó para los 33: la luz C, la cinta blanca y la azul marino, el pasto sin brillo y las 24 muestras."""
+    assert d["muestras"] == 24 and not d["temblor"] and d["trazado"]
+    assert d["relleno"] and np.allclose(d["relleno"], 1.6) and d["aclarada"]
+    assert d["cintas"] and all(c == list(A.CINTA_CLARA_33 if e in A.ESTILOS_CLAROS else A.CINTA_33) for e, c in d["cintas"].items()), d["cintas"]
+    pasto = {n: b for n, b in d["brillo"].items() if any(x in n for x in ("cesped", "atlas", "grass", "celandine", "dandelion", "pasto"))}
+    assert not any(pasto.values()), pasto
+    assert {"cesped", "atlas-Foliage001", "m-celandine_01", "m-dandelion_01", "m-grass_medium_01"} <= set(pasto), pasto
+
+
+@pytest.mark.parametrize("formato", ("horizontal", "vertical"))
+def test_blender_arma_la_escena_del_video_con_lo_que_aprobo_gabriel(guardada, tmp_path, monkeypatch, formato):
+    """No solo lo que dice el lote: lo que Blender tiene puesto al dibujar. Un 4K sin esto se repite entero."""
+    from nudos import blender
+    from nudos.recursos import RecursoError
+    _, ap = guardada
+    cam = {"pos": [100.0, 0.0, 50.0], "target": [0.0, 0.0, 20.0], "fov": 34.0}
+    mo = SimpleNamespace(formato=formato, practica=ap, cuadros=[SimpleNamespace(practica=N - 1, camara=cam)],
+                         planos=[SimpleNamespace(tipo="practica", desde=0, hasta=1)])
+    try:
+        blender.ejecutable()
+        d = lo_que_arma_blender("presilla-de-alondra", mo, tmp_path, monkeypatch)
+    except (blender.BlenderError, RecursoError) as e:
+        pytest.skip(str(e))
+    con_lo_aprobado(d)
 
 
 def test_el_dibujo_de_los_33_entra_en_su_huella_y_no_en_la_de_los_pilotos(monkeypatch):
