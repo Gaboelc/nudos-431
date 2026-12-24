@@ -133,11 +133,24 @@ VOZ = Voz("gabriel-estudio", referencia="entradas/_voz/gabriel-estudio.wav",
                             "una sola vuelta con el chicote atravesándola."),
           restaurar=True, etiqueta="Gabriel, como de estudio")
 
-# Las líneas cuya toma eligió Gabriel de oído, porque las que se eligen solas no salieron bien: el texto,
+# Las líneas con la toma elegida a mano, porque la que se elige sola no salió bien: el texto,
 # tal cual en la especificación, y el número de la toma (1, la primera, con la semilla de VOZ; 2, la de la
 # semilla siguiente…). Solo valen para VOZ: si cambia la voz, se vacía. Si cambia el texto, la línea vuelve a
 # elegirse sola, y tests/test_voz.py avisa que esa toma sobra. Lo que no está aquí sale igual que siempre.
-TOMAS_FIJAS: dict[str, int] = {}
+# Las tres de hoy (24 dic) salen de oírlas por partes con el reconocimiento; falta que Gabriel las oiga.
+TOMAS_FIJAS: dict[str, int] = {
+    # eslinga-de-barril, cierre
+    "Ya sabes hacer la eslinga de barril. Y si el barril va acostado, el que sigue es la presilla "
+    "de alondra.": 3,
+    # adujado, error
+    "El error más común está en el primer paso: cerrar el segundo seno por encima del extremo, "
+    "igual que el primero. Cada seno tuerce un poco la cuerda, y al soltar la aduja, salen cocas "
+    "y se enreda. Ciérralos uno por encima, y otro por debajo.": 2,
+    # nudo-de-liberacion-rapida, paso-4
+    "Último paso. Fíjate bien: dobla el chicote en un seno, y pásalo hacia la izquierda, por "
+    "encima del lazo, por debajo del firme, y otra vez por encima del lazo. Tira del firme para "
+    "apretar, y listo. Para soltarlo, tira del chicote.": 2,
+}
 
 
 def toma_fija(texto: str, voz: Voz) -> int | None:
