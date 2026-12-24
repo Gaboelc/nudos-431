@@ -77,7 +77,14 @@ En la rama `claude/otros-errores`, desde `claude/suite-24dic` (`e3e8c617`). Eran
 **Animados:** amarre redondo, amarre trípode, ballestrinque doble, tensor, eslinga de barril y fugitivo (Gabriel, 23 dic: «Quietos, menos los 7»; el séptimo es el de la liberación, del prusik).
 
 - El ballestrinque doble y el tensor también se entienden quietos. Hechos están en `bb2113e0`, `95cf47d2` y `f2a1ab05`, revertidos en esta rama, y sus láminas, en `opcion-quieta/`, por si Gabriel lo cambia.
-- **Orden para atarlos:** ballestrinque doble, tensor, fugitivo y eslinga de barril. El redondo y el trípode, al final: Gabriel tiene que elegir cómo se comporta la cuerda de esos amarres (`D:/nudos/prusik/amarres/laminas-definitivas/redondo-tres-versiones.png`).
+- **Atados el 24 dic con `nudos/otros_en_uso.py`** (d = 8 mm). La página con los seis y sus previas en líneas: `D:/nudos/escenas-33/g1/animados/pagina.html`. Lo atado, en `animados/cuadros/`; nada en `D:/nudos/cuadros`.
+  - **Tensor:** 30 N en el firme. Al soltar el chicote, el firme cede 8,3 d en 5 s; sostenido, 0,6 d.
+  - **Fugitivo:** el nudo con sus extremos al revés. Con 30 N el chicote aguanta y el firme lo deshace en 5 s; el bien hecho aguanta el del firme. Va 5 d a la izquierda en el poste: desde el lugar de la ficha, la cuerda se apoyaba más allá de la punta dibujada.
+  - **Eslinga de barril:** balde de 20 N y la cuerda a 1,2 cm del centro: se inclina 31°; por el centro, 0,5°. A 0,8 cm, 20°; a 1,6 cm, 39° y se sale a los 3,3 s.
+- **El ballestrinque doble no hace lo que dice su texto, y no se forzó.** Con 120 N el del error se corre 0,2 d y aguanta; el bien hecho, 5,2 d. Partiendo flojos, 1,2 y 5,6. Solo flojos y con 30 N cede más el del error (1,0 contra 0,1), y también aguanta. El motor ya había soltado el balde con este nudo, y con cuerda real aguantó. Espera a Gabriel.
+- **Para que salgan en el video falta un cambio en `montaje.py`,** que se le avisa antes a la gestora: el error principal de los tres se ve quieto, y ahí `errores` es None y no hay de dónde leer los otros. Lo que piden: leer `otros_en_uso.atado`, y en la eslinga, dibujar el balde que se mueve (`cuerpos_video.mallas`).
+- **El redondo y el trípode, solo diseñados,** hasta que Gabriel elija cómo se comporta su cuerda (`D:/nudos/prusik/amarres/laminas-definitivas/redondo-tres-versiones.png`). En el redondo, el bien hecho lleva dos amarres y `mover` lleva una sola cuerda. En el trípode, el bien hecho se abre 10° y la diferencia puede verse poco.
+- **Al comprobar:** las piezas de `D:/nudos/cuadros` tienen el sello del 23 dic, no el de `a065faabdc5b65a0`. Por eso `animados/ata.py` les lee el último cuadro y no pasa por `video.atar`, que las ataría enteras.
 
 ## Cómo están hechas
 
