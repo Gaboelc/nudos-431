@@ -8,7 +8,7 @@ Gabriel (29 nov): «Sí, que espere toda la fase 5». Reabierto el 1 dic: T11 y 
 
 ## Estado
 
-T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/libro-t13-2f427c`, sin integrar):** `python -m nudos libro` arma el libro entero en un solo PDF de 80 páginas. **Desde el 24 dic lleva las 340 imágenes dibujadas de nuevo con Blender:** `D:/nudos/libro/edicion-1.pdf`. Las cinco decisiones de la edición 1, contestadas (Gabriel, 24 dic: «Sí, las cinco»; abajo). Falta que Gabriel confirme los nombres, y la imprenta.
+T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/libro-t13-2f427c`, sin integrar):** `python -m nudos libro` arma el libro entero en un solo PDF de 80 páginas. **Desde el 24 dic lleva las 340 imágenes dibujadas de nuevo con Blender:** `D:/nudos/libro/edicion-1.pdf`. Las cinco decisiones de la edición 1, contestadas (Gabriel, 24 dic: «Sí, las cinco»; abajo). Gabriel aprobó los nombres el 24 dic; falta la imprenta.
 
 ## Para la próxima sesión
 
