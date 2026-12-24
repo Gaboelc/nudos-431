@@ -89,6 +89,9 @@ ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-do
                   ("vuelta-de-cornamusa", 4),      # para su `ENCUADRE_PARTE`: el nudo entero ya va cerca
                   ("vuelta-de-escota", 3)}
 ENCUADRE_MARGEN = 3.0      # d
+# Los pasos en que la toma cuenta con que lo atado sube hasta ese alto (d), aunque la cuerda no llegue. En la cornamusa 4 (24 dic) el
+# lazo ya no se levanta: la toma subía la cornamusa en el cuadro, y la tarjeta, que iba arriba, no cabía en ningún lugar.
+ENCUADRE_ALTO = {("vuelta-de-cornamusa", 4): 7.5}
 # Los nudos de una cuerda en que el firme se dibuja más largo de lo que se ató, sobre la mesa: al atar, el firme entra al nudo
 # y su comienzo quedaba a la vista en medio de la mesa (el ocho doble 4, 9 s del video y 6 del reel; la gestora, 23 dic). Es
 # solo del dibujo de la mesa del estudio: el atado, el sonido, la mesa y las tarjetas quedan igual (`montaje._firme_que_sigue`).
@@ -107,11 +110,11 @@ FIRME_BAJA = 4.0           # d, el radio con que baja el que sale alto: en la vu
 # Cuánto se acerca la toma al empezar y al terminar el paso, cuando entera (1) no se puede; 0 es la de antes. En la silla 7 y el
 # tensor 5 y 6, más cerca, la punta se salía mientras se mueve (y en la silla, la tarjeta tapaba el firme todo el paso); la
 # mariposa crecía de golpe al apretarla. En la cornamusa 4, que se cierra sin enroscarse (24 dic), la toma se arrimaba al lazo,
-# que sube menos, y lo dejaba fuera la mitad del paso: queda en la más cercana (53 a 50 d) que no lo saca más rato que antes. La escota 3
+# que sube menos, y lo dejaba fuera la mitad del paso: queda a los 59 a 56 d de antes, con el lazo menos rato fuera. La escota 3
 # (24 dic) iba a 113 d, y el nudo se veía chico; empieza ahí, donde cabe la tarjeta, y llega a 58, donde empieza el paso 4.
 # Con el formato, solo en ese.
 ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (0.5, 1.0),
-                  ("vuelta-de-cornamusa", 4): (0.75, 0.75), ("vuelta-de-cornamusa", 4, "vertical"): (0.7, 0.7),
+                  ("vuelta-de-cornamusa", 4): (0.8, 0.8),
                   ("vuelta-de-escota", 3): (0.0, 0.7),
                   ("tensor", 5): (0.0, 0.5), ("tensor", 6): (0.5, 1.0),
                   ("tensor", 5, "vertical"): (0.0, 0.0), ("tensor", 6, "vertical"): (0.25, 1.0)}
@@ -951,6 +954,8 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             if cerca:
                 lo, hi = pausas[:, :2].min(axis=0) - ENCUADRE_MARGEN, pausas[:, :2].max(axis=0) + ENCUADRE_MARGEN
                 mov = mov[np.all((mov[:, :2] >= lo) & (mov[:, :2] <= hi), axis=1)]
+                if alto := ENCUADRE_ALTO.get((spec.slug, n)):
+                    mov = np.vstack([mov, np.c_[pausas[:, :2], np.full(len(pausas), alto)]])
             if _es_anillo(pb) and n not in P:
                 # Apretado, las vueltas quedan en 8 d de los 53 que tenían: la toma llega cerca del nudo, y el pescador doble
                 # sale del cuadro con el tirón.
