@@ -238,6 +238,18 @@ Gabriel, 24 dic: «Apruebo», a «¿Apruebas la escena del destorcedor de la ban
 
 **Los dos reels,** el del destorcedor y el de la cornamusa: «Sí, pásalos», a «¿Paso esos dos reels a las tomas con la bandera entera?» (Gabriel, 24 dic). Usan `bandera-driza`, y el final del destorcedor, `bandera-aguja`.
 
+### La revisión de los saltos (24 dic)
+
+Encargo de la gestora: buscar en las demás escenas lo que cambia de golpe dentro de un plano, con los tiempos y la cámara del video. Queda un detector, `python -m nudos.saltos <slug> [escena.pkl]`, sin el motor ni la tarjeta, y su prueba, `tests/test_saltos.py`. La prueba también mira lo guardado en `cuadros/<slug>/practica`; lo ya visto está anotado en `YA_VISTOS`.
+
+- **La causa más común:** la fase siguiente no empieza donde terminó la anterior y su plano espera. Arreglo: `espera=0.0`. Ensayado sin tocar las otras ramas: balde, ojal («al-poste»), leña («subir»), puño, prusik, argollas y pescador doble. El grupo 3 ya había arreglado los tres suyos.
+- **En la escena misma,** sin ensayar: el firme de la leña que cambia de lado de la rama, la bandera y la driza del asta, la olla del trípode y la cuerda del ojal.
+- **Solo en los reels:** la ropa del tendedero, el farol y la taza de las argollas y la olla grande de la mesa nacen dentro del cuadro.
+- **Los tres de la fila de los 4K:** en el ballestrinque aparece hecha la cola de la estaca 3, y en el as de guía, las dos cuerdas de los lados del toldo. En el amarre cuadrado, solo juntas de lejos, que casi no se notan. El del ballestrinque se queda (Gabriel: «Déjalo así»).
+- **El corte del as de guía,** en `claude/as-de-guia-corte` (sale de `main`; solo `planos.py` y su prueba), espera a Gabriel: al tensar el toldo, corte a la toma de «lona». Cambian 126 cuadros del 4K, del 9341 al 9466; las voces y lo que dura, no. La previa y la comparación con el 4K: `D:/nudos/escenas-g2/corte-asg/`. El 4K de ese nudo se arma con `D:/nudos/prusik/4k-cumbrera`, no con `main`: hay que agregarle ese trozo.
+
+Cada lista está mandada a su sesión. Las láminas, con el antes y el después: `D:/nudos/escenas-g2/saltos/laminas/`.
+
 ### Lo que falta
 
 - **Las telas ya movidas hay que moverlas otra vez,** una sola vez y al final: `telas33/pieza.py` y `telas.py` cambiaron (la bandera sube y gira; la lona se suelta) y están en su propia huella. De 3 a 10 min cada una. La de la lona ya se probó con una escena casi igual a la final: 4 min, sin cruces y sin subpasos sin converger; empieza en la forma aprobada.

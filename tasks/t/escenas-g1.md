@@ -15,7 +15,7 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
 
 ## La unión de los cuatro grupos (24 dic)
 
-En la rama `claude/escenas-juntas`, desde `claude/escenas-33-sigue` (`ca92983c`): el grupo 1 (`e2e99554`), el 2 (`1476311a`), el 3 (`bcc658cc`), el 4 (`1a23e5d5`) y el dibujo con el grosor y la lona. No está en `main`.
+En la rama `claude/escenas-juntas`, desde `claude/escenas-33-sigue` (`ca92983c`): el grupo 1 (`e2e99554`), el 2 (`b8a63e60`), el 3 (`bcc658cc`), el 4 (`1a23e5d5`) y el dibujo con el grosor y la lona. No está en `main`.
 
 - **Los choques cayeron en las listas de escenas,** y quedó lo de todos. Dos no eran listas: `cumbrera.py`, donde va la del grupo 1 (la del 4 era una copia vieja), y la prueba de los planos seguidos, que junta las dos reglas (`CORTADAS`, del 2, y `Plano.empieza`, del 4).
 - **Las tomas aprobadas que seguían en un json ya están en `planos.TOMAS`:** `pescador`, `pescador-cerca`, `esquina-c`, `prusik`, `toldo-a`, `tensor-b`, `tensor-b-cerca`, `cumbrera-b`, `balde-aire` y `espanol-cerca`. Las del disparejo, el arnés, el farol, el adujado y el tendedero las pasaron los grupos 3 y 4. `toldo-a` la usan también el pescador doble y el refuerzo de cabo.
