@@ -297,6 +297,23 @@ def _eje(e, tronco: str, k: int, d: dict) -> np.ndarray:
     return np.linspace(d["a"], d["b"], 41) @ M[:3, :3].T + M[:3, 3]
 
 
+def test_en_el_vertical_se_ve_la_punta_fina_por_donde_pasa_el_lazo(lena):
+    d = lena.objeto(D.ESCENA).datos
+    r = np.broadcast_to(d["r"], 2)
+    punta = np.asarray(d["a"] if r[0] < r[1] else d["b"], float)
+    assert _adentro(_en_el_cuadro(lena, "silla-cerca", [punta, punta + [0.0, 0.0, r.min()]], ALTO), 0.02).all()
+
+
+def test_en_el_vertical_el_disparejo_sus_gazas_y_su_nudo_se_ven_todo_el_arrastre(lena, silla):
+    d = lena.objeto(D.ESCENA).datos
+    i0, i1 = silla.fases["arrastrar"]
+    for k in range(i0, i1 + 1, 20):
+        eje = _eje(silla, D.ESCENA, k, d)
+        X = np.asarray(silla.X[k], float)
+        cerca = X[X[:, 1] < eje[:, 1].mean() + D.DELANTE + 3.0]              # las gazas y el nudo, sin los firmes que tiran
+        assert len(cerca) > 200 and _adentro(_en_el_cuadro(lena, "silla-tira", np.vstack([eje, cerca]), ALTO)).all(), k
+
+
 def test_en_el_vertical_el_tronco_se_ve_todo_el_arrastre(lena, tres):
     d = lena.objeto(A.TRONCO).datos
     i0, i1 = tres.fases["arrastrar"]
