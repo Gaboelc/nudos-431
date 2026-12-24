@@ -12,7 +12,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **El sol en la apertura del refuerzo de cabo** (24 dic; `D:/nudos/atar-33/sesion/sello-23dic/refu-sol.png`, A, B y C): desde el otro lado, el cordel sale a contraluz. Recomendación: la B, el sol a la izquierda, como el ballestrinque.
 - **La cumbrera tensa, con los dos cotes del final** (24 dic): la escena y sus tomas ya están aprobadas; falta que vea los cotes. Espera la previa del grupo 1.
 - **La escena del nudo simple, con la media llave de hoy en el poste** (24 dic; `D:/nudos/escenas-33/lineas/toldo-poste-antes-ahora.png`, y la previa en `toldo-24dic-h.mp4` y `-v.mp4`): el nudo que amarra la cuerda al poste queda más apretado, con la punta más larga, y apretarlo toma 4,8 s en vez de 1,6. La lámina ya tiene los mismos momentos arriba y abajo: lista para mostrar. Recomendación: usarla, porque es la media llave que ya aprobó.
 - **El cordel del farol del comedor, 18 cm más corto** en las escenas con viento (24 dic; `D:/nudos/escenas-33/g1/farol-cordel.png`): si no, con el viento la cumbrera baja y el farol se mete 15 cm en la mesa. Lista. Recomendación: sí.
