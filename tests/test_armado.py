@@ -2204,8 +2204,9 @@ def test_el_sol_del_refuerzo_va_a_la_izquierda_de_la_mitad_de_su_apertura(monkey
     assert abs(np.angle(np.exp(1j * (giro - lado)))) < 1e-9
 
 
-def test_solo_la_apertura_del_ballestrinque_lleva_el_sol_de_lado(monkeypatch):
-    m, mo, infos, n = _con_apertura("ballestrinque", monkeypatch)
+@pytest.mark.parametrize("slug", ["ballestrinque", "ocho"])
+def test_solo_la_apertura_lleva_el_sol_de_lado(slug, monkeypatch):
+    m, mo, infos, n = _con_apertura(slug, monkeypatch)
     con, quietos, escenas = A.rutas(m, mo, [], Path("x"))
     dados = []
     monkeypatch.setattr(A, "cuantos_blender", lambda *a: 1)
@@ -2217,19 +2218,21 @@ def test_solo_la_apertura_del_ballestrinque_lleva_el_sol_de_lado(monkeypatch):
     assert dados == [({quietos["seguridad"]["ruta"]}, hoy), (set(con[:n]), lado), (set(con[n:2 * n]), None), (set(con[2 * n:]), hoy)]
     assert escenas["campamento"]["aspecto"]["hdri_giro"] == hoy         # no toca el de la escena
     # Sin él, la apertura y el cierre, que aquí son iguales, comparten sus renders. Lo demás guarda su nombre.
-    monkeypatch.setattr(A, "SOL_APERTURA", {})
+    monkeypatch.setattr(A, "_cielo", lambda *a: None)
     sin, q, _ = A.rutas(m, mo, [], Path("x"))
     assert sin[:n] == sin[2 * n:] == con[2 * n:] and not set(con[:n]) & set(sin)
     assert con[n:] == sin[n:] and q["seguridad"]["ruta"] == quietos["seguridad"]["ruta"]
 
 
-def test_la_apertura_de_los_demas_nudos_no_cambia(monkeypatch):
+def test_la_apertura_de_los_pilotos_no_cambia(monkeypatch):
     from nudos.spec import cargar
     slugs = sorted(r.stem for r in (RAIZ / "specs").glob("*.yaml"))
     assert len(slugs) == 36
     p = SimpleNamespace(capitulo="apertura", escena="campamento")
-    assert [s for s in slugs if A._cielo(cargar(s), {"campamento": {"aspecto": {"hdri_giro": 0.0}}}, p) is not None] == ["ballestrinque", "refuerzo-de-cabo"]
-    m, mo, _, _ = _con_apertura("ballestrinque-doble", monkeypatch)
+    giros = {s: A._cielo(cargar(s), {"campamento": {"aspecto": {"hdri_giro": 0.0}}}, p) for s in slugs}
+    assert {s for s, g in giros.items() if g is None} == set(A.PILOTOS_HECHOS)
+    assert {g for g in giros.values() if g is not None} == {math.radians(-70.0)}      # el del ballestrinque, que ya se eligió
+    m, mo, _, _ = _con_apertura("as-de-guia", monkeypatch)
     con = A.rutas(m, mo, [], Path("x"))
-    monkeypatch.setattr(A, "SOL_APERTURA", {})
+    monkeypatch.setattr(A, "_cielo", lambda *a: None)
     assert A.rutas(m, mo, [], Path("x"))[:2] == con[:2]

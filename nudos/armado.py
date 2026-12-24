@@ -239,11 +239,11 @@ def _base_plano(escenas: dict, p) -> str:
     return base if not p.utileria else _huella(base, list(_nombres(p)))
 
 
-# El sol de la apertura, a un lado del nudo y no atrás: en el ballestrinque, a contraluz, la cuerda se veía casi negra
-# (Gabriel, 23 dic: «Sí, sol de lado»). En grados desde la cámara, como `aspecto.SOL_CAMPAMENTO`, que sigue en los demás
-# nudos y en los demás planos del campamento. En el refuerzo de cabo, que abre desde el otro lado (`montaje.APERTURA_LADO`),
-# el sol quedaba justo de frente: va a la izquierda de la cámara de la mitad de su apertura (24 dic: «B, a la izquierda»).
-SOL_APERTURA = {"ballestrinque": -55.0, "refuerzo-de-cabo": -55.0}
+# El sol de la apertura, a un lado del nudo y no atrás: a contraluz, la cuerda se veía casi negra (Gabriel, el ballestrinque, 23
+# dic: «Sí, sol de lado»; los demás, 24 dic: «Sí, en los 30»). En grados desde la cámara, como `aspecto.SOL_CAMPAMENTO`, que
+# sigue en los demás planos del campamento y en los tres pilotos, que ya están hechos. En el refuerzo de cabo, que abre desde
+# el otro lado (`montaje.APERTURA_LADO`), va a la izquierda de la cámara de la mitad de su apertura («B, a la izquierda»).
+SOL_APERTURA = -55.0
 
 
 def _az(c: dict) -> float:
@@ -252,12 +252,12 @@ def _az(c: dict) -> float:
 
 
 def _cielo(spec, escenas: dict, p, mo=None) -> float | None:
-    """El giro del HDRI de la apertura de los nudos de SOL_APERTURA, o None si el plano lleva el de su escena. El de la
+    """El giro del HDRI de la apertura (SOL_APERTURA), o None si el plano lleva el de su escena, como en los pilotos. El de la
     escena va con `mo.sol_de`, si lo hay, que no es la cámara de la apertura: entonces se cuenta desde la de la mitad."""
     from .aspecto import SOL_CAMPAMENTO
-    if p.capitulo != "apertura" or spec.slug not in SOL_APERTURA:
+    if p.capitulo != "apertura" or spec.slug in PILOTOS_HECHOS:
         return None
-    giro = escenas[p.escena]["aspecto"]["hdri_giro"] + math.radians(SOL_CAMPAMENTO - SOL_APERTURA[spec.slug])
+    giro = escenas[p.escena]["aspecto"]["hdri_giro"] + math.radians(SOL_CAMPAMENTO - SOL_APERTURA)
     if getattr(mo, "sol_de", None):
         giro += _az(mo.sol_de) - _az(mo.cuadros[(p.desde + p.hasta) // 2].camara)
     return giro
