@@ -10,7 +10,8 @@ en su punta va el simple. Lo que se ve (los planos aprobados, `tasks/t/planos-33
 4. **Viento:** las ráfagas mueven la lona; el nudo sigue trabado contra el ojal.
 
 El toldo (dónde está el ojal, su normal, la lona y la cuerda de abajo en cada cuadro) viene de afuera (`Toldo`): el del
-as de guía (`toldo_del_piloto`), o uno quieto. La escena no lo mueve: solo lo sigue.
+as de guía (`toldo_del_piloto`), o uno quieto. La escena no lo mueve: solo lo sigue. Para que el dibujo lo mueva con ella
+(Gabriel, 21 dic), la pieza lleva la lona y las demás cuerdas del as de guía en los mismos cuadros (`comedor.ConToldo`).
 
 La pieza: la cuerda del nudo, desde un poco antes de donde el firme entra en él, en `X`; y el firme, de ahí al ojal, por
 él, y hasta el poste, donde se ata con una media llave y dos cotes (Gabriel, 21 dic: las cuerdas de las escenas terminan
@@ -19,12 +20,12 @@ en un nudo), en `cuerdas["firme"]`.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import comedor as Co
 from . import puesto as P
-from .pieza import Escena33
 
 ESCENA = "ojal-del-toldo"
 LIBRE = 10.0            # d: el firme sobre la lona, del nudo al ojal, mientras se ata
@@ -52,7 +53,8 @@ class Toldo:
     """El toldo en cada cuadro de su escena: el ojal (`c`, su centro, y `n`, su normal hacia arriba), la lona (sus
     vértices) y la cuerda del ojal al poste que da el motor (None si todavía no la mueve). `ancla`, donde la cuerda
     llega a la mano y después a su nudo del poste, y `fin`, ese nudo, desde el ancla. Con `ata`, los cuadros de ese nudo
-    mientras se ata, desde el cuadro `desde` de la escena; se aprieta desde el `cierra` de ellos."""
+    mientras se ata, desde el cuadro `desde` de la escena; se aprieta desde el `cierra` de ellos. `tela` y `otras`, lo que solo
+    lleva el dibujo: la lona del motor (`comedor.lona`) y las demás cuerdas del toldo."""
     c: list
     n: list
     lona: list
@@ -62,6 +64,8 @@ class Toldo:
     ata: list | None = None
     desde: int = 0
     cierra: int = 0
+    tela: dict = field(default_factory=dict)
+    otras: dict = field(default_factory=dict)
 
     def __len__(self) -> int:
         return len(self.c)
@@ -315,7 +319,7 @@ def _relleno(T, n: int) -> np.ndarray:
     return out
 
 
-def armar(Xs: list, fases: dict, fallas: list, toldo_de, h: float, aviso=print) -> Escena33:
+def armar(Xs: list, fases: dict, fallas: list, toldo_de, h: float, aviso=print) -> Co.ConToldo:
     """La escena con los cuadros del atado `Xs` (en el marco de la ficha, con sus fases y fallas) y el toldo:
     `toldo_de(cuadros_atado, cuadros_correr)` da el `Toldo` de cada cuadro de la escena y desde qué cuadro de ella el
     toldo jala (la cuerda ya tensa). Los nodos, cada h."""
@@ -393,10 +397,11 @@ def armar(Xs: list, fases: dict, fallas: list, toldo_de, h: float, aviso=print) 
                "hueco_al_topar": round(hueco(pasa.en(1.0)[0][pasa.k0 - pasa.j1:pasa.k1 - pasa.j1 + 1]), 2),
                "quiebre": max((a for nombre, (a, _) in peor.items() if not nombre.endswith(P.EN_EL_ATADO)), default=0.0),
                "quiebres": peor, "nodos_firme": n_f}
-    return Escena33(X, fases, list(fallas) + fallas_q, medidas, cuerdas=cuerdas,
-                    datos={"ancla": np.asarray(T.ancla, float).tolist(),
-                           "ojal": {"c": [np.asarray(c, float).tolist() for c in T.c],
-                                    "n": [np.asarray(n, float).tolist() for n in T.n]}})
+    cuerdas.update({n: {"desde": 0, "pos": Q} for n, Q in T.otras.items()})
+    return Co.ConToldo(X, fases, list(fallas) + fallas_q, medidas, cuerdas=cuerdas, deformables=T.tela,
+                       datos={"ancla": np.asarray(T.ancla, float).tolist(), "estilos": dict.fromkeys(T.otras, "real"),
+                              "ojal": {"c": [np.asarray(c, float).tolist() for c in T.c],
+                                       "n": [np.asarray(n, float).tolist() for n in T.n]}})
 
 
 def hasta_el_nudo(Q, eje, ancla) -> np.ndarray:
@@ -440,12 +445,14 @@ def toldo_del_piloto(ap: dict, l, poste):
         ks = [a] * (n_atado + correr - 1) + list(range(a, b + 1)) + [b] * len(ata) + list(range(b + 1, v1 + 1))
         cs, ns, lonas, abajos = zip(*(en(k) for k in ks))
         desde = n_atado + correr + (b - a)
-        return Toldo(list(cs), list(ns), list(lonas), list(abajos), ancla, ata[-1], ata, desde, cierra), desde + len(ata) - 1
+        pos = {k: np.asarray(ap["deformables"]["toldo"]["pos"][k]) for k in set(ks)}
+        return Toldo(list(cs), list(ns), list(lonas), list(abajos), ancla, ata[-1], ata, desde, cierra, Co.lona(ap, [pos[k] for k in ks]),
+                     {n: Co.cuerda(ap, n, ks) for n in ("nudo-a", "cumbrera", "lado-arbol")}), desde + len(ata) - 1
 
     return toldo_de
 
 
-def escena(spec, modelo, tramos, aviso=print) -> Escena33:
+def escena(spec, modelo, tramos, aviso=print) -> Co.ConToldo:
     """La escena del simple con los tramos del atado del video (`video.atar`) y el toldo del as de guía, como quedó
     guardado (`video.practica`)."""
     from pathlib import Path
