@@ -43,7 +43,7 @@ Las cuatro están hechas, con sus pruebas y sus previas en líneas, sin fallas. 
 - **La toma «tensar»** pasa de 9,1 a unos 15 s. Al terminar, el plano siguiente ya es `tensor-b-cerca`, 4 s: no hay que tocar `planos.py` para verlos de cerca.
 - **La voz se adelanta:** «Sopla el viento» se dice a los 24,8 s y el viento llega a los 34 (antes de los cotes, a los 28,5). Se arregla en `planos.py`, sin tocar el texto: en «tensar», `(Voz("uso", 0), Voz("uso", 1), Voz("uso", 2, con="viento"))`. Falta que se decida.
 - La copia del tensor de las demás escenas (`utileria.TensorEnArbol`) sigue sin cotes.
-- **Falta:** armar `cumbrera-tensa.pkl` por el camino del video (`arma_una.py tensor`) y grabar las dos previas con `--tomas tomas-tensor.json`. Las `cumbrera-tensa.pkl`, `-h.mp4` y `-v.mp4` de la carpeta son las de antes, sin cotes.
+- **Las previas con los cotes:** `cumbrera-tensa-cotes-h.mp4` y `-v.mp4`, de la pieza de desarrollo (`tensor-dev.pkl`, con la corrida del motor ya guardada). **Falta** armarla por el camino del video (`arma_una.py tensor`): `cumbrera-tensa.pkl` es la de antes, sin cotes.
 
 ## El dibujo con luz
 
