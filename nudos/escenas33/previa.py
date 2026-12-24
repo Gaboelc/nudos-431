@@ -44,6 +44,12 @@ LINEAS = {
         "final_con": "viento",      # la lona se ve moverse en todo el plano (Gabriel, 21 dic)
     },
 }
+LINEAS["colchoneta-enrollada"] = {
+    "lugar": "tienda",
+    "fases": [(("paso 1", "paso 5"), 4.0, "colchoneta"), ("apretar", 1.0, "colchoneta-arriba"),
+              ("empujar", 1.0, "colchoneta")],
+    "final": ["colchoneta-arriba", "entrada"],
+}
 LINEAS["saco-de-arroz"] = {
     "lugar": "cocina",
     "fases": [(("paso 1", "paso 5"), 4.0, "saco"), ("apretar", 1.0, "saco-cerca"),
@@ -122,6 +128,7 @@ LINEAS["atado-de-lena"] = {
     "final": ["braza-suelta", "lena-oeste"],
 }
 MANTA = (0.80, 0.74, 0.62)
+ESPUMA = (0.24, 0.36, 0.50)      # la colchoneta
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
@@ -477,6 +484,8 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for q in np.arange(-15.0, 220.0, 5.0):
             (a, _, _), (b, _, _), g = (L.en_la_rama(r, v) for v in (q, q + 5.0, max(q + 2.5, 0.0)))
             out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
+    if escena == "colchoneta-enrollada":
+        out += _colchoneta(e, cuadros, quieto)
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")
@@ -486,6 +495,31 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
                             "color": MADERA, "matriz": quieto})
         out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [137.5, 112.5, 90.0], "color": LONA,
                     "matriz": quieto})
+    return out
+
+
+def _colchoneta(e, cuadros: list[int], quieto) -> list[dict]:
+    """La colchoneta en rodajas a lo largo de su eje, cada una con su radio en cada cuadro (`colchoneta.cara`), y detrás, la
+    tienda como una caja y el palo de su entrada."""
+    from .. import lugares as L
+    from .colchoneta import cara
+    c = e.datos["colchoneta"]
+    w = np.asarray(c["eje"], float)
+    libre, fondo = (np.asarray(c[k], float)[cuadros] for k in ("libre", "fondo"))
+    base = np.column_stack([w, np.cross([0.0, 0.0, 1.0], w), [0.0, 0.0, 1.0]])
+    orillas = np.linspace(-c["largo"] / 2, c["largo"] / 2, 51)
+    out = []
+    for i, (a, b) in enumerate(zip(orillas[:-1], orillas[1:])):
+        r = cara((a + b) / 2, libre, fondo)
+        M = np.repeat(np.eye(4)[None], len(cuadros), axis=0)
+        # La rodaja mide 1 de radio y la matriz la agranda de través.
+        M[:, :3, :3] = np.einsum("ij,fj,kj->fik", base, np.column_stack([np.ones(len(r)), r, r]), base)
+        M[:, :3, 3] = np.column_stack([np.tile(c["en"], (len(r), 1)), libre])
+        out.append({"tipo": "cilindro", "a": (a * w).tolist(), "b": (b * w).tolist(), "r": 1.0, "color": ESPUMA, "matriz": M})
+    l = L.lugar("tienda")
+    p = l.objeto("palo-adelante").datos
+    out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})
+    out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [134.0, 112.5, 90.0], "color": LONA, "matriz": quieto})
     return out
 
 
