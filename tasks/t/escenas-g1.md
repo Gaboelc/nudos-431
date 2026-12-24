@@ -64,6 +64,22 @@ Está en la rama `claude/dibujo-grosor-y-lona`, que sale de `claude/escenas-33-s
 
 `"$P" $S/compara_dibujo.py` compara el dibujo nuevo con el de `a32b5e5b` en 13 escenas ya hechas: las mallas salen iguales, byte por byte.
 
+## Los otros errores, quietos (24 dic)
+
+En la rama `claude/otros-errores`, desde `claude/suite-24dic` (`e3e8c617`). De los once que salen con el aviso «Pendiente», siete tienen ya su imagen quieta con la ✗ y el paso correcto con la ✓. No está en `main`. Los textos, la voz y las tomas no cambian. Los reels no dicen estos errores.
+
+- **Las láminas** (hoy y la propuesta, con la cámara del video, en líneas): `D:/nudos/escenas-33/g1/otros-errores/`, de `1-` a `7-`, y `todas.png`. Las arma `laminas.py`. Nada se ha visto con luz.
+- **Quietos, por aprobar:** arnés de hombre, as de guía español, mariposa alpina, puño de mono y cabeza de turco. El video de la cabeza de turco todavía no existe (`animar.poses_video` no sabe pasar al anillo): su forma queda lista.
+- **Quietos, pero cambian una decisión:** ballestrinque doble y tensor. Gabriel los quiere animados (23 dic, «Quietos, menos los 7»). Se entienden quietos; van cada uno en su commit, para sacarlo con `git revert`.
+  - En el ballestrinque doble, el chicote suelto se dobla como en el paso (`cola: paso`, un campo nuevo que solo usa él). Derecho, se cortaba con el borde.
+- **No se entienden quietos,** y siguen con el aviso hasta que se animen; los cuatro están también en esos 7:
+  - Amarre redondo: la voz pide dos amarres, y el paso correcto muestra uno solo.
+  - Amarre trípode: lo apretado de las vueltas no se ve en una imagen.
+  - Eslinga de barril: la cuerda va por debajo de la base, donde la cámara no la ve. Se entiende cuando el barril se levanta y se inclina.
+  - Fugitivo: la forma es casi igual; lo que cambia es qué punta hace cada seno, y eso se ve al tirar.
+- **De dónde sale la cuerda de los cinco mal apretados:** del motor, que tira del último paso como dice la voz (`nudos/otros_tirados.py`, de 10 segundos a 5 minutos cada uno). No se ata nada. Queda en `specs/otros/cuerdas/`, y el video la lee de ahí, sin el motor (`cuerda` en `docs/formato-spec.md`). Ningún cruce se invierte.
+- **La huella del atado sigue en `a065faabdc5b65a0`,** y no se tocó ninguno de los archivos que la mueven, ni `fallas.py`, ni `montaje.py`.
+
 ## Cómo están hechas
 
 - **El toldo es el del as de guía** (`comedor.piloto`), sin volver a atar nada. `estado` dice qué cuadro del as de guía va en cada cuadro de la escena, y de ahí salen la cumbrera, los lados y la lona. Solo la cumbrera del tensor corre el motor (`cumbrera.tensar`): parte del toldo tenso, alarga la cuerda 8 d hasta que cuelga y la vuelve a acortar.
