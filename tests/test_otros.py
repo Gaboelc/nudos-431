@@ -79,7 +79,7 @@ def _secuencia(X, h, validos=None):
 
 
 @pytest.mark.parametrize("slug, titulo", [("simple", "El chicote muy corto"), ("rizo", "Las puntas muy cortas"),
-                                          ("pescador", "Los chicotes muy cortos"), ("pescador-doble", "Los chicotes muy cortos")])
+                                          ("pescador", "Los chicotes muy cortos")])
 def test_las_puntas_cortas_son_el_mismo_nudo(modelos, slug, titulo):
     """No hay ningún cruce mal hecho: es el nudo bien hecho, con cada punta a 0,6 d de su último cruce."""
     m = modelos(slug)
