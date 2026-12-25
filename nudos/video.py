@@ -137,6 +137,10 @@ ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
     ("vuelta-de-escota", "horizontal", {2: 0.55, 3: 0.3}), ("vuelta-de-escota", "vertical", {2: 0.8, 3: 0.3}),
     ("margarita", "horizontal", {1: 0.75}),
     ("vuelta-de-braza", "horizontal", {1: 0.85, 2: 0.65, 4: 0.35}), ("vuelta-de-braza", "vertical", {4: 0.4}),
+    # La cabeza de turco se sale de la regla: la cola que falta tejer mide 127, 99, 69 y 40 d, y con la punta a la vista el nudo
+    # queda diminuto (la cámara se aleja de 2,6 a 3,3 veces en las pausas 1 a 3, y de 2,1 a 5,7 en las cuatro del reel). Ahí va de
+    # cerca, y la punta se ve solo donde cabe en el 30 %: la 4 del video (la gestora, 24 dic, con `puntas-cerca-o-lejos.png`).
+    ("cabeza-de-turco", "horizontal", {4: 1.0}),
 ) for paso, parte in partes.items()}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)

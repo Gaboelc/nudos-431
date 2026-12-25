@@ -216,7 +216,7 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
     """Gabriel, 24 dic: «Sí, en todos». En la pausa de cada paso de `ENCUADRE_PUNTA`, la punta queda a 40 px o más del borde y lo
     atado no se sale; la tarjeta del paso no tapa ni una ni lo otro (la gestora, 24 dic); la cámara no se aleja más de un 30 %, salvo
     en las de `MAS_LEJOS`, y las demás tomas quedan igual."""
-    from nudos import animar, lado
+    from nudos import lado
     from nudos.construir import construir
     from nudos.prueba_atar import mallas_anfitrion
     from nudos.spec import cargar
@@ -225,7 +225,7 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
     tramos, pasos = _tramos_atados(slug, cada=1), {n for s, n, f in V.ENCUADRE_PUNTA if (s, f) == (slug, formato)}
     monkeypatch.setenv("NUDOS_MOTOR", "1")       # como la orden `video`: sin las poses del motor, la cámara es otra
     m = construir(cargar(slug))
-    P, h = {p.n: p for p in animar.poses_atado(m)}, m.pasos[-1].h
+    P, h = {p.n: p for p in V.poses_de(m)}, m.pasos[-1].h
     sim, css = V.simulacion(m, tramos)[0], FORMATOS[formato]["css"]
     hoy = V.tomas(m, sim, formato)[0]
     reel = formato == "vertical"
