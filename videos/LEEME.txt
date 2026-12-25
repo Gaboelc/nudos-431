@@ -4,4 +4,5 @@ que arma `python -m nudos video <slug>`. `python -m nudos sitio` los copia a
 
 amarre-cuadrado  2026-12-03  código 784259b  18.8 MB
 as-de-guia  2026-12-02  código daa8684  19.0 MB
+ballestrinque  2026-12-25  código 2c147a24  18.9 MB
 eslinga-de-andamio  2026-12-03  código 6a1bc32  18.9 MB
