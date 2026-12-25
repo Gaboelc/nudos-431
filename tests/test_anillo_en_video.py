@@ -1,5 +1,6 @@
 """La cabeza de turco en el video y en el reel: el paso que la levanta en un anillo, el corte de sus extremos y lo que se ve desde
-ahí (nudos/anillo_en_video.py). Sin el motor: entre las poses de los pasos 2 a 5, la cuerda va derecho de una a la otra."""
+ahí (nudos/anillo_en_video.py). Sin el motor: en los pasos 2 a 5 la cuerda va por su guía (nudos/guia_turco.py), para que la cámara
+haga lo mismo que en el video."""
 import json
 import math
 from concurrent.futures import Future
@@ -25,8 +26,11 @@ def montado(turco_del_video):
     """El modelo, sus poses y sus dos montajes, con voces estimadas."""
     m = turco_del_video
     P = {p.n: p for p in V.poses_de(m)}
-    tramos = [V.Tramo(n, "punta", [P[n - 1].X + (P[n].X - P[n - 1].X) * u for u in np.linspace(0, 1, 241)], {}, [], {})
-              for n in range(2, N)] + [AV.tramo(m)]
+    tramos = []
+    for n in range(2, N):
+        g = guia_turco.guia(P[n - 1], P[n])
+        tramos.append(V.Tramo(n, g.modo, [c.G for c in g.guia], dict(g.fases), [], {}))
+    tramos.append(AV.tramo(m))
     partes, reel = G.partes(m.spec), G.reel(m.spec, por_que=True)
     return SimpleNamespace(
         modelo=m, P=P, h=m.pasos[-1].h, video=M.montar(m, tramos, "horizontal", M.voces_estimadas(partes), partes),
@@ -124,6 +128,20 @@ def test_la_punta_se_ve_en_la_pausa_del_4_del_video_y_las_demas_van_de_cerca(mon
         nudo = _en_pantalla(c, V.lo_atado(montado.P, 4, c.X, False), tuple(css))
         assert (q > 40).all() and (css - q > 40).all() and (nudo > 0).all() and (css - nudo > 0).all()
     assert _lejos(pausa[4][0]) < 1.35 * _lejos(pausa[3][0])
+
+
+def test_el_borde_no_corta_el_nudo_del_video_al_tirar_en_el_4_ni_al_empezar_el_5(montado):
+    """25 dic: con la punta lejos, la cámara se corría hacia la mano, y el borde izquierdo cortaba una décima del nudo."""
+    mo, css, desde = montado.video, V.FORMATOS["horizontal"]["css"], int(V._sigma_primer_cruce(montado.P[5]) / montado.h)
+    for c in [c for c in mo.cuadros if c.capitulo == "pasos" and c.paso in (4, 5)][::3]:
+        q = _en_pantalla(c, c.X[desde:int(montado.P[c.paso].resaltado[0] / montado.h)], css)
+        radio = 0.5 * css[1] / 2 / (_lejos(c) * math.tan(math.radians(c.camara["fov"]) / 2))
+        assert (q > radio).all() and (np.array(css) - q > radio).all(), (c.paso, c.fase, q.min(axis=0), q.max(axis=0))
+
+
+def test_solo_la_cabeza_de_turco_deja_de_seguir_la_mano_cerca_de_la_pausa():
+    """En los demás, la cámara no cambia: sus videos ya están vistos."""
+    assert set(M.PUNTA_SIN_MANO) == {"cabeza-de-turco"}
 
 
 def test_la_camara_baja_con_el_nudo_sin_saltos_y_el_anillo_no_se_sale(montado, mo):

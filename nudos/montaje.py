@@ -106,6 +106,11 @@ ANTICIPA = 0.7          # la cámara sale hacia el paso siguiente esto antes de 
 PESO_MANO = {"libre": 0.15, "plantilla": 0.07}   # cuánto mira la cámara a la mano mientras ata
 ACERCA_CRUCE = 0.07     # lo que se acerca a un cruce nuevo (en el logaritmo de la distancia)
 LIMITE_MANO = 0.3       # lo más que se corre el blanco hacia la mano, en fracción del medio alto
+# Los nudos en que la cámara no se corre hacia la mano cerca de una pausa con la punta a la vista (`video.ENCUADRE_PUNTA`): esa toma
+# ya la incluye, con el nudo junto al borde. En la cabeza de turco, el video cortaba una décima del nudo 1,5 s al tirar en el paso 4
+# y otros 1,5 s al empezar el 5 (25 dic). En los demás no se midió, y sus videos no cambian.
+PUNTA_SIN_MANO = {"cabeza-de-turco": 0.3}     # cuánto del corrimiento queda al llegar a esa pausa
+PUNTA_SUELTA = 1 / 3    # la parte del movimiento en que se deja de correr, o vuelve a correrse
 GIRO_ENTRE_PASOS = math.radians(60)   # en una plantilla, lo más que cambia el ángulo de la cámara de un paso al siguiente
 # Las cámaras de un paso que no se eligen solas, por la plantilla y el hito al que llega (Gabriel, 1 dic: «Sí, las cuatro»).
 # `sin_giro`: se queda con el ángulo del paso anterior. `llega`: termina mirando desde ahí (en grados: el giro desde la vista
@@ -961,7 +966,7 @@ def metas_pasos(modelo, pasos: list[_Paso], P: dict, ts: dict, cuadros: list, fp
     llegada, con el blanco corrido hacia la mano (PESO_MANO) y un acercamiento a cada cruce nuevo;
     en las pausas, la toma del paso con el acimut que sigue girando y el alejamiento que revela, y
     ANTICIPA s antes de moverse, la toma del paso siguiente."""
-    from .video import mano
+    from .video import ENCUADRE_PUNTA, mano
     n_cuadros = len(cuadros)
     plantilla = "plantilla" if modelo.spec.plantilla is not None else "libre"
     pesos = PESO_MANO[plantilla]
@@ -970,6 +975,10 @@ def metas_pasos(modelo, pasos: list[_Paso], P: dict, ts: dict, cuadros: list, fp
     quieto = np.zeros(n_cuadros, bool)
     comp = {n: (_componentes(a), _componentes(b)) for n, (a, b) in ts.items()}
     tarda = {n: (e.get("desde", 0.0), e.get("hasta", 1.0)) for n, e in _elegidas(modelo.spec).items()}
+
+    formato = "vertical" if ts[movidos[0]][0]["aspecto"] < 1 else "horizontal"
+    queda = PUNTA_SIN_MANO.get(modelo.spec.slug)
+    con_punta = {n for s, n, f in ENCUADRE_PUNTA if queda is not None and s == modelo.spec.slug and f == formato}
 
     def mezcla(n, u):
         (b0, d0, p0, a0), (b1, d1, p1, a1) = comp[n]
@@ -1006,6 +1015,9 @@ def metas_pasos(modelo, pasos: list[_Paso], P: dict, ts: dict, cuadros: list, fp
             norma = float(np.linalg.norm(off))
             if norma > tope:
                 off *= tope / norma
+            for lejos in ([avance] if p.n - 1 in con_punta else []) + ([1.0 - avance] if p.n in con_punta else []):
+                q = min(1.0, max(0.0, lejos) / PUNTA_SUELTA)
+                off *= queda + (1.0 - queda) * q * q * (3 - 2 * q)
             b = b + off
         else:
             quieto[i] = True
