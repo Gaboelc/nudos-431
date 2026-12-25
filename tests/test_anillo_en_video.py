@@ -113,6 +113,18 @@ def test_la_cola_del_paso_4_se_resalta_solo_mientras_se_mueve(montado, mo):
     assert hasta == {True: {round(p.o + p.largo, 3)}, False: {round((len(p.X) - 1) * p.h, 3)}}
 
 
+def test_la_punta_se_ve_en_la_pausa_del_4_del_video_y_las_demas_van_de_cerca(montado):
+    """La gestora, 24 dic: la punta, solo donde la cámara no se aleja más de un 30 %; donde no cabe, el nudo de cerca."""
+    assert {k for k in V.ENCUADRE_PUNTA if k[0] == "cabeza-de-turco"} == {("cabeza-de-turco", 4, "horizontal")}
+    mo, css = montado.video, np.array(V.FORMATOS["horizontal"]["css"])
+    pausa = {n: [c for c in mo.cuadros if c.capitulo == "pasos" and c.fase == "pausa" and c.paso == n] for n in (3, 4)}
+    for c in pausa[4][::6]:
+        q = _en_pantalla(c, V.puntas_vistas(c.X, montado.h, montado.P[4]), tuple(css))
+        nudo = _en_pantalla(c, V.lo_atado(montado.P, 4, c.X, False), tuple(css))
+        assert (q > 40).all() and (css - q > 40).all() and (nudo > 0).all() and (css - nudo > 0).all()
+    assert _lejos(pausa[4][0]) < 1.35 * _lejos(pausa[3][0])
+
+
 def test_la_camara_baja_con_el_nudo_sin_saltos_y_el_anillo_no_se_sale(montado, mo):
     css, pasos, corte = V.FORMATOS[mo.formato]["css"], _plano(mo, "pasos"), _plano(mo, "corte")
     cs = [c for c in mo.cuadros[pasos.desde:pasos.hasta] if c.paso == N]
