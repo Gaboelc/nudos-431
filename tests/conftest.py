@@ -199,6 +199,12 @@ def modelo_ballestrinque():
 
 
 @pytest.fixture(scope="session")
+def modelo_ballestrinque_doble():
+    """El ballestrinque doble sobre el poste, construido una sola vez."""
+    return _MODELOS["ballestrinque-doble"]
+
+
+@pytest.fixture(scope="session")
 def modelo_vuelta_de_escota():
     """La vuelta de escota, con dos cuerdas, construida una sola vez."""
     return _MODELOS["vuelta-de-escota"]
