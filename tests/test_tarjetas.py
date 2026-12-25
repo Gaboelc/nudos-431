@@ -289,6 +289,58 @@ def test_sin_llamado_la_pagina_y_la_huella_de_las_tarjetas_son_las_de_antes(tmp_
     assert T.pagina_video(con, "vertical").count("/* otro */") == 2
 
 
+def test_la_letra_del_cierre_solo_cambia_donde_el_nombre_no_cabe():
+    """25 dic: la letra más chica va aparte de tarjetas.css; sin ella, la página y la huella son las de antes (la huella, parte por
+    parte, en la prueba del llamado)."""
+    from types import SimpleNamespace
+
+    from nudos.montaje import _tarjeta_cierre_reel
+    from nudos import SPECS
+    args = ("horizontal", (1920, 1080), 60, 960)
+    sin, con = [_cierre()], [_cierre(letra=156)]
+    css = T.LETRA_CSS % 156
+    assert css not in T.pagina_video(sin, "horizontal") and css in T.pagina_video(con, "horizontal")
+    assert T.pagina_video(con, "horizontal").replace("\n" + css, "").replace(', "letra": 156', "") == T.pagina_video(sin, "horizontal")
+    assert T.huella_video(sin, *args) != T.huella_video(con, *args)
+    nombres = {cargar(p.stem).nombre for p in SPECS.glob("*.yaml")}
+    assert {n for n, _ in T.LETRA_CIERRE} <= nombres and T.letra_cierre("Ocho", "horizontal") == {}
+    # El reel la lleva.
+    def reel(slug):
+        return _tarjeta_cierre_reel(cargar(slug), SimpleNamespace(tarjeta={}), 1.0, 1.4, 6.0)
+    assert reel("nudo-de-liberacion-rapida")["letra"] == 133 and "letra" not in reel("media-llave-y-dos-cotes")
+
+
+def test_el_nombre_de_cada_nudo_cabe_en_el_cierre(maqueta_en_edge, tmp_path):
+    """25 dic: «MEDIA LLAVE Y DOS COTES» llegaba al borde derecho del video. Los 36 van en un renglón y a 96 px del borde, y en el
+    reel, en dos como mucho; la letra más chica la llevan solo los que con la de siempre no caben."""
+    from nudos import SPECS
+
+    def cabe(pagina, nombre, formato, mas):
+        ruta = tmp_path / "cierre.html"
+        ruta.write_text(T.pagina_video([_cierre(nombre=nombre, **mas)], formato), encoding="utf-8")
+        pagina.goto(ruta.as_uri(), wait_until="load")
+        pagina.evaluate("() => window.listo")
+        derecha, renglones = pagina.evaluate("""() => {
+            window.cuadro(14);
+            const g = document.querySelector('.t-cierre .grande'), r = document.createRange(), cs = getComputedStyle(g);
+            r.selectNodeContents(g);
+            return [r.getBoundingClientRect().right, Math.round(g.offsetHeight / parseFloat(cs.lineHeight))]; }""")
+        return derecha <= (1824 if formato == "horizontal" else 1016) and renglones <= (1 if formato == "horizontal" else 2)
+
+    chicos = set()
+    for formato, tam in (("horizontal", (1920, 1080)), ("vertical", (1080, 1920))):
+        pagina = maqueta_en_edge[0].context.browser.new_page(viewport={"width": tam[0], "height": tam[1]})
+        try:
+            for ruta in sorted(SPECS.glob("*.yaml")):
+                nombre = cargar(ruta.stem).nombre
+                assert cabe(pagina, nombre, formato, T.letra_cierre(nombre, formato)), (nombre, formato)
+                if not cabe(pagina, nombre, formato, {}):
+                    chicos.add((nombre, formato))
+        finally:
+            pagina.close()
+    assert chicos == set(T.LETRA_CIERRE)
+
+
 def test_edge_dibuja_las_tarjetas_del_video_con_su_vidrio(con_chrome, tmp_path):
     from PIL import Image
     ruta = tmp_path / "tarjetas.html"

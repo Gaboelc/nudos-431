@@ -137,6 +137,95 @@ def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
         assert _mas_alla_del_limite(modelo, mo) == {}, mo.formato
 
 
+def _letreros_del_cierre(tarjeta) -> list:
+    """Dónde quedan el nombre, el grupo, la dirección y el logo en el cierre del reel (px de CSS), medidos en Edge."""
+    from nudos import tarjetas as T
+    from nudos.imprimir import chrome
+    with chrome() as navegador:
+        pagina = navegador.new_page(viewport={"width": 1080, "height": 1920})
+        pagina.set_content(T.pagina_video([tarjeta], "vertical"), wait_until="load")
+        pagina.evaluate("() => window.listo")
+        return pagina.evaluate("""(t) => {
+            window.cuadro(t);
+            const c = document.querySelector('.t-cierre'), r = document.createRange(), caja = q => [q.left, q.top, q.right, q.bottom];
+            const renglones = ['.grande', '.grupo'].flatMap(s => { r.selectNodeContents(c.querySelector(s)); return [...r.getClientRects()]; });
+            return [...renglones, ...['.url', '.escudo-grupo'].map(s => c.querySelector(s).getBoundingClientRect())].map(caja); }""",
+                               (tarjeta["final"] + tarjeta["hasta"]) / 2)
+
+
+@pytest.mark.parametrize("slug", modelados())
+def test_la_previa_del_reel_mira_desde_el_mismo_lado_que_el_4k(slug, modelos):
+    """25 dic: el vertical gira el nudo hasta 90° y su previa no giraba, así que Gabriel aprobaba un reel que no era. En los 36,
+    los dos miran igual al empezar y al terminar cada paso, el apretado, la apertura, el cierre y lo demás del reel."""
+    from nudos import camara as K
+    modelo = modelos[slug]
+    tramos, voces = _tramos_atados(slug) + _sin_atar(modelo), M.voces_estimadas(G.reel(modelo.spec, por_que=True))
+
+    def lados(formato):
+        mo, d = M.montar_reel(modelo, tramos, formato, voces), {}
+        for k, p in enumerate(mo.planos):
+            cs = mo.cuadros[p.desde:p.hasta]
+            for n in sorted({c.paso for c in cs}):
+                suyos = [c.camara for c in cs if c.paso == n]
+                d[k, p.tipo, p.clave, n] = [K.angulos(suyos[i]) for i in (0, -1)]
+        return d
+    previa, final = lados("previa-vertical"), lados("vertical")
+    assert previa.keys() == final.keys()
+    for k, dos in previa.items():
+        for (_, polar, az), (_, polar4, az4) in zip(dos, final[k]):
+            assert abs(math.remainder(az - az4, 2 * math.pi)) < math.radians(2), k
+            assert abs(polar - polar4) < math.radians(2), k
+
+
+# La cámara del reel (desde dónde y a qué mira) al terminar el último paso y al empezar y terminar el cierre, en los que ya tienen su
+# 4K aprobado: con otra, sus cuadros se llamarían distinto y habría que dibujarlos otra vez. Sacada el 25 dic, antes del cambio.
+HECHAS = {
+    "as-de-guia": ((-60.86, -62.32, 102.2, -3.58, 1.15, -3.52), (-131.74, -1.79, 56.35, 3.21, 5.87, 3.8),
+                   (-170.16, -21.15, 73.39, -36.65, -0.04, 20.84)),
+    "eslinga-de-andamio": ((-79.55, -74.88, 132.17, -4.78, 5.93, -3.98), (104.48, 7.41, 50.78, -10.59, 0.84, 5.97),
+                           (139.25, 24.12, 67.16, 25.41, 6.08, 22.36)),
+    "amarre-cuadrado": ((-22.36, 73.03, 97.12, 2.3, -2.1, -0.66), (23.13, 280.37, 127.93, 1.3, -13.98, 13.18),
+                        (-7.93, 372.07, 168.59, -0.21, 77.02, 53.84)),
+    "ballestrinque": ((-54.04, -14.88, 67.73, -1.36, 1.38, -0.43), (-98.21, 8.06, 44.05, 3.8, 0.61, 4.29),
+                      (-138.65, -3.08, 61.66, -36.41, -0.3, 21.89))}
+
+
+@pytest.mark.parametrize("slug", HECHAS)
+def test_los_reels_ya_aprobados_en_4k_no_cambian_de_camara(slug, monkeypatch):
+    from nudos.construir import construir
+    from nudos.spec import cargar
+    assert set(HECHAS) == set(M.SEGURIDAD_HECHA) and not set(HECHAS) & set(M.CIERRE_BAJO)
+    monkeypatch.setenv("NUDOS_MOTOR", "1")       # como la orden `video`
+    modelo, tramos = construir(cargar(slug)), _tramos_atados(slug, cada=1)
+    voces = M.voces_estimadas(G.reel(modelo.spec, por_que=True))
+    cs = M.montar_reel(modelo, tramos + _sin_atar(modelo), "vertical", voces).cuadros
+    cierre = [c for c in cs if c.capitulo == "cierre"]
+    for c, va in zip(([c for c in cs if c.capitulo == "pasos"][-1], cierre[0], cierre[-1]), HECHAS[slug], strict=True):
+        assert np.allclose(np.r_[c.camara["pos"], c.camara["target"]], va, atol=0.006), slug
+
+
+SUBTITULOS = 1250      # px: donde empiezan (`.t-subtitulos` en tarjetas.css)
+
+
+@pytest.mark.parametrize("slug", modelados())
+def test_en_el_cierre_del_reel_ningun_letrero_tapa_el_nudo(slug, modelos, con_chrome):
+    """25 dic: con el nombre en dos renglones, la dirección tapaba casi todo el nudo de la media llave. En los 36, el nudo (de
+    cada cuerda, del primer cruce al último, con el grueso de la cuerda) queda entre la dirección y los subtítulos en todo el cierre."""
+    modelo = modelos[slug]
+    mo = _montajes(modelo, _tramos_atados(slug) + _sin_atar(modelo))[1]
+    cuadros = [c for p in mo.planos if p.capitulo == "cierre" for c in mo.cuadros[p.desde:p.hasta]]
+    X = V.entre_cruces(cuadros[0].X, mo.h)
+    letreros = _letreros_del_cierre(next(t for t in mo.tarjetas if t["tipo"] == "cierre"))
+    assert len(letreros) in (4, 5)
+    for c in cuadros[::15] + cuadros[-1:]:
+        uv, px = M._en_el_cuadro(c.camara, X, (1080, 1920))
+        for x0, y0, x1, y1 in letreros:
+            d = np.hypot(np.clip(np.maximum(x0 - uv[:, 0], uv[:, 0] - x1), 0, None), np.clip(np.maximum(y0 - uv[:, 1], uv[:, 1] - y1), 0, None))
+            assert (d >= px / 2).all(), (slug, round(float(y1)))
+        # El trípode, aprobado el 1 dic, los roza 4 px al empezar.
+        assert (uv[:, 1] + px / 2).max() <= SUBTITULOS + 5, slug
+
+
 def _canto_a_la_vista(mesa, camara, asp: float) -> bool:
     """Si en el cuadro asoma alguno de los cantos de la mesa que miran hacia la cámara."""
     from nudos.lado import proyectar
@@ -356,6 +445,8 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
     pausas = [(i / mo.fps, c) for i, c in enumerate(mo.cuadros)
               if c.capitulo == "pasos" and c.paso in pasos and c.fase == "pausa"]
     assert {c.paso for _, c in pausas} == pasos
+    atado = lambda c: V.entre_cruces(c.X, h) if (slug, c.paso, formato) in V.ENCUADRE_AL_NUDO else V.lo_atado(      # noqa: E731
+        P, c.paso, c.X, m.spec.plantilla is not None)
     for s, c in pausas:
         # La cuerda que se dibuja, con su grueso y con el firme de más, no roza la tarjeta.
         X = V.dibujada(c, h)[0]
@@ -364,7 +455,7 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
         xy = lado.proyectar(c.camara, X, css)
         for caja in (caja for desde, hasta, caja in tarjetas if desde <= s < hasta):
             assert lado.al_aire(xy, np.full(len(X), radio), caja) > 0, (c.paso, round(s, 1), caja)
-        for X, borde in ((V.puntas_vistas(c.X, h, P[c.paso]), 40), (V.lo_atado(P, c.paso, c.X, m.spec.plantilla is not None), 0)):
+        for X, borde in ((V.puntas_vistas(c.X, h, P.get(c.paso, P[max(P)]), c.paso not in P), 40), (atado(c), 0)):
             q = lado.proyectar(c.camara, X, css)
             assert (q > borde).all() and (np.array(css) - q > borde).all(), (c.paso, borde, q.min(axis=0), q.max(axis=0))
     monkeypatch.setattr(V, "ENCUADRE_PUNTA", {})
