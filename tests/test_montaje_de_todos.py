@@ -153,6 +153,22 @@ def _letreros_del_cierre(tarjeta) -> list:
                                (tarjeta["final"] + tarjeta["hasta"]) / 2)
 
 
+@pytest.mark.parametrize("slug", [s for s in modelados() if s not in M.SEGURIDAD_HECHA])
+def test_los_cuadros_quietos_enfocan_algo_que_se_ve(slug, modelos):
+    """25 dic: el adujado enfocaba la punta de la cuerda que falta por atar, que no se ve: un «Correcto» salía negro, y otro, borroso."""
+    from nudos import lado
+    from nudos.aspecto import _profundidad
+    modelo = modelos[slug]
+    for mo in _montajes(modelo, _tramos_atados(slug) + _sin_atar(modelo)):
+        for clave, q in mo.quietos.items():
+            X = V.visto(q, mo.h)[0]
+            z = np.array([_profundidad(q.camara, p) for p in X])
+            xy = lado.proyectar(q.camara, X, (1.0, 1.0))
+            z = z[(z > 0) & (xy > 0).all(axis=1) & (xy < 1).all(axis=1)]
+            foco = A._foco_quieto(modelo.spec, q, mo.h)
+            assert min(z) - 3 < foco < max(z) + 3, (mo.formato, clave)
+
+
 @pytest.mark.parametrize("slug", modelados())
 def test_la_previa_del_reel_mira_desde_el_mismo_lado_que_el_4k(slug, modelos):
     """25 dic: el vertical gira el nudo hasta 90° y su previa no giraba, así que Gabriel aprobaba un reel que no era. En los 36,

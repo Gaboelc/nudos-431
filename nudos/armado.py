@@ -308,6 +308,23 @@ def _luz(spec, escenas: dict, p, lista: list) -> dict | None:
     return None if escala <= luz["escala"] else {**luz, "escala": max(round(escala, 2), LUZ_ABIERTA)}
 
 
+def _foco_quieto(spec, q, h: float) -> float:
+    """La distancia de enfoque de un cuadro quieto: la de su foco o, sin él, la de la punta de la cuerda. Si la punta no entra en
+    el cuadro o es de lo que falta por atar, la de lo último que se ve: enfocarla dejaba borrosos los errores de 12 nudos, y casi
+    negro un «Correcto» del adujado (25 dic). Los que ya tienen su 4K (SEGURIDAD_HECHA) quedan como están."""
+    from .aspecto import _profundidad
+    from .lado import proyectar
+    from .montaje import SEGURIDAD_HECHA
+    from .video import visto
+    p = q.foco if q.foco is not None else np.asarray(q.X, float)[-1]
+    if q.foco is None and spec.slug not in SEGURIDAD_HECHA:
+        X = visto(q, h)[0]
+        d, xy = (X - q.camara["pos"]) @ np.subtract(q.camara["target"], q.camara["pos"]), proyectar(q.camara, X, (1.0, 1.0))
+        dentro = np.flatnonzero((d > 0) & (xy > 0).all(axis=1) & (xy < 1).all(axis=1))
+        p = X[dentro[-1]] if len(dentro) else p
+    return _profundidad(q.camara, p)
+
+
 def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
     """La ruta del render de cada cuadro (las de un cuadro quieto, la de su render), por cuadro; el
     render de cada cuadro quieto, con su lote, y la información de cada escena. Cuadros iguales
@@ -347,8 +364,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
     quietos = {}
     for clave, q in mo.quietos.items():
         escala = math.ceil(q.zoom * 20 - 1e-9) / 20
-        from .aspecto import _profundidad
-        foco = _profundidad(q.camara, q.foco if q.foco is not None else np.asarray(q.X, float)[-1])
+        foco = _foco_quieto(modelo.spec, q, mo.h)
         cinta = () if getattr(q, "cinta", True) else ("sin cinta",)
         cielo = _cielo_quieto(modelo.spec, escenas, clave, mo)
         h = _huella(np.round(dibujada(q, mo.h)[0] if getattr(q, "firme", None) is not None else np.asarray(q.X, float), 5), q.resaltado, q.visible,
