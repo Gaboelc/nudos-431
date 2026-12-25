@@ -56,7 +56,8 @@ Los tres, solo en el video: la ficha y el visor no cambian. Las piezas nuevas ya
 - **La «En la práctica» del ballestrinque venció** con el código de las escenas; la saca otra vez la sesión de las escenas.
 - **El aviso falso de `al_dia` en el ballestrinque doble** (abajo, «Las escenas»): arreglado en `claude/cruces-del-apretado` (f21fbde3, sobre 10dbd9e2, sin subir). Se lee también a 1,4 d del palo: los cinco cruces siguen, con la misma cuerda encima (`bd_cruce4.py`). No mueve la huella del atado, pero sí la de «En la práctica» de los 33 (`codigo_33` lee todo `nudos/escenas33`): se junta después del 4K del ballestrinque y antes de sacar la de los otros.
 - **La pose girada del trípode para la ficha, sacada otra vez** con el código sellado, sin y con el motor (3 min cada una; `gira24.sh`): gira 7,5° en 56 cuadros, con la misma cuerda que las guardadas antes (0,0000 d). `tests/test_girado.py`: 16 pasan; ya no están las 2 fallas.
-- **Falta:** sellar los dos pilotos después de los 4K; repetir la previa del rizo y el montaje de la cornamusa y del fugitivo con sus piezas nuevas; mirar el sol en los otros 26 comienzos, con la tarjeta libre.
+- **El montaje con las piezas nuevas:** el video y el reel de la cornamusa, el fugitivo, el rizo y los pescadores se montan bien, con el código de `main` (be84f330) y una copia de los cuadros sellados (`test_montaje_de_todos.py`, 20 pasan; `monta24.sh`, 46 min).
+- **Falta:** sellar los dos pilotos después de los 4K; repetir la previa del rizo; mirar el sol en los otros 26 comienzos, con la tarjeta libre.
 
 ## El sello del 23 dic, con el código de `main` (b09cb2a75047, con `NUDOS_MOTOR=1`)
 
