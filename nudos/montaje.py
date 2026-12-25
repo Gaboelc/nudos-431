@@ -158,6 +158,12 @@ AREA_APERTURA = (0.32, 0.06, 0.95, 0.70)   # el nudo, lejos de la tarjeta del no
 AREA_CIERRE = (0.30, 0.70, 0.92, 0.95)
 AREA_CIERRE_VERTICAL = (0.08, 0.47, 0.92, 0.63)
 AREA_CIERRE_TABLA = (0.08, 0.50, 0.92, 0.66)   # la de la eslinga: su nombre va en dos renglones y la dirección llega al 51 %
+# Los otros a los que la dirección tapaba el nudo (25 dic), medidos en los 36: casi todos tienen el nombre en dos renglones. En la
+# silla, un poco menos alta: con la de la tabla, el nudo llegaba al subtítulo.
+CIERRE_BAJO = {**dict.fromkeys(("arnes-de-hombre", "ballestrinque-doble", "media-llave-y-dos-cotes", "presilla-de-alondra",
+                                "vuelta-de-cornamusa"), AREA_CIERRE_TABLA),
+               **dict.fromkeys(("eslinga-de-barril", "refuerzo-de-cabo"), (0.08, 0.512, 0.92, 0.662)),
+               "silla-de-bombero": (0.08, 0.50, 0.92, 0.645)}
 AREA_CIERRE_AMARRE = (0.08, 0.53, 0.92, 0.67)  # la de los amarres, por lo mismo: los palos quedan debajo de la dirección
 FIN_DIRECCION = 0.516   # del alto: hasta donde llega la dirección del visor en el cierre del reel, con un poco de aire
 AREA_CIERRE_CRUZ = (0.08, 0.505, 0.92, 0.622)  # con los palos cruzados, uno viene hacia la cámara: así cabe sobre el subtítulo (1 dic)
@@ -546,17 +552,20 @@ def _palos_bajo_la_direccion(spec, camara: dict) -> bool:
     return min(_proyectar(camara, q, (1, 1))[1] for q in np.vstack(puntas)) > FIN_DIRECCION
 
 
-def _toma_cierre_vertical(spec, toma_en, az0: float, nudo, sol: float | None = None) -> dict:
+def _toma_cierre_vertical(spec, toma_en, az0: float, nudo, sol: float | None = None, luz: float | None = None) -> dict:
     """La toma del cierre del reel: la más cercana (`toma_en` la da por su azimut y su área). Si desde ahí la tabla
     tapa la eslinga, la del lado de su punta, como en el video, y debajo de la dirección (Gabriel, 30 nov). Con el
     sol de un amarre, la que lo tiene casi de frente, también debajo de la dirección («Sí, corrígelo», 30 nov) y encima
-    del subtítulo («Sí, las cuatro», 1 dic)."""
+    del subtítulo («Sí, las cuatro», 1 dic). Los de CIERRE_BAJO, también debajo de la dirección.
+    De las que empatan, como en el video, la que tiene el sol (`luz`) más de frente: si no, la previa y el 4K elegían lados
+    opuestos. Los que ya tienen su 4K (SEGURIDAD_HECHA) la eligen como siempre: sus cuadros ya están hechos."""
     if sol is not None:
         if spec.anfitrion.tipo == "cruz":
             return _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_CRUZ), az0, sol=sol,
                                    sirve=lambda c: _palos_bajo_la_direccion(spec, c))
         return _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_AMARRE), az0, sol=sol)
-    c = _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_VERTICAL), az0, sirve=lambda c: _de_frente(spec, c))
+    area = CIERRE_BAJO.get(spec.slug, AREA_CIERRE_VERTICAL)
+    c = _toma_mas_cerca(lambda az: toma_en(az, area), az0, sirve=lambda c: _de_frente(spec, c), luz=luz)
     if _tabla_delante(spec, c, nudo):
         c = _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_TABLA), az0 + math.pi)
     return c
@@ -2914,7 +2923,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         if pt["tipo"] == "cierre":
             # Como en el video: el nudo, quieto en su lugar, entre el nombre y los subtítulos.
             c0 = _toma_cierre_vertical(spec, lambda az_, area_: toma_nudo(X_f, POLAR_APERTURA, az_, area_, 5.0, nudo_c),
-                                       az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))
+                                       az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2),
+                                       None if spec.slug in SEGURIDAD_HECHA else _sol_campamento(az_base - 0.2))
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
             K.girar_alrededor(metas, centro_c, GIRO_CIERRE)

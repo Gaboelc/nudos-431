@@ -425,7 +425,7 @@ def test_la_tabla_queda_delante_solo_desde_el_lado_en_que_sigue():
         assert not any(MO._tabla_delante(S(anfitrion=a), desde(x), nudo) for x in (-100.0, 100.0))
 
 
-@pytest.mark.parametrize("slug", ["as-de-guia", "amarre-cuadrado", "ballestrinque", "eslinga-de-barril"])
+@pytest.mark.parametrize("slug", ["as-de-guia", "amarre-cuadrado", "ballestrinque", "ocho"])
 def test_el_cierre_del_reel_de_los_demas_no_cambia(slug):
     from nudos.spec import cargar
     nudo = _eslinga_en_su_tabla()
@@ -563,7 +563,8 @@ def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_de
     assert "sirve=lambda c: not _tabla_delante(spec, c, nudo_f)" in video
     # Y en el reel, que empieza la apertura 0,2 antes: el sol va con su primera cámara.
     assert "az_base - 0.2, 0.35, n, fov, asp, fps, reel=True)" in codigo
-    assert "az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))" in codigo
+    assert ("az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2), None if spec.slug in SEGURIDAD_HECHA else "
+            "_sol_campamento(az_base - 0.2))") in " ".join(codigo.split())
 
 
 def test_solo_el_refuerzo_y_los_dos_de_cerca_se_abren_desde_otro_lado():

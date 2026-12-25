@@ -1144,6 +1144,17 @@ def lo_atado(P: dict, k: int, X, plantilla: bool) -> np.ndarray:
     return np.asarray(X, float)[a:b + 1]
 
 
+def entre_cruces(X, h: float) -> np.ndarray:
+    """El nudo solo: de cada cuerda de X, del primer cruce al último, con 1 d de más a cada lado."""
+    from .cruces import encontrar_cruces
+    X = np.asarray(X, float)
+    junto = np.linalg.norm(np.diff(X, axis=0), axis=1) <= 3 * h      # lo que une una cuerda con la otra no es cuerda
+    s = np.sort([v for c in encontrar_cruces(X, h, junto) for v in (c.sa, c.sb)]) / h
+    cortes = [0, *np.flatnonzero(~junto) + 1, len(X)]
+    return np.vstack([X[max(i, int(q[0] - 1 / h)):min(j, int(q[-1] + 1 / h) + 1)]
+                      for i, j in zip(cortes, cortes[1:]) if len(q := s[(s >= i) & (s < j)])])
+
+
 def _hacia_la_punta(c0: dict, nudo: np.ndarray, puntas: np.ndarray, az: float, asp: float, area, parte: float) -> dict:
     """La toma c0, corrida una parte hacia la que encuadra lo atado y la punta. No se acerca nunca."""
     c = toma(np.vstack([nudo, puntas]), POLAR, az, asp, area, justa=True)
