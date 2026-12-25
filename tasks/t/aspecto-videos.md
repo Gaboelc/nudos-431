@@ -390,8 +390,36 @@ El 4K del ballestrinque se cortó a las 00:53 con 2,9 GB libres, después de uno
   en 4K, por medir). Los 2 666 del ballestrinque van en 3 partes: unos 4 min de más sobre 52. Las previas y el estudio, como antes.
 - **No vence nada:** solo cambia `nudos/armado.py`, que no entra en ninguna huella. La base de los cuadros da igual que en fc1d7b32 en los 36
   nudos y los 4 formatos, y la del atado sigue en a065faabdc5b65a0.
-- **Falta, con la tarjeta:** la memoria por cuadro en 4K de un Blender largo y de uno recién abierto en los mismos cuadros, lo que tarda en
-  rearmar en 4K, y comparar un cuadro de cada lado de un cambio de Blender.
+
+### Medido con la tarjeta (25 dic, 3:50 a 4:03, con el código junto 8e9b3a54)
+
+100 cuadros repartidos por toda la escena del ballestrinque, en 4K: tres vueltas en un Blender y una cuarta en otro nuevo. Todo en
+`D:/nudos/aspecto-videos/trabajo/ocho/memoria-4k/`. Lo comprometido de Blender cuenta también unos 9 GB que están en la tarjeta: lo que llena
+la memoria es lo que tiene en uso.
+
+| Vuelta | Blender en uso, según la toma (medianas), sin «lejos» | En «lejos», lo más | Comprometida, mitad de la vuelta | Lo menos libre |
+|---|---|---|---|---|
+| 1 | 7,2 a 7,9 GB | 10,3 GB | 17,8 GB | 6,3 GB |
+| 2 | 8,7 a 10,3 GB | 11,0 GB | 18,6 GB | 5,7 GB |
+| 3 | 9,2 a 9,7 GB | 11,3 GB | 19,3 GB | 5,9 GB |
+| 4, Blender nuevo | 7,1 a 7,4 GB | 9,4 GB | 17,3 GB | 6,3 GB |
+
+- **Crece Blender, y solo él.** Los procesos de las mallas y el de Python, quietos en 0,7 GB entre todos. En el 4K de la noche, por proceso en
+  `vigia-memoria.log`: el `ffmpeg` del video, quieto en 2,6 GB, y el Python principal, en 1,8. La causa dentro de Blender sigue sin saberse.
+- **Son dos cosas:** la toma «lejos» (la carpa entera) pide unos 2 GB más que las otras, también con un Blender nuevo; y después de ella
+  Blender no los suelta todos y sigue subiendo. Con cuadros salteados crece más rápido que seguidos: el ritmo no se pasa a cuadros del video.
+- **Un Blender nuevo empieza de cero:** en los mismos cuadros gasta lo mismo que el primero.
+- **Rearmar en 4K:** 65 s del comienzo al primer cuadro; 49 s de pausa en el cambio. Con 3 partes, menos de 2 min de más, no 4.
+- **Los cuadros salen iguales:** en los 100, entre los dos Blender hay la misma diferencia que entre dos vueltas del mismo (media de 0,0095 de
+  255 en los dos casos; lo más, 7 contra 14). No son idénticos bit a bit, y ya no lo eran dentro del mismo Blender.
+- **La tarjeta se llena:** lo menos libre, 0,4 GB. Nada más puede usarla en ese rato.
+- **Cuántos cuadros por Blender: 900, como está.** En el ballestrinque, el tercero empieza unos 300 cuadros antes de «lejos», casi nuevo.
+- **Cuánta memoria para empezar un 4K: 18,5 GB, no 15.** El de la noche empezó con 18,3 y bajó a 3,1: usó unos 15, y lo más ajustado con el
+  Blender nuevo fue 3,2. Con 15 no llega al límite de 3.
+- **Para pedir menos (sin hacer):** que el `ffmpeg` del video, que está abierto y casi sin trabajo mientras se dibuja, empiece al terminar «En la
+  práctica». Son hasta 2,6 GB (comprometidos; no medí cuántos en uso): bastarían unos 16. Alarga el final lo que tarde en codificar, sin medir.
+- **Sin medir:** el reel, las otras escenas de los 33 y 900 cuadros seguidos.
+- **De paso:** con 8e9b3a54, «En la práctica» del ballestrinque ya no está sellada (con 2c147a24 sí). En mi copia se volvió a armar en 1 min.
 
 ## El asa de la taza en el video del amarre cuadrado (23 dic; Gabriel: «Rehacer el tramo»)
 
