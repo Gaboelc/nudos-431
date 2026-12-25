@@ -374,6 +374,25 @@ Gabriel: «Apruebo todo lo propuesto de Cómo ir más rápido». Va solo en la p
 - **Cómo se ve:** la cuerda y los cruces, iguales. Con la A y la B el fondo desenfocado sale más liso, sin el grano de hoy.
 - **Memoria:** las tres, 9,0 a 9,1 GB de pico; en la tarjeta, lo menos libre, 1,1 GB hoy, 0,7 la A y 0,8 la B. La vigía cortó dos intentos (2,8 y 3,0 GB libres) porque otros programas crecieron a la vez: `previa_main.sh` empieza con 10 GB libres y corta con 3, y así puede cortarse.
 
+## La memoria de «En la práctica» en 4K (25 dic, rama `claude/memoria-practica`, desde fc1d7b32)
+
+El 4K del ballestrinque se cortó a las 00:53 con 2,9 GB libres, después de unos 2 400 cuadros de esa escena con el mismo Blender.
+
+- **Causa: sin encontrar.** Leídos `seguidos.py`, `utileria.py`, `mece.py`, `telas33.py`, `luz_practica.py` y `por_partes.py`: la malla
+  vieja de cada cuerda se borra, de los números queda solo el último cuadro, y las tandas se sueltan. No hay nada que se guarde por cuadro. Lo
+  que crece quedaría dentro de Blender (EEVEE con Vulkan) o vendría de lo que se ve en cada toma; sin la tarjeta no se puede separar.
+- **No crece parejo** (`D:/nudos/suite-gestora/vigia-memoria.log`, memoria comprometida): 16,8 GB a las 00:10; 18,0 a las 00:21; quieta en
+  19,5 de 00:33 a 00:46, y 21,5 a las 00:52, con saltos de 1 GB. El vigía solo anota con menos de 6 GB libres.
+- **El Blender nuevo tampoco va holgado:** en los cuadros que seguían usó de 19,1 a 20,5 GB después de cargar (unos 19,8), y al empezar 21,3.
+  Con él quedaron 3,25 GB libres a las 00:59, casi otro corte. Reiniciar le quitaría ahí cerca de 1,5 GB, no los 5 que creció.
+- **El reinicio** (`armado.CADA_BLENDER`, 900): en el 4K y el reel, cada Blender hace 900 cuadros como mucho y el siguiente sigue por los que
+  faltan, en trozos parejos. Volver a armar el lugar son unos 2 min (medido en la previa del fugitivo, 124 a 128 s hasta el primer cuadro;
+  en 4K, por medir). Los 2 666 del ballestrinque van en 3 partes: unos 4 min de más sobre 52. Las previas y el estudio, como antes.
+- **No vence nada:** solo cambia `nudos/armado.py`, que no entra en ninguna huella. La base de los cuadros da igual que en fc1d7b32 en los 36
+  nudos y los 4 formatos, y la del atado sigue en a065faabdc5b65a0.
+- **Falta, con la tarjeta:** la memoria por cuadro en 4K de un Blender largo y de uno recién abierto en los mismos cuadros, lo que tarda en
+  rearmar en 4K, y comparar un cuadro de cada lado de un cambio de Blender.
+
 ## El asa de la taza en el video del amarre cuadrado (23 dic; Gabriel: «Rehacer el tramo»)
 
 - **El comando, que corre Gabriel:** `D:\nudos\aspecto-videos\4k-amarre-cuadrado.ps1` (`-Revisar`: solo comprueba). No dibuja hasta que exista `asa-amarre/sal/prueba-bien`, que se pone después de mirar los cuadros de prueba.

@@ -441,6 +441,56 @@ def test_la_practica_tambien_va_con_dos(practica, blenders, monkeypatch, tmp_pat
     assert len({b.lote["salida"] for b in todos.abiertos}) == 2
 
 
+@pytest.mark.parametrize("formato", ("horizontal", "vertical"))
+def test_en_el_4k_y_el_reel_la_practica_cambia_de_blender_y_sigue_por_los_que_faltan(practica, blenders, monkeypatch, formato):
+    """La memoria de Blender crece mientras dibuja «En la práctica»: cada uno hace CADA_BLENDER cuadros, como mucho, y el
+    siguiente se abre cuando ese ya se cerró. Entre todos, los mismos cuadros, en orden, con lo mismo y una sola vez."""
+    monkeypatch.setattr(A, "CADA_BLENDER", 10)
+    modelo, mo, rr = practica(33)
+    mo.formato, hechos, marcas = formato, [], []
+
+    def mira(b, k, t):
+        assert all(x.codigo is not None for x in todos.abiertos[:b.n]) and len(todos.abiertos) == b.n + 1
+        hechos.append((int(Path(t["salida"]).name[2:6]), t["k"], t["camara"]["pos"][0]))
+        return True
+    monkeypatch.setattr(A.AV, "marcar", lambda aviso, que, **d: marcas.append(que) or que == "cuadro")
+    todos = blenders(mira)
+    ya = {rr[0], rr[7], rr[20]}               # estos ya estaban: no se dibujan
+    A._dibujar_practica(modelo, mo, rr, set(rr) - ya, lambda *_: None)
+    assert hechos == [(i, c.practica, float(i)) for i, c in enumerate(mo.cuadros) if rr[i] not in ya]
+    assert [len(b.trabajos) for b in todos.abiertos] == [10, 10, 10]
+    lotes = [{k: v for k, v in b.lote.items() if k not in ("salida", "lugares")} for b in todos.abiertos]
+    assert lotes[0] == lotes[1] == lotes[2] and len({b.lote["salida"] for b in todos.abiertos}) == 3
+    # Para el avance sigue siendo un solo tramo del trabajo.
+    assert (marcas.count("seccion"), marcas.count("cuadro"), marcas.count("seccion_lista")) == (1, 30, 1)
+    assert not (V.carpeta_cuadros("eslinga-de-andamio") / f"practica-{formato}").exists()
+
+
+def test_si_se_cae_despues_de_cambiar_de_blender_sigue_por_los_de_su_trozo(practica, blenders, monkeypatch):
+    monkeypatch.setattr(A, "CADA_BLENDER", 10)
+    modelo, mo, rr = practica(20)
+    mo.formato = "horizontal"
+    todos = blenders(lambda b, k, t: not (b.n == 1 and k == 4))
+    A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
+    assert [len(b.trabajos) for b in todos.abiertos] == [10, 4, 6] and all(r.read_bytes() for r in rr)
+
+
+def test_en_la_previa_la_practica_va_con_un_solo_blender(practica, blenders, monkeypatch):
+    monkeypatch.setattr(A, "CADA_BLENDER", 10)
+    modelo, mo, rr = practica(33)
+    todos = blenders()
+    A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
+    assert [len(b.trabajos) for b in todos.abiertos] == [33]
+
+
+def test_los_trozos_van_seguidos_y_parejos():
+    for n in (1, 899, 900, 901, 2666):
+        T = A._trozos(list(range(n)), 900)
+        assert [x for t in T for x in t] == list(range(n)) and len(T) == -(-n // 900)
+        assert max(map(len, T)) <= 900 and max(map(len, T)) - min(map(len, T)) <= 1
+    assert A._trozos([1, 2, 3], None) == [[1, 2, 3]] and A._trozos([], None) == [[]]
+
+
 def test_cuantos_blender(monkeypatch):
     monkeypatch.delenv("NUDOS_BLENDERS", raising=False)
     libre = {"mb": 2 * max(A.MEMORIA, A.MEMORIA_GRANDE)}
