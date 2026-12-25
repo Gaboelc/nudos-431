@@ -1156,7 +1156,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     from . import guion as G
     from . import planos as PL
     from . import tarjetas as T
-    from .animar import poses_atado
+    from .poses import poses_atado
     from .cortado import con_el_corte
     from .foley import Evento
     from .musica import cancion_de
@@ -2664,7 +2664,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     from . import lado
     from . import planos as PL
     from . import tarjetas as T
-    from .animar import poses_atado
+    from .poses import poses_atado
     from .cortado import con_el_corte
     from .foley import Evento
     from .video import FORMATOS, POLAR, Cuadro, toma, tomas, simulacion

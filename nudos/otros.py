@@ -251,7 +251,7 @@ def _otro_modelo(slug: str):
 
 
 def _pose(modelo, f: Forma, otro_modelo=_otro_modelo, terminado=None) -> Quieta:
-    from .animar import poses_atado
+    from .poses import poses_atado
     if f.como is not None:
         slug, n = f.como
         de = modelo if slug == modelo.spec.slug else otro_modelo(slug)

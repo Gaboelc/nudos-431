@@ -230,7 +230,8 @@ class Tramo:
 def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
     """Los tramos atados del nudo, desde lo guardado si la huella coincide. Da también la
     huella."""
-    from .animar import animar, animar_apretado, apretado_quieto, poses_atado
+    from .animar import animar, animar_apretado, apretado_quieto
+    from .poses import poses_atado
     P = poses_atado(modelo)
     # El depósito y la cola de la última pose van con el apretado (`animar._apretado_en_la_pose`, cuerda
     # por cuerda); la bolsa no. Solo estorba si el video aprieta el nudo terminado: en la eslinga de
@@ -442,7 +443,7 @@ def huella_errores(modelo) -> tuple[str, list | None] | None:
     texto y el código del atado. None si el error no se puede trazar."""
     from . import fallas as con_cuerpos
     from . import palos_en_uso
-    from .animar import poses_atado
+    from .poses import poses_atado
     pe = pose_error_guardada(modelo)
     if pe is None:
         return None
@@ -544,7 +545,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     from . import prueba_falla as PF
     from . import repisa as RP
     from . import utileria as U
-    from .animar import poses_atado
+    from .poses import poses_atado
     spec = modelo.spec
     from . import escenas33 as E33
     ap = spec.video.aplicacion if spec.video is not None else None
@@ -717,7 +718,8 @@ def _foco_mano(p, destino) -> np.ndarray | None:
 
 def simulacion(modelo, tramos: list[Tramo]) -> tuple[list[Cuadro], np.ndarray]:
     """Los cuadros de la simulación con sus pausas, y la velocidad del video en cada uno."""
-    from .animar import _sin_corte, poses_atado
+    from .animar import _sin_corte
+    from .poses import poses_atado
     spec = modelo.spec
     P = {p.n: p for p in poses_atado(modelo)}
     ultimo = _sin_corte(modelo)[-1].n
@@ -951,7 +953,8 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
     tapa la cuerda nueva; con `continuo` (rad, T22b), solo entre los que quedan a esa distancia del
     paso anterior, para que la cámara no dé media vuelta alrededor del nudo entre dos pasos.
     `elegidas` da, por paso, lo que no se elige solo (`montaje.TOMAS_ELEGIDAS`)."""
-    from .animar import APRETAR_RECTO, cuerda_visible, de_plantilla, firmes_sujetos, poses_atado
+    from .animar import APRETAR_RECTO, cuerda_visible, de_plantilla, firmes_sujetos
+    from .poses import poses_atado
     from .prueba_atar import _tapado
     F = FORMATOS[formato]
     asp = F["tam"][0] / F["tam"][1]
