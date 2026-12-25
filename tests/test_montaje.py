@@ -649,10 +649,11 @@ def _todas() -> list[str]:
     return sorted(p.stem for p in SPECS.glob("*.yaml"))
 
 
-def test_solo_el_amarre_cuadrado_lleva_tomas_elegidas():
+def test_solo_el_amarre_cuadrado_y_la_cabeza_de_turco_llevan_tomas_elegidas():
     from nudos.spec import cargar
     assert {s: MO._elegidas(cargar(s)) for s in _todas() if MO._elegidas(cargar(s))} == {
-        "amarre-cuadrado": {4: {"sin_giro": True}, 5: {"llega": (-135, 64), "desde": 0.5}}}
+        "amarre-cuadrado": {4: {"sin_giro": True}, 5: {"llega": (-135, 64), "desde": 0.5}},
+        "cabeza-de-turco": {6: {"llega": (0, pytest.approx(55)), "hasta": 0.65}}}
     pasos = cargar("amarre-cuadrado").pasos
     assert [pasos[n - 1].titulo for n in (4, 5)] == ["Da el primer ahorcado", "Completa los tres ahorcados"]
 

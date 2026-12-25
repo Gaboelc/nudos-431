@@ -13,7 +13,7 @@ import numpy as np
 from . import animar as an, parar_anillo, poses_turco
 from .cortado import PoseCortada
 
-MODO = "anillo"              # el del tramo que no se ata
+MODO = "parar-anillo"        # el del tramo que no se ata; «anillo» es otro: el del prusik, que se enrolla con uno
 POLAR = math.radians(55)     # desde dónde se mira el anillo parado, como en la ficha: desde más arriba no se ve su altura
 CAMARA = 0.65                # la cámara llega a él en esta parte del paso, antes de que se ajuste
 # Lo que la voz dice en cada momento del paso, y cuánto después empieza lo que se ve (s).
