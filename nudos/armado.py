@@ -313,10 +313,10 @@ def _luz(spec, escenas: dict, p, lista: list) -> dict | None:
 
 
 def _foco_quieto(spec, q, h: float) -> float:
-    """La distancia de enfoque de un cuadro quieto: la de su foco o, sin él, la de la punta de la cuerda. Si la punta no entra en
-    el cuadro o es de lo que falta por atar, la que deja más nítido lo resaltado, que es lo que explica el error: enfocar esa
-    punta dejaba borrosos los errores de 12 nudos, y casi negros los del prusik (25 dic). Sin nada resaltado a la vista, lo
-    último que se ve. Los que ya tienen su 4K (SEGURIDAD_HECHA) quedan como están."""
+    """La distancia de enfoque de un cuadro quieto: la de su foco o, sin él, la de la punta de la cuerda. Si la punta no se ve (no
+    entra en el cuadro, o es de lo que falta por atar) o queda más cerca o más lejos que todo lo resaltado, la que deja más
+    nítido lo resaltado, que es lo que explica el error: enfocar la punta lo dejaba borroso, y casi negro en el prusik (25 dic).
+    Sin nada resaltado a la vista, lo último que se ve. Los que ya tienen su 4K (SEGURIDAD_HECHA) quedan como están."""
     from .aspecto import _profundidad
     from .lado import proyectar
     from .montaje import SEGURIDAD_HECHA
@@ -326,11 +326,11 @@ def _foco_quieto(spec, q, h: float) -> float:
         X = visto(q, h)[0]
         d, xy = (X - q.camara["pos"]) @ np.subtract(q.camara["target"], q.camara["pos"]), proyectar(q.camara, X, (1.0, 1.0))
         dentro = np.flatnonzero((d > 0) & (xy > 0).all(axis=1) & (xy < 1).all(axis=1))
-        if len(dentro) and not np.array_equal(X[dentro[-1]], p):
-            p = X[dentro[-1]]
+        if len(dentro):
             a, b = np.round(np.asarray(q.resaltado) / h) if q.resaltado else (0, -1)      # va en σ, como en `prueba_atar._tramos`
-            z = [_profundidad(q.camara, X[i]) for i in dentro if a <= i <= b]
-            if z:
+            z, ve = [_profundidad(q.camara, X[i]) for i in dentro if a <= i <= b], np.array_equal(X[dentro[-1]], p)
+            p = X[dentro[-1]]
+            if z and not (ve and min(z) - 1 <= _profundidad(q.camara, p) <= max(z) + 1):      # a menos de un diámetro es la misma distancia
                 return 2 * min(z) * max(z) / (min(z) + max(z))      # lo más cercano y lo más lejano, igual de nítidos
     return _profundidad(q.camara, p)
 
