@@ -4,6 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **Dos previas enteras, terminadas: prusik y adujado** (25 dic, 17:58), en `D:/nudos/escenas-33/videos-main/<nudo>`, video y reel. La gestora las revisó por láminas y recomienda aprobarlas; nadie ha oído el sonido.
 - **El puño de mono y la mariposa, más de cerca al empezar y al terminar** (25 dic, 09:01): `D:/nudos/informe-24dic/apertura-y-cierre-mas-cerca.png`. La gestora lo tomó por el protocolo y recomienda aprobarlo.
 - **El sol de lado en el cierre y en «Seguridad»** (25 dic, 12:40): `D:/nudos/informe-24dic/luz-del-cierre/video.png` y `reel.png`, hoy y con el cambio. El nudo se ve mucho mejor y el fondo sale más oscuro. La gestora lo tomó por el protocolo y recomienda aprobarlo.
 - **Dos cambios en los reels** (25 dic, 11:20), que la gestora tomó por el protocolo y recomienda aprobar: el nudo gira solo si sale al menos un 5 % más grande (`D:/nudos/informe-24dic/reel-gira/antes-y-ahora.png`), y la leña de la braza sale entera (`D:/nudos/informe-24dic/vuelta-de-braza/lena-de-lejos.png`).
