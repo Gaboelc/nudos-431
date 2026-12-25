@@ -3,6 +3,7 @@ ahí (nudos/anillo_en_video.py). Sin el motor: entre las poses de los pasos 2 a 
 import json
 import math
 from concurrent.futures import Future
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -156,6 +157,12 @@ def test_los_errores_van_quietos_con_la_cuerda_de_su_paso(montado):
     assert abs(mal[-1][0] - bien[-1][0]) < 1 and mal[-1][0] > 30 and mal[:, 2].min() > 0.49
     # Los que tienen las puntas cortadas van sin cinta; los que se están atando, con ella.
     assert not mo.quietos["otro-3-bien"].cinta and mo.quietos["otro-2"].cinta
+
+
+def test_su_modo_es_solo_suyo():
+    """El montaje reconoce este paso por su modo. Con «anillo», que es el del prusik, el video del prusik no se montaba (24 dic)."""
+    otros = [f for f in Path(AV.__file__).parent.rglob("*.py") if f != Path(AV.__file__)]
+    assert otros and not [f.name for f in otros if f'"{AV.MODO}"' in f.read_text(encoding="utf-8")]
 
 
 def test_atar_no_guarda_el_ultimo_paso(turco_del_video, monkeypatch, tmp_path):
