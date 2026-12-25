@@ -13,6 +13,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
 - **Probar con cuerda el ballestrinque doble con las vueltas del lado equivocado:** el texto dice que «se corre apenas lo cargas», y en la simulación el mal hecho aguanta y el bien hecho se corre 4 cm. Átalo de las dos formas en un palo delgado y tira del firme a lo largo del palo: ¿cuál se corre? De paso, en el fugitivo: ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
 - **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`): ya pide la tapa transparente y la de atrás. Nada del libro lo frena.
+- **Borrar `D:/nudos/aspecto-videos/trabajo/ocho/memoria-4k`** (4,3 GB, los cuadros de la medida del 25 dic).
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; ya se puede: el 4K del as de guía salió el 25 dic, 02:06).
 - **Borrar `D:/nudos/escenas-g4/tmp-lugares`** (15 GB): archivos temporales que dejó una comparación del grupo 4, y no sirven para nada más. Se puede desde ya.
 - **Los videos en 4K, nudo por nudo** (23 dic: «Necesito empezar a sacar los 4K lo antes posible»): **los finales los corre él, con un comando**; las pruebas, las sesiones. Primero el pedazo del as de guía con el prusik corregido (la sesión del prusik prueba el comando); después, cada nudo en cuanto apruebe su previa entera, con `D:/nudos/render-4k-nudo.ps1`, que se está escribiendo.
