@@ -553,6 +553,46 @@ def test_cada_escena_pide_los_suyos(monkeypatch):
     assert len(dados[0][2]) == 0 and dados[1][2] == (2,)
 
 
+def _un_dibujo(monkeypatch, estado, tamanos=(("apertura", 3), ("pasos", 9), ("cierre", 4))):
+    """Lo que dibuja `_dibujar_lo_que_falta`, en orden, con un lote por capítulo y «En la práctica» antes del cierre."""
+    pasa, planos, n = [], [], 0
+    monkeypatch.setattr(A, "ESPERA", 0.01)
+    monkeypatch.setattr(A, "blender", lambda pend, *a, **k: pasa.append((pend[0][0].stem.split("-")[0], len(pend))))
+    monkeypatch.setattr(A, "_dibujar_practica", lambda *a: pasa.append("practica"))
+    monkeypatch.setattr("nudos.aspecto.focos", lambda lista, fps: [1.0] * len(lista))
+    c, rr = V.Cuadro(np.zeros((4, 3)), 1, "pausa", None, camara={}), []
+    for k, (cap, cuantos) in enumerate([*tamanos[:-1], ("practica", 2), *tamanos[-1:]]):
+        planos.append(SimpleNamespace(tipo="practica" if cap == "practica" else "pasos", escena="estudio" if k % 2 else "campamento",
+                                      capitulo=cap, desde=n, hasta=n + cuantos, utileria=None, cuerpos=False))
+        rr, n = rr + [Path(f"{cap}-{i}.tif") for i in range(cuantos)], n + cuantos
+    monkeypatch.setattr(A, "_nombres", lambda p: (p.capitulo,))
+    monkeypatch.setattr(A, "_cielo", lambda *a: None)
+    mo = SimpleNamespace(formato="horizontal", planos=planos, cuadros=[c] * n, h=0.2)
+    A._dibujar_lo_que_falta(SimpleNamespace(spec=SimpleNamespace(slug="x", plantilla=None)), mo, [], rr, {},
+                            {"estudio": {}, "campamento": {}}, set(rr), lambda *_: None, estado)
+    return pasa
+
+
+def test_en_4k_la_practica_va_antes_que_lo_mas_largo(monkeypatch):
+    """La que más memoria pide va sin el x264, que empieza al terminar ella y codifica mientras se dibuja el lote más largo."""
+    e = {"error": None, "tarjetas": threading.Event(), "practica": threading.Event()}
+    e["tarjetas"].set()
+    assert _un_dibujo(monkeypatch, e) == [("apertura", 3), ("cierre", 4), "practica", ("pasos", 9)] and e["practica"].is_set()
+    # En la previa, o sin nada de ella por dibujar (`armar` ya la da por hecha), como siempre.
+    assert _un_dibujo(monkeypatch, e) == [("apertura", 3), ("pasos", 9), ("cierre", 4), "practica"]
+
+
+def test_la_practica_espera_a_las_tarjetas_y_se_corta_si_fallan(monkeypatch):
+    e = {"error": None, "tarjetas": threading.Event(), "practica": threading.Event()}
+    vistas = []
+    threading.Timer(0.3, lambda: vistas.append(1) or e["tarjetas"].set()).start()
+    pasa = _un_dibujo(monkeypatch, e)
+    assert vistas and pasa[2:] == ["practica", ("pasos", 9)]
+    e = {"error": None, "tarjetas": threading.Event(), "practica": threading.Event()}
+    threading.Timer(0.3, lambda: e.update(error=RuntimeError("sin Edge"))).start()
+    assert _un_dibujo(monkeypatch, e) == [("apertura", 3), ("cierre", 4)]
+
+
 # --------------------------------------------------------------------------
 # C: la tarjeta no espera ni a Edge ni a x264
 # --------------------------------------------------------------------------
@@ -695,6 +735,60 @@ def test_x264_codifica_mientras_se_dibuja(video, monkeypatch):
     video.armar()
     antes = next(x for x in video.pasa if isinstance(x, list))
     assert antes[:2] == ["t0000", "t0001"] and leidos == ["t0000", "t0001", "t0002", "t0003"]
+
+
+@con_ffmpeg
+@pytest.mark.parametrize("formato", ["horizontal", "previa"])
+def test_x264_no_esta_abierto_mientras_se_dibuja_la_practica(video, monkeypatch, formato):
+    """En el 4K, el del video se abre cuando ella termina, y los tramos se arman en cuanto están, aunque no sea en orden: los
+    cuadros del final no se quedan en el disco. En la previa, como siempre. El video, el mismo de los dos modos."""
+    abiertos, vistos, original = [], {}, A.subprocess.Popen
+
+    class Mira(original):
+        def __init__(self, orden, **k):
+            if orden[-1].endswith(".tmp.mp4"):
+                abiertos.append(orden)
+            super().__init__(orden, **k)
+
+    def alreves(modelo, mo, mallas, rr, quietos, escenas, falta, aviso, estado):
+        """Primero el último tramo y «En la práctica» (los cuadros 20 a 29), y después lo demás."""
+        def unos(desde, hasta):
+            video.dibujar(modelo, mo, mallas, rr, quietos, escenas, falta & set(rr[desde:hasta]), aviso, estado)
+        unos(20, video.n)
+        t0 = time.time()
+        while time.time() - t0 < 20 and not (len(list((video.base / "c" / "v").glob("t*.mkv"))) == 2 and
+                                             (abiertos or formato == "horizontal" and not any(r.exists() for r in video.rr[20:]))):
+            time.sleep(0.02)
+        time.sleep(0.2)
+        vistos.update(abiertos=len(abiertos), tramos=sorted(r.name[:5] for r in (video.base / "c" / "v").glob("t*.mkv")),
+                      quedan=any(r.exists() for r in video.rr[20:]))
+        estado["practica"].set()
+        unos(0, 20)
+    monkeypatch.setattr(A.subprocess, "Popen", Mira)
+    monkeypatch.setattr(A, "_dibujar_lo_que_falta", alreves)
+    video.armar(formato, planos=[SimpleNamespace(tipo="practica", desde=20, hasta=30)])
+    assert vistos == {"abiertos": int(formato == "previa"), "tramos": ["t0002", "t0003"], "quedan": formato == "previa"}
+    x = video.base / "sale" / "x.mp4"
+    sello, de_este = json.loads(x.with_suffix(".imagen.json").read_text(encoding="utf-8")), codigo(x)
+    assert len(abiertos) == 1 and V.cuadros_del_video(x) == video.n
+    # Sin «En la práctica», en el orden de siempre: el mismo video y el mismo sello.
+    x.unlink()
+    shutil.rmtree(video.base / "c", ignore_errors=True)
+    monkeypatch.setattr(A, "_dibujar_lo_que_falta", video.dibujar)
+    video.armar(formato)
+    otro = json.loads(x.with_suffix(".imagen.json").read_text(encoding="utf-8"))
+    assert codigo(x) == de_este and {**otro, "fecha": 0} == {**sello, "fecha": 0}
+
+
+@con_ffmpeg
+def test_si_falla_la_practica_no_se_queda_esperando_el_x264(video, monkeypatch):
+    def mal(*a, **k):
+        raise ValueError("se cortó")
+    antes = set(threading.enumerate())
+    monkeypatch.setattr(A, "_dibujar_lo_que_falta", mal)
+    with pytest.raises(ValueError):
+        video.armar("horizontal", planos=[SimpleNamespace(tipo="practica", desde=20, hasta=30)])
+    assert not [h for h in threading.enumerate() if h not in antes and "armar" in h.name]
 
 
 @con_ffmpeg
@@ -2298,6 +2392,19 @@ def test_el_sol_del_refuerzo_va_a_la_izquierda_de_la_mitad_de_su_apertura(monkey
     monkeypatch.setattr(AS, "SOL_CAMPAMENTO", -55.0)
     lado = AS.ajustes_aspecto(AS.VIDEO["campamento"], 3.0)["hdri_giro"]
     assert abs(np.angle(np.exp(1j * (giro - lado)))) < 1e-9
+
+
+def test_el_cuadro_quieto_con_el_firme_largo_tiene_su_ruta(monkeypatch):
+    """En los nudos de `video.FIRME_SIGUE`, el render del cuadro quieto lleva en su clave el firme que se dibuja de más: sin
+    esto, la previa de la vuelta de braza caía antes de su primer cuadro (25 dic)."""
+    m, mo, _, _ = _con_apertura("vuelta-de-braza", monkeypatch)
+    q = mo.quietos["seguridad"]
+    sin = A.rutas(m, mo, [], Path("x"))[1]["seguridad"]["ruta"]
+    lejos = np.asarray(q.X, float)[0, :2] - 8.0 * (np.asarray(q.X, float)[1] - np.asarray(q.X, float)[0])[:2] / mo.h
+    q.firme = lejos
+    con = A.rutas(m, mo, [], Path("x"))[1]["seguridad"]["ruta"]
+    q.firme = lejos + (lejos - np.asarray(q.X, float)[0, :2])
+    assert len({sin, con, A.rutas(m, mo, [], Path("x"))[1]["seguridad"]["ruta"]}) == 3
 
 
 @pytest.mark.parametrize("slug", ["ballestrinque", "ocho"])

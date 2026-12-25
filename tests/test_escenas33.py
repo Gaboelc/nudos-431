@@ -2527,7 +2527,7 @@ def test_en_el_vertical_la_margarita_cabe_entera_desde_que_se_dobla():
     for k, puntos in atar.items():
         en = a_lo_ancho("margarita", puntos, k / P.FPS / 4.0)          # los pasos van a 4 veces
         assert en.min() > 0.08 and en.max() < 0.92, (k, en)
-        en = a_lo_ancho("margarita", puntos, k / P.FPS / 4.0, 16 / 9)
+        en = a_lo_ancho("margarita", puntos, PL.TRAS_TITULO + k / P.FPS / 4.0, 16 / 9)      # espera a que salga el título
         assert en.min() > 0.08 and en.max() < 0.92, ("horizontal", k, en)
     for k, puntos in apretar.items():
         for asp in formatos:                                          # en el horizontal, el seno de la izquierda se salía

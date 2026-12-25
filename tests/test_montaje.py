@@ -228,6 +228,23 @@ def test_la_seguridad_va_frase_por_frase_con_el_tiempo_de_la_voz():
     assert fs[0]["desde"] < fs[0]["hasta"] <= fs[1]["desde"] + 1e-9
 
 
+@pytest.mark.parametrize("slug", ["margarita", "ocho", *MO.SEGURIDAD_HECHA])
+def test_la_seguridad_no_se_queda_sin_texto_y_los_que_ya_tienen_su_4k_no_cambian(slug, modelos):
+    from test_montaje_de_todos import _tramos_atados
+    from nudos import guion as G
+    from nudos.armado import PILOTOS_HECHOS
+    assert set(PILOTOS_HECHOS) < set(MO.SEGURIDAD_HECHA)
+    m = modelos[slug]
+    partes = G.partes(m.spec)
+    mo = MO.montar(m, _tramos_atados(slug), "horizontal", MO.voces_estimadas(partes), partes)
+    (t,), (d,) = [x for x in mo.tarjetas if x["tipo"] == "seguridad"], [x for x in mo.dichos if x.clave == "seguridad"]
+    antes = MO.frases_dichas(d)
+    if slug in MO.SEGURIDAD_HECHA:
+        assert t["frases"] == antes and antes[-1]["hasta"] == pytest.approx(MO.palabras_de(d)[-1][2] + 0.4, abs=1e-3)
+    else:
+        assert t["frases"][:-1] == antes[:-1] and t["frases"][-1] == {**antes[-1], "hasta": t["hasta"]} != antes[-1]
+
+
 def test_los_subtitulos_caben_en_dos_lineas_y_duran_lo_que_deben():
     textos = ["Primero, decide qué tan grande quieres la gaza, y deja bastante cuerda libre. Esa punta suelta "
               "es el chicote; el tramo largo, el que sube, es el firme.",
