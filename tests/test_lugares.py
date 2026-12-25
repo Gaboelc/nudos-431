@@ -523,6 +523,23 @@ def test_las_diagonales_se_cruzan_como_los_palos_de_la_ficha(lugares):
                 assert _entre_segmentos(d["a"], d["b"], o.datos["a"], o.datos["b"]) > d["r"] + o.datos["r"]
 
 
+def test_las_diagonales_llegan_hasta_la_pata_sin_entrar_en_la_cuerda_de_sus_amarres(lugares):
+    """Gabriel, 25 dic: «en el amarre cuadrado noté que un palo no llega al extremo de la mesa». La cuerda, la del último paso de la ficha."""
+    l = lugares["cocina"]
+    X, _ = _de_la_ficha("amarre-cuadrado")
+    juntas = [np.asarray(M) for M in next(c for c in l.copias if c[1] == "amarre-cuadrado")[3]]
+    for k, pata in ((1, "pata-3"), (2, "pata-1")):
+        d, p = l.objeto(f"diagonal-{k}").datos, l.objeto(pata).datos
+        punta, otra = np.asarray(d["b"]), np.asarray(d["a"])
+        eje = U._unitario(punta - otra)
+        assert abs(punta[1] - p["a"][1]) < d["r"]                    # de lado, la punta queda detrás de la pata, no en el aire
+        for M in juntas:
+            C = X @ M[:3, :3].T + M[:3, 3] - punta
+            pasa = C @ eje                                         # negativo: a lo largo del palo; positivo: más allá de su punta
+            costado = np.linalg.norm(C - pasa[:, None] * eje, axis=1) - d["r"]
+            assert np.hypot(np.maximum(costado, 0), np.maximum(pasa, 0)).min() > 0.5, (k, M[:3, 3])
+
+
 def test_el_balde_y_el_saco_van_en_la_tierra_sin_tocar_nada(lugares):
     from nudos.anfitrion import Poste
     from nudos.spec import cargar
