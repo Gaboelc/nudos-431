@@ -18,6 +18,7 @@ from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from nudos import RAIZ, armado as A, avance as AV, utileria as U, video as V
 from nudos.aspecto import AJUSTES_MOTOR, MOTOR_VIDEO
@@ -1525,7 +1526,7 @@ def test_la_practica_con_ajustes_va_sin_temblor_y_a_24_y_con_el_trazado(monkeypa
 
 def test_los_ajustes_de_la_practica_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los_pilotos(monkeypatch):
     """Los tres pilotos ya están hechos y no se rehacen: la base de los cuadros de su «En la práctica» es la de antes, bit a
-    bit, y así no se vuelven a dibujar. La de los 33 lleva los ajustes (en 4K y en el reel; las previas, no), la cinta blanca,
+    bit, y así no se vuelven a dibujar. La de los 33 lleva los ajustes (los del 4K y el reel, y los de las previas), la cinta blanca,
     la luz de relleno y su código (CODIGO_PRACTICA_33), que no está en CODIGO_PRACTICA: si cambian, cambia solo la suya."""
     from nudos.video import CODIGO_RENDER, FORMATOS, _codigo, _huella
     for g in A.CODIGO_PRACTICA_33:
@@ -1540,8 +1541,8 @@ def test_los_ajustes_de_la_practica_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los
     bases = {}
     for f in FORMATOS:
         for slug in ("ocho", *A.PILOTOS_HECHOS):
-            con = f in ("horizontal", "vertical") and slug == "ocho"
-            assert A._ajustes_practica(slug, f) == (A.AJUSTES_PRACTICA if con else {}), (slug, f)
+            suyos = A.AJUSTES_PRACTICA if f in ("horizontal", "vertical") else A.PREVIA_PRACTICA
+            assert A._ajustes_practica(slug, f) == (suyos if slug == "ocho" else {}), (slug, f)
             bases[slug, f] = A._base_practica(mo[f], slug)
             assert (bases[slug, f] == antes(f)) == (slug != "ocho"), (slug, f)
     assert "sin_trazado" not in A._ajustes_practica("ocho", "horizontal")
@@ -1587,14 +1588,40 @@ def test_la_practica_de_los_33_se_dibuja_con_su_guion_y_sus_ajustes(practica, bl
     assert otro.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 24, "sin_temblor": True}
     # Y la cinta de la punta: la del lugar en el piloto, y la blanca en el otro.
     assert [b.lote["lugares"][0]["aspecto"] for b in (piloto, otro)] == [{}, A.aspecto_practica("ocho")]
-    # La previa de los 33 también lleva la luz, y por eso el mismo guion, pero con sus muestras y sin los ajustes.
+    # La previa de los 33 también lleva la luz, y por eso el mismo guion, pero con sus muestras.
     modelo, mo, rr = practica(4)
     modelo.spec.slug = "ocho"
     A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
     previa = todos.abiertos[-1]
     assert Path(previa.orden[previa.orden.index("--python") + 1]) == RAIZ / A.GUION_UTILERIA_AJUSTES
-    assert previa.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": A.MUESTRAS_PREVIA}
+    assert previa.lote["ajustes"] == {**AJUSTES_MOTOR[motor], **A.PREVIA_PRACTICA}
     assert previa.lote["lugares"][0]["aspecto"]["relleno"] == A.RELLENO_33
+    # Más grande que el video; en lo demás, el tamaño del formato.
+    assert (previa.lote["ancho"], previa.lote["alto"]) == (1920, 1080)
+    assert [(b.lote["ancho"], b.lote["alto"]) for b in (piloto, otro)] == [(3840, 2160)] * 2
+
+
+def test_la_previa_de_la_practica_junta_las_mismas_muestras_por_pixel_y_solo_cambia_en_los_33(monkeypatch):
+    """Al doble de lado y con un cuarto de las muestras, cada píxel de la previa junta las 64 que eligió Gabriel (1 dic). El 4K,
+    el reel y los tres pilotos no cambian: ni el tamaño, ni los ajustes, ni la huella de sus cuadros."""
+    from nudos.video import FORMATOS
+    assert A.PREVIA_PRACTICA["muestras"] * A.ESCALA_PREVIA ** 2 == A.MUESTRAS_PREVIA
+    assert {f: A._tam_practica("ocho", f) for f in FORMATOS} == {
+        "horizontal": (3840, 2160), "vertical": (1080, 1920), "previa": (1920, 1080), "previa-vertical": (1080, 1920)}
+    for s in A.PILOTOS_HECHOS:
+        assert all(A._tam_practica(s, f) == F["tam"] for f, F in FORMATOS.items())
+    mo = {f: SimpleNamespace(formato=f, practica={"huella": "h"}) for f in FORMATOS}
+    antes = {(s, f): A._base_practica(mo[f], s) for s in ("ocho", *A.PILOTOS_HECHOS) for f in FORMATOS}
+    monkeypatch.setattr(A, "PREVIA_PRACTICA", {"muestras": 8, "sin_temblor": True})
+    monkeypatch.setattr(A, "ESCALA_PREVIA", 3)
+    assert {c for c, b in antes.items() if A._base_practica(mo[c[1]], c[0]) != b} == {("ocho", "previa"), ("ocho", "previa-vertical")}
+
+
+def test_un_cuadro_dibujado_mas_grande_se_achica_al_componer(tmp_path):
+    grande = Image.effect_noise((192, 108), 40).convert("RGB")
+    grande.save(tmp_path / "g.tif")
+    A._componer((str(tmp_path / "g.tif"), 1.0, None, 0, None, None, 0.0, (96, 54), str(tmp_path / "g.rgb")))
+    assert len((tmp_path / "g.rgb").read_bytes()) == 96 * 54 * 3
 
 
 # --------------------------------------------------------------------------
