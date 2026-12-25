@@ -169,8 +169,9 @@ def guardados(carpeta) -> list:
 
 def _otro_que_la_ficha(datos: dict, ficha: dict) -> list[str]:
     """En qué se aparta la especificación de una pieza del lugar de la ficha, sin contar lo que cambia por el poste: su
-    radio, el encuadre y lo que va sobre la mesa, todo corrido lo mismo hacia afuera (`atar-lugar`)."""
-    fallas = [k for k in sorted({*datos, *ficha} - {"anfitrion", "encuadre", "segmentos"}) if datos.get(k) != ficha.get(k)]
+    radio, el encuadre y lo que va sobre la mesa, todo corrido lo mismo hacia afuera (`atar-lugar`). Tampoco cuenta el error
+    común, con que la pieza no se ata: al cambiar en la ficha el 23 dic, tres piezas buenas no se podían usar."""
+    fallas = [k for k in sorted({*datos, *ficha} - {"anfitrion", "encuadre", "segmentos", "error"}) if datos.get(k) != ficha.get(k)]
     a, b = ({k: v for k, v in (d.get("anfitrion") or {}).items() if k != "radio"} for d in (datos, ficha))
     fallas += ["anfitrion"] if a != b else []
     sa, sb = datos.get("segmentos") or {}, ficha.get("segmentos") or {}

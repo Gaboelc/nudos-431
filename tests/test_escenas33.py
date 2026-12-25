@@ -3250,6 +3250,8 @@ def test_una_pieza_del_lugar_atada_con_otra_ficha_no_pasa(monkeypatch, tmp_path)
         return al_dia.modelo_del_lugar(tmp_path, slug)
 
     assert pieza().spec.anfitrion.radio == 12.5
+    # El error común no entra en cómo se ata.
+    assert pieza(lambda d: d["error"].__setitem__("falla", "Otra.")).spec.anfitrion.radio == 12.5
     punto = next(k for k, v in PLu.datos_lugar(slug)[0]["segmentos"].items() if isinstance(v, list))
     for cambia, dice in ((lambda d: d["pasos"].pop(), "pasos"),
                          (lambda d: d["segmentos"][punto][0].__setitem__(0, 99.0), f"segmentos.{punto}"),
