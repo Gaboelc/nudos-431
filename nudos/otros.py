@@ -251,19 +251,19 @@ def _otro_modelo(slug: str):
 
 
 def _pose(modelo, f: Forma, otro_modelo=_otro_modelo, terminado=None) -> Quieta:
-    from .poses import poses_atado
+    from .video import poses_de
     if f.como is not None:
         slug, n = f.como
         de = modelo if slug == modelo.spec.slug else otro_modelo(slug)
-        p = poses_atado(de)[n - 1]
+        p = poses_de(de)[n - 1]
         # Si se compara cómo queda al usarlo, lo que hace el paso no se resalta.
         return Quieta(f.paso, np.asarray(p.puntos, float), None if f.bien == USADO else p.resaltado, getattr(p, "visible", None), f.bien)
     if f.cuerda is not None:
         return Quieta(f.paso, construida(modelo.spec, f).puntos, bien=f.bien)
-    p = poses_atado(modelo)[f.paso - 1]
+    p = poses_de(modelo)[f.paso - 1]
     if f.corta is not None:
         if f.bien is not None:
-            p = poses_atado(modelo)[-1]
+            p = poses_de(modelo)[-1]
             if terminado is None or len(terminado) != len(p.puntos):
                 raise ValueError(f"{modelo.spec.slug}, «{f.titulo}»: para cortar el nudo apretado hace falta su cuerda del "
                                  "video, con los nodos de la última pose")
@@ -272,7 +272,8 @@ def _pose(modelo, f: Forma, otro_modelo=_otro_modelo, terminado=None) -> Quieta:
     r = construida(modelo.spec, f)
     if len(getattr(p, "cuerdas", None) or ()) > 1:
         return Quieta(f.paso, *_trazadas(p, r), f.bien)
-    X, resaltado = _trazada(p, r, f)
+    # En la cabeza de turco, la cola del paso 4 sale por encima del nudo (nudos/poses_turco.py).
+    X, resaltado = p.con_trazado(r) if hasattr(p, "con_trazado") else _trazada(p, r, f)
     if f.anfitrion is None:
         # En una plantilla, la cuerda sale de la mano tan cerca de lo atado como en el paso bien hecho.
         sale = getattr(p, "visible", None)

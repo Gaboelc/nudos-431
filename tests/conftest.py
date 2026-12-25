@@ -5,6 +5,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from nudos import SPECS
@@ -220,6 +221,17 @@ def modelo_eslinga_de_andamio():
 def modelo_cabeza_de_turco():
     """La cabeza de turco, que termina en un anillo, construida una sola vez."""
     return _MODELOS["cabeza-de-turco"]
+
+
+@pytest.fixture(scope="session")
+def turco_del_video(modelo_cabeza_de_turco):
+    """La cabeza de turco con los pasos 4 y 5 que da el motor, que son los del video, guardados en datos/."""
+    from dataclasses import replace
+    pasos = list(modelo_cabeza_de_turco.pasos)
+    for n in (4, 5):
+        with np.load(Path(__file__).parent / "datos" / f"turco-paso-{n}.npz") as z:
+            pasos[n - 1] = replace(pasos[n - 1], puntos=z["X"], h=float(z["h"]))
+    return replace(modelo_cabeza_de_turco, pasos=pasos)
 
 
 @pytest.fixture(scope="session")
