@@ -256,6 +256,8 @@ def _base_plano(escenas: dict, p) -> str:
 # dic: «Sí, sol de lado»; los demás, 24 dic: «Sí, en los 30»). En grados desde la cámara, como `aspecto.SOL_CAMPAMENTO`, que
 # sigue en los demás planos del campamento y en los tres pilotos, que ya están hechos. En el refuerzo de cabo, que abre desde
 # el otro lado (`montaje.APERTURA_LADO`), va a la izquierda de la cámara de la mitad de su apertura («B, a la izquierda»).
+# También en «Seguridad» y en el cierre (25 dic: a contraluz en 14 videos y 8 reels), menos en los cuatro con su 4K hecho
+# (`montaje.SEGURIDAD_HECHA`) y en los amarres, que ya buscan el sol de frente.
 SOL_APERTURA = -55.0
 
 
@@ -265,15 +267,31 @@ def _az(c: dict) -> float:
 
 
 def _cielo(spec, escenas: dict, p, mo=None) -> float | None:
-    """El giro del HDRI de la apertura (SOL_APERTURA), o None si el plano lleva el de su escena, como en los pilotos. El de la
-    escena va con `mo.sol_de`, si lo hay, que no es la cámara de la apertura: entonces se cuenta desde la de la mitad."""
+    """El giro del HDRI de un plano con el sol de lado (SOL_APERTURA), o None si lleva el de su escena, como en los pilotos. El
+    de la escena va con `mo.sol_de` o con su primera cámara: si no es la del plano, se cuenta desde la de la mitad. El final,
+    que se mueva o sea un cuadro quieto, sigue la toma del cierre, y lleva su mismo sol."""
     from .aspecto import SOL_CAMPAMENTO
-    if p.capitulo != "apertura" or spec.slug in PILOTOS_HECHOS:
+    from .montaje import SEGURIDAD_HECHA, _amarre
+    fin = p.capitulo in ("seguridad", "cierre") and p.escena == "campamento"
+    if not fin and p.capitulo != "apertura" or spec.slug in (SEGURIDAD_HECHA if fin else PILOTOS_HECHOS) or fin and _amarre(spec):
         return None
     giro = escenas[p.escena]["aspecto"]["hdri_giro"] + math.radians(SOL_CAMPAMENTO - SOL_APERTURA)
-    if getattr(mo, "sol_de", None):
-        giro += _az(mo.sol_de) - _az(mo.cuadros[(p.desde + p.hasta) // 2].camara)
+    c0 = getattr(mo, "sol_de", None) or (next(c for c in mo.cuadros if c.escena == p.escena).camara if fin else None)
+    if c0:
+        q = next((q for q in mo.planos if q.tipo == "cierre"), p) if "final" in (p.tipo, p.clave) else p
+        giro += _az(c0) - _az(mo.cuadros[(q.desde + q.hasta) // 2].camara)
     return giro
+
+
+def _cielo_quieto(spec, escenas: dict, clave: str, mo) -> float | None:
+    """El de un cuadro quieto: el de su plano."""
+    p = next((p for p in mo.planos if p.desde < p.hasta and mo.cuadros[p.desde].quieto == clave), None)
+    return None if p is None else _cielo(spec, escenas, p, mo)
+
+
+def _con_cielo(info: dict, cielo: float | None) -> dict:
+    """La información de una escena, con el HDRI girado así."""
+    return info if cielo is None else {**info, "aspecto": {**info["aspecto"], "hdri_giro": cielo}}
 
 
 def _luz(spec, escenas: dict, p, lista: list) -> dict | None:
@@ -332,12 +350,13 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         from .aspecto import _profundidad
         foco = _profundidad(q.camara, q.foco if q.foco is not None else np.asarray(q.X, float)[-1])
         cinta = () if getattr(q, "cinta", True) else ("sin cinta",)
+        cielo = _cielo_quieto(modelo.spec, escenas, clave, mo)
         h = _huella(np.round(dibujada(q, mo.h)[0] if getattr(q, "firme", None) is not None else np.asarray(q.X, float), 5), q.resaltado, q.visible,
                     np.round(np.asarray(q.camara["pos"], float), 6).tolist(),
                     np.round(np.asarray(q.camara["target"], float), 6).tolist(), round(q.camara["fov"], 6),
                     round(foco, 3), escala, escenas[q.escena]["base"], mo.formato, *_clave_lejos(q.camara), *cinta,
-                    *([] if q.mallas is None else [q.mallas]))
-        quietos[clave] = {"ruta": carpeta / f"q-{h}{EXT}", "escala": escala, "foco": foco, "quieto": q}
+                    *([] if q.mallas is None else [q.mallas]), *([] if cielo is None else [{"hdri_giro": round(cielo, 6)}]))
+        quietos[clave] = {"ruta": carpeta / f"q-{h}{EXT}", "escala": escala, "foco": foco, "quieto": q, "cielo": cielo}
     for i, c in enumerate(mo.cuadros):
         if c.quieto is not None:
             out[i] = quietos[c.quieto]["ruta"]
@@ -1164,16 +1183,17 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
     grupos: dict = {}
     for clave, q in quietos.items():
         if q["ruta"] in falta:
-            grupos.setdefault((q["quieto"].escena, q["escala"], "" if q["quieto"].mallas is None else clave), []).append(q)
-    for (escena, escala, propias), lista in sorted(grupos.items()):
+            grupos.setdefault((q["quieto"].escena, q["escala"], "" if q["quieto"].mallas is None and q.get("cielo") is None else clave), []).append(q)
+    for (escena, escala, _), lista in sorted(grupos.items()):
         tam = (int(round(F["tam"][0] * escala / 2) * 2), int(round(F["tam"][1] * escala / 2) * 2))
         from .video import Cuadro
         pend = [(q["ruta"], Cuadro(q["quieto"].X, 0, "pausa", q["quieto"].resaltado, camara=q["quieto"].camara,
                                    visible=q["quieto"].visible, cinta=getattr(q["quieto"], "cinta", True),
                                    firme=getattr(q["quieto"], "firme", None)),
                  None, 0, q["foco"]) for q in lista]
-        blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos,
-                lista[0]["quieto"].mallas if propias else mallas, aviso,
+        propias = lista[0]["quieto"].mallas
+        blender(pend, _con_cielo(escenas[escena], lista[0].get("cielo")), tam, F["fps"], F["muestras"], mo.h, dos,
+                mallas if propias is None else propias, aviso,
                 f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})", trenza=TRENZA.get(mo.formato))
     # Los que se mueven, por tramos seguidos de la misma escena, la misma utilería, la misma luz y el mismo cielo.
     from .aspecto import focos
@@ -1217,9 +1237,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
             continue
         (escena, _, luz, cielo), planos, pend = lote
         info = escenas[escena] if luz is None else {**escenas[escena], "luz": luz}
-        if cielo is not None:
-            info = {**info, "aspecto": {**info["aspecto"], "hdri_giro": cielo}}
-        blender(pend, info, F["tam"], F["fps"], F["muestras"], mo.h, dos,
+        blender(pend, _con_cielo(info, cielo), F["tam"], F["fps"], F["muestras"], mo.h, dos,
                 mallas_de(mallas, planos[0]), aviso,
                 f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})",
                 cuantos_blender(False, F["tam"], len(pend)), trenza=TRENZA.get(mo.formato))

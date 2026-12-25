@@ -2382,13 +2382,13 @@ def test_el_sol_de_la_apertura_queda_a_55_grados_de_la_camara(az, monkeypatch):
 
 def test_el_sol_del_refuerzo_va_a_la_izquierda_de_la_mitad_de_su_apertura(monkeypatch):
     # Abre desde el otro lado, y el sol de la escena se cuenta desde la cámara de antes (`Montaje.sol_de`).
-    from nudos import aspecto as AS
+    from nudos import aspecto as AS, montaje as MO
     from nudos.spec import cargar
     monkeypatch.setattr("nudos.recursos.recurso", lambda nombre: nombre)
     cam = lambda az: {"pos": [math.sin(az), -math.cos(az), 1.0], "target": [0.0, 0.0, 0.0]}       # noqa: E731
     mo = SimpleNamespace(sol_de=cam(0.3), cuadros=[SimpleNamespace(camara=cam(2.9 + 0.01 * i)) for i in range(20)])
     escenas = {"campamento": {"aspecto": AS.ajustes_aspecto(AS.VIDEO["campamento"], 0.3)}}
-    giro = A._cielo(cargar("refuerzo-de-cabo"), escenas, SimpleNamespace(capitulo="apertura", escena="campamento", desde=0, hasta=20), mo)
+    giro = A._cielo(cargar("refuerzo-de-cabo"), escenas, MO.Plano("apertura", "campamento", "orbita", 0, 20), mo)
     monkeypatch.setattr(AS, "SOL_CAMPAMENTO", -55.0)
     lado = AS.ajustes_aspecto(AS.VIDEO["campamento"], 3.0)["hdri_giro"]
     assert abs(np.angle(np.exp(1j * (giro - lado)))) < 1e-9
@@ -2407,7 +2407,43 @@ def test_el_cuadro_quieto_con_el_firme_largo_tiene_su_ruta(monkeypatch):
     assert len({sin, con, A.rutas(m, mo, [], Path("x"))[1]["seguridad"]["ruta"]}) == 3
 
 
-@pytest.mark.parametrize("slug", ["ballestrinque", "ocho"])
+def test_el_cierre_el_final_y_la_seguridad_llevan_el_sol_de_lado(monkeypatch):
+    """25 dic: a contraluz, la cuerda del cierre y la de «Seguridad» se veían casi negras. El final sigue la toma del cierre, y
+    la luz no salta. En los que tienen su 4K hecho y en los amarres, el sol de siempre."""
+    from nudos import montaje as MO
+    m, mo, infos, n = _con_apertura("ocho", monkeypatch)
+    X, q = mo.cuadros[0].X, mo.quietos["seguridad"]
+    def cuadro(az, **k):       # noqa: E306
+        c = V.Cuadro(X, 0, "pausa", None, camara=V.toma(X, 0.7, az, 16 / 9), **k)
+        c.escena = "campamento"
+        return c
+    mo.cuadros[2 * n:] = [cuadro(2.0 + 0.01 * i) for i in range(2 * n)] + [cuadro(-1.0, quieto="seguridad")] * n
+    q.camara = mo.cuadros[-1].camara
+    mo.planos += [MO.Plano("cierre", "campamento", "final", 3 * n, 4 * n), MO.Plano("seguridad", "campamento", "quieto", 4 * n, 5 * n, "seguridad")]
+    con, quietos, escenas = A.rutas(m, mo, [], Path("x"))
+    dados = {}
+    monkeypatch.setattr(A, "cuantos_blender", lambda *a: 1)
+    monkeypatch.setattr(A, "blender", lambda pend, i, *a, **k: dados.update({p[0]: i["aspecto"].get("hdri_giro") for p in pend}))
+    monkeypatch.setattr(A, "_dibujar_practica", lambda *a: None)
+    A._dibujar_lo_que_falta(m, mo, [], con, quietos, escenas, set(con), lambda *_: None, {"error": None})
+    hoy, az0 = infos["campamento"]["aspecto"]["hdri_giro"], A._az(mo.cuadros[0].camara)
+    for i, az in ((2 * n, 2.02), (3 * n, 2.02), (4 * n, -1.0)):
+        assert math.remainder(dados[con[i]] - (hoy + math.radians(-70.0) + az0 - az), 2 * math.pi) == pytest.approx(0.0, abs=1e-6), i
+    assert dados[con[2 * n]] == dados[con[4 * n - 1]] and escenas["campamento"]["aspecto"]["hdri_giro"] == hoy
+    # El final quieto (el del simple) también lleva el del cierre.
+    final = MO.Plano("cierre", "campamento", "quieto", 3 * n, 4 * n, clave="final")
+    assert A._cielo(m.spec, escenas, final, mo) == A._cielo(m.spec, escenas, mo.planos[2], mo)
+    monkeypatch.setattr(A, "_cielo", lambda *a: None)
+    sin = A.rutas(m, mo, [], Path("x"))[0]
+    assert sin[n:2 * n] == con[n:2 * n] and not set(sin[2 * n:]) & set(con)
+    monkeypatch.undo()
+    from nudos.spec import cargar
+    hechos = {s for s in (r.stem for r in (RAIZ / "specs").glob("*.yaml"))
+              if all(A._cielo(cargar(s), escenas, p, mo) is None for p in mo.planos[2:])}
+    assert hechos == {*MO.SEGURIDAD_HECHA, "amarre-diagonal", "amarre-redondo", "amarre-tripode", "eslinga-de-andamio"}
+
+
+@pytest.mark.parametrize("slug", ["ballestrinque"])
 def test_solo_la_apertura_lleva_el_sol_de_lado(slug, monkeypatch):
     m, mo, infos, n = _con_apertura(slug, monkeypatch)
     con, quietos, escenas = A.rutas(m, mo, [], Path("x"))
