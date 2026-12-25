@@ -73,6 +73,15 @@ def test_el_nudo_queda_con_sus_puntas_en_la_linea_y_la_gaza_hacia_donde_cuelga()
             assert float(hacia @ baja) > 0.97
 
 
+def test_la_cuerda_se_va_del_nudo_de_a_poco():
+    """Cuando la mano saca la punta, el nodo por donde la cuerda deja el nudo salta: con 25 por cuadro se veía un latigazo (25 dic)."""
+    n = 200
+    dentro, fuera_ = np.zeros((n, 3)), np.column_stack([np.zeros(n), np.zeros(n), np.where(np.arange(n) < 60, 0.0, 99.0)])
+    e = G.hasta_donde([fuera_] * 20 + [dentro] * 5 + [fuera_] * 20, np.zeros(3), n - 1)
+    assert set(e[20:25]) == {n - 1} and e[0] == e[-1] == 59          # nunca le falta cuerda al nudo
+    assert np.abs(np.diff(e)).max() == G.CORRE == 12
+
+
 @pytest.fixture(scope="module")
 def hecha():
     """La escena entera con un nudo de mentira y poco viento."""
