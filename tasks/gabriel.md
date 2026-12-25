@@ -4,9 +4,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Ver la previa del ballestrinque, primero** (24 dic, 19:30, ya se le mandó): `D:/nudos/informe-24dic/ballestrinque/ballestrinque-previa-24dic.mp4` y `ballestrinque-reel-24dic.mp4`, con la mesa grande. La gestora la miró en láminas y la recomienda. Si la aprueba, se lanza la fila.
 - **El suelo nuevo de seis nudos** (24 dic, 19:45, ya se le mandó): `D:/nudos/escenas-33/luz/lamina-pasto.png`, antes y después: braza, tensor ajustable, adujado, arnés, redondo y trípode. La gestora y las escenas recomiendan el nuevo. No toca la fila de los 4K.
-- **Lanzar la fila de los 4K, esta noche** (24 dic: «Sí, esta noche»), cuando la gestora avise que está lista: `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. La sesión de las canciones ya terminó y dejó la noche libre (19:35).
+- **Lanzar la fila de los 4K, ya** (la previa, aprobada el 24 dic) (24 dic: «Sí, esta noche»), cuando la gestora avise que está lista: `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. La sesión de las canciones ya terminó y dejó la noche libre (19:35).
 - **La previa más corta, al volver** (24 dic, 17:22): ver `D:/nudos/aspecto-videos/trabajo/previa-corta/previa-corta-lado-a-lado.mp4`. La gestora tomó la A por el protocolo; el 4K no cambia.
 - **La cámara en las pausas de la cabeza de turco, al volver** (24 dic, 19:10): `D:/nudos/turco/puntas-cerca-o-lejos.png`. La gestora tomó la A, de cerca.
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
