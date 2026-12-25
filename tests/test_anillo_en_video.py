@@ -11,6 +11,7 @@ import pytest
 
 from nudos import animar as an
 from nudos import anillo_en_video as AV
+from nudos import guia_turco
 from nudos import guion as G
 from nudos import montaje as M
 from nudos import video as V
@@ -193,7 +194,7 @@ def test_atar_no_guarda_el_ultimo_paso(turco_del_video, monkeypatch, tmp_path):
     monkeypatch.setenv("NUDOS_CUADROS", str(tmp_path))
     monkeypatch.setattr(procesos, "mapa", mapa)
     tramos, huella = V.atar(turco_del_video)
-    assert pedidos == [(an._animar_largo_paso, [(1, 2), (2, 3), (3, 4), (4, 5)])]
+    assert pedidos == [(guia_turco.animar, [(1, 2), (2, 3), (3, 4), (4, 5)])]
     assert [(t.n, t.modo) for t in tramos] == [(2, "punta"), (3, "punta"), (4, "punta"), (5, "punta"), (6, AV.MODO)]
     guardado = json.loads((tmp_path / "cabeza-de-turco" / "atado.json").read_text(encoding="utf-8"))
     assert [t["n"] for t in guardado["tramos"]] == [2, 3, 4, 5] and guardado["huella"] == huella

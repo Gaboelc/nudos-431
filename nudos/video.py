@@ -140,7 +140,8 @@ ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
     # La cabeza de turco se sale de la regla: la cola que falta tejer mide 127, 99, 69 y 40 d, y con la punta a la vista el nudo
     # queda diminuto (la cámara se aleja de 2,6 a 3,3 veces en las pausas 1 a 3, y de 2,1 a 5,7 en las cuatro del reel). Ahí va de
     # cerca, y la punta se ve solo donde cabe en el 30 %: la 4 del video (la gestora, 24 dic, con `puntas-cerca-o-lejos.png`).
-    ("cabeza-de-turco", "horizontal", {4: 1.0}),
+    # Con 1, la cámara llegaba siguiendo la punta, y el firme rozaba el borde al empezar la pausa.
+    ("cabeza-de-turco", "horizontal", {4: 0.95}),
 ) for paso, parte in partes.items()}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
@@ -246,10 +247,10 @@ def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
     """Los tramos atados del nudo, desde lo guardado si la huella coincide. Da también la
     huella. En un anillo, el último paso no se ata ni se guarda: se calcula cada vez."""
     from .animar import animar, animar_apretado, apretado_quieto
-    P, sin_atar = poses_de(modelo), []
+    P, sin_atar, suyo = poses_de(modelo), [], []
     if modelo.spec.en_anillo:
         from .anillo_en_video import atar as animar, tramo
-        P, sin_atar = P[:-1], [tramo(modelo)]
+        P, sin_atar, suyo = P[:-1], [tramo(modelo)], [_codigo("nudos/guia_turco.py")]
     # El depósito y la cola de la última pose van con el apretado (`animar._apretado_en_la_pose`, cuerda
     # por cuerda); la bolsa no. Solo estorba si el video aprieta el nudo terminado: en la eslinga de
     # andamio, el motor no lo aprieta (`apretado_quieto`) y su cola acostada se queda como está (T21e).
@@ -258,7 +259,7 @@ def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
         raise VideoError(f"{modelo.spec.slug}: el último paso guarda cuerda de más en una bolsa, y el "
                          "apretado del video todavía no la sabe llevar")
     ap = modelo.apretado.puntos if modelo.apretado is not None else np.zeros((0, 3))
-    huella = _huella(*[p.puntos for p in P], ap, codigo_atar())
+    huella = _huella(*[p.puntos for p in P], ap, codigo_atar(), *suyo)
     dest = carpeta_cuadros(modelo.spec.slug)
     ruta_npz, ruta_json = dest / "atado.npz", dest / "atado.json"
     if not rehacer and ruta_json.exists() and ruta_npz.exists():
