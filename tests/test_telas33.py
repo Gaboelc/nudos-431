@@ -328,6 +328,17 @@ def test_la_bandera_movida_por_el_motor_no_toca_el_suelo_al_izarla(monkeypatch, 
     assert np.array_equal(p["movimientos"]["bandera"][0], np.eye(4))
 
 
+@pytest.mark.parametrize("escena", [s for s, (objeto, _) in P.TELAS.items() if objeto == "bandera"])
+def test_la_bandera_vuela_con_el_viento_de_cada_una_de_sus_escenas(escena):
+    """El del nudo aguja cambia de lado y no es un `Campo`: su bandera no se podía mover (24 dic)."""
+    campo, Q = P.viento(escena, None), np.array([[-20.0, 0.0, 500.0]])
+    aire = S.ya_sopla(campo)
+    assert np.linalg.norm(aire.velocidad(Q, -3.0)) > 1.0
+    assert np.allclose(aire.velocidad(Q, 5.0), campo.velocidad(Q, 5.0))
+    p = P.mover(escena, _izada(_lo_mas_abajo()), CALLA, n=(17, 13), previo=0.2)
+    assert len(p["X"]) == 40 and np.isfinite(p["X"]).all()
+
+
 def test_una_bandera_en_el_suelo_no_se_guarda(monkeypatch, tmp_path):
     d = L.lugar("asta").objeto("bandera").datos
     V = np.asarray(L.malla_bandera(d)["V"], float)
@@ -362,6 +373,17 @@ def test_la_bandera_de_la_cornamusa_tiene_su_propio_limite(monkeypatch):
         assert "se atraviesa 0.68 d" in P.revisar(escena, p)[0][0]
     monkeypatch.setattr(S, "se_atraviesa", lambda *a, **k: {"peor_d": 0.9, "peor_cuadro": 1})
     assert "se atraviesa 0.9 d" in P.revisar("driza-en-la-cornamusa", p)[0][0]
+
+
+def test_la_toalla_del_tendedero_tiene_su_propio_limite(monkeypatch):
+    """Su doblez se cruza 0,508 d en cuadros que ningún video muestra (24 dic)."""
+    escena = "tendedero-de-argollas"
+    V = np.asarray(P.del_lugar(escena)[1], float)
+    p = {"X": np.stack([V, V]), "desde": 0, "medidas": {"sin_converger": 0}}
+    monkeypatch.setattr(S, "se_atraviesa", lambda *a, **k: {"peor_d": 0.51, "peor_cuadro": 1})
+    assert P.revisar(escena, p)[0] == []
+    monkeypatch.setattr(S, "se_atraviesa", lambda *a, **k: {"peor_d": 0.56, "peor_cuadro": 1})
+    assert "se atraviesa 0.56 d" in P.revisar(escena, p)[0][0]
 
 
 def test_el_palo_de_la_tienda_no_asoma_por_la_pared():
