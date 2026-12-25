@@ -8,22 +8,20 @@ Gabriel (29 nov): «Sí, que espere toda la fase 5». Reabierto el 1 dic: T11 y 
 
 ## Estado
 
-T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/libro-t13-2f427c`, sin integrar):** `python -m nudos libro` arma el libro entero en un solo PDF de 80 páginas. El borrador, `D:/nudos/libro/edicion-1-borrador.pdf`. Las cinco decisiones de la edición 1, contestadas (Gabriel, 24 dic: «Sí, las cinco»; abajo). Falta lo que no depende del código: volver a dibujar las imágenes, con el turno de la gestora, y la imprenta.
+T11 y T12 están en `main`, aprobadas. **T13 está programada (23 dic, `claude/libro-t13-2f427c`, sin integrar):** `python -m nudos libro` arma el libro entero en un solo PDF de 80 páginas. **Desde el 24 dic lleva las 340 imágenes dibujadas de nuevo con Blender:** `D:/nudos/libro/edicion-1.pdf`. Las cinco decisiones de la edición 1, contestadas (Gabriel, 24 dic: «Sí, las cinco»; abajo). Gabriel aprobó los nombres el 24 dic; falta la imprenta.
 
 ## Para la próxima sesión
 
-1. Los nombres encimados ya están arreglados (abajo, «T13: los nombres que se estorban»). Falta que Gabriel confirme la lámina, `D:/nudos/libro/prueba-3/nombres-arreglados.pdf`.
-2. Con las fichas ya sin cambios y el turno de la gestora, traer lo último de `main` y dibujar los 36 de una vez: `powershell -ExecutionPolicy Bypass -File D:\nudos\libro\dibujar-36.ps1`. Usa la tarjeta unos 31 minutos y hasta 1,8 GB de memoria; las medidas, en `D:/nudos/libro/imagenes-por-dibujar.md`. Arma también el libro.
-3. Mirar las páginas que cambiaron, contra `D:/nudos/libro/edicion-1-borrador.pdf`.
-4. Con la respuesta de la imprenta, cambiar `config/libro.yaml` y volver a armarlo. Si piden CMYK o PDF/X, hay que programarlo.
-5. Al pedir el primer ejemplar, poner ese mes en `CHANGELOG.md` (hoy, diciembre de 2026) y volver a armarlo.
-6. Con el ejemplar de prueba aprobado y los 36 QR escaneados en el papel, la etiqueta `edicion-1` en git.
+1. Gabriel aprobó la lámina de los nombres el 24 dic («Apruebo»), `D:/nudos/libro/prueba-3/nombres-arreglados.pdf`. Ya están en el libro. Si pide un cambio, se dibujan otra vez solo esos nudos, con el turno de la gestora: `powershell -ExecutionPolicy Bypass -File D:\nudos\libro\dibujar-36.ps1 -Nudos rizo,tensor`. Arma también el libro.
+2. Con la respuesta de la imprenta, cambiar `config/libro.yaml` y volver a armarlo. Si piden CMYK o PDF/X, hay que programarlo.
+3. Al pedir el primer ejemplar, poner ese mes en `CHANGELOG.md` (hoy, diciembre de 2026) y volver a armarlo.
+4. Con el ejemplar de prueba aprobado y los 36 QR escaneados en el papel, la etiqueta `edicion-1` en git.
 
 ## Qué falta
 
 - [x] T11 Material inicial: portada, "cómo leer una ficha", glosario, seguridad e índice (S, depende de D1 y la tanda 1) (aprobado el 2 dic, en `main`)
 - [x] T12 Anexos de la Wak y de la Tropa (S, depende de D3 y T11) (aprobado el 2 dic, en `main`)
-- [ ] T13 Edición 1: PDF completo, colofón, registro de cambios, etiqueta en git e impresión (S, depende de la fase 4, la fase 5 (T19), T11 y T12) (23 dic: el PDF, el colofón y el registro de cambios, programados; faltan las imágenes, la imprenta y la etiqueta)
+- [ ] T13 Edición 1: PDF completo, colofón, registro de cambios, etiqueta en git e impresión (S, depende de la fase 4, la fase 5 (T19), T11 y T12) (23 dic: el PDF, el colofón y el registro de cambios, programados; 24 dic: las imágenes, dibujadas; faltan la imprenta y la etiqueta)
 - [ ] Punto de control final: edición 1 impresa y todos sus QR responden
 
 ## Qué espera a Gabriel
@@ -121,6 +119,15 @@ Gabriel: «Sí, las cinco», a «¿Dejo las cinco decisiones del libro como las 
 - **Las huellas no se mueven:** la del atado sigue en `a065faabdc5b65a0` sobre `claude/suite-24dic`, y `escena.js` no entra en ella, ni en la de los errores, «En la práctica» o las tarjetas.
 - **El visor,** en 375 × 812 (sin publicar): los nombres solo se recolocan cuando la cámara se detiene, como antes. En seis nudos girados en diez paradas, 49 recolocaciones de más de 40 px contra 50 de antes, y ninguna parada con nombres tapados (antes, 3 de 60).
 - **Pruebas:** `test_nombres.py`, `test_imprimir.py`, `test_visor.py` y `test_sitio.py` (72, sin las de Blender), y `test_libro.py` y `test_ficha.py` (32), en verde. La suite entera no se corrió.
+
+## T13: las 36 dibujadas (24 dic)
+
+Con 6205cd9e (e1af0024 y `main` hasta a5470c56), de 15:53 a 17:05: 72 minutos, porque la tarjeta se turnó con otras sesiones nudo por nudo. Ninguno falló ni hubo que parar por memoria.
+
+- **Las 340 salieron a 685 × 756 px y 300 ppp;** en el PDF van a 303. La cuerda de la portada (la aprobada el 2 dic, sin dibujar de nuevo) va a 296.
+- **El libro:** `D:/nudos/libro/edicion-1.pdf`, 80 páginas, 115 MB, sin problemas en `revisar_pdf` y con los 36 QR leídos desde el PDF.
+- **Contra el borrador,** página por página: fuera de las imágenes no cambia nada. Cambian de forma visible solo las que se esperaban: los terminados con el apretado aprobado, la eslinga de barril y el prusik (antes en three.js) y los nombres.
+- **Miradas las 340,** en hojas: ninguna cortada, vacía ni con nombres encimados. En el tensor, paso 6, «Chicote» tapa un poco su propia cuerda, como en la lámina.
 
 ## T13: la prueba con Blender (24 dic)
 

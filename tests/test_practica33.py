@@ -3,6 +3,7 @@ nombre abre Blender."""
 from __future__ import annotations
 
 import json
+import re
 from types import SimpleNamespace
 
 import numpy as np
@@ -260,6 +261,7 @@ def test_el_pasto_que_se_mece_llega_a_cada_cuadro_y_a_su_huella(monkeypatch, tmp
             t["mece"] = t["k"] * 10
         return True
     monkeypatch.setattr(M3, "poner", poner)
+    monkeypatch.setattr(D33, "_tela_de", lambda *_: {})
     e = _escena()
     ap = {**e.pieza("asta-de-dos-palos"), "huella": "h"}
     cam = {"pos": [100.0, 0.0, 50.0], "target": [0.0, 0.0, 20.0], "fov": 34.0}
@@ -271,6 +273,115 @@ def test_el_pasto_que_se_mece_llega_a_cada_cuadro_y_a_su_huella(monkeypatch, tmp
     ruta = tmp_path / "t.json"
     A._dar_tanda([("a.png", SimpleNamespace(practica=3, camara=cam))], [{"k": 3, "cuerdas": []}], ruta, {"a.png": {"mece": 30}})
     assert json.loads(ruta.read_text(encoding="utf-8"))[0]["mece"] == 30
+
+
+def _con_bandera(tmp_path, monkeypatch):
+    """La escena de mentira en el asta, con una bandera de cuatro vértices que se mueve desde el cuadro 3."""
+    from nudos.telas33 import pieza as TE
+    van = []
+
+    def mover(*_, **__):
+        van.append(1)
+        return {"X": np.stack([np.full((4, 3), 50.0 + k) for k in range(3, N)]), "desde": 3, "medidas": {},
+                "movimientos": {"destorcedor": np.stack([np.eye(4) * k for k in range(3, N)])}}
+    monkeypatch.setattr(TE, "huella", lambda escena, e: "la-de-la-tela")
+    monkeypatch.setattr(TE, "mover", mover)
+    monkeypatch.setattr(TE, "revisar", lambda escena, p: ([], {}))
+    PF.guardar("practica", {"aplicacion": _escena().pieza("asta-de-dos-palos")}, destino=tmp_path)
+    return {**PF.cargar("practica", tmp_path)["aplicacion"], "huella": "h"}, tmp_path / "tela", van
+
+
+def test_sin_su_tela_guardada_en_la_practica_no_esta_lista(tmp_path, monkeypatch):
+    """El 24 dic la bandera, la tienda, la toalla y la lona iban a salir quietas en el video: nadie juntaba su pieza."""
+    from nudos.telas33.pieza import TelaMala
+    ap, carpeta, van = _con_bandera(tmp_path, monkeypatch)
+    with pytest.raises(TelaMala, match=r"^amarre-redondo: falta la tela que mueve el viento \(bandera, en asta-de-dos-palos\)"):
+        D33.con_tela(ap, "amarre-redondo", carpeta, mover=False)
+    assert not van
+    lista = D33.con_tela(ap, "amarre-redondo", carpeta, aviso=lambda *_: None)
+    assert lista["tela"] == {"carpeta": str(carpeta), "huella": "la-de-la-tela", "desde": 3} and len(van) == 1
+    assert D33.con_tela(ap, "amarre-redondo", carpeta, mover=False)["tela"] == lista["tela"] and len(van) == 1
+    sin = {**ap, "escena": "linterna-en-la-entrada"}
+    assert D33.con_tela(sin, "presilla-de-alondra", carpeta, mover=False) is sin
+
+
+def test_la_tela_que_mueve_el_viento_llega_a_cada_cuadro_y_a_su_huella(tmp_path, monkeypatch):
+    from nudos import mece33 as M3
+    from nudos.telas33.pieza import TelaMala
+    ap, carpeta, _ = _con_bandera(tmp_path, monkeypatch)
+    ap = D33.con_tela(ap, "amarre-redondo", carpeta, aviso=lambda *_: None)
+    monkeypatch.setattr(L, "preparar", lambda l, d, aviso=print: {"clave": l.clave, "aspecto": {}, "objetos": []})
+    monkeypatch.setattr(M3, "poner", lambda *_: False)
+    monkeypatch.setitem(D.CHICOTES, "asta-de-dos-palos", ())          # la de mentira no trae los amarres de los palos
+    cam = {"pos": [100.0, 0.0, 50.0], "target": [0.0, 0.0, 20.0], "fov": 34.0}
+    _, fijo, _ = D33.preparar(ap, "asta-de-dos-palos", "amarre-redondo", [(k, cam) for k in (1, 3, 5)], tmp_path / "t", 16 / 9)
+    D33.iniciar(ap, "asta-de-dos-palos", fijo)
+    ts = json.loads(json.dumps(D33.tanda([1, 3, 5], str(tmp_path / "tanda"))))
+    assert "telas_motor" not in ts[0] and set(ts[0]["movimientos"]) == {"linterna"}
+    for t in ts[1:]:                                        # lo de la escena se queda, y se suma lo que va con la tela
+        assert np.allclose(np.load(t["telas_motor"]["bandera"]), 50.0 + t["k"])
+        assert set(t["movimientos"]) == {"linterna", "destorcedor"} and t["movimientos"]["destorcedor"][0][0] == t["k"]
+    assert [D33.clave_tela(ap, SimpleNamespace(practica=k)) for k in (2, 3)] == [None, "la-de-la-tela"]
+    assert D33.clave_tela({"escena": "saco-de-arroz"}, SimpleNamespace(practica=3)) is None
+    with pytest.raises(TelaMala, match="cambió después"):
+        D33._tela_de({**ap, "tela": {**ap["tela"], "huella": "otra"}}, "amarre-redondo", [3], tmp_path / "t")
+
+
+# De cada nudo con una tela que mueve el viento, su escena y su tela (Gabriel, 23 dic: «Las cuatro»). Lo demás que cuelga en esas
+# escenas, como la camisa, la pañoleta y las medias, se queda quieto a propósito.
+CON_TELA = {"amarre-redondo": ("asta-de-dos-palos", "bandera"), "nudo-aguja": ("destorcedor-de-la-bandera", "bandera"),
+            "vuelta-de-cornamusa": ("driza-en-la-cornamusa", "bandera"), "tensor-ajustable": ("viento-a-la-estaca", "tienda"),
+            "nudo-de-liberacion-rapida": ("viento-a-la-anilla", "tienda"), "media-llave-y-dos-cotes": ("viento-al-arbol", "tienda"),
+            "pescador": ("viento-roto", "tienda"), "mariposa-alpina": ("tendedero-de-argollas", "toalla-1"),
+            "fugitivo": ("lona-de-la-lena", "lona-pila")}
+
+
+def test_las_telas_que_se_mueven_son_las_de_los_nueve_nudos():
+    from nudos.telas33.pieza import TELAS
+    assert {e: t for e, (t, _) in TELAS.items()} == dict(CON_TELA.values())
+
+
+@pytest.mark.parametrize("slug", CON_TELA)
+def test_la_tela_de_cada_nudo_sigue_conectada_al_video(slug, tmp_path, monkeypatch):
+    """Con el nudo de verdad y una tela de mentira: sin ella, la previa y el 4K se niegan con el nombre del nudo y de la tela;
+    con ella, llega a cada cuadro en que se mueve, y es la única que se mueve."""
+    from nudos import mece33 as M3
+    from nudos.escenas33 import tiene
+    from nudos.spec import cargar
+    from nudos.telas33 import pieza as TE
+    escena, tela = CON_TELA[slug]
+    spec = cargar(slug)
+    assert spec.video.aplicacion.escena == escena and tiene(spec)
+    monkeypatch.setattr(V, "carpeta_cuadros", lambda s: tmp_path / s)
+    monkeypatch.setattr(V, "codigo_practica", lambda escena=None: "c")
+    monkeypatch.setattr("nudos.animar.poses_atado", lambda m: [SimpleNamespace(puntos=np.zeros((2, 3)))])
+    monkeypatch.setattr(TE, "huella", lambda escena, e: "la-de-la-tela")
+    m = SimpleNamespace(spec=spec, apretado=None)
+    (tmp_path / slug / "practica").mkdir(parents=True)
+    PF.guardar("practica", {"aplicacion": _escena().pieza(escena)}, destino=tmp_path / slug)
+    (tmp_path / slug / "practica" / "huella.txt").write_text(V._huella(np.zeros((2, 3)), escena, "c", np.zeros((0, 3))), encoding="utf-8")
+    dichos, falta = [], rf"{slug}: falta la tela que mueve el viento \({tela}, en {escena}\)"
+    assert V.practica(m, solo_guardado=True, aviso=dichos.append) is None and re.search(falta, " ".join(dichos))
+    with pytest.raises(V.VideoError, match="^" + falta):
+        V.practica(m, mover_tela=False, aviso=dichos.append)
+    (tmp_path / slug / "tela").mkdir()
+    np.savez(tmp_path / slug / "tela" / "tela.npz", X=np.zeros((N - 3, 4, 3)), desde=3, medidas="{}", huella="la-de-la-tela", escena=escena)
+    ap = V.practica(m, mover_tela=False)
+    monkeypatch.setattr(L, "preparar", lambda l, d, aviso=print: {"clave": l.clave, "aspecto": {}, "objetos": []})
+    monkeypatch.setattr(M3, "poner", lambda *_: False)
+    monkeypatch.setattr(D, "telas_de", lambda e, escena, ks, carpeta: [{} for _ in ks])
+    cam = {"pos": [100.0, 0.0, 50.0], "target": [0.0, 0.0, 20.0], "fov": 34.0}
+    _, fijo, _ = D33.preparar(ap, escena, slug, [(k, cam) for k in (1, 3, 5)], tmp_path / "t", 16 / 9)
+    assert {k: set(x["telas_motor"]) for k, x in fijo.items()} == {3: {tela}, 5: {tela}}
+    ap.pop("tela")
+    with pytest.raises(TE.TelaMala, match="^" + falta):
+        D33.preparar(ap, escena, slug, [(3, cam)], tmp_path / "t", 16 / 9)
+
+
+def test_el_video_pide_la_tela_ya_movida():
+    """Dentro del candado no se mueve ninguna: tardaría de 3 a 12 min con la tarjeta parada."""
+    import inspect
+    assert "mover_tela=False" in inspect.getsource(A.hacer)
 
 
 # --------------------------------------------------------------------------

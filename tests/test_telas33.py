@@ -462,11 +462,14 @@ NUEVOS = ("nudos/fisica/telas.py", "nudos/telas33/", "render/blender/telas33.py"
 
 def test_las_telas_no_entran_en_ninguna_huella_de_lo_ya_hecho():
     """Ni en la del atado, ni en la del modelo, ni en la de «En la práctica» de los pilotos o de los 33, ni en la del dibujo: un
-    cambio en las telas no vuelve a atar ni a dibujar nada."""
+    cambio en las telas no vuelve a atar nada, y solo vuelve a dibujar los cuadros en que una se mueve (`practica33.clave_tela`).
+    De los cierres, los que firman algo (`cache.huella_codigo`): el de nudos.practica llega al video, y no es huella de nada."""
     listas = {n: getattr(m, n) for m in (video, armado) for n in dir(m) if n.startswith("CODIGO_")}
     assert {"CODIGO_PRACTICA", "CODIGO_TOLDO", "CODIGO_RENDER", "CODIGO_FALLAS"} <= set(listas)
     listas["armado.CODIGO_PRACTICA"], listas["codigo_33"] = armado.CODIGO_PRACTICA, video.codigo_33()
-    for m in ("nudos.animar", "nudos.construir", "nudos.practica", "nudos.escenas33"):
+    firman = {m for f in (RAIZ / "nudos").rglob("*.py") for m in re.findall(r'huella_codigo\("([\w.]+)"\)', f.read_text(encoding="utf-8"))}
+    assert firman == {"nudos.animar", "nudos.construir", "nudos.fisica.cuerpos"}
+    for m in firman:
         listas[m] = [str(p.relative_to(RAIZ)).replace("\\", "/") for p in cache.cierre(m).values()]
     for nombre, lista in listas.items():
         malos = [a for a in lista if str(a).startswith(NUEVOS)]
@@ -474,11 +477,11 @@ def test_las_telas_no_entran_en_ninguna_huella_de_lo_ya_hecho():
 
 
 def test_nadie_de_lo_ya_hecho_usa_las_telas():
-    """Las usa quien junte su pieza con el dibujo; las escenas, el motor y los pilotos, no."""
+    """Las usa quien junte su pieza con el dibujo (nudos/practica33.py); las escenas, el motor y los pilotos, no."""
     usa = re.compile(r"telas33|fisica\.telas|from \.telas|\.telas import")
     for carpeta in ("nudos/escenas33", "nudos/fisica", "nudos", "render/blender"):
         for a in (RAIZ / carpeta).glob("*.py"):
-            if not a.relative_to(RAIZ).as_posix().startswith((*NUEVOS, "nudos/practica33.py")):      # la nombra para su huella
+            if not a.relative_to(RAIZ).as_posix().startswith((*NUEVOS, "nudos/practica33.py")):
                 assert not usa.search(a.read_text(encoding="utf-8")), a
 
 
