@@ -50,6 +50,7 @@ TERMINAR_TRAS = 0.8     # y termina esto después de ella, si cabe
 ESTIRAR = (0.75, 1.35)  # cuánto se puede estirar o encoger el tiempo del motor
 PAUSA_PASO = 1.0        # quieto después de la voz y del movimiento de cada paso
 PAUSA_ULTIMO = 2.0      # y después del nudo apretado
+CORTADO = 2.0           # lo menos que se ve un nudo con las puntas ya cortadas; al ir al pulso de la música, hasta medio menos
 VOZ_PASOS = 0.6         # la voz del paso 1, después del corte
 VOZ_APERTURA = 1.0
 FIN_APERTURA = 1.0      # quieto después de la voz de la apertura
@@ -710,9 +711,12 @@ def _partes_del_trazado(slug: str, n: int) -> list[tuple[str, list[int]]]:
 def region_mira(modelo, P: dict, mira: str | None) -> tuple[float, float] | None:
     """El tramo de la cuerda del video (en σ) que mira una cosa de la revisión: un segmento, un
     punto (`chicote-baja[-1]`) o un hito de la plantilla. None si no mira nada: el nudo entero."""
+    spec = modelo.spec
+    if spec.en_anillo:          # el anillo se mira siempre entero, y la ✓ va al frente (`anillo_en_video.frente`)
+        ultima = P[max(P)]
+        return 0.0, (len(ultima.X) - 1) * ultima.h
     if mira is None:
         return None
-    spec = modelo.spec
     if spec.plantilla is not None:
         return _region_hito(spec, P, mira)
     return _region_en_paso(modelo, P, max(n for n in P if n <= len(spec.pasos)), mira)
@@ -823,7 +827,11 @@ def _ultima_por_encima(z: np.ndarray) -> int:
 # El paso a paso
 # --------------------------------------------------------------------------
 def _elegidas(spec) -> dict[int, dict]:
-    """Lo que no se elige solo de la cámara de cada paso (`TOMAS_ELEGIDAS`), por su número."""
+    """Lo que no se elige solo de la cámara de cada paso (`TOMAS_ELEGIDAS`), por su número. El anillo se mira más de lado, y la
+    cámara llega a él antes de que se ajuste."""
+    if getattr(spec, "en_anillo", False):
+        from .anillo_en_video import CAMARA, POLAR
+        return {len(spec.pasos): {"llega": (0, math.degrees(POLAR)), "hasta": CAMARA}}
     por_hito = TOMAS_ELEGIDAS.get(spec.plantilla.tipo, {}) if spec.plantilla is not None else {}
     return {p.n: por_hito[p.hasta] for p in spec.pasos if p.hasta in por_hito}
 
@@ -839,12 +847,17 @@ class _Paso:
     m1: float = 0.0
     s: float = 1.0
     inicio_apretado: int | None = None   # el primer cuadro del motor que es del apretado
-    corta: bool = False           # si corta las puntas (nudos/cortado.py): entra con un corte de toma, y quieto
+    corta: float | None = None    # si corta las puntas (nudos/cortado.py), cuándo, desde su voz: con un corte de toma, y quieto
+
+    @property
+    def corte(self) -> float | None:
+        """Cuándo es el corte de toma que muestra las puntas cortadas."""
+        return None if self.corta is None else self.voz + self.corta
 
     @property
     def entra(self) -> float:
-        """Desde cuándo se ve: con un corte de toma, desde que aparece su tarjeta."""
-        return self.voz - TARJETA_ANTES if self.corta else self.voz
+        """Desde cuándo se ve: si no se mueve y corta las puntas, desde el corte de toma."""
+        return self.voz if self.corta is None or self.cuadros is not None else self.corte
 
 
 def _cuadros_motor(tramo, pose, apretar: bool) -> list:
@@ -854,7 +867,7 @@ def _cuadros_motor(tramo, pose, apretar: bool) -> list:
         for f in range(f0, f1 + 1):
             fase_de[f] = nombre
     vis = tramo.visible
-    res = None if apretar else pose.resaltado
+    res = None if apretar else getattr(pose, "resaltado_al_moverse", None) or pose.resaltado
     return [(np.asarray(X, float), None if vis is None else vis[i], fase_de.get(i, "recta"), res, apretar)
             for i, X in enumerate(tramo.X)]
 
@@ -864,7 +877,9 @@ def horario_pasos(modelo, tramos, P: dict, voces: dict, t0: float, fps_motor: fl
     """Cuándo dice cada paso su voz y cuándo se mueve: el movimiento empieza MOVER_TRAS s después
     de la voz y se estira o se encoge entre `estirar` veces su tiempo del motor para terminar
     TERMINAR_TRAS s después de ella. Si aun así no cabe, el paso dura más; si sobra, la pose se
-    queda. El último paso lleva el apretado."""
+    queda. El último paso lleva el apretado. El que levanta un anillo va con las palabras de su voz
+    (`anillo_en_video.al_ritmo`), que también dicen cuándo se cortan sus extremos."""
+    from .anillo_en_video import MODO, al_ritmo
     spec = modelo.spec
     por_n = {t.n: t for t in tramos if t.modo != "apretar"}
     apretado = next((t for t in tramos if t.modo == "apretar"), None)
@@ -874,22 +889,25 @@ def horario_pasos(modelo, tramos, P: dict, voces: dict, t0: float, fps_motor: fl
     for p in spec.pasos:
         L = voces[f"paso-{p.n}"]
         v = float(L.segundos)
-        paso = _Paso(p.n, t, v, 0.0, corta=hasattr(P.get(p.n), "quitado"))
+        paso = _Paso(p.n, t, v, 0.0, corta=-TARJETA_ANTES if hasattr(P.get(p.n), "quitado") else None)
         tramo = por_n.get(p.n)
         if tramo is not None:
             cs = _cuadros_motor(tramo, P[p.n], False)
             if p.n == N and apretado is not None:
                 paso.inicio_apretado = len(cs)
                 cs = cs + _cuadros_motor(apretado, P[p.n], True)[1:]
+            tras, s = MOVER_TRAS, None
+            if tramo.modo == MODO:
+                cs, tras, paso.corta, s = al_ritmo(cs, tramo.fases, L, estirar, tras, TERMINAR_TRAS, fps_motor)
             paso.cuadros = cs
             T = (len(cs) - 1) / fps_motor
-            paso.s = float(np.clip((v + TERMINAR_TRAS - MOVER_TRAS) / max(T, 1e-6), *estirar))
-            paso.m0 = t + MOVER_TRAS
+            paso.s = s if s is not None else float(np.clip((v + TERMINAR_TRAS - MOVER_TRAS) / max(T, 1e-6), *estirar))
+            paso.m0 = t + tras
             paso.m1 = paso.m0 + T * paso.s
             fin = max(paso.m1, t + v)
         else:
             fin = t + v
-        paso.fin = fin + (PAUSA_ULTIMO if p.n == N else PAUSA_PASO)
+        paso.fin = max(fin + (PAUSA_ULTIMO if p.n == N else PAUSA_PASO), (paso.corte or 0.0) + CORTADO)
         out.append(paso)
         t = paso.fin
     return out
@@ -914,6 +932,8 @@ def _estado_pasos(pasos: list[_Paso], P: dict, tau: float, h: float, fps_motor: 
         foco = _foco_apretado(X, vis) if a[4] else _foco_mano(mano(X, h, vis), _foco_de(P[p.n]))
         return X, vis, a[2], p.n, a[3], foco, k, q / (len(p.cuadros) - 1)
     if p.cuadros is not None and tau >= p.m1:
+        if p.corta is not None:         # espera el corte de toma, todavía con las puntas
+            return p.cuadros[-1][0], None, "pausa", p.n, None, _foco_de(P[p.n]), k, None
         if p.inicio_apretado is not None:
             X, vis = p.cuadros[-1][0], p.cuadros[-1][1]
             return X, vis, "pausa", p.n + 1, None, _foco_apretado(X, vis), k, None
@@ -949,11 +969,12 @@ def metas_pasos(modelo, pasos: list[_Paso], P: dict, ts: dict, cuadros: list, fp
     B, D, PO, AZ = np.zeros((n_cuadros, 3)), np.zeros(n_cuadros), np.zeros(n_cuadros), np.zeros(n_cuadros)
     quieto = np.zeros(n_cuadros, bool)
     comp = {n: (_componentes(a), _componentes(b)) for n, (a, b) in ts.items()}
-    desde = {n: e.get("desde", 0.0) for n, e in _elegidas(modelo.spec).items()}
+    tarda = {n: (e.get("desde", 0.0), e.get("hasta", 1.0)) for n, e in _elegidas(modelo.spec).items()}
 
     def mezcla(n, u):
         (b0, d0, p0, a0), (b1, d1, p1, a1) = comp[n]
-        u = max(0.0, (u - desde.get(n, 0.0)) / (1.0 - desde.get(n, 0.0)))
+        desde, hasta = tarda.get(n, (0.0, 1.0))
+        u = min(1.0, max(0.0, (u - desde) / (hasta - desde)))
         u = u * u * (3 - 2 * u)
         da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
         return b0 + u * (b1 - b0), math.exp(math.log(d0) + u * (math.log(d1) - math.log(d0))), p0 + u * (p1 - p0), a0 + u * da
@@ -1099,7 +1120,7 @@ def _cuadros_corte(pose, previa: dict, n: int, fps: float, asp: float, area, foc
     lado que `previa`, la última cámara del paso de antes, y más cerca, porque ya no hay puntas que encuadrar. `abajo` baja el
     nudo en el cuadro (`lado.bajar`)."""
     from .video import POLAR, Cuadro, toma
-    c = toma(_con_minimo(pose.puntos, SEMIANCHO_REVISA), POLAR, K.angulos(previa)[2], asp, area, previa["fov"])
+    c = toma(_con_minimo(pose.puntos, SEMIANCHO_REVISA), pose.polar or POLAR, K.angulos(previa)[2], asp, area, previa["fov"])
     b, d, po, az = _componentes(c if abajo is None else abajo(c))
     metas = K.Metas(np.tile(b, (n, 1)), np.full(n, d), np.full(n, po), np.full(n, az), previa["fov"], asp)
     K.deriva(metas, np.ones(n, bool), fps)
@@ -1156,11 +1177,10 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     from . import guion as G
     from . import planos as PL
     from . import tarjetas as T
-    from .animar import poses_atado
     from .cortado import con_el_corte
     from .foley import Evento
     from .musica import cancion_de
-    from .video import FORMATOS, POLAR, Cuadro, toma, tomas, simulacion, visto
+    from .video import FORMATOS, POLAR, Cuadro, poses_de, toma, tomas, simulacion, visto
     spec = modelo.spec
     F = FORMATOS[formato]
     fps = F["fps"]
@@ -1174,7 +1194,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         raise MontajeError(f"{spec.slug}: faltan las voces de {', '.join(faltan)}")
     por_clave = {p.clave: p for p in partes}
     pulso = cancion_de(spec.slug).pulso
-    P = con_el_corte(modelo, {p.n: p for p in poses_atado(modelo)})
+    P = con_el_corte(modelo, {p.n: p for p in poses_de(modelo)})
     X_f, vis_f = _final(tramos, P, modelo)
     nudo_f = _nudo(P, X_f, modelo, vis_f)
     centro_f = np.array([*((nudo_f[:, :2].min(axis=0) + nudo_f[:, :2].max(axis=0)) / 2), 0.8])
@@ -1236,8 +1256,8 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         tarjeta({"tipo": "paso", "desde": round(p.voz - TARJETA_ANTES, 3), "hasta": round(hasta, 3), "n": p.n,
                  "total": total, "titulo": G.titulo_en_video(spec, p.n)})
     plano("pasos", "estudio", "pasos", t0)
-    if pasos[-1].corta:
-        plano("pasos", "estudio", "corte", pasos[-1].entra)
+    if pasos[-1].corta is not None:
+        plano("pasos", "estudio", "corte", pasos[-1].corte)
     pasos_t = (t0, pasos[-1].fin)
     t, ultima_voz = pasos[-1].fin, pasos[-1].voz + pasos[-1].dura_voz
     # ---- Cómo saber que quedó bien ------------------------------------------------------
@@ -1475,7 +1495,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     if any(c is None for c in cuadros):
         raise MontajeError(f"{spec.slug}: quedaron cuadros sin plano")
     _sin_huecos(spec, planos, cuadros, practica)
-    if pasos[-1].corta:
+    if pasos[-1].corta is not None:
         _sin_cinta(cuadros, quietos, X_f)
     _firme_sin_gancho(spec, cuadros, h)
     _firme_que_sigue(spec, cuadros, quietos, h)
@@ -2063,6 +2083,8 @@ def _error_quieto(modelo, P):
     from .dos_cuerdas import es_de_varias
     from .otros import Quieta, con_su_cola, vista_del_error
     spec = modelo.spec
+    if spec.en_anillo:
+        from .poses_turco import pose_error
     e = spec.error
     cerca, giro, vertical = vista_del_error(spec)
     vista = {"encuadre": cerca or e.encuadre, "giro": giro, "giro_vertical": vertical}
@@ -2376,6 +2398,7 @@ def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_pr
                       W, H, tarjetas):
     """Los cuadros de la revisión: el nudo apretado (volteado para lo que se mira por detrás) y la
     cámara que va a cada cosa, cenital, y la ruta de cada ✓ sobre su punto."""
+    from . import anillo_en_video as AV
     from .video import Cuadro, toma
     n = pt["b"] - pt["a"]
     t_desde = pt["a"] / fps
@@ -2414,6 +2437,7 @@ def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_pr
     # Las metas: hasta el primer cambio, la cámara del final del paso a paso; ANTICIPA s antes de
     # cada voz (o del volteo), la toma de lo que mira.
     b0, d0, p0, a0 = _componentes(cam_previa)
+    polar = AV.POLAR if modelo.spec.en_anillo else POLAR_REVISA
     B, D, PO, AZ = np.tile(b0, (n, 1)), np.full(n, d0), np.full(n, p0), np.full(n, a0)
     quieto = np.ones(n, bool)
     def nudo_en(u):
@@ -2423,7 +2447,7 @@ def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_pr
         u_final = 1.0 if (r["lado"] == "detras" and not sin_vuelta) else 0.0
         ij = nodos(r)
         pts = geometria(u_final)[ij[0]:ij[1] + 1] if ij is not None else nudo_en(u_final)
-        c = toma(_con_minimo(pts, SEMIANCHO_REVISA), POLAR_REVISA, a0, asp, area, fov)
+        c = toma(_con_minimo(pts, SEMIANCHO_REVISA), polar, a0, asp, area, fov)
         bb, dd, po, az = _componentes(c)
         empieza = (r["volteo"][0] if r["volteo"] is not None else r["voz"]) - ANTICIPA - t_desde
         j = max(0, int(empieza * fps))
@@ -2471,7 +2495,8 @@ def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_pr
             X = lista[j].X
             if ij is not None:
                 seg = X[ij[0]:ij[1] + 1]
-                k = _ultima_por_encima(seg[:, 2]) if _marca_arriba(modelo.spec, r["revisa"].mira) else len(seg) // 2
+                k = (AV.frente(seg, lista[j0].camara) if modelo.spec.en_anillo else _ultima_por_encima(seg[:, 2])
+                     if _marca_arriba(modelo.spec, r["revisa"].mira) else len(seg) // 2)
                 p = seg[k] + np.array([0.0, 0.0, 0.5])
             else:
                 p = nudo_en(lado_en(t_desde + j / fps)).mean(axis=0) + np.array([0.0, 0.0, 0.5])
@@ -2664,10 +2689,9 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     from . import lado
     from . import planos as PL
     from . import tarjetas as T
-    from .animar import poses_atado
     from .cortado import con_el_corte
     from .foley import Evento
-    from .video import FORMATOS, POLAR, Cuadro, toma, tomas, simulacion
+    from .video import FORMATOS, POLAR, Cuadro, poses_de, toma, tomas, simulacion
     spec = modelo.spec
     F = FORMATOS[formato]
     fps = F["fps"]
@@ -2676,7 +2700,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     area = F["area"]
     h = modelo.pasos[-1].h
     rl = {p.clave: p for p in G.reel(spec, por_que=True)}
-    P = con_el_corte(modelo, {p.n: p for p in poses_atado(modelo)})
+    P = con_el_corte(modelo, {p.n: p for p in poses_de(modelo)})
     X_f, vis_f = _final(tramos, P, modelo)
     nudo_f = _nudo(P, X_f, modelo, vis_f)
     centro_f = np.array([*((nudo_f[:, :2].min(axis=0) + nudo_f[:, :2].max(axis=0)) / 2), 0.8])
@@ -2720,7 +2744,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         p.m0 += corrido
         p.m1 += corrido
         fin_p = max(p.m1 if p.cuadros is not None else 0.0, p.voz + p.dura_voz)
-        p.fin = fin_p + (REEL_PAUSA if p.n < total else 1.0)
+        p.fin = max(fin_p + (REEL_PAUSA if p.n < total else 1.0), (p.corte or 0.0) + CORTADO)
         t = p.fin
     for k, p in enumerate(pasos):
         decir(f"paso-{p.n}", p.voz)
@@ -2729,8 +2753,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
                          "total": total, "titulo": G.titulo_en_video(spec, p.n)})
         eventos.append(Evento("tarjeta", round(p.voz - TARJETA_ANTES + CLIC, 4), X_TARJETA_VERTICAL))
     plano("pasos", "estudio", "pasos", t0)
-    if pasos[-1].corta:
-        plano("pasos", "estudio", "corte", pasos[-1].entra)
+    if pasos[-1].corta is not None:
+        plano("pasos", "estudio", "corte", pasos[-1].corte)
     t, ultima = pasos[-1].fin, pasos[-1].voz + pasos[-1].dura_voz
     # El error: atado y con el paso correcto (T21e) o, sin él, quieto o su hueco.
     hz_reel = error_quieto = None
@@ -2877,7 +2901,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     if any(c is None for c in cuadros):
         raise MontajeError(f"{spec.slug}: quedaron cuadros del reel sin plano")
     _sin_huecos(spec, planos, cuadros, practica)
-    if pasos[-1].corta:
+    if pasos[-1].corta is not None:
         _sin_cinta(cuadros, quietos, X_f)
     _firme_sin_gancho(spec, cuadros, h)
     _firme_que_sigue(spec, cuadros, quietos, h)

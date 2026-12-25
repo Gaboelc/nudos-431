@@ -1,7 +1,4 @@
 """Las poses de los pasos 1 a 5 de la cabeza de turco en el video, y la de su error (nudos/poses_turco.py)."""
-from dataclasses import replace
-from pathlib import Path
-
 import numpy as np
 import pytest
 from scipy.interpolate import CubicSpline
@@ -13,13 +10,8 @@ from nudos.fisica.contacto import DMIN
 
 
 @pytest.fixture(scope="module")
-def modelo(modelo_cabeza_de_turco):
-    """La cabeza de turco con los pasos 4 y 5 del motor, los del video."""
-    pasos = list(modelo_cabeza_de_turco.pasos)
-    for n in (4, 5):
-        with np.load(Path(__file__).parent / "datos" / f"turco-paso-{n}.npz") as z:
-            pasos[n - 1] = replace(pasos[n - 1], puntos=z["X"], h=float(z["h"]))
-    return replace(modelo_cabeza_de_turco, pasos=pasos)
+def modelo(turco_del_video):
+    return turco_del_video
 
 
 @pytest.fixture(scope="module")
@@ -56,23 +48,43 @@ def test_la_del_4_es_la_ficha_salvo_su_punta(modelo, poses):
     assert 0.1 < aparta[-punta:].max() < 0.5                                 # sube, y menos de medio diámetro
 
 
-def test_los_cruces_del_4_son_los_de_la_ficha_y_la_cola_pasa_por_encima(modelo, poses):
-    p, sec = poses[3], modelo.spec.pasos[3].secuencia
+def _cruces(p) -> tuple[list, list, list]:
+    """Los cruces de la cuerda entera de una pose, la altura de sus dos pasadas y cuáles son de lo que se ve en la ficha: los demás
+    son de la cola, que en la ficha no está."""
     s = np.arange(len(p.X)) * p.h
     cruces = encontrar_cruces(p.X, p.h)
     alto = [(np.interp(c.sa, s, p.X[:, 2]), np.interp(c.sb, s, p.X[:, 2])) for c in cruces]
-    fin = p.o + p.largo
-    en = [i for i, c in enumerate(cruces) if max(c.sa, c.sb) <= fin]
-    ets = emparejar([cruces[i] for i in en], sec)
+    return cruces, alto, [i for i, c in enumerate(cruces) if max(c.sa, c.sb) <= p.o + p.largo]
+
+
+@pytest.mark.parametrize("n", range(1, 6))
+def test_los_cruces_de_cada_pose_son_los_de_la_ficha(modelo, poses, n):
+    """La misma secuencia, con su encima y su debajo y con las mismas etiquetas, en la cuerda del video."""
+    cruces, alto, en = _cruces(poses[n - 1])
+    sec = modelo.spec.pasos[n - 1].secuencia
+    suyos = [cruces[i] for i in en]
+    ets = emparejar(suyos, sec)
     assert ets is not None
     assert [ets[i] + ("O" if alto[en[i]][cual] > alto[en[i]][1 - cual] else "U")
-            for _, i, cual in ocurrencias([cruces[i] for i in en])] == list(sec)
-    cola = [i for i in range(len(cruces)) if i not in en]
-    assert len(cola) == 2
-    for i in cola:
+            for _, i, cual in ocurrencias(suyos)] == list(sec)
+    assert len(cruces) - len(en) == (2 if n == 4 else 0)                     # la cola cruza el nudo solo en el 4
+
+
+def test_la_cola_del_4_pasa_por_encima_de_dos_pasadas(poses):
+    p = poses[3]
+    fin = p.o + p.largo
+    cruces, alto, en = _cruces(p)
+    for i in set(range(len(cruces))) - set(en):
         c = cruces[i]
         assert min(c.sa, c.sb) < fin < max(c.sa, c.sb)
         assert alto[i][int(c.sb > c.sa)] > alto[i][int(c.sb < c.sa)]
+
+
+def test_quieto_el_4_no_resalta_la_cola(modelo, poses):
+    """Sus dos cruces no son del paso 4: la cola se resalta solo mientras la mano la mete."""
+    p, r = poses[3], modelo.pasos[3]
+    assert p.resaltado == pytest.approx((p.o + r.resaltado[0], p.o + p.largo))
+    assert p.resaltado_al_moverse == pytest.approx((p.resaltado[0], (len(p.X) - 1) * p.h))
 
 
 def test_la_cola_del_4_ni_choca_ni_hace_un_codo_y_descansa_en_la_mesa(poses):

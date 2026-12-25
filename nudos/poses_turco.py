@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.interpolate import CubicSpline
@@ -91,21 +91,41 @@ def _con_cola(F, h: float, largo: float) -> np.ndarray:
     return np.vstack([F[:a], x.reshape(-1, 3)])
 
 
-def _pose_4(r, antes: an.PoseVideo, despues: an.PoseVideo) -> an.PoseVideo:
-    """La pose del paso 4, con la cuerda de las otras: el firme de más, la ficha y la cola."""
-    F, hf = np.asarray(r.puntos, float), float(r.h)
-    N, h, o = len(despues.X), despues.h, despues.o
-    largo, total = (len(F) - 1) * hf, (N - 1) * h
-    cola = total - o - largo
-    C = _con_cola(F, hf, cola + hf)
+def _cuerda(F, hf: float, o: float, N: int, h: float) -> np.ndarray:
+    """La cuerda del video de N nodos cada `h`: `o` d de firme de más, la ficha F y, con lo que queda, la cola."""
+    C = _con_cola(F, hf, (N - 1) * h - o - (len(F) - 1) * hf + hf)
     sig = np.arange(N) * h
     dep = sig < o - 1e-9
     X = np.empty((N, 3))
     X[dep] = an._deposito(F, hf, o, N, h)
     X[~dep] = CubicSpline(np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))], C)(sig[~dep] - o)
+    return X
+
+
+@dataclass
+class PoseConCola(an.PoseVideo):
+    """La pose del paso 4, con la cola encima del nudo. Quieta, la cola no se resalta, porque lo que cruza no es del paso;
+    mientras la mano la mete, sí (`resaltado_al_moverse`)."""
+    resaltado_al_moverse: tuple | None = None
+
+    def con_trazado(self, r) -> tuple[np.ndarray, tuple]:
+        """La cuerda con otro trazado, el de un error de este paso, con la misma cola y lo que se resalta (`otros._trazada`)."""
+        F, hf = np.asarray(r.puntos, float), float(r.h)
+        sigue = (len(F) - 1) * hf + self.cola
+        N = int(math.ceil((self.o + sigue) / self.h - 1e-9)) + 1
+        o = (N - 1) * self.h - sigue           # lo que falta para un nodo entero va en el firme
+        return _cuerda(F, hf, o, N, self.h), (o + r.resaltado[0], o + sigue - self.cola)
+
+
+def _pose_4(r, antes: an.PoseVideo, despues: an.PoseVideo) -> PoseConCola:
+    """La pose del paso 4, con la cuerda de las otras."""
+    F, hf = np.asarray(r.puntos, float), float(r.h)
+    N, h, o = len(despues.X), despues.h, despues.o
+    largo, total = (len(F) - 1) * hf, (N - 1) * h
     modo, r1, enhebra = an._modo_de(antes.ficha, F, hf, r.resaltado)
-    return an.PoseVideo(r.n, X, h, o, largo, cola, F, hf, (o + r.resaltado[0], total), r.esperada, modo, r1,
-                        enhebra=enhebra, encima=True)
+    desde = o + r.resaltado[0]
+    return PoseConCola(r.n, _cuerda(F, hf, o, N, h), h, o, largo, total - o - largo, F, hf, (desde, o + largo), r.esperada,
+                       modo, r1, enhebra=enhebra, resaltado_al_moverse=(desde, total))
 
 
 def poses(modelo) -> list[an.PoseVideo]:
