@@ -5,6 +5,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 - **El puño de mono y la mariposa, más de cerca al empezar y al terminar** (25 dic, 09:01): `D:/nudos/informe-24dic/apertura-y-cierre-mas-cerca.png`. La gestora lo tomó por el protocolo y recomienda aprobarlo.
+- **Dos cambios en los reels** (25 dic, 11:20), que la gestora tomó por el protocolo y recomienda aprobar: el nudo gira solo si sale al menos un 5 % más grande (`D:/nudos/informe-24dic/reel-gira/antes-y-ahora.png`), y la leña de la braza sale entera (`D:/nudos/informe-24dic/vuelta-de-braza/lena-de-lejos.png`).
+- **Dos marcas de «Cómo saber que quedó bien», sin tocar** (25 dic, 10:15): en el as de guía, con el 4K ya aprobado, la segunda queda más abajo de donde el chicote pasa por la gaza pequeña; en la eslinga de andamio, la segunda señala la tabla y no el seno (`D:/nudos/atar-33/sesion/marcas-25dic`).
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
 - **Probar con cuerda el ballestrinque doble con las vueltas del lado equivocado:** el texto dice que «se corre apenas lo cargas», y en la simulación el mal hecho aguanta y el bien hecho se corre 4 cm. Átalo de las dos formas en un palo delgado y tira del firme a lo largo del palo: ¿cuál se corre? De paso, en el fugitivo: ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
 - **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`): ya pide la tapa transparente y la de atrás. Nada del libro lo frena.
