@@ -40,8 +40,8 @@ VOZ_PLANO = 0.25        # la voz de un plano, después de su corte
 MOVER_PLANO = 0.3       # el motor se mueve, después del corte
 # La cuerda empieza a moverse cuando ya salió la tarjeta «En la práctica», en las escenas en que tapaba más de un tercio de lo
 # que se movía (la gestora, 25 dic, por «la tarjeta que no tape la cuerda», Gabriel, 22 dic). Mientras tanto se mueve la cámara:
-# en la margarita entra corrida, y en las demás llega desde un poco más lejos (LLEGA). En el fugitivo también tapa, pero
-# ahí el video duraría unos 2 s más.
+# en la margarita entra corrida, y en las demás llega desde un poco más lejos (LLEGA). El video solo se alarga en el
+# fugitivo, unos 2 s (Gabriel, 25 dic: «Sí a todo»).
 TRAS_TITULO = 2.25      # s: montaje.CAPITULO_TITULO menos montaje.CORTE
 LLEGA = (1.12, 0.0, 3.0)    # su `acerca_ancho`: solo con girar (0,3° por segundo), esos segundos se veían congelados
 CON_LA_VOZ = 0.1        # lo que va con una palabra empieza esto antes de ella
@@ -571,8 +571,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # El fugitivo en el poste de la lona de la leña: primero aguanta (la ráfaga solo crece: su ficha dice que con
     # tirones que van y vienen se afloja) y, con «un tirón del chicote», se suelta entero. Sin cierre.
     "lona-de-la-lena": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True),), ((0.0, "poste"),),
-              minimo=8.0),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True, espera=TRAS_TITULO),),
+              ((0.0, "poste"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "poste-cerca"),), minimo=5.0, cola=0.4),
         Plano("viento", (Voz("uso", 0),), _VIENTO, ((0.0, "lona-viento"),), minimo=3.0, sigue=True, pide="viento"),
         Plano("aguanta", (), (), ((0.0, "poste-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
@@ -1474,7 +1474,7 @@ TOMAS = {
         "lena-norte": {"mira": (60.0, 400.0, 20.0), "pos": (-420.0, 620.0, 200.0), "alto": 1.6},
         # El fugitivo en el poste (−50, 95), a 70 cm, con la esquina de la lona de la pila hacia −x −y.
         # Desde −x +y, para que el árbol no quede detrás del poste.
-        "poste": {"mira": (-50.0, 95.0, 70.0), "pos": (-112.0, 125.0, 88.0), "alto": 1.3},
+        "poste": {"mira": (-50.0, 95.0, 70.0), "pos": (-112.0, 125.0, 88.0), "alto": 1.3, "acerca_ancho": LLEGA},
         "poste-cerca": {"mira": (-50.0, 95.0, 70.0), "pos": (-88.0, 113.0, 80.0), "alto": 1.3},
         # Gabriel, 24 dic: en el vertical, el poste, la cuerda y más lona; y la pila, del lado del poste, con la cuerda caída.
         "lona-viento": {"mira": (-90.0, 60.0, 60.0), "pos": (-260.0, 140.0, 140.0), "alto": 2.8,

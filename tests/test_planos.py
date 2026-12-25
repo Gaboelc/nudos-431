@@ -290,13 +290,17 @@ def test_sin_los_cuadros_del_motor_los_tiempos_son_casi_los_mismos(slug):
 
 # Los nudos en que la tarjeta «En la práctica» tapaba más de un tercio de lo que se movía, medido en su montaje.
 TRAS_EL_TITULO = ("margarita", "media-llave-y-dos-cotes", "amarre-tripode", "amarre-redondo", "rizo", "refuerzo-de-cabo", "pescador",
-                  "tensor-ajustable", "nudo-de-liberacion-rapida", "vuelta-de-escota", "as-de-guia-espanol")
+                  "tensor-ajustable", "nudo-de-liberacion-rapida", "vuelta-de-escota", "as-de-guia-espanol", "fugitivo")
 
 
 @pytest.mark.parametrize("slug", CON_PLANOS)
-def test_donde_la_tapaba_el_titulo_la_cuerda_lo_espera_y_el_video_no_se_alarga(slug, monkeypatch):
+def test_donde_la_tapaba_el_titulo_la_cuerda_lo_espera_y_el_video_solo_se_alarga_en_el_fugitivo(slug, monkeypatch):
     assert PL.TRAS_TITULO == pytest.approx(MO.CAPITULO_TITULO - MO.CORTE)
-    ap, hp = AP[slug](), _horario(slug, AP[slug]())
+    ap = AP[slug]()
+    if slug == "fugitivo":              # lo que dura de verdad su atado: con el de `_pasos`, tan corto, el plano no crece
+        ap = _viento_desde({"paso 1": [0, 18], "paso 2": [18, 1328], "paso 3": [1328, 1887], "paso 4": [1887, 2701], "apretar": [2701, 3004]},
+                           3004, True, {"soltar": [4804, 5124], "caer la cuerda": [5124, 5274]})
+    hp = _horario(slug, ap)
     if slug not in TRAS_EL_TITULO:
         assert all(m.espera != PL.TRAS_TITULO for p in _planos_de(slug) for m in p.motor)
         return
@@ -308,6 +312,11 @@ def test_donde_la_tapaba_el_titulo_la_cuerda_lo_espera_y_el_video_no_se_alarga(s
     antes = (replace(primero, motor=(replace(primero.motor[0], espera=PL.MOVER_PLANO), *primero.motor[1:])), *otros)
     monkeypatch.setitem(PL.PLANOS, escena, antes)
     sin = _horario(slug, ap)
+    if slug == "fugitivo":                                          # todo lo de después se corre lo mismo (Gabriel, 25 dic: «Sí a todo»)
+        mas = hp.fin - sin.fin
+        assert 1.5 < mas < 2.5 and hp.planos[0].desde == sin.planos[0].desde
+        assert [(e.desde, e.hasta) for e in hp.planos[1:]] == [pytest.approx((e.desde + mas, e.hasta + mas)) for e in sin.planos[1:]]
+        return
     assert [(t, c) for t, c, _ in hp.frases] == [(t, c) for t, c, _ in sin.frases] and hp.planos == sin.planos
     assert hp.segmentos[len(primero.motor):] == sin.segmentos[len(primero.motor):]
 
