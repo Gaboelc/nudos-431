@@ -97,7 +97,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | Los 36 videos (T19) | 5 | 9 | 35 | Estimado: las escenas de los 33, los errores y las voces, en `main`, y los 32 nudos sellados (24 dic). Faltan las previas enteras y todos los 4K de los 33 |
 | El material inicial del libro (T11) | 6 | 4 | 100 | En `main` desde el 2 dic (4c7564b), con la portada D2; aprobado por Gabriel |
 | Los anexos de la Wak y de la Tropa (T12) | 6 | 5 | 100 | En `main` desde el 2 dic (4c7564b), «Sí, como están»; lo que responda la dirigencia de la Tropa entra antes de T13 |
-| La edición 1 y la imprenta (T13) | 6 | 9 | 40 | Estimado: el borrador de 80 páginas está armado y sus cinco decisiones, tomadas (24 dic). Faltan la imprenta, las 36 fichas dibujadas de nuevo y el primer ejemplar |
+| La edición 1 y la imprenta (T13) | 6 | 9 | 60 | Estimado: el PDF de 80 páginas está armado con las 36 fichas dibujadas de nuevo (24 dic). Faltan la imprenta y el primer ejemplar |
 
 ## El próximo punto de control
 
@@ -113,19 +113,19 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los lugares y los planos de los 33, en `main` | hecho | «Lugares de T19» y «Los planos de los 33» | 0 |
 | Los ocho nudos que no ataban, en `main` | hecho | «Los nudos que todavía no atan» | 0 |
 | El prusik: la ficha corregida, aprobada, atada por Gabriel y publicada | hecho | «El prusik en el video» | 0 |
-| Los nudos terminados, más apretados: los diez, aprobados y en `main`; ocho, sellados | ahora | El atado los junta | 0 |
+| Los nudos terminados, más apretados: aprobados, en `main` y sellados | hecho | El atado los junta | 0 |
 | La eslinga de barril: la ficha corregida, aprobada, atada por Gabriel y publicada | hecho | «Los nudos que todavía no atan» | 0 |
 | La silla de bombero entera, con el apretado nuevo, aprobada | hecho | Gabriel | 0 |
 | El ballestrinque doble y la liberación rápida, atados en su lugar | hecho | «El atado de los 33» | 0 |
 | Las escenas de «En la práctica» de los 33 | ahora | «Las escenas de “En la práctica” de los 33» | 0 |
 | La previa rápida, en `main` | hecho | «La previa rápida de cada nudo» | 0 |
-| El aspecto: la mesa, la cinta, la luz, la tarjeta y el brillo, elegidos; se programan y se ven en movimiento | ahora | «El aspecto de los videos» | 0 |
+| El aspecto: la mesa, la cinta, la luz, la tarjeta y el brillo, elegidos y en `main` | hecho | «El aspecto de los videos» | 0 |
 | El atado de los 33, en `main` | hecho | «El atado de los 33» | 0 |
-| Las escenas de los 33, en `main` y apagadas | hecho | «Las escenas de “En la práctica” de los 33» | 0 |
+| Las escenas de los 33, en `main` y encendidas, con la mesa grande, los errores y las voces | hecho | «Las escenas de “En la práctica” de los 33» | 0 |
 | El as de guía español, la silla y el arnés, en `main` | hecho | «Los nudos que todavía no atan» | 0 |
 | Las previas enteras de los 33, vistas por Gabriel | sigue | Todas | 0 |
-| Los 4K de los 33 (estimación del 3 dic) | después | Gabriel, de noche | 160 |
-| El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
+| Los 4K de los 33 (calculado el 24 dic) | después | Gabriel, cuando no use la computadora | 110 |
+| El libro: la edición 1 (T13), armada con las 36 fichas dibujadas otra vez; falta la imprenta | ahora | «El libro: la edición 1» | 0 |
 
 ## Los frentes abiertos
 
