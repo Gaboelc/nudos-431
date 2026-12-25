@@ -237,6 +237,11 @@ def test_los_cuadros_quietos_enfocan_algo_que_se_ve(slug, modelos):
             z = z[(z > 0) & (xy > 0).all(axis=1) & (xy < 1).all(axis=1)]
             foco = A._foco_quieto(modelo.spec, q, mo.h)
             assert min(z) - 3 < foco < max(z) + 3, (mo.formato, clave)
+            # Si la punta no se ve, el foco va en lo resaltado: en el prusik iba en el borde de abajo, y el error salía blando.
+            if q.foco is None and q.resaltado and not np.allclose(foco, _profundidad(q.camara, np.asarray(q.X, float)[-1])):
+                a, b = (int(round(s / mo.h)) for s in q.resaltado)
+                r = [_profundidad(q.camara, p) for p in V.visto(q, mo.h)[0][a:b + 1]]
+                assert min(r) <= foco <= max(r), (mo.formato, clave)
 
 
 @pytest.mark.parametrize("slug", modelados())
