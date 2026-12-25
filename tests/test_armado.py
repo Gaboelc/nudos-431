@@ -2300,6 +2300,19 @@ def test_el_sol_del_refuerzo_va_a_la_izquierda_de_la_mitad_de_su_apertura(monkey
     assert abs(np.angle(np.exp(1j * (giro - lado)))) < 1e-9
 
 
+def test_el_cuadro_quieto_con_el_firme_largo_tiene_su_ruta(monkeypatch):
+    """En los nudos de `video.FIRME_SIGUE`, el render del cuadro quieto lleva en su clave el firme que se dibuja de más: sin
+    esto, la previa de la vuelta de braza caía antes de su primer cuadro (25 dic)."""
+    m, mo, _, _ = _con_apertura("vuelta-de-braza", monkeypatch)
+    q = mo.quietos["seguridad"]
+    sin = A.rutas(m, mo, [], Path("x"))[1]["seguridad"]["ruta"]
+    lejos = np.asarray(q.X, float)[0, :2] - 8.0 * (np.asarray(q.X, float)[1] - np.asarray(q.X, float)[0])[:2] / mo.h
+    q.firme = lejos
+    con = A.rutas(m, mo, [], Path("x"))[1]["seguridad"]["ruta"]
+    q.firme = lejos + (lejos - np.asarray(q.X, float)[0, :2])
+    assert len({sin, con, A.rutas(m, mo, [], Path("x"))[1]["seguridad"]["ruta"]}) == 3
+
+
 @pytest.mark.parametrize("slug", ["ballestrinque", "ocho"])
 def test_solo_la_apertura_lleva_el_sol_de_lado(slug, monkeypatch):
     m, mo, infos, n = _con_apertura(slug, monkeypatch)

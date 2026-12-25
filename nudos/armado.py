@@ -297,7 +297,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
     comparten ruta. La mesa de cada escena cubre también la utilería de sus planos."""
     from . import practica33 as D33, utileria as U
     from .aspecto import focos
-    from .video import FORMATOS, _clave, _huella, velocidad_vista
+    from .video import FORMATOS, _clave, _huella, dibujada, velocidad_vista
     F = FORMATOS[mo.formato]
     dos = modelo.spec.plantilla is not None
     from .aspecto import VIDEO
