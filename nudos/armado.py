@@ -271,11 +271,11 @@ def _cielo(spec, escenas: dict, p, mo=None) -> float | None:
     de la escena va con `mo.sol_de` o con su primera cámara: si no es la del plano, se cuenta desde la de la mitad. El final,
     que se mueva o sea un cuadro quieto, sigue la toma del cierre, y lleva su mismo sol."""
     from .aspecto import SOL_CAMPAMENTO
-    from .montaje import SEGURIDAD_HECHA, _amarre
+    from .montaje import SEGURIDAD_HECHA, SOL_OTRO_LADO, _amarre
     fin = p.capitulo in ("seguridad", "cierre") and p.escena == "campamento"
     if not fin and p.capitulo != "apertura" or spec.slug in (SEGURIDAD_HECHA if fin else PILOTOS_HECHOS) or fin and _amarre(spec):
         return None
-    giro = escenas[p.escena]["aspecto"]["hdri_giro"] + math.radians(SOL_CAMPAMENTO - SOL_APERTURA)
+    giro = escenas[p.escena]["aspecto"]["hdri_giro"] + math.radians(SOL_CAMPAMENTO - (-SOL_APERTURA if fin and spec.slug in SOL_OTRO_LADO else SOL_APERTURA))
     c0 = getattr(mo, "sol_de", None) or (next(c for c in mo.cuadros if c.escena == p.escena).camara if fin else None)
     if c0:
         q = next((q for q in mo.planos if q.tipo == "cierre"), p) if "final" in (p.tipo, p.clave) else p

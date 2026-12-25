@@ -2443,6 +2443,19 @@ def test_el_cierre_el_final_y_la_seguridad_llevan_el_sol_de_lado(monkeypatch):
     assert hechos == {*MO.SEGURIDAD_HECHA, "amarre-diagonal", "amarre-redondo", "amarre-tripode", "eslinga-de-andamio"}
 
 
+def test_en_la_sombra_del_palo_el_sol_va_del_otro_lado(monkeypatch):
+    """25 dic: en la media llave, el palo quedaba entre el sol y el nudo, y los cotes salían casi negros. «Seguridad» y el cierre
+    llevan el mismo lado; la apertura sigue con el suyo."""
+    from nudos import montaje as MO
+    from nudos.spec import cargar
+    m, mo, infos, n = _con_apertura("media-llave-y-dos-cotes", monkeypatch)
+    mo.planos.append(MO.Plano("seguridad", "campamento", "quieto", 2 * n, 3 * n, "seguridad"))
+    giros = {s: [A._cielo(cargar(s), infos, p, mo) for p in mo.planos if p.escena == "campamento"] for s in ("ocho", "media-llave-y-dos-cotes")}
+    apertura, cierre, seguridad = np.degrees(np.subtract(giros["ocho"], giros["media-llave-y-dos-cotes"]))
+    assert apertura == 0 and cierre == seguridad == pytest.approx(-2 * A.SOL_APERTURA)
+    assert not MO.SOL_OTRO_LADO & {*MO.SEGURIDAD_HECHA, "amarre-diagonal", "amarre-redondo", "amarre-tripode"}
+
+
 @pytest.mark.parametrize("slug", ["ballestrinque"])
 def test_solo_la_apertura_lleva_el_sol_de_lado(slug, monkeypatch):
     m, mo, infos, n = _con_apertura(slug, monkeypatch)

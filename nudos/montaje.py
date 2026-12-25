@@ -158,6 +158,11 @@ MARCA_APRETADA = {
 # Lo que gira la luz del estudio en ese capítulo (25 dic). En la vuelta de braza, el enrollado queda en la cara del palo que da la
 # espalda a la ventana, y con la cuerda negra casi no se veía. El capítulo empieza con un corte de toma: la luz no salta en una.
 LUZ_REVISA = {"vuelta-de-braza": math.radians(70)}
+# Los nudos que quedan en la sombra de su palo con el sol de lado (`armado.SOL_APERTURA`) en «Seguridad» o en el cierre: ahí el sol
+# les da del otro lado, el mismo en los dos y en el reel, para que la luz no salte (25 dic). Lo que tapa el palo de lo que se ve
+# del nudo, en el peor de esos planos, con el sol de un lado y del otro: la media llave, 68 y 12 %; la presilla, 49 y 16; la
+# liberación rápida, 53 y 4; la braza, solo en «Seguridad», 39 y 8. En los demás no pasa del 26 %, o no mejora.
+SOL_OTRO_LADO = {"media-llave-y-dos-cotes", "nudo-de-liberacion-rapida", "presilla-de-alondra", "vuelta-de-braza"}
 # Los números de las vueltas, encima de cada una en el paso a paso (Gabriel, 2 dic: «en el andamio, estaría bueno que
 # arriba de cada vuelta saliera un número para saber de cuál se está hablando»): en cada paso, el segmento de cada número.
 # Van aquí y no en la especificación, que está en la huella del atado. La 2 se hace seno en el paso 3.
