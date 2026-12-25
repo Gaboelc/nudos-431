@@ -88,6 +88,65 @@ def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
             assert _donde_se_ve_el_canto(modelo, mo) == []
 
 
+def _canto_a_la_vista(mesa, camara, asp: float) -> bool:
+    """Si en el cuadro asoma alguno de los cantos de la mesa que miran hacia la cámara."""
+    from nudos.lado import proyectar
+    pos, (cx, cy), (sx, sy) = np.asarray(camara["pos"], float), mesa["centro"], mesa["semi"]
+    mira = np.asarray(camara["target"], float) - pos
+    for n, lado in ((np.array([x, y, 0.0]), np.array([-y, x, 0.0])) for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+        medio, largo = np.array([cx, cy, 0.0]) + n * [sx, sy, 0], np.abs(lado) @ [sx, sy, 0]
+        P = medio + np.linspace(-largo, largo, 400)[:, None] * lado
+        P = P[(P - pos) @ mira > 0]
+        if (pos - medio) @ n > 0 and len(P) and ((q := proyectar(camara, P, (1, 1))) == np.clip(q, 0, 1)).all(axis=1).any():
+            return True
+    return False
+
+
+@pytest.mark.parametrize("slug", sorted(M.SOLO_EL_NUDO))
+def test_la_apertura_y_el_cierre_del_puno_y_la_mariposa_van_de_cerca(slug, modelos, monkeypatch):
+    """25 dic (Gabriel, 23 dic: «Más cerca»): el nudo ocupa más del triple que con todo el firme, entero y con su punta; en
+    la apertura no asoma el canto de la mesa, y la cuerda no pasa por detrás del título ni del nombre del cierre. Lo demás del
+    campamento, y el sol, quedan como estaban."""
+    from nudos.cruces import encontrar_cruces
+    from nudos.lado import proyectar
+    modelo = modelos[slug]
+    tramos = _tramos_atados(slug)
+    ahora = _montajes(modelo, tramos)
+    for tabla in ("SOLO_EL_NUDO", "APERTURA_LADO", "CIERRE_LADO"):
+        monkeypatch.setattr(M, tabla, {})
+    for mo, antes in zip(ahora, _montajes(modelo, tramos)):
+        mesa = A.info_escena(modelo, mo, "campamento", mallas_anfitrion(modelo))["mesa"]
+        video, asp = mo.formato == "horizontal", mo.cuadros[0].camara["aspecto"]
+        X = mo.cuadros[-1].X
+        s = [x for c in encontrar_cruces(X, mo.h) for x in (c.sa, c.sb)]
+        nudo = slice(int(min(s) / mo.h), int(max(s) / mo.h) + 1)
+        for p, q in zip(mo.planos, antes.planos):
+            assert (p.tipo, p.desde, p.hasta) == (q.tipo, q.desde, q.hasta)
+            for i in range(p.desde, p.hasta, 30):
+                c, d = mo.cuadros[i].camara, antes.cuadros[i].camara
+                if p.tipo not in ("orbita", "cierre", "final"):
+                    assert np.array_equal(c["pos"], d["pos"]) and np.array_equal(c["target"], d["target"]), p
+                    continue
+                if p.tipo == "final":
+                    continue
+                xy, de_antes = proyectar(c, X, (1, 1)), proyectar(d, X, (1, 1))
+                assert np.prod(np.ptp(xy[nudo], axis=0)) > 3 * np.prod(np.ptp(de_antes[nudo], axis=0))
+                cerca = xy[nudo.start:]
+                assert (cerca > 0.02).all() and (cerca < 0.98).all()
+                if p.tipo == "orbita":
+                    assert not _canto_a_la_vista(mesa, c, asp), i
+                    assert cerca[:, 1].max() < 0.64 if video else cerca[:, 1].min() > 0.25      # el título
+                elif video:
+                    ve = X[(X - c["pos"]) @ np.subtract(c["target"], c["pos"]) > 0]
+                    x, y = proyectar(c, ve, (1, 1)).T
+                    assert not ((x > 0.03) & (x < 0.76) & (y > 0.29) & (y < 0.57)).any()        # el nombre del cierre
+                    assert not ((x > 0.21) & (x < 0.66) & (y > 0.29) & (y < 0.735)).any()       # y su dirección
+                else:
+                    assert cerca[:, 1].min() > 0.46
+        primera = next(c for c in antes.cuadros if c.capitulo == "apertura").camara
+        assert math.remainder(A._az(mo.sol_de) - A._az(primera), 2 * math.pi) == pytest.approx(0.0, abs=1e-6)
+
+
 def test_solo_el_refuerzo_de_cabo_corta_las_puntas(modelos):
     assert [s for s in modelados() if corta(modelos[s])] == ["refuerzo-de-cabo"]
 

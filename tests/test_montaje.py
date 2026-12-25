@@ -566,12 +566,12 @@ def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_de
     assert "az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))" in codigo
 
 
-def test_solo_el_refuerzo_de_cabo_se_abre_desde_otro_lado():
-    """Gabriel, 23 dic: «Sí, del otro lado». Los demás se abren como siempre, y el sol del refuerzo se queda donde estaba: en la
-    primera cámara de la apertura de siempre."""
+def test_solo_el_refuerzo_y_los_dos_de_cerca_se_abren_desde_otro_lado():
+    """El refuerzo de cabo (Gabriel, 23 dic: «Sí, del otro lado») y los dos que van de cerca. Los demás se abren como siempre, y
+    el sol de estos se queda donde estaba: en la primera cámara de la apertura de siempre."""
     from nudos.spec import cargar
     toma = lambda az: {"pos": 40.0 * K.direccion(1.2, az), "target": np.zeros(3), "fov": 30.0}     # noqa: E731
-    assert set(MO.APERTURA_LADO) == {"refuerzo-de-cabo"}
+    assert set(MO.APERTURA_LADO) == {"refuerzo-de-cabo", *MO.SOLO_EL_NUDO}
     grados = lambda camaras: [math.degrees(K.angulos(c)[2]) for c in camaras]     # noqa: E731
     for reel, medio in ((False, 13.0), (True, 4.0)):
         siempre, sol = MO._apertura(cargar("pescador"), toma, -0.7, 0.3, 900, 30.0, 16 / 9, FPS, reel)
@@ -579,6 +579,29 @@ def test_solo_el_refuerzo_de_cabo_se_abre_desde_otro_lado():
         assert sol is None and min(g) == pytest.approx(math.degrees(-0.7), abs=1) and max(g) == pytest.approx(math.degrees(-0.4), abs=1)
         otras, sol = MO._apertura(cargar("refuerzo-de-cabo"), toma, -0.7, 0.3, 900, 30.0, 16 / 9, FPS, reel)
         assert np.array_equal(sol["pos"], siempre[0]["pos"]) and max(abs(x - medio) for x in grados(otras)) < math.degrees(0.05) + 0.5
+
+
+def test_solo_el_puno_y_la_mariposa_encuadran_el_nudo_sin_el_firme():
+    """La apertura y el cierre (25 dic; Gabriel, 23 dic: «Más cerca»). En los demás, lo que se encuadra y su centro son los mismos
+    de antes, y el cierre se busca como siempre."""
+    from types import SimpleNamespace
+
+    from nudos import SPECS
+    t = np.linspace(0, 2 * math.pi, 40)
+    # Un firme de 100 d, una vuelta que lo cruza y una punta de 8 d.
+    X = np.vstack([np.column_stack([np.linspace(100, 0, 201), np.zeros(201), np.full(201, 0.5)]),
+                   np.column_stack([-3 * np.sin(t), 3 * np.cos(t) - 3, np.full(40, 1.0)]),
+                   np.column_stack([np.full(17, 2.0), np.linspace(-4, 4, 17), np.full(17, 1.5)])])
+    h = float(np.linalg.norm(np.diff(X, axis=0), axis=1).mean())
+    nudo, centro = X[5:], np.array([1.0, 2.0, 0.8])
+    assert MO.SOLO_EL_NUDO == {"puno-de-mono", "mariposa-alpina"} == set(MO.CIERRE_LADO)
+    for slug in [p.stem for p in SPECS.glob("*.yaml")]:
+        solo, c = MO._solo_el_nudo(SimpleNamespace(slug=slug), X, h, nudo, centro)
+        if slug not in MO.SOLO_EL_NUDO:
+            assert solo is nudo and c is centro, slug
+        else:
+            assert np.array_equal(solo[-1], X[-1]) and len(solo) < 0.5 * len(X) and np.ptp(solo[:, 0]) < 12
+            assert np.allclose(c, (solo.min(axis=0) + solo.max(axis=0)) / 2)
 
 
 def _amarre_con_sus_palos():

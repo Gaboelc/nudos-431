@@ -145,7 +145,13 @@ GIRO_APERTURA = 0.3     # rad que gira la cámara alrededor del nudo en la apert
 # cabo (Gabriel, 23 dic: «Sí, del otro lado»): desde el de los demás se veían la punta cortada, en el hueco que dejan las vueltas
 # de encima, y la mesa iluminada por las rendijas. Más allá de esos giros asoma una de las dos puntas. El sol se queda donde
 # estaba (`Montaje.sol_de`): así el cierre y lo demás del campamento no cambian.
-APERTURA_LADO = {"refuerzo-de-cabo": (math.radians(13), math.radians(4), 0.1)}
+# El puño y la mariposa (25 dic), que van de cerca (SOLO_EL_NUDO): desde el de los demás asomaba el canto de la mesa, con una mancha
+# oscura, porque ahí el sol lo roza.
+APERTURA_LADO = {"refuerzo-de-cabo": (math.radians(13), math.radians(4), 0.1),
+                 "puno-de-mono": (math.radians(-3), math.radians(-5), 0.3),
+                 "mariposa-alpina": (math.radians(-10), math.radians(-5), 0.3)}
+# Y el azimut del cierre de esos dos en el video: desde la toma más cercana, el firme subía por detrás del nombre.
+CIERRE_LADO = {"puno-de-mono": math.radians(-73), "mariposa-alpina": math.radians(-66)}
 AREA_APERTURA = (0.32, 0.06, 0.95, 0.70)   # el nudo, lejos de la tarjeta del nombre (abajo a la izquierda)
 # En el cierre, el nudo va abajo: el nombre ocupa la izquierda a media altura y, en los últimos 10 s,
 # los elementos de YouTube la derecha (T22a). En el reel, entre el nombre y los subtítulos.
@@ -163,6 +169,10 @@ SOL_AMARRE = math.radians(37)   # lo que se aparta el sol de la cámara en la se
 SOL_PALO = {**dict.fromkeys(("ballestrinque", "ballestrinque-doble", "constrictor"), (-40, POLAR_APERTURA)),
             **dict.fromkeys(("fugitivo", "media-llave-y-dos-cotes", "nudo-de-liberacion-rapida", "presilla-de-alondra",
                              "tensor", "vuelta-de-braza"), (45, 0.9))}
+# Los nudos con mucha cuerda por fuera, que la apertura y el cierre encuadran solos (`_solo_el_nudo`): con todo el tramo de la ficha,
+# el puño de mono medía el 11 % del alto del cuadro y la mariposa alpina, el 7 %. El firme sale por el borde.
+SOLO_EL_NUDO = {"puno-de-mono", "mariposa-alpina"}
+AIRE_NUDO = 2.0         # d de firme que se ven antes del primer cruce, como poco
 GIRO_CIERRE = 0.1       # rad que gira la cámara alrededor del nudo en el cierre
 # Dos tomas del cierre a menos de esto de la misma distancia empatan, y gana la que tiene el sol más de frente (Gabriel, 2
 # dic: «Sí, arréglalo»). En el as de guía, las de punta, a 90° de cada lado, quedaban a 84,1 y 84,2, y una diferencia de
@@ -1156,6 +1166,16 @@ def _nudo(P: dict, X: np.ndarray, modelo, visible=None) -> np.ndarray:
     return np.asarray(X, float)
 
 
+def _solo_el_nudo(spec, X: np.ndarray, h: float, nudo: np.ndarray, centro: np.ndarray) -> tuple:
+    """Lo que encuadran la apertura y el cierre, y su centro: el `nudo` de siempre o, en los de SOLO_EL_NUDO, la cuerda del
+    primer cruce a la punta: solo el firme sale del cuadro."""
+    if spec.slug not in SOLO_EL_NUDO:
+        return nudo, centro
+    from .cruces import encontrar_cruces
+    solo = X[max(0, int((min(min(c.sa, c.sb) for c in encontrar_cruces(X, h)) - AIRE_NUDO) / h)):]
+    return solo, (solo.min(axis=0) + solo.max(axis=0)) / 2
+
+
 def _nudo_de(pose, modelo) -> np.ndarray | None:
     """Los puntos de una pose que encuadra la cámara: en un nudo libre, su tramo de la ficha desde
     antes del primer cruce; en una plantilla, lo que se ve."""
@@ -1213,6 +1233,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     X_f, vis_f = _final(tramos, P, modelo)
     nudo_f = _nudo(P, X_f, modelo, vis_f)
     centro_f = np.array([*((nudo_f[:, :2].min(axis=0) + nudo_f[:, :2].max(axis=0)) / 2), 0.8])
+    nudo_c, centro_c = _solo_el_nudo(spec, X_f, modelo.pasos[-1].h, nudo_f, centro_f)
     sim, _ = simulacion(modelo, tramos)
     ts, az_libre = tomas(modelo, sim, formato, continuo=GIRO_ENTRE_PASOS, elegidas=_elegidas(spec))
 
@@ -1449,9 +1470,9 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         if n <= 0:
             continue
         if pt["tipo"] == "orbita":
-            camaras, sol_de = _apertura(spec, lambda az_: toma_nudo(X_f, POLAR_APERTURA, az_, AREA_APERTURA, 6.0, nudo_f),
+            camaras, sol_de = _apertura(spec, lambda az_: toma_nudo(X_f, POLAR_APERTURA, az_, AREA_APERTURA, 6.0, nudo_c),
                                         az_base - GIRO_APERTURA / 2, GIRO_APERTURA, n, fov, asp, fps)
-            lista = [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
+            lista = [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_c, visible=vis_f)
                      for cam in camaras]
             camaras_de["orbita"] = camaras
             poner(pt, lista)
@@ -1465,16 +1486,17 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         elif pt["tipo"] == "cierre":
             # El nudo, abajo y quieto en su lugar del cuadro: la cámara gira alrededor de él y
             # retrocede por la recta que la une con él (antes, el nombre lo tapaba, 28 nov).
-            c0 = _toma_mas_cerca(lambda az_: toma_nudo(X_f, POLAR_APERTURA - 0.08, az_, AREA_CIERRE, 6.0, nudo_f),
+            c0 = _toma_mas_cerca(lambda az_: toma_nudo(X_f, POLAR_APERTURA - 0.08, az_, AREA_CIERRE, 6.0, nudo_c),
                                  az_base + GIRO_APERTURA, sol=_sol(spec, az_base - GIRO_APERTURA / 2),
                                  sirve=lambda c: not _tabla_delante(spec, c, nudo_f) and _de_frente(spec, c),
-                                 luz=_sol_campamento(az_base - GIRO_APERTURA / 2))
+                                 luz=_sol_campamento(az_base - GIRO_APERTURA / 2)) if spec.slug not in CIERRE_LADO else \
+                toma_nudo(X_f, POLAR_APERTURA - 0.08, CIERRE_LADO[spec.slug], AREA_CIERRE, 6.0, nudo_c)
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
-            K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
-            K.retroceder(metas, centro_f, TASA_CIERRE, fps)
+            K.girar_alrededor(metas, centro_c, GIRO_CIERRE)
+            K.retroceder(metas, centro_c, TASA_CIERRE, fps)
             camaras = K.ruta(metas, fps).camaras()
-            lista = [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
+            lista = [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_c, visible=vis_f)
                      for cam in camaras]
             camaras_de["cierre"] = camaras
             poner(pt, lista)
@@ -1502,8 +1524,8 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
                 poner(pt, [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
                            for cam in camaras])
                 continue
-        quieto, zooms = _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, asp,
-                                area, fov, az_base, toma_nudo, otros["poses"])
+        quieto, zooms = _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_c if clave == "final" else centro_f, camaras_de,
+                                n, fps, asp, area, fov, az_base, toma_nudo, otros["poses"])
         quietos[clave] = quieto
         lista = [Cuadro(quieto.X, total + 1, "pausa", quieto.resaltado, 0, camara=quieto.camara,
                         foco=quieto.foco, visible=quieto.visible, quieto=clave, zoom=float(z)) for z in zooms]
@@ -2721,6 +2743,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     X_f, vis_f = _final(tramos, P, modelo)
     nudo_f = _nudo(P, X_f, modelo, vis_f)
     centro_f = np.array([*((nudo_f[:, :2].min(axis=0) + nudo_f[:, :2].max(axis=0)) / 2), 0.8])
+    nudo_c, centro_c = _solo_el_nudo(spec, X_f, modelo.pasos[-1].h, nudo_f, centro_f)
     sim, _ = simulacion(modelo, tramos)
     ts, az_libre = tomas(modelo, sim, formato, continuo=GIRO_ENTRE_PASOS, elegidas=_elegidas(spec))
     # En los 33, el nudo un poco más abajo en el paso a paso, para que no toque la tarjeta (nudos/lado.REEL_CHICA).
@@ -2884,20 +2907,20 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
             continue
         if pt["tipo"] == "orbita":
             camaras, sol_de = _apertura(spec, lambda az_: toma_nudo(X_f, POLAR_APERTURA, az_, AREA_APERTURA_AMARRE
-                                                                    if _amarre(spec) else area, 5.0, nudo_f),
+                                                                    if _amarre(spec) else area, 5.0, nudo_c),
                                         az_base - 0.2, 0.35, n, fov, asp, fps, reel=True)
         if pt["tipo"] == "cierre":
             # Como en el video: el nudo, quieto en su lugar, entre el nombre y los subtítulos.
-            c0 = _toma_cierre_vertical(spec, lambda az_, area_: toma_nudo(X_f, POLAR_APERTURA, az_, area_, 5.0, nudo_f),
+            c0 = _toma_cierre_vertical(spec, lambda az_, area_: toma_nudo(X_f, POLAR_APERTURA, az_, area_, 5.0, nudo_c),
                                        az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
-            K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
-            K.retroceder(metas, centro_f, TASA_CIERRE, fps)
+            K.girar_alrededor(metas, centro_c, GIRO_CIERRE)
+            K.retroceder(metas, centro_c, TASA_CIERRE, fps)
             camaras = K.ruta(metas, fps).camaras()
         if pt["tipo"] in ("orbita", "cierre"):
             camaras_de[pt["tipo"]] = camaras
-            poner(pt, [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
+            poner(pt, [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_c, visible=vis_f)
                        for cam in camaras])
         if pt["tipo"] == "anima":
             poner(pt, _cuadros_errores(pt["clave"], pt["a"], pt["b"], fps, hz_reel, errores, modelo, P, az_base,
