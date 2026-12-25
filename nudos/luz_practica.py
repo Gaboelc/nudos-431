@@ -86,10 +86,74 @@ ACOSTADAS_33 = {
 ANCHO = 29.0                  # grados: la mitad de lo que ve una cámara a lo ancho, como en nudos/escenas.MIRAN
 
 
+# El pasto bajo de alrededor de esos nudos (24 dic). Las reglas de nudos/pasto.py no dejan crecer nada pegado al nudo ni en el
+# camino a la cámara, y con varias cámaras eso era un claro con borde. Ahí va un césped tupido, más bajo que la cuerda (1 d),
+# que sube poco a poco hasta el de siempre.
+PISO = 1.15                   # d: la brizna más larga junto al nudo. Doblada, ninguna pasa de 8 mm, lo que mide la cuerda
+SUBE = 2.2                    # la brizna crece 1 d por cada tantos que se aleja del nudo o del camino a la cámara
+TUPIDO = 2.0                  # matas por d², donde más bajo va
+HASTA, CERCA = 6.5, 150.0     # d: hasta qué largo se siembra, cada vez más ralo, y a qué distancia de la cámara
+
+
+def alto_del_pasto(pasto, clave: str, x, y) -> np.ndarray:
+    """Hasta qué alto (d) puede crecer el pasto en cada punto para que suba poco a poco: nunca más de lo que deja
+    `pasto.limite` con una brizna, salvo el césped bajo de PISO."""
+    n = np.ones(len(x))
+    return np.maximum(pasto.limite(clave, x, y, n, SUBE * n), PISO)
+
+
+def _bajo(pasto, escenas, clave: str, miran, excluir):
+    """Las matas del césped bajo, como las que da `escenas.matas`: nivel, pie, tamaño, lo seco y si las recorta `limite` (no)."""
+    rng = np.random.default_rng((pasto.SEMILLA, 13))
+    cam = np.asarray(miran, float)
+    sitios = np.array([(x, y) for x, y, _ in pasto.ACOSTADAS[clave]], float)
+    a, b = sitios.min(0) - CERCA, sitios.max(0) + CERCA
+    n = int(TUPIDO * np.prod(b - a))
+    x, y, azar, tam = rng.uniform(a[0], b[0], n), rng.uniform(a[1], b[1], n), rng.uniform(0, 1, n), rng.uniform(0.75, 1.0, n)
+    ok = escenas.distancia([tuple(c) for c in cam], x, y) < CERCA
+    x, y, azar, tam = x[ok], y[ok], azar[ok], tam[ok]
+    alto = alto_del_pasto(pasto, clave, x, y)
+    # Cuanto más alto, menos matas hacen falta; donde llega el de siempre, ninguna.
+    ok = (alto < HASTA) & (azar < PISO / alto * (1 - pasto.suave(alto, PISO, HASTA)))
+    ok &= pasto.libres(x, y, excluir) & ~pasto.tapado(clave, x, y, 0.4)
+    x, y, alto = x[ok], y[ok], alto[ok] * tam[ok]
+    return 1, x, y, alto / escenas.LARGO[1], pasto.suave(pasto.ondas(x, y, 29, 0.02, 6), 0.1, 0.8), np.zeros(len(x), bool)
+
+
+def _sembrar(pasto, escenas) -> None:
+    """Cambia, en los lugares de ACOSTADAS_33 y en ningún otro, las matas de `escenas` y las de `pasto`. Va aquí porque esos dos
+    archivos están en la huella de los pilotos."""
+    if getattr(escenas.matas, "bajo", False):
+        return
+    cesped, fotos = escenas.matas, pasto.pasto
+
+    def matas(clave, miran, excluir, semilla: int = 431):
+        partes = cesped(clave, miran, excluir, semilla)
+        if clave not in ACOSTADAS_33 or clave not in pasto.ACOSTADAS:
+            return partes
+        partes = [(k, x, y, np.minimum(tam, alto_del_pasto(pasto, clave, x, y) / escenas.LARGO[1]), seca, ojo)
+                  for k, x, y, tam, seca, ojo in partes]
+        return [*partes, _bajo(pasto, escenas, clave, miran, excluir)]
+
+    def de_foto(clave, hierba, R, excluir, pesos, medidas, **mas):
+        m = fotos(clave, hierba, R, excluir, pesos, medidas, **mas)
+        if clave not in ACOSTADAS_33 or clave not in pasto.ACOSTADAS:
+            return m
+        alto = np.asarray(medidas, float)[m["cual"], 0]
+        tam = np.minimum(m["tam"], alto_del_pasto(pasto, clave, m["pos"][:, 0], m["pos"][:, 1]) / alto)
+        ok = tam * alto > pasto.BAJA
+        return {**{k: v[ok] for k, v in m.items()}, "tam": tam[ok].astype(np.float32)}
+
+    matas.bajo = True
+    escenas.matas, pasto.pasto = matas, de_foto
+
+
 def despejar(clave: str, acostadas: dict, miran: dict) -> None:
     """Suma a las tablas del pasto (nudos/pasto.ACOSTADAS y nudos/escenas.MIRAN) los nudos acostados de un lugar de los 33."""
     if clave not in ACOSTADAS_33 or clave in acostadas:
         return
+    from . import escenas, pasto
+    _sembrar(pasto, escenas)
     acostadas[clave] = tuple((x, y, camaras) for sitios, _, camaras in ACOSTADAS_33[clave] for x, y in sitios)
     miran[clave] = [*miran[clave], *((x, y, z, math.degrees(math.atan2(my - y, mx - x)), ANCHO)
                                      for _, (mx, my), camaras in ACOSTADAS_33[clave] for x, y, z in camaras)]
