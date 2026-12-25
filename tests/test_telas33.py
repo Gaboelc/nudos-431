@@ -375,6 +375,17 @@ def test_la_bandera_de_la_cornamusa_tiene_su_propio_limite(monkeypatch):
     assert "se atraviesa 0.9 d" in P.revisar("driza-en-la-cornamusa", p)[0][0]
 
 
+def test_la_toalla_del_tendedero_tiene_su_propio_limite(monkeypatch):
+    """Su doblez se cruza 0,508 d en cuadros que ningún video muestra (24 dic)."""
+    escena = "tendedero-de-argollas"
+    V = np.asarray(P.del_lugar(escena)[1], float)
+    p = {"X": np.stack([V, V]), "desde": 0, "medidas": {"sin_converger": 0}}
+    monkeypatch.setattr(S, "se_atraviesa", lambda *a, **k: {"peor_d": 0.51, "peor_cuadro": 1})
+    assert P.revisar(escena, p)[0] == []
+    monkeypatch.setattr(S, "se_atraviesa", lambda *a, **k: {"peor_d": 0.56, "peor_cuadro": 1})
+    assert "se atraviesa 0.56 d" in P.revisar(escena, p)[0][0]
+
+
 def test_el_palo_de_la_tienda_no_asoma_por_la_pared():
     """En la ráfaga la pared de atrás se apoyaba en su palo y él asomaba como una raya clara (23 dic)."""
     _, V, _ = P.del_lugar("viento-a-la-estaca")
