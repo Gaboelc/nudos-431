@@ -45,7 +45,9 @@ DELANTE = 7.0           # d: por delante del nudo
 JUNTA = 5.0             # d: el radio con que dobla la cuerda que cuelga de la punta
 
 CAE_MAS = 40.0          # lo más que cae la cuerda que cuelga entre dos puntos (`entre_dos`)
-CORRE = 25              # nodos por cuadro que corre, como mucho, el lugar donde la cuerda de la 3 se va del nudo (`hasta_donde`)
+# Nodos por cuadro que corre, como mucho, el lugar donde la cuerda de la 3 se va del nudo (`hasta_donde`). Con 25 subía 35 d en
+# 5 cuadros: en cámara rápida, un salto a la vista (25 dic).
+CORRE = 12
 MANO_FIRME = 16         # nodos de la punta del firme que la mano dobla en la ficha: la cuerda sigue desde ahí
 DOBLA = 2.5             # d: el radio más cerrado con que dobla la cuerda floja
 
