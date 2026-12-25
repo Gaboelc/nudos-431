@@ -756,8 +756,9 @@ def comedor() -> Lugar:
 
 
 DIAGONAL_Z = 38.0      # d: la altura del cruce de las diagonales
-DIAGONAL_LARGO = (46.0, 37.0)   # d: hasta dónde llega cada diagonal, en y desde el cruce: abajo, enterrada junto a la
-                                # pata; arriba, antes de los amarres de los travesaños largos
+DIAGONAL_LARGO = (46.0, 43.0, 45.0)   # d: hasta dónde llegan, en y desde el cruce: abajo, las dos, enterradas junto a la pata;
+                                # arriba, la 1 y la 2, hasta la pata (Gabriel, 25 dic: «un palo no llega al extremo de la mesa»)
+                                # y sin tocar las cuerdas de los amarres cuadrados: la 1, que va pegada a la pata, entra en ellas con 43,5
 
 
 def cocina() -> Lugar:
@@ -776,12 +777,12 @@ def cocina() -> Lugar:
     r = cruz.radio
     pata = l.objeto("pata-1").datos
     x1 = pata["a"][0] + pata["r"] + r          # la primera diagonal toca las patas por dentro
-    abajo, arriba = DIAGONAL_LARGO
+    abajo, arriba, arriba_2 = DIAGONAL_LARGO
     d1, d2 = np.array([0.0, 1.0, 1.0]) / math.sqrt(2), np.array([0.0, 1.0, -1.0]) / math.sqrt(2)
     c1, c2 = np.array([x1, 0.0, DIAGONAL_Z]), np.array([x1 + cruz.zt - cruz.zb, 0.0, DIAGONAL_Z])
     k = math.sqrt(2)
     objetos = [palo("diagonal-1", c1 - abajo * k * d1, c1 + arriba * k * d1, r),
-               palo("diagonal-2", c2 + abajo * k * d2, c2 - arriba * k * d2, r)]
+               palo("diagonal-2", c2 + abajo * k * d2, c2 - arriba_2 * k * d2, r)]
     # El palo de abajo de la ficha (a lo largo de y, en z = zb) es la diagonal 1 y el de arriba (a lo largo de x, en
     # z = zt), la 2; z de la ficha va de una a otra, hacia adentro de la mesa.
     R = np.column_stack([d2, d1, [1.0, 0.0, 0.0]])
