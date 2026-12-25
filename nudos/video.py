@@ -77,8 +77,9 @@ SEMIANCHO_MIN = 8.0        # d
 # firme de la derecha, y la toma, que la seguía 19 d hacia abajo, se iba de 71 a 92 d. Así queda como estaba. El ocho
 # doble 2 a 4 (23 dic: «Más cerca»): de 172, 122 y 156 d a 113, 92 y 98; el nudo se veía chico y asomaba el borde de la mesa.
 # Y el mismo día («Más cerca», con `chicos-los-cuatro.png`): la silla 4 y 7, el español 4, 6 y 7, el tensor 5 y 6 y los cuatro
-# apretados, que van con el número que sigue al último paso.
-ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble",
+# apretados, que van con el número que sigue al último paso. La cabeza de turco (24 dic) lleva hasta 130 d de cola: entera en la
+# toma, el nudo no se veía; así, el paso 6 empieza con el encuadre que aprobó Gabriel ese día.
+ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble", "cabeza-de-turco",
                   ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
                   ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
                   ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4), ("silla-de-bombero", 3),
@@ -136,6 +137,11 @@ ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
     ("vuelta-de-escota", "horizontal", {2: 0.55, 3: 0.3}), ("vuelta-de-escota", "vertical", {2: 0.8, 3: 0.3}),
     ("margarita", "horizontal", {1: 0.75}),
     ("vuelta-de-braza", "horizontal", {1: 0.85, 2: 0.65, 4: 0.35}), ("vuelta-de-braza", "vertical", {4: 0.4}),
+    # La cabeza de turco se sale de la regla: la cola que falta tejer mide 127, 99, 69 y 40 d, y con la punta a la vista el nudo
+    # queda diminuto (la cámara se aleja de 2,6 a 3,3 veces en las pausas 1 a 3, y de 2,1 a 5,7 en las cuatro del reel). Ahí va de
+    # cerca, y la punta se ve solo donde cabe en el 30 %: la 4 del video (la gestora, 24 dic, con `puntas-cerca-o-lejos.png`).
+    # Con 1, la cámara llegaba siguiendo la punta, y el firme rozaba el borde al empezar la pausa.
+    ("cabeza-de-turco", "horizontal", {4: 0.95}),
 ) for paso, parte in partes.items()}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
@@ -227,11 +233,24 @@ class Tramo:
                                   # anillo, `guia_tramos.visible_de`
 
 
+def poses_de(modelo) -> list:
+    """Las poses del video: las del atado (`animar.poses_atado`) y, en un nudo que termina en un anillo, las suyas, con la del
+    paso que no se ata (`anillo_en_video.poses`)."""
+    if modelo.spec.en_anillo:
+        from .anillo_en_video import poses
+        return poses(modelo)
+    from .poses import poses_atado
+    return poses_atado(modelo)
+
+
 def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
     """Los tramos atados del nudo, desde lo guardado si la huella coincide. Da también la
-    huella."""
-    from .animar import animar, animar_apretado, apretado_quieto, poses_atado
-    P = poses_atado(modelo)
+    huella. En un anillo, el último paso no se ata ni se guarda: se calcula cada vez."""
+    from .animar import animar, animar_apretado, apretado_quieto
+    P, sin_atar, suyo = poses_de(modelo), [], []
+    if modelo.spec.en_anillo:
+        from .anillo_en_video import atar as animar, tramo
+        P, sin_atar, suyo = P[:-1], [tramo(modelo)], [_codigo("nudos/guia_turco.py")]
     # El depósito y la cola de la última pose van con el apretado (`animar._apretado_en_la_pose`, cuerda
     # por cuerda); la bolsa no. Solo estorba si el video aprieta el nudo terminado: en la eslinga de
     # andamio, el motor no lo aprieta (`apretado_quieto`) y su cola acostada se queda como está (T21e).
@@ -240,7 +259,7 @@ def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
         raise VideoError(f"{modelo.spec.slug}: el último paso guarda cuerda de más en una bolsa, y el "
                          "apretado del video todavía no la sabe llevar")
     ap = modelo.apretado.puntos if modelo.apretado is not None else np.zeros((0, 3))
-    huella = _huella(*[p.puntos for p in P], ap, codigo_atar())
+    huella = _huella(*[p.puntos for p in P], ap, codigo_atar(), *suyo)
     dest = carpeta_cuadros(modelo.spec.slug)
     ruta_npz, ruta_json = dest / "atado.npz", dest / "atado.json"
     if not rehacer and ruta_json.exists() and ruta_npz.exists():
@@ -253,9 +272,9 @@ def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
                                 None if not t.get("visible") else
                                 z[f"t{k}v"].tolist() if z[f"t{k}v"].ndim == 1 else list(z[f"t{k}v"]))
                           for k, t in enumerate(info["tramos"])]
-            return tramos, huella
+            return tramos + sin_atar, huella
     animados = animar(modelo.spec, modelo)
-    final = animar_apretado(modelo.spec, modelo)
+    final = None if sin_atar else animar_apretado(modelo.spec, modelo)
     if final is not None:
         animados.append(final)
     tramos = [Tramo(a.n, a.modo, [np.asarray(x, float) for x in a.X], dict(a.fases), list(a.fallas),
@@ -442,7 +461,7 @@ def huella_errores(modelo) -> tuple[str, list | None] | None:
     texto y el código del atado. None si el error no se puede trazar."""
     from . import fallas as con_cuerpos
     from . import palos_en_uso
-    from .animar import poses_atado
+    from .poses import poses_atado
     pe = pose_error_guardada(modelo)
     if pe is None:
         return None
@@ -544,7 +563,6 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     from . import prueba_falla as PF
     from . import repisa as RP
     from . import utileria as U
-    from .animar import poses_atado
     spec = modelo.spec
     from . import escenas33 as E33
     ap = spec.video.aplicacion if spec.video is not None else None
@@ -553,7 +571,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     de_33 = ap is not None and E33.tiene(spec) and spec.slug not in U.LUGAR_DE
     if not de_33 and (ap is None or not (repisa or ap.escena in PR.PRACTICAS) or spec.slug not in U.LUGAR_DE):
         return None
-    P = poses_atado(modelo)
+    P = poses_de(modelo)
     # De la aplicación, solo la escena: la voz y el título no cambian lo que hace el motor, y con ellos en la
     # huella cambiar una palabra volvía a atarla (51 min en el as de guía). Las de los 33 llevan también el
     # apretado: con las poses y el código del atado, es la huella de su atado (`atar`).
@@ -717,9 +735,9 @@ def _foco_mano(p, destino) -> np.ndarray | None:
 
 def simulacion(modelo, tramos: list[Tramo]) -> tuple[list[Cuadro], np.ndarray]:
     """Los cuadros de la simulación con sus pausas, y la velocidad del video en cada uno."""
-    from .animar import _sin_corte, poses_atado
+    from .animar import _sin_corte
     spec = modelo.spec
-    P = {p.n: p for p in poses_atado(modelo)}
+    P = {p.n: p for p in poses_de(modelo)}
     ultimo = _sin_corte(modelo)[-1].n
     out: list[Cuadro] = []
     vel: list[float] = []
@@ -951,13 +969,13 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
     tapa la cuerda nueva; con `continuo` (rad, T22b), solo entre los que quedan a esa distancia del
     paso anterior, para que la cámara no dé media vuelta alrededor del nudo entre dos pasos.
     `elegidas` da, por paso, lo que no se elige solo (`montaje.TOMAS_ELEGIDAS`)."""
-    from .animar import APRETAR_RECTO, cuerda_visible, de_plantilla, firmes_sujetos, poses_atado
+    from .animar import APRETAR_RECTO, cuerda_visible, de_plantilla, firmes_sujetos
     from .prueba_atar import _tapado
     F = FORMATOS[formato]
     asp = F["tam"][0] / F["tam"][1]
     area = F["area"]
     spec = modelo.spec
-    P = {p.n: p for p in poses_atado(modelo)}
+    P = {p.n: p for p in poses_de(modelo)}
     h = modelo.pasos[-1].h
     movidos: dict[int, list] = {}
     for c in sim:
@@ -973,7 +991,11 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
     # El pescador doble de un anillo va lejos cuando está en la mesa y alto cuando está cerca: con la caja, que lo supone alto
     # y lejos, la cámara quedaba hasta un tercio más atrás.
     justa = spec.plantilla is None and _es_anillo(P[max(P)])
+    parado = max(P) if spec.en_anillo else None      # el paso que levanta el anillo
     for n, Xs in movidos.items():
+        if n == parado:
+            pts_de[n] = P[n].X[slice(*_nudo_del_video(P[n]))]
+            continue
         A = vista(P[n - 1]) if n - 1 in P else vista(P[n])
         B = vista(P[n]) if n in P else Xs[-1]
         if spec.plantilla is None:
@@ -1031,7 +1053,7 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
                 pts = pts[dentro]
         pts_de[n] = pts
     az_ficha = az_libre = az_de_la_ficha(spec)
-    if spec.plantilla is None and formato == "vertical":
+    if spec.plantilla is None and formato == "vertical" and parado is None:
         # El vertical puede girar el nudo hasta 90° respecto de la ficha (Gabriel, 25 nov), para
         # que salga lo más grande posible: el ángulo que deja la cámara más cerca del nudo
         # terminado. Un apretado que se acerca solo (`ENCUADRE_CERCA`) no cambia el ángulo de los demás pasos.
@@ -1079,7 +1101,7 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
                 c = _hacia_la_punta(out[n][i], lo_atado(P, k, X, spec.plantilla is not None),
                                     puntas_vistas(X, h, P.get(k, P[max(P)]), k not in P), az + (i - 0.5) * GIRO, asp, area, parte)
                 out[n] = (c, *out[n][1:]) if i == 0 else (out[n][0], c, az)
-        if justa and n not in P and n - 1 in out:       # el apretado de un anillo sale de la toma del último paso
+        if (justa and n not in P or n == parado) and n - 1 in out:       # el anillo se junta, o se levanta, desde la toma de antes
             out[n] = (out[n - 1][1], *out[n][1:])
     for n, e in (elegidas or {}).items():
         if "llega" in e and n in out:

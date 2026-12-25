@@ -18,7 +18,9 @@ import numpy as np
 
 # d: a menos de esto de la cuerda que toca el palo, un nodo va sobre él. Se prueba con cada una: en un nudo muy apretado, con
 # 1,2 la segunda vuelta también cuenta como si tocara el palo, y se pierde un cruce (la media llave y dos cotes, 24 dic).
-EN_EL_PALO = (1.2, 0.8, 0.6)
+# Al revés, si al apretar la segunda vuelta sube un poco más de ahí, sus cruces quedan fuera con 1,2 y se leen con 1,4 (el
+# ballestrinque doble, el mismo día).
+EN_EL_PALO = (1.2, 0.8, 0.6, 1.4)
 LEJOS = 0.1             # d: más lejos de la pose de hoy que esto, el paso guardado es otro (los de hoy, a 0,00)
 
 

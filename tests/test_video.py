@@ -194,9 +194,9 @@ def test_los_nudos_y_pasos_con_la_camara_cerca():
     # («Sí, los tres»). El 22 dic, la silla 3, para que la cuerda que entra por la derecha no la aleje. El 23, el ocho
     # doble 2 a 4 («Más cerca»): el nudo se veía chico y asomaba el borde de la mesa; y los cuatro que se veían igual de
     # chicos (silla, español, mariposa y tensor), con sus apretados. El 24, la cornamusa 4, para acercarse solo en parte,
-    # y la escota 3, que iba a 113 d.
+    # y la escota 3, que iba a 113 d; y la cabeza de turco entera, por su cola, que en el paso 1 mide 127 d.
     from nudos.video import ENCUADRE_CERCA
-    assert ENCUADRE_CERCA == {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble",
+    assert ENCUADRE_CERCA == {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble", "cabeza-de-turco",
                               ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
                               ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
                               ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4), ("silla-de-bombero", 3),

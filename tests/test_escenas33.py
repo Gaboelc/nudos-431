@@ -1771,6 +1771,26 @@ def test_el_apretado_sobre_un_palo_vale_si_con_una_lectura_da_los_cruces_de_hoy(
     assert (fallas == []) == pasa and all("apretado" in f for f in fallas)
 
 
+def test_el_apretado_con_la_segunda_vuelta_mas_alta_se_lee(modelo_ballestrinque_doble):
+    """24 dic: el ballestrinque doble que aprobó Gabriel el 23 daba «otros cruces». Al apretar, su segunda vuelta queda a 1,1 d
+    de la que toca el palo; aquí se sube 0,3 d la de la pose, que hace lo mismo. Con los cruces al revés sigue sin pasar."""
+    from nudos.animar import poses_atado
+    from nudos.anfitrion import sobre_superficie
+    from nudos.escenas33 import al_dia as AD
+    m = modelo_ballestrinque_doble
+    tr, poste = _tramos_de_las_poses(m), sobre_superficie(m.spec.anfitrion)
+    X = tr[-1].X[-1]
+    x, th, r = poste.cilindricas(X)
+    segunda = (r > poste.rb + 0.5) & (r < poste.rb + 1.6)
+    X[segunda] = poste.punto(x[segunda], np.degrees(th[segunda]), r[segunda] + 0.3)
+    B = max(poses_atado(m), key=lambda p: p.n)
+    assert [AD._leidos_apretado(X, B, m.spec, en) == list(B.esperada) for en in AD.EN_EL_PALO] == [False, False, False, True]
+    assert AD.revisar(m, tr)[0] == []
+    palo = r < poste.rb + 1.6
+    X[palo] = poste.punto(x[palo], np.degrees(th[palo]), 2 * poste.rb + 1.0 - r[palo])       # la de abajo, encima
+    assert ["apretado" in f for f in AD.revisar(m, tr)[0]] == [True]
+
+
 @pytest.mark.parametrize("metido, salido", [("1O 2O 3U 2U 3O 1U", "1O 2U 1U 2O"), ("1O 2U 3O 2O 3O 1U", "1U 2O 1O 2O"),
                                             ("1U 2O 3U 2U 3U 1O", "1O 2U 1U 2U")])
 def test_el_chicote_que_se_sale_de_donde_estaba_metido_no_pasa(metido, salido):

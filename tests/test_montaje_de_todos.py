@@ -17,7 +17,6 @@ from nudos.prueba_atar import mallas_anfitrion
 
 from conftest import modelados
 
-SIN_ATADO = {"cabeza-de-turco"}     # espera a T8
 CADA = 10                           # de los cuadros del motor, uno de cada tantos: lo que tarda es cuántos son
 
 
@@ -51,6 +50,12 @@ def _tramos_atados(slug: str, cada: int = CADA) -> list:
     return out
 
 
+def _sin_atar(modelo) -> list:
+    """El tramo que `video.atar` agrega a lo guardado: el del paso que levanta el anillo, que no se ata."""
+    from nudos.anillo_en_video import tramo
+    return [tramo(modelo)] if modelo.spec.en_anillo else []
+
+
 def _montajes(modelo, tramos) -> list:
     partes, reel = G.partes(modelo.spec), G.reel(modelo.spec, por_que=True)
     return [M.montar(modelo, tramos, "horizontal", M.voces_estimadas(partes), partes),
@@ -68,10 +73,10 @@ def _donde_se_ve_el_canto(modelo, mo) -> list:
     return sorted(ve, key=str)
 
 
-@pytest.mark.parametrize("slug", [s for s in modelados() if s not in SIN_ATADO])
+@pytest.mark.parametrize("slug", modelados())
 def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
     modelo = modelos[slug]
-    tramos = _tramos_atados(slug)
+    tramos = _tramos_atados(slug) + _sin_atar(modelo)
     pasos = [p.n for p in modelo.spec.pasos]
     # El atado llega hasta el último paso, o hasta el de antes si ese corta las puntas.
     assert max(t.n for t in tramos if t.modo != "apretar") == pasos[-1] - corta(modelo)
@@ -216,7 +221,7 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
     """Gabriel, 24 dic: «Sí, en todos». En la pausa de cada paso de `ENCUADRE_PUNTA`, la punta queda a 40 px o más del borde y lo
     atado no se sale; la tarjeta del paso no tapa ni una ni lo otro (la gestora, 24 dic); la cámara no se aleja más de un 30 %, salvo
     en las de `MAS_LEJOS`, y las demás tomas quedan igual."""
-    from nudos import animar, lado
+    from nudos import lado
     from nudos.construir import construir
     from nudos.prueba_atar import mallas_anfitrion
     from nudos.spec import cargar
@@ -225,7 +230,8 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
     tramos, pasos = _tramos_atados(slug, cada=1), {n for s, n, f in V.ENCUADRE_PUNTA if (s, f) == (slug, formato)}
     monkeypatch.setenv("NUDOS_MOTOR", "1")       # como la orden `video`: sin las poses del motor, la cámara es otra
     m = construir(cargar(slug))
-    P, h = {p.n: p for p in animar.poses_atado(m)}, m.pasos[-1].h
+    tramos += _sin_atar(m)
+    P, h = {p.n: p for p in V.poses_de(m)}, m.pasos[-1].h
     sim, css = V.simulacion(m, tramos)[0], FORMATOS[formato]["css"]
     hoy = V.tomas(m, sim, formato)[0]
     reel = formato == "vertical"

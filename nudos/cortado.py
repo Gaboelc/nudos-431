@@ -23,6 +23,7 @@ class PoseCortada(PoseVideo):
     """La pose del paso que corta las puntas. `quitado`: lo que se le quitó al comienzo de la cuerda, en d; la σ de una pose
     de antes es esa menos `quitado` en esta."""
     quitado: float = 0.0
+    polar: float | None = None     # desde qué altura se mira (rad, desde la vertical); sin ella, la de los demás pasos
 
 
 def corta(modelo) -> bool:
@@ -70,6 +71,9 @@ def cuerda_cortada(modelo, pose=None) -> PoseCortada:
 
 def con_el_corte(modelo, P: dict) -> dict:
     """Las poses del video por su paso, con la del que corta las puntas. En los demás nudos, las mismas."""
+    if modelo.spec.en_anillo:
+        from .anillo_en_video import cortada
+        return {**P, modelo.pasos[-1].n: cortada(modelo)}
     if not corta(modelo):
         return P
     n = modelo.pasos[-1].n

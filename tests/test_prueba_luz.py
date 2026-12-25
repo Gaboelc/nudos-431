@@ -148,6 +148,34 @@ def test_ninguna_hoja_seca_cae_encima_del_nudo_acostado(clave, monkeypatch):
     assert np.array_equal(antes[lejos], ahora[fuera(ahora) > 40.0]) and len(antes) - len(ahora) < 25 * len(cuerdas)
 
 
+@pytest.mark.parametrize("clave, cual", sorted(CUERDA))
+def test_junto_al_nudo_hay_cesped_y_llega_a_menos_que_la_cuerda(clave, cual, monkeypatch):
+    """Sin esto, el suelo de alrededor quedaba pelado y con el borde marcado (la gestora, 24 dic)."""
+    pasto, escenas = _tablas(monkeypatch, True)
+    partes = escenas.matas(clave, escenas.MIRAN[clave], [])
+    V = np.vstack([v.reshape(-1, 3) for _, v, _, _ in escenas.briznas(clave, partes, lambda x, y: np.zeros(len(x)))])
+    d = pasto.lejos_de_la_junta(clave, V[:, 0], V[:, 1])
+    (x0, x1), (y0, y1) = CUERDA[clave, cual]
+    # En cada cuadrado de 2 cm de donde está el nudo hay briznas, menos debajo de lo que se apoya ahí.
+    gx, gy = np.meshgrid(np.arange(x0, x1, 2.5), np.arange(y0, y1, 2.5), indexing="ij")
+    libre = ~pasto.tapado(clave, gx, gy, 3.0)
+    cerca = V[(V[:, 0] > x0 - 3) & (V[:, 0] < x1 + 5) & (V[:, 1] > y0 - 3) & (V[:, 1] < y1 + 5)]
+    hay = np.zeros(gx.shape, int)
+    np.add.at(hay, tuple(np.clip(np.floor((cerca[:, :2] - (x0, y0)) / 2.5).astype(int), 0, np.array(gx.shape) - 1).T), 1)
+    assert (hay[libre] > 20).mean() > 0.97
+    assert V[d < -1.0, 2].max() < 1.0          # la cuerda mide 1 d
+
+
+@pytest.mark.parametrize("clave", sorted(L.ACOSTADAS_33))
+def test_el_pasto_sube_poco_a_poco_desde_el_nudo(clave, monkeypatch):
+    pasto, _ = _tablas(monkeypatch, True)
+    for _, (mx, my), _ in L.ACOSTADAS_33[clave]:
+        for g in np.linspace(0, 2 * np.pi, 24, endpoint=False):
+            r = np.arange(0.0, 60.0, 0.5)
+            alto = np.minimum(L.alto_del_pasto(pasto, clave, mx + r * np.cos(g), my + r * np.sin(g)), L.HASTA)
+            assert alto.min() == L.PISO and np.abs(alto[5:] - alto[:-5]).max() < 2.4         # en 2 cm; era de más de 3
+
+
 def test_las_camaras_de_la_lena_son_las_de_sus_tomas():
     from nudos import lugares, planos
     l = lugares.lugar("lena")
@@ -177,6 +205,13 @@ def test_los_pilotos_no_llevan_nada_nuevo():
     for clave in ("cocina", "comedor"):
         L.despejar(clave, acostadas, miran)
     assert acostadas == pasto.ACOSTADAS and miran == escenas.MIRAN
+    # Y con lo de los 33 ya puesto, sus matas son las mismas.
+    for clave in ("cocina", "comedor"):
+        antes = escenas.matas(clave, escenas.MIRAN[clave], [])
+        L._sembrar(pasto, escenas)
+        L.despejar("lena", dict(acostadas), {**miran, "lena": []})
+        ahora = escenas.matas(clave, escenas.MIRAN[clave], [])
+        assert len(antes) == len(ahora) and all(np.array_equal(u, v) for p, q in zip(antes, ahora) for u, v in zip(p, q))
 
 
 # La taza en la mesa, armada con el `armar` de verdad y sin nada más: ni tierra, ni pasto, ni luz.
