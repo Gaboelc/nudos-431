@@ -238,6 +238,23 @@ def test_video_la_pone_al_leer_la_pieza(tmp_path, monkeypatch, ap):
     assert p["cuerdas"]["cumbrera"]["desde"] == 0 and p["huella"] == huella
 
 
+def test_las_de_los_33_salen_como_las_guardo_el_motor(tmp_path, monkeypatch, ap):
+    """Su cumbrera está puesta desde el primer cuadro: no hay curva que hacer, y con ella la escena del simple no se leía."""
+    from nudos import saltos
+    pieza = {**ap, "cuerdas": {"cumbrera": {**ap["cuerdas"]["cumbrera"], "desde": 0}}}
+    monkeypatch.setenv("NUDOS_CUADROS", str(tmp_path))
+    monkeypatch.setattr("nudos.animar.poses_atado", lambda modelo: [SimpleNamespace(puntos=np.ones((3, 3)))])
+    monkeypatch.setattr(V, "codigo_practica", lambda escena=None: "codigo")
+    monkeypatch.setattr(U, "cargar_aplicacion", lambda carpeta: dict(pieza))
+    spec, d = cargar("simple"), tmp_path / "simple" / "practica"
+    d.mkdir(parents=True)
+    (d / "cuadros.npz").write_bytes(b"")
+    (d / "huella.txt").write_text(V._huella(np.ones((3, 3)), spec.video.aplicacion.escena, "codigo", np.zeros((0, 3))), encoding="utf-8")
+    p = V.practica(SimpleNamespace(spec=spec, apretado=None), solo_guardado=True)
+    assert p["X"] is pieza["X"] and p["cuerdas"] is pieza["cuerdas"]
+    assert saltos.guardada("simple")["X"] is pieza["X"]
+
+
 def test_no_esta_en_ninguna_huella():
     for codigo in (V.CODIGO_PRACTICA, V.CODIGO_TOLDO, V.CODIGO_RENDER, armado.CODIGO_PRACTICA):
         assert "nudos/firme.py" not in codigo

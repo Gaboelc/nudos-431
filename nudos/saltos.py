@@ -246,7 +246,10 @@ def guardada(slug: str) -> dict | None:
     from . import firme, utileria
     from .video import carpeta_cuadros
     carpeta = carpeta_cuadros(slug) / "practica"
-    return firme.en_una_curva(utileria.cargar_aplicacion(carpeta)) if (carpeta / "cuadros.npz").exists() else None
+    if not (carpeta / "cuadros.npz").exists():
+        return None
+    ap = utileria.cargar_aplicacion(carpeta)
+    return firme.en_una_curva(ap) if slug in utileria.LUGAR_DE else ap
 
 
 def main(slug: str, ruta: str | None = None) -> int:

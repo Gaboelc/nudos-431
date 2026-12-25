@@ -594,7 +594,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
                     aviso(f"  {x}")
                     return None
                 raise VideoError(str(x) if str(x).startswith(spec.slug) else f"{spec.slug}: {x}") from x
-        return firme.en_una_curva(ap_)
+        return ap_ if de_33 else firme.en_una_curva(ap_)     # su cumbrera, si la hay, está puesta desde el primer cuadro
     if not rehacer and ruta_huella.exists() and ruta_huella.read_text(encoding="utf-8").strip() == huella \
             and (carpeta / "cuadros.npz").exists():
         return lista()
