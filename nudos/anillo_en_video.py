@@ -1,6 +1,6 @@
 """La cabeza de turco en el video: lo que piden `video.py` y `montaje.py` de un nudo que termina en un anillo.
 
-Los pasos 1 a 5 se atan con el motor entre las poses de `poses_turco`. El 6 no se ata: lo mueve `parar_anillo`, al ritmo de la voz
+Los pasos 1 a 5 se atan con el motor entre las poses de `poses_turco`, el 2 y el 3 con la guía de `guia_turco`. El 6 no se ata: lo mueve `parar_anillo`, al ritmo de la voz
 (`al_ritmo`), y cuando ella dice «corta» hay un corte de toma y queda el anillo de la ficha, con los extremos ya cortados
 (Gabriel, 24 dic: «Apruebo»). Va aparte de `animar.py`, que está en la huella de los atados.
 """
@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from . import animar as an, parar_anillo, poses_turco
+from . import animar as an, guia_turco, parar_anillo, poses_turco
 from .cortado import PoseCortada
 
 MODO = "parar-anillo"        # el del tramo que no se ata; «anillo» es otro: el del prusik, que se enrolla con uno
@@ -48,7 +48,7 @@ def atar(spec, modelo) -> list[an.Animado]:
     """Los tramos de los pasos 2 a 5 con el motor, como `animar.animar`."""
     from .procesos import mapa
     P = poses(modelo)[:-1]
-    return [f.result() for f in mapa(an._animar_largo_paso, [(spec, A, B) for A, B in zip(P[:-1], P[1:])])]
+    return [f.result() for f in mapa(guia_turco.animar, [(spec, A, B) for A, B in zip(P[:-1], P[1:])])]
 
 
 def tramo(modelo):
