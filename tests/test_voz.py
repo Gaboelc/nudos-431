@@ -527,6 +527,60 @@ def test_la_toma_que_no_se_entiende_tambien_se_repite(monkeypatch):
     assert locs[0] is segunda and vistos == [[False], [True]]
 
 
+@pytest.fixture
+def oido(tmp_path, monkeypatch):
+    """`_se_entiende` con un reconocimiento falso, que oye lo que dice `oye` de cada audio (por su primera muestra)."""
+    from types import SimpleNamespace
+
+    from nudos import ia, prueba_sonido as P
+    from scipy.io import wavfile
+    monkeypatch.setattr(P, "REVISION", tmp_path / "revision")
+    pedidos, oye = [], {}
+
+    def correr(entorno, script, trabajo, aviso=print, **_):
+        assert (entorno, script) == ("qwen-asr", "transcribir.py")
+        assert {(t["idioma"], t["contexto"]) for t in trabajo["tareas"]} == {("Spanish", V.CONTEXTO)}
+        n = [int(round(float(wavfile.read(t["audio"])[1][0]) * 100)) for t in trabajo["tareas"]]
+        pedidos.append(n)
+        return {"hechas": [{"texto": oye[k]} for k in n]}
+    monkeypatch.setattr(ia, "correr", correr)
+
+    def dicha(k, oido):
+        oye[k] = oido
+        return SimpleNamespace(audio=np.full(400, k / 100, np.float32), palabras=[])
+    return SimpleNamespace(entiende=lambda ts, ls: P._se_entiende(ts, ls, lambda *_: None), dicha=dicha, pedidos=pedidos, oye=oye)
+
+
+def test_lo_que_ya_se_oyo_no_se_vuelve_a_transcribir(oido, cache):
+    ts = ["Tira del chicote.", "Aprieta el nudo."]
+    ls = [oido.dicha(1, "Tira del chicote."), oido.dicha(2, "Una cosa distinta.")]
+    assert oido.entiende(ts, ls) == oido.entiende(ts, ls) == [True, False]
+    assert oido.pedidos == [[1, 2]]                                         # la segunda vez no carga el modelo
+    # Se guarda lo que oyó, no si se entendió: el mismo audio sirve para otro texto.
+    assert oido.entiende(["Una cosa distinta."], ls[1:]) == [True] and len(oido.pedidos) == 1
+    assert sorted(json.loads(r.read_text(encoding="utf-8"))["texto"] for r in (cache / "oidas").iterdir()) == [
+        "Tira del chicote.", "Una cosa distinta."]                          # ni quedan archivos a medias
+
+
+def test_si_falta_una_se_transcribe_solo_esa(oido):
+    a, b, c = oido.dicha(1, "Uno."), oido.dicha(2, "Dos."), oido.dicha(3, "Otra cosa.")
+    oido.entiende(["Uno.", "Tres."], [a, c])
+    assert oido.entiende(["Uno.", "Dos.", "Tres.", "Dos."], [a, b, c, b]) == [True, True, False, True]
+    assert oido.pedidos == [[1, 3], [2]]                                    # la repetida, una vez
+
+
+def test_con_otro_contexto_u_otro_modelo_se_vuelve_a_oir(oido, tmp_path, monkeypatch):
+    from nudos import ia
+    a = oido.dicha(1, "Uno.")
+    oido.entiende(["Uno."], [a])
+    monkeypatch.setattr(V, "CONTEXTO", "otras palabras")
+    oido.entiende(["Uno."], [a])
+    (tmp_path / "transcribir.py").write_text('MODELO = "otro"', encoding="utf-8")
+    monkeypatch.setattr(ia, "SCRIPTS", tmp_path)
+    oido.entiende(["Uno."], [a])
+    assert oido.pedidos == [[1]] * 3
+
+
 # --------------------------------------------------------------------------
 # Las tomas fijas
 # --------------------------------------------------------------------------

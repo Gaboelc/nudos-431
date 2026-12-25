@@ -846,7 +846,12 @@ def _sinalefa(x: str, y: str) -> bool:
 
 
 def _se_entiende(textos: list[str], locs, aviso=print) -> list[bool]:
-    """Si el reconocimiento de voz entiende en cada locución lo que se pidió decir (`_parecido`)."""
+    """Si el reconocimiento de voz entiende en cada locución lo que se pidió decir (`_parecido`). Lo que oye en cada
+    audio queda en el caché de la voz (`oidas/`), con la huella del WAV, el idioma, el contexto y sonido/transcribir.py,
+    que fija el modelo: si no falta ninguno, el modelo no se carga. Se guarda el texto y no el sí o el no, porque
+    `_parecido` puede cambiar. Antes, cada video volvía a transcribir las mismas tomas (25 dic)."""
+    import hashlib
+    import os
     import shutil
     import tempfile
 
@@ -857,18 +862,31 @@ def _se_entiende(textos: list[str], locs, aviso=print) -> list[bool]:
     base = REVISION / "guion" / "_oir"
     base.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="oir-", dir=base))
-    rutas = []
+    como = {"idioma": "Spanish", "contexto": V.CONTEXTO}
+    script = (ia.SCRIPTS / "transcribir.py").read_text(encoding="utf-8")
+    oidas, faltan = [], {}        # el archivo de cada locución, y el WAV de cada una que falta
     try:
         for k, L in enumerate(locs):
             ruta = tmp / f"oir-{k}.wav"
             V._escribir_wav(ruta, L.audio, V.SR)
-            rutas.append(ruta)
-        res = ia.correr("qwen-asr", "transcribir.py", {"tareas": [
-            {"audio": str(r.resolve()), "idioma": "Spanish", "contexto": V.CONTEXTO} for r in rutas]}, aviso=aviso)
+            h = V._huella("oida/1", hashlib.sha256(ruta.read_bytes()).hexdigest(), como, script)
+            oidas.append(V.carpeta_cache() / "oidas" / f"{h}.json")
+            if not oidas[-1].exists():
+                faltan.setdefault(oidas[-1], ruta)
+        if faltan:
+            res = ia.correr("qwen-asr", "transcribir.py", {"tareas": [
+                {"audio": str(r.resolve()), **como} for r in faltan.values()]}, aviso=aviso)
+            for oida, h in zip(faltan, res["hechas"], strict=True):
+                # Con otro nombre y renombrado: dos corridas a la vez pueden escribir la misma.
+                oida.parent.mkdir(parents=True, exist_ok=True)
+                nuevo = oida.with_suffix(f".{os.getpid()}.tmp")
+                nuevo.write_text(json.dumps({"texto": h["texto"]}, ensure_ascii=False), encoding="utf-8")
+                nuevo.replace(oida)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return [not _parecido(V.texto_dicho(L.palabras) if L.palabras else t, V.texto_dicho(V.para_decir(h["texto"])))
-            for t, L, h in zip(textos, locs, res["hechas"])]
+    dichas = [json.loads(o.read_text(encoding="utf-8"))["texto"] for o in oidas]
+    return [not _parecido(V.texto_dicho(L.palabras) if L.palabras else t, V.texto_dicho(V.para_decir(d)))
+            for t, L, d in zip(textos, locs, dichas)]
 
 
 PAGINA_GUION = """<!doctype html>
