@@ -60,6 +60,11 @@ ADELANTE_PRACTICA = 48    # los que se preparan sin dibujar, como mucho, por Ble
 # Los procesos que preparan esas mallas. Cada uno lleva la pieza entera del motor: con 8, el as de guía comprometió 10 GB en
 # 2 s y se quedó sin memoria (1 dic). Con 2, el Blender nunca espera: le toma 2 s cada cuadro en 4K.
 PROCESOS_PRACTICA = 2
+# En el 4K y el reel, «En la práctica» se reparte entre varios Blender, uno después de otro: la memoria que ocupa cada uno va
+# creciendo (en el 4K del ballestrinque, de 16,8 a 21,8 GB comprometidos en 2 400 cuadros, y ahí se cortó; el que se abrió después
+# usó unos 19,8 en los que seguían; 25 dic, tasks/t/aspecto-videos.md). Cada vez que se abre otro se van unos 2 min en volver a
+# armar el lugar: los 2 666 de esa escena van en 3 partes, con 4 min de más sobre unos 52.
+CADA_BLENDER = 900        # cuadros: los que dibuja cada uno, como mucho
 # Varios Blender a la vez (NUDOS_BLENDERS dice cuántos, y con 1 va uno solo). Dos sirven donde la tarjeta espera al
 # procesador, en el estudio y la mesa: en la previa, 0,23 s por cuadro contra 0,28 (30 nov). En 4K, con OpenGL, uno la
 # ocupaba entera (30 nov); con Vulkan y los ajustes de la 28, la tarjeta pasaba de 1 a 1,5 s de cada cuadro en 0 % mientras
@@ -395,10 +400,11 @@ class _Blender:
 
 
 class _Grupo:
-    """Los Blender que dibujan los cuadros de un tramo del video, y los procesos que les preparan las mallas."""
+    """Los Blender que dibujan los cuadros de un tramo del video, y los procesos que les preparan las mallas. `cada`: los que
+    dibuja un Blender, como mucho, antes de cerrarse y dejarle lo que falta a otro (None, todos)."""
 
-    def __init__(self, aviso, nombre: str, total: int, tipo: str = "estudio"):
-        self.aviso, self.nombre, self.total = aviso, nombre, total
+    def __init__(self, aviso, nombre: str, total: int, tipo: str = "estudio", cada: int | None = None):
+        self.aviso, self.nombre, self.total, self.cada = aviso, nombre, total, cada
         self.errores, self.abiertos, self.listos, self.t0 = [], [], 0, time.time()
         self.candado = threading.Lock()
         AV.marcar(aviso, "seccion", nombre=nombre, tipo=tipo, total=total)
@@ -450,17 +456,24 @@ class _Grupo:
 
     def dibujar(self, pendientes: list, abrir, cuantos: int = 1) -> None:
         """Dibuja los `pendientes` con `cuantos` Blender a la vez, que se los reparten por tandas. `abrir(parte, nombre,
-        grupo)` abre uno con su parte y da (el _Blender, lo que le va dando las mallas). Si uno se cae, los demás siguen,
-        y lo que le faltaba se vuelve a dibujar una vez, con uno solo."""
+        grupo)` abre uno con su parte y da (el _Blender, lo que le va dando las mallas). Con `cada`, van por trozos seguidos, y
+        cada trozo empieza cuando los Blender del anterior ya se cerraron."""
+        for i, trozo in enumerate(_trozos(list(pendientes), self.cada and self.cada * max(1, cuantos))):
+            self._dibujar(trozo, abrir, cuantos, f"b{i}")
+        AV.marcar(self.aviso, "seccion_lista")
+
+    def _dibujar(self, pendientes: list, abrir, cuantos: int, cual: str) -> None:
+        """Un trozo de `dibujar`. Si un Blender se cae, los demás siguen, y lo que le faltaba se vuelve a dibujar una vez, con uno
+        solo."""
         from .blender import BlenderError
         from .video import VideoError
-        partes = _repartir(list(pendientes), cuantos)
+        partes = _repartir(pendientes, cuantos)
         for vuelta in range(2):
             self.abiertos = []
             try:
                 pares = []
                 for k, p in enumerate(partes):
-                    pares.append(abrir(p, f"b{vuelta}{k}", self))
+                    pares.append(abrir(p, f"{cual}-{vuelta}{k}", self))
                     self.abiertos.append(pares[-1][0])
                 self._correr(pares)
             except BaseException:
@@ -471,7 +484,6 @@ class _Grupo:
                 raise VideoError(f"{self.nombre}: no se pudo preparar o guardar un cuadro: {self.errores[0]}") from self.errores[0]
             caidos = [(b, p) for (b, _), p in zip(pares, partes) if not b.termino]
             if not caidos:
-                AV.marcar(self.aviso, "seccion_lista")
                 return
             b = caidos[0][0]
             falta = [x for c, p in caidos for x in p[c.listos:]]
@@ -481,6 +493,13 @@ class _Grupo:
             self.aviso(f"  {self.nombre}: un Blender se cayó (código {b.codigo}); los {len(falta)} cuadros que le faltaban "
                        f"se vuelven a dibujar")
             partes = [falta]
+
+
+def _trozos(lista: list, tope: int | None) -> list[list]:
+    """La lista en trozos seguidos y parejos, de `tope` como mucho (None: uno solo). Parejos, para no volver a armar el lugar por
+    los pocos que sobran."""
+    n = -(-len(lista) // tope) if tope else 1
+    return [lista[len(lista) * i // n:len(lista) * (i + 1) // n] for i in range(n)]
 
 
 def _repartir(lista: list, n: int) -> list[list]:
@@ -765,7 +784,8 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
                     f.add_done_callback(grupo.al_terminar(
                         lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json", mas)))
             return _Blender(guion_blender, lote, [r for r, _ in parte], soltar, GPU_PRACTICA), dar
-        _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend), "practica").dibujar(
+        cada = CADA_BLENDER if mo.formato in FORMATOS_AJUSTES else None
+        _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend), "practica", cada).dibujar(
             pend, abrir, cuantos_blender(True, tam, len(pend)))
     shutil.rmtree(trabajo, ignore_errors=True)
 
