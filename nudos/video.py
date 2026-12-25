@@ -885,10 +885,27 @@ def toma(puntos, polar, az, aspecto, area=(0.03, 0.03, 0.97, 0.97), fov=FOV, jus
             "extension": float(max(x1 - x0, y1 - y0) / 2)}
 
 
+# d: más allá, la cámara de Blender no dibuja nada. Crece con la cámara a más de LEJOS_CRECE de lo que mira: en los últimos 2 s del reel
+# del amarre diagonal desaparecían la mesa y el amarre, y el cierre del puño de mono salía vacío (25 dic). Que alcance en todos los
+# videos lo mira `tests/test_montaje_de_todos.py`.
+LEJOS = 500.0
+LEJOS_CRECE = 375.0
+
+
+def _lejos(c: dict) -> float:
+    d = float(np.linalg.norm(np.subtract(c["pos"], c["target"])))
+    return LEJOS if d <= LEJOS_CRECE else 2.0 * d
+
+
+def _clave_lejos(c: dict) -> tuple:
+    """Lo que pone el límite en la huella de un cuadro: nada con el de siempre, para que los cuadros hechos sirvan."""
+    return () if _lejos(c) == LEJOS else (("lejos", round(_lejos(c), 3)),)
+
+
 def _datos_camara(c: dict) -> dict:
     M = _mirar(np.asarray(c["pos"]), np.asarray(c["target"]))
     return {"matriz": M.T.ravel().tolist(), "fov": c["fov"], "aspecto": c["aspecto"],
-            "cerca": 0.5, "lejos": 500.0}
+            "cerca": 0.5, "lejos": _lejos(c)}
 
 
 def _primer_cruce(X, h) -> float | None:
@@ -1436,7 +1453,7 @@ def _clave(c: Cuadro, h: float, dos: bool, formato: str, base: str, foco: float 
     extra = [] if c.visible is None else np.round(c.visible, 4).tolist() if np.ndim(c.visible) else [round(float(s[-1]), 4)]
     return _huella(np.round(X, 5), tramos_de(c, len(X), h, dos), *extra,
                    np.round(cam["matriz"], 6).tolist(), c.camara["centro"], round(c.camara["extension"], 4),
-                   formato, base, round(foco, 3), None if vel is None else np.round(vel, 2))
+                   formato, base, round(foco, 3), None if vel is None else np.round(vel, 2), *_clave_lejos(c.camara))
 
 
 def rutas_de(modelo, cuadros: list[Cuadro], formato: str, mallas) -> list[Path]:

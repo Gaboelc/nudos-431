@@ -73,6 +73,54 @@ def _donde_se_ve_el_canto(modelo, mo) -> list:
     return sorted(ve, key=str)
 
 
+def _mas_alla_del_limite(modelo, mo) -> dict:
+    """Los planos en que Blender deja de dibujar algo que se ve, por estar más allá del límite de la cámara (`video._lejos`), y a
+    cuánto está: la cuerda, el palo o la tabla, y la mesa, por la que se tira un rayo desde cada punto de una rejilla del cuadro."""
+    from nudos.video import _mirar
+    x, y = (q.ravel() for q in np.meshgrid(np.linspace(-1, 1, 9), np.linspace(-1, 1, 41)))
+    mallas = mallas_anfitrion(modelo)
+    mesas = {e: A.info_escena(modelo, mo, e, mallas)["mesa"] for e in ("estudio", "campamento")}
+    anfitrion, fuera = M._anfitrion_puntos(modelo.spec), {}
+    for p in mo.planos:
+        if p.escena not in mesas:
+            continue
+        mesa = mesas[p.escena]
+        for c in mo.cuadros[p.desde:p.hasta:6] + mo.cuadros[p.hasta - 1:p.hasta]:
+            pos = np.asarray(c.camara["pos"], float)
+            ejes = _mirar(pos, np.asarray(c.camara["target"], float))[:3, :3]
+            th = math.tan(math.radians(c.camara["fov"]) / 2)
+            rayos = np.column_stack([x * th * c.camara["aspecto"], y * th, -np.ones(len(x))]) @ ejes.T
+            rayos = rayos[rayos[:, 2] < -1e-6]
+            hondo = -pos[2] / rayos[:, 2]           # los rayos avanzan 1 d de fondo por unidad
+            en = (np.abs((pos + hondo[:, None] * rayos)[:, :2] - mesa["centro"]) <= mesa["semi"]).all(axis=1)
+            cosas = np.vstack([np.asarray(c.X, float)[::10], np.reshape(anfitrion, (-1, 3))])
+            peor = max(hondo[en].max(initial=0.0), ((pos - cosas) @ ejes[:, 2]).max())
+            if peor > V._datos_camara(c.camara)["lejos"]:
+                fuera[p.capitulo] = max(fuera.get(p.capitulo, 0), round(float(peor)))
+    return fuera
+
+
+def test_el_limite_de_la_camara_crece_solo_cuando_esta_lejos():
+    """25 dic: hasta 375 d de lo que mira, el límite es el de siempre y el cuadro conserva su nombre, para que los hechos sirvan. Más
+    lejos, crece y entra en el nombre: si no, se reutilizaría el que salió cortado."""
+    h = 0.5
+    X = np.column_stack([np.arange(40) * h, np.zeros(40), np.full(40, 0.5)])
+
+    def nombre(d):
+        cam = {"pos": np.array([0.0, -d, 0.0]), "target": np.zeros(3), "fov": 30.0, "aspecto": 1.0, "centro": [0.0, 0.0], "extension": 9.0}
+        assert V._datos_camara(cam)["lejos"] == (500.0 if d <= 375 else pytest.approx(2 * d))
+        return V._clave(V.Cuadro(X, 1, "pausa", None, camara=cam), h, False, "previa", "base"), cam
+
+    for d in (40.0, 374.9, 375.0, 375.1, 520.0):
+        clave, cam = nombre(d)
+        # El nombre de antes, escrito aquí.
+        antes = V._huella(np.round(X, 5), V.tramos_de(V.Cuadro(X, 1, "pausa", None, camara=cam), len(X), h, False),
+                          np.round(V._datos_camara(cam)["matriz"], 6).tolist(), cam["centro"], 9.0, "previa", "base", 0.0, None)
+        assert (clave == antes) == (d <= 375), d
+    # El límite no está en el código que lleva la huella de todos los cuadros.
+    assert "nudos/video.py" not in V.CODIGO_RENDER
+
+
 @pytest.mark.parametrize("slug", modelados())
 def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
     modelo = modelos[slug]
@@ -86,6 +134,7 @@ def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
         assert all(np.isfinite(c.camara["pos"]).all() for c in mo.cuadros[::60])
         if slug not in PILOTOS_HECHOS:
             assert _donde_se_ve_el_canto(modelo, mo) == []
+        assert _mas_alla_del_limite(modelo, mo) == {}, mo.formato
 
 
 def test_solo_el_refuerzo_de_cabo_corta_las_puntas(modelos):

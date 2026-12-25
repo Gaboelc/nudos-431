@@ -296,7 +296,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
     comparten ruta. La mesa de cada escena cubre también la utilería de sus planos."""
     from . import practica33 as D33, utileria as U
     from .aspecto import focos
-    from .video import FORMATOS, _clave, _huella, dibujada, velocidad_vista
+    from .video import FORMATOS, _clave, _clave_lejos, _huella, dibujada, velocidad_vista
     F = FORMATOS[mo.formato]
     dos = modelo.spec.plantilla is not None
     from .aspecto import VIDEO
@@ -335,7 +335,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         h = _huella(np.round(dibujada(q, mo.h)[0] if getattr(q, "firme", None) is not None else np.asarray(q.X, float), 5), q.resaltado, q.visible,
                     np.round(np.asarray(q.camara["pos"], float), 6).tolist(),
                     np.round(np.asarray(q.camara["target"], float), 6).tolist(), round(q.camara["fov"], 6),
-                    round(foco, 3), escala, escenas[q.escena]["base"], mo.formato, *cinta,
+                    round(foco, 3), escala, escenas[q.escena]["base"], mo.formato, *_clave_lejos(q.camara), *cinta,
                     *([] if q.mallas is None else [q.mallas]))
         quietos[clave] = {"ruta": carpeta / f"q-{h}{EXT}", "escala": escala, "foco": foco, "quieto": q}
     for i, c in enumerate(mo.cuadros):
