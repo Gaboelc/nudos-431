@@ -61,9 +61,8 @@ ADELANTE_PRACTICA = 48    # los que se preparan sin dibujar, como mucho, por Ble
 # 2 s y se quedó sin memoria (1 dic). Con 2, el Blender nunca espera: le toma 2 s cada cuadro en 4K.
 PROCESOS_PRACTICA = 2
 # En el 4K y el reel, «En la práctica» se reparte entre varios Blender, uno después de otro: la memoria que ocupa cada uno va
-# creciendo (en el 4K del ballestrinque, de 16,8 a 21,8 GB comprometidos en 2 400 cuadros, y ahí se cortó; el que se abrió después
-# usó unos 19,8 en los que seguían; 25 dic, tasks/t/aspecto-videos.md). Cada vez que se abre otro se van unos 2 min en volver a
-# armar el lugar: los 2 666 de esa escena van en 3 partes, con 4 min de más sobre unos 52.
+# creciendo, y uno nuevo vuelve a la del principio con los mismos cuadros (medido el 25 dic en el ballestrinque: de unos 7,5 a
+# 9,5 GB en uso, y otra vez 7,4; tasks/t/aspecto-videos.md). Cada cambio son unos 50 s: los 2 700 de esa escena van en 3 partes.
 CADA_BLENDER = 900        # cuadros: los que dibuja cada uno, como mucho
 # Varios Blender a la vez (NUDOS_BLENDERS dice cuántos, y con 1 va uno solo). Dos sirven donde la tarjeta espera al
 # procesador, en el estudio y la mesa: en la previa, 0,23 s por cuadro contra 0,28 (30 nov). En 4K, con OpenGL, uno la
