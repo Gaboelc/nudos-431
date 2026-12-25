@@ -777,6 +777,36 @@ def test_solo_las_vueltas_del_amarre_cuadrado_llevan_la_marca_por_encima():
         ("amarre-cuadrado", "vueltas")]
 
 
+@pytest.mark.parametrize("slug,punto,espera", [("simple", 1.0, True), ("simple", 29.0, False), ("as-de-guia", 1.0, False)])
+def test_la_primera_marca_espera_a_que_se_vaya_la_tarjeta_del_capitulo(slug, punto, espera, monkeypatch):
+    """25 dic: la primera ✓ salía hasta 1,4 s encima del letrero verde. Espera solo si caería ahí, y no en los que Gabriel ya
+    aprobó. Los cuadros son los mismos: cambia la tarjeta."""
+    from types import SimpleNamespace
+
+    from nudos import video as V
+    from nudos.spec import cargar
+    h = 0.1
+    X = np.column_stack([np.arange(301) * h - 15.0, np.zeros(301), np.full(301, 0.5)])      # de un lado al otro del cuadro
+    cam = V.toma(X, 0.42, 0.0, 16 / 9)
+
+    def revisar(despues):
+        monkeypatch.setattr(MO, "CAPITULO", despues)
+        r = {"revisa": SimpleNamespace(mira=None), "voz": 0.8, "fin": 3.0, "volteo": None, "lado": "delante",
+             "region": (0.0, 30.0), "punto": punto, "tarjeta": {"desde": 0.55, "hasta": 3.9}}
+        lista, _ = MO._cuadros_revision(SimpleNamespace(spec=cargar(slug)), [r], X, None, X, h, {"a": 0, "b": 150}, 30,
+                                        cam, 16 / 9, (0.03, 0.03, 0.97, 0.97), 30.0, 7, 1920, 1080, [])
+        return lista, r["tarjeta"]
+
+    lista, d = revisar(1.9)
+    antes, d0 = revisar(0.0)
+    assert d0["desde"] == 0.55 and MO._sobre_el_letrero(d0["x"], d0["y"], 1920) == (punto < 15)
+    assert d["desde"] == (1.9 if espera else 0.55) and d["hasta"] == 3.9
+    assert (d["x"], d["y"]) == tuple(d["ruta"][0][1:]) and abs(d["ruta"][0][0] - d["desde"]) < 0.05
+    assert all(np.array_equal(c.foco, a.foco) and np.array_equal(c.camara["pos"], a.camara["pos"]) for c, a in zip(lista, antes))
+    # El punto es el que se le pide, no el medio del tramo.
+    assert np.allclose(lista[60].foco, X[int(round(punto / h))] + [0, 0, 0.5])
+
+
 @pytest.mark.parametrize("mira", ["vueltas", "ahorcados"])
 def test_la_marca_de_las_vueltas_va_en_la_ultima_por_encima_del_palo(mira):
     from types import SimpleNamespace

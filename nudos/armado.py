@@ -280,7 +280,11 @@ def _luz(spec, escenas: dict, p, lista: list) -> dict | None:
     """La luz de un plano, o None si es la de su escena. La del estudio va alrededor del nudo; en una falla con
     cuerpos se ve la tabla entera, de 1 m, y la mancha no la alcanzaba (Gabriel, 30 nov y «Sí, la misma luz», 1 dic): es
     la misma luz, desde el mismo lado, abierta. Va igual de abierta en todos los planos, para que el fondo no salte de
-    uno al otro, y más si lo que se mueve no cabe."""
+    uno al otro, y más si lo que se mueve no cabe. En «Cómo saber que quedó bien», la de `montaje.LUZ_REVISA`, girada."""
+    from .montaje import LUZ_REVISA
+    if p.tipo == "revisa" and spec.slug in LUZ_REVISA:
+        luz = escenas[p.escena]["luz"]
+        return {**luz, "az": luz["az"] + LUZ_REVISA[spec.slug]}
     if not p.cuerpos:
         return None
     from .cuerpos_video import esquinas
