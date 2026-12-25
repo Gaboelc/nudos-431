@@ -32,6 +32,12 @@ LLAMADO_JS = CARPETA / "llamado.js"
 # La tarjeta del paso ajustada y del lado libre, en los 33: también aparte, solo si alguna trae «lado» (nudos/lado.py).
 LADO_CSS = CARPETA / "lado.css"
 LADO_JS = CARPETA / "lado.js"
+# px de CSS: la letra del nombre en el cierre, donde con la de siempre no cabe (25 dic). En el video (168) llegaba al borde o pasaba
+# a dos renglones, y va en uno, con el margen de la izquierda; en el reel (150) pasaba a tres y la dirección bajaba hasta el nudo.
+# Va aparte de tarjetas.css, para que las tarjetas de los demás no se venzan. Que quepan todos lo mira tests/test_tarjetas.py.
+LETRA_CIERRE = {("Media llave y dos cotes", "horizontal"): 156, ("Nudo de liberación rápida", "horizontal"): 143,
+                ("Nudo de liberación rápida", "vertical"): 133}
+LETRA_CSS = ".t-cierre .grande, .vertical .t-cierre .grande { font-size: %dpx; }"
 
 ICONOS = {"materiales": "cuerda", "pasos": "pasos", "verificacion": "si", "errores": "no", "aplicacion": "tienda",
           "seguridad": "escudo"}
@@ -393,6 +399,16 @@ def _con_lado(tarjetas: list[dict]) -> bool:
     return any("lado" in d for d in tarjetas)
 
 
+def letra_cierre(nombre: str, formato: str) -> dict:
+    """Lo que lleva la tarjeta del cierre si el nombre no cabe con la letra de siempre (`formato`: «horizontal» o «vertical»)."""
+    n = LETRA_CIERRE.get((nombre, formato))
+    return {} if n is None else {"letra": n}
+
+
+def _css_letra(tarjetas: list[dict]) -> str:
+    return "".join("\n" + LETRA_CSS % d["letra"] for d in tarjetas if "letra" in d)
+
+
 def _css_js(llamado: bool, lado: bool = False) -> tuple[str, str]:
     """tarjetas.css y tarjetas.js; con `llamado`, seguidos de llamado.css y llamado.js, y con `lado`, de lado.css y lado.js."""
     css, js = ((CARPETA / f"tarjetas.{x}").read_text(encoding="utf-8") for x in ("css", "js"))
@@ -410,6 +426,7 @@ def pagina_video(tarjetas: list[dict], formato: str) -> str:
     de CSS) o «vertical» (1080 × 1920)."""
     datos = {"formato": formato, "tarjetas": tarjetas, "logo": _datos(LOGO, "image/svg+xml"), "fondo": None}
     css, js = _css_js(_con_llamado(tarjetas), _con_lado(tarjetas))
+    css += _css_letra(tarjetas)
     pagina = PAGINA_VIDEO
     for marca, valor in (("/*FUENTES*/", _fuentes()),
                          ("/*TARJETAS_CSS*/", css),
@@ -432,6 +449,8 @@ def huella_video(tarjetas: list[dict], formato: str, tam, fps: int, n: int) -> s
         partes += (LLAMADO_CSS.read_bytes(), LLAMADO_JS.read_bytes())
     if _con_lado(tarjetas):
         partes += (LADO_CSS.read_bytes(), LADO_JS.read_bytes())
+    if _css_letra(tarjetas):
+        partes += (_css_letra(tarjetas),)
     for parte in partes:
         h.update(parte if isinstance(parte, bytes) else json.dumps(parte, default=str).encode())
     return h.hexdigest()[:16]

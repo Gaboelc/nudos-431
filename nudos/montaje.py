@@ -1409,7 +1409,8 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         t_final = fin_cierre + PANTALLA_FINAL
         tarjetas.append({"tipo": "cierre", "desde": round(t0, 3), "golpe": golpe, "final": round(golpe + 1.6, 3),
                          "hasta": round(t_final, 3), "nombre": spec.nombre,
-                         "url": G.url(spec.slug).removeprefix("https://"), "grupo": T.GRUPO})
+                         "url": G.url(spec.slug).removeprefix("https://"), "grupo": T.GRUPO,
+                         **T.letra_cierre(spec.nombre, "horizontal")})
         plano("cierre", "campamento", "cierre", t0)
         plano("cierre", "campamento", "quieto", fin_cierre, clave="final")
         t = t_final
@@ -2713,6 +2714,7 @@ def _tarjeta_cierre_reel(spec, cierre, t0: float, golpe: float, hasta: float) ->
     from . import tarjetas as T
     return {"tipo": "cierre", "desde": round(t0, 3), "golpe": golpe, "final": round(golpe + 1.6, 3), "hasta": round(hasta, 3),
             "nombre": spec.nombre, "url": G.url(spec.slug).removeprefix("https://"), "grupo": T.GRUPO,
+            **T.letra_cierre(spec.nombre, "vertical"),
             **({"llamado": cierre.tarjeta["llamado"]} if "llamado" in cierre.tarjeta else {})}
 
 
