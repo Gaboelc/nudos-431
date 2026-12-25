@@ -74,7 +74,7 @@ def test_en_el_3_el_seno_no_se_cruza_y_el_nudo_queda_quieto(pasos):
 def test_la_huella_del_atado_lleva_su_guia(turco_del_video, monkeypatch, tmp_path):
     """Si cambia guia_turco.py, el atado guardado de la cabeza de turco ya no sirve."""
     monkeypatch.setattr(AV, "atar", lambda spec, modelo: [])
-    monkeypatch.setattr(V, "carpeta_cuadros", lambda slug: tmp_path)
+    monkeypatch.setenv("NUDOS_CUADROS", str(tmp_path))
     antes = V.atar(turco_del_video)[1]
     leido = V._codigo
     monkeypatch.setattr(V, "_codigo", lambda *rutas: leido(*rutas) + b"#" * ("nudos/guia_turco.py" in rutas))
