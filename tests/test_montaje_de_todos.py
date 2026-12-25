@@ -100,6 +100,74 @@ def _mas_alla_del_limite(modelo, mo) -> dict:
     return fuera
 
 
+# Las ✓ que van en el chicote, fuera del nudo.
+EN_EL_CHICOTE = {"El chicote queda suelto", "Sobra el ancho de tu mano"}
+
+
+def _revisa_las_marcas(modelo, mo) -> None:
+    """25 dic: al apretar, la cuerda corre por el nudo, y la ✓ se iba con ella al firme o a la punta, con el nudo fuera del cuadro.
+    Las de `MARCA_APRETADA`, en el nudo que está atado hoy, caen en él (o en el chicote), sin otra vuelta encima y con el nudo en
+    el cuadro. Y la primera ✓ no sale encima de la tarjeta de capítulo."""
+    from scipy.spatial import cKDTree
+    slug, (W, H) = modelo.spec.slug, V.FORMATOS[mo.formato]["css"]
+    marcas = [t for t in mo.tarjetas if t["tipo"] == "revisa"]
+    suyas = M.MARCA_APRETADA.get(slug, {})
+    assert set(suyas) <= {t["etiqueta"] for t in marcas}, "una etiqueta cambió en la especificación"
+    if not marcas:
+        return
+    if slug not in M.MARCA_SIN_ESPERA:
+        espera = next(a for c, a, _ in mo.capitulos if c == "verificacion") + M.CAPITULO
+        assert not [q for q in marcas[0]["ruta"] if q[0] < espera - 0.05 and M._sobre_el_letrero(q[1], q[2], W)]
+    if not suyas:
+        return
+    from nudos.animar import poses_atado
+    h = poses_atado(modelo)[-1].h
+    for t in marcas:
+        if t["etiqueta"] not in suyas:
+            continue
+        a, b, s = suyas[t["etiqueta"]][:3]
+        c = mo.cuadros[round((t["desde"] + t["hasta"]) / 2 * mo.fps)]
+        X, k = np.asarray(c.X, float), int(round(s / h))
+        assert b <= len(X) * h, t["etiqueta"]
+        # El nudo: de donde la cuerda se toca por primera vez con otra parte suya a la última.
+        i, j = np.array(list(cKDTree(X).query_pairs(1.3))).T
+        lejos = np.abs(i - j) * h > 4.0
+        nudo = min(i[lejos].min(), j[lejos].min()), max(i[lejos].max(), j[lejos].max())
+        if t["etiqueta"] in EN_EL_CHICOTE:
+            assert (len(X) - k) * h < 10, t["etiqueta"]
+        else:
+            assert nudo[0] - 2.5 / h <= k <= nudo[1] + 2.5 / h, t["etiqueta"]
+        # Nada de la cuerda tapa el punto.
+        pos = np.asarray(c.camara["pos"], float)
+        u = (pos - X[k]) / np.linalg.norm(pos - X[k])
+        otras = X[np.abs(np.arange(len(X)) - k) * h > 2.0]
+        assert cKDTree(otras).query(X[k] + np.arange(0.5, 14.0, 0.05)[:, None] * u)[0].min() > 0.45, t["etiqueta"]
+        # La etiqueta (letra de 36 px, a 54 del punto) cabe entera cuando la cámara ya llegó: cada letra, media de alto a lo sumo.
+        x = t["ruta"][len(t["ruta"]) // 2][1]
+        assert x > 36 and x + 54 + 52 + 18 * len(t["etiqueta"]) < W, t["etiqueta"]
+        # Y lo que encuadra está en el cuadro.
+        xy = np.array([M._proyectar(c.camara, p, (W, H)) for p in X[int(a / h):int(b / h) + 1:5]])
+        assert ((xy > 0) & (xy < (W, H))).all(axis=1).mean() > 0.97, t["etiqueta"]
+
+
+def test_la_luz_del_repaso_de_la_braza_viene_de_frente(modelos):
+    """25 dic: con la luz de siempre, el enrollado queda a la sombra del palo. Se gira solo en ese capítulo, que empieza con un
+    corte de toma, ya en la primera ✓; en los demás capítulos y nudos, la luz es la de su escena."""
+    from types import SimpleNamespace
+    escenas = {"estudio": {"luz": {"az": 0.5, "escala": 20.0, "centro": [0.0, 0.0]}}}
+    for slug in ("vuelta-de-braza", "ballestrinque"):
+        for tipo in ("pasos", "revisa", "corte"):
+            luz = A._luz(modelos[slug].spec, escenas, SimpleNamespace(tipo=tipo, escena="estudio", cuerpos=False), [])
+            if (slug, tipo) == ("vuelta-de-braza", "revisa"):
+                assert luz == {**escenas["estudio"]["luz"], "az": pytest.approx(0.5 + math.radians(70))}
+            else:
+                assert luz is None
+    mo = _montajes(modelos["vuelta-de-braza"], _tramos_atados("vuelta-de-braza"))[0]
+    a = next(p.desde for p in mo.planos if p.tipo == "revisa")
+    salto = np.linalg.norm(np.subtract(mo.cuadros[a].camara["pos"], mo.cuadros[a - 1].camara["pos"]))
+    assert salto > 5.0 and np.linalg.norm(np.subtract(mo.cuadros[a + 1].camara["pos"], mo.cuadros[a].camara["pos"])) < 0.5
+
+
 def test_el_limite_de_la_camara_crece_solo_cuando_esta_lejos():
     """25 dic: hasta 375 d de lo que mira, el límite es el de siempre y el cuadro conserva su nombre, para que los hechos sirvan. Más
     lejos, crece y entra en el nombre: si no, se reutilizaría el que salió cortado."""
@@ -135,6 +203,8 @@ def test_el_video_y_el_reel_de_cada_nudo_atado_se_montan(slug, modelos):
         if slug not in PILOTOS_HECHOS:
             assert _donde_se_ve_el_canto(modelo, mo) == []
         assert _mas_alla_del_limite(modelo, mo) == {}, mo.formato
+        if mo.formato == "horizontal":
+            _revisa_las_marcas(modelo, mo)
 
 
 def _letreros_del_cierre(tarjeta) -> list:

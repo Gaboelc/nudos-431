@@ -43,6 +43,9 @@ CAPITULO = 1.9          # lo que dura la tarjeta de capítulo
 CAPITULO_TITULO = 2.6   # y la de la aplicación, con su título (planos.TRAS_TITULO sale de aquí)
 VOZ_CAPITULO = 0.8      # la voz empieza esto después de la tarjeta de capítulo
 DESPUES_CAPITULO = 1.75  # una tarjeta de contenido, no antes de esto desde la de capítulo
+LETRERO = (96, 348, 956, 732)   # px de 1920: la caja de la tarjeta de capítulo; la primera ✓ espera si caería encima
+# Los que ya aprobó Gabriel (los tres 4K, el piloto y las etiquetas del prusik, 23 dic): su primera ✓ se queda como está.
+MARCA_SIN_ESPERA = ("as-de-guia", "amarre-cuadrado", "ballestrinque", "eslinga-de-andamio", "prusik")
 TARJETA_ANTES = 0.25    # la tarjeta de un paso aparece esto antes de su voz
 ENTRE_TARJETAS = 0.3    # entre que sale una tarjeta y entra la siguiente
 CLIC = 0.04             # el clic de una tarjeta, cuando ya se ve
@@ -123,6 +126,38 @@ TOMAS_ELEGIDAS = {"amarre-cuadrado": {"ahorcado-1": {"sin_giro": True}, "ahorcad
 # Dónde va la ✓ de una cosa de la revisión: en la última vuelta, donde pasa por encima del palo de arriba, y no en la mitad
 # de su tramo, que cae por debajo, en la esquina de los ahorcados.
 MARCA_ARRIBA = {"amarre-cuadrado": ("vueltas",)}
+# Las marcas de «Cómo saber que quedó bien» que no señalaban lo que dicen (25 dic): al apretar, la cuerda corre por el nudo, y el
+# tramo de la especificación, medido en el último paso, se iba con ella (en la braza, 23 d, hasta la punta). Por nudo y etiqueta:
+# desde dónde hasta dónde encuadra la cámara y el punto de la ✓, en d a lo largo de la cuerda ya apretada, y, si hace falta, lo que
+# cambia de su toma: la altura (`polar`, desde la vertical) o la parte del cuadro que usa (`area`, para que quepa la etiqueta).
+# Un nudo que se vuelve a atar los mueve: lo cuida test_montaje_de_todos.
+MARCA_APRETADA = {
+    "amarre-diagonal": {"La vuelta de braza, apretada": (0, 73.8, 25)},
+    "arnes-de-hombre": {"La gaza sale a un costado": (28, 86, 62), "Sobre la vuelta, bajo el firme": (34, 80, 66)},
+    "as-de-guia-espanol": {"Dos gazas arriba, firmes abajo": (40, 192, 71), "Un lazo abraza cada gaza": (54, 80, 172)},
+    "constrictor": {"Salen bajo la diagonal": (21, 59, 23)},
+    "eslinga-de-barril": {"Por el centro de la base": (26, 80, 37, {"polar": 1.0})},
+    "mariposa-alpina": {"La gaza sale entre los firmes": (80, 157, 112), "Del tamaño que necesitas": (100, 140, 116),
+                        "La gaza no se cierra": (80, 157, 122), "Aguanta hacia los dos lados": (80, 157, 150)},
+    "media-llave-y-dos-cotes": {"Los cotes, solo en el firme": (44, 112, 93)},
+    "nudo-de-liberacion-rapida": {"El chicote queda suelto": (63.4, 107.2, 102)},
+    "ocho": {"Salen por lados opuestos": (10, 46, 39), "Encima y debajo, alternando": (16, 40, 22),
+             "Sobra el ancho de tu mano": (18, 58.8, 58.3, {"area": (0.05, 0.05, 0.72, 0.78)})},
+    "ocho-doble": {"Sobra el ancho de tu mano": (118, 160.3, 159.9)},
+    "pescador-doble": {"Vueltas juntas, sin montarse": (164, 196, 180)},
+    "puno-de-mono": {"Tres sobre tres en cada cara": (122, 470, 269), "El chicote, escondido": (122, 470, 412),
+                     "Redondo y firme": (122, 470, 375)},
+    "rizo": {"Queda plano": (72, 95.3, 80)},
+    "silla-de-bombero": {"Cada gaza, con su cote": (60, 80, 72), "Del tamaño que necesitas": (84, 164, 148)},
+    "simple": {"Encima y debajo, alternando": (17, 38, 24), "Sobra el ancho de tu mano": (18, 47.9, 47.4)},
+    "tensor": {"El primer lazo la aprieta": (30, 80, 39)},
+    "tensor-ajustable": {"Dos vueltas dentro de la gaza": (72, 100, 82)},
+    "vuelta-de-braza": {"Tres vueltas en su tramo": (22, 84, 73), "Juntas y apretadas": (22, 84, 56)},
+    "vuelta-de-cornamusa": {"Una vez bajo cada cuerno": (24, 46, 41)},
+}
+# Lo que gira la luz del estudio en ese capítulo (25 dic). En la vuelta de braza, el enrollado queda en la cara del palo que da la
+# espalda a la ventana, y con la cuerda negra casi no se veía. El capítulo empieza con un corte de toma: la luz no salta en una.
+LUZ_REVISA = {"vuelta-de-braza": math.radians(70)}
 # Los números de las vueltas, encima de cada una en el paso a paso (Gabriel, 2 dic: «en el andamio, estaría bueno que
 # arriba de cada vuelta saliera un número para saber de cuál se está hablando»): en cada paso, el segmento de cada número.
 # Van aquí y no en la especificación, que está en la huella del atado. La 2 se hace seno en el paso 3.
@@ -843,6 +878,14 @@ def _marca_arriba(spec, mira: str | None) -> bool:
     return spec.plantilla is not None and mira in MARCA_ARRIBA.get(spec.plantilla.tipo, ())
 
 
+def _sobre_el_letrero(x: float, y: float, W: int) -> bool:
+    """Si la ✓ de la revisión, con su punto en (x, y), cae sobre la tarjeta de capítulo (LETRERO). Mide 72 px; un roce de 6 o
+    menos, mientras aparece, no cuenta."""
+    x0, y0, x1, y1 = (v * W / 1920 for v in LETRERO)
+    r = 30 * W / 1920
+    return x0 - r < x < x1 + r and y0 - r < y < y1 + r
+
+
 def _ultima_por_encima(z: np.ndarray) -> int:
     """El nodo de en medio de la última pasada por encima del palo, entre las alturas de un tramo."""
     arriba = np.flatnonzero(z > z.max() - 0.25)           # d: lo de arriba de cada pasada
@@ -1318,8 +1361,10 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
                 tt += VOLTEAR + 0.2
                 lado = r.lado
             d = decir(f"revisa-{i}", tt)
+            suya = MARCA_APRETADA.get(spec.slug, {}).get(r.etiqueta)
             revisiones.append({"i": i, "revisa": r, "voz": d.t, "fin": d.fin, "volteo": volteo, "lado": lado,
-                               "region": _en_el_terminado(P, X_f, vis_f, region_mira(modelo, P, r.mira)),
+                               "region": suya[:2] if suya else _en_el_terminado(P, X_f, vis_f, region_mira(modelo, P, r.mira)),
+                               "punto": suya[2] if suya else None, "toma": suya[3] if suya and len(suya) > 3 else {},
                                "tarjeta": {"tipo": "revisa", "desde": round(d.t - TARJETA_ANTES, 3),
                                            "hasta": round(d.fin + 0.9, 3), "etiqueta": r.etiqueta or ""}})
             tt = d.fin + MARGEN["verificacion"]
@@ -2495,10 +2540,11 @@ def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_pr
         u_final = 1.0 if (r["lado"] == "detras" and not sin_vuelta) else 0.0
         ij = nodos(r)
         pts = geometria(u_final)[ij[0]:ij[1] + 1] if ij is not None else nudo_en(u_final)
-        c = toma(_con_minimo(pts, SEMIANCHO_REVISA), polar, a0, asp, area, fov)
+        suya = r.get("toma", {})
+        c = toma(_con_minimo(pts, SEMIANCHO_REVISA), suya.get("polar", polar), a0, asp, suya.get("area", area), fov)
         bb, dd, po, az = _componentes(c)
         empieza = (r["volteo"][0] if r["volteo"] is not None else r["voz"]) - ANTICIPA - t_desde
-        j = max(0, int(empieza * fps))
+        j = 0 if r is revisiones[0] and modelo.spec.slug in LUZ_REVISA else max(0, int(empieza * fps))
         B[j:], D[j:], PO[j:], AZ[j:] = bb, dd, po, az
         r["punto_local"] = (ij, u_final)
     # Mientras el nudo se voltea, la cuerda sube hacia la cámara: en el as de guía, la gaza pasaba
@@ -2541,7 +2587,9 @@ def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_pr
         j1 = min(n - 1, int((d["hasta"] - t_desde) * fps) + 1)
         for j in range(j0, j1 + 1):
             X = lista[j].X
-            if ij is not None:
+            if r.get("punto") is not None:
+                p = X[int(round(r["punto"] / h))] + np.array([0.0, 0.0, 0.5])
+            elif ij is not None:
                 seg = X[ij[0]:ij[1] + 1]
                 k = (AV.frente(seg, lista[j0].camara) if modelo.spec.en_anillo else _ultima_por_encima(seg[:, 2])
                      if _marca_arriba(modelo.spec, r["revisa"].mira) else len(seg) // 2)
@@ -2552,6 +2600,11 @@ def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_pr
             ruta_.append([round(t_desde + j / fps, 4), round(x, 1), round(y, 1)])
             if lista[j].foco is None:
                 lista[j].foco = p
+        if r is revisiones[0] and modelo.spec.slug not in MARCA_SIN_ESPERA:
+            espera = pt["a"] / fps + CAPITULO
+            if any(t < espera and _sobre_el_letrero(x, y, W) for t, x, y in ruta_ if t >= d["desde"]):
+                d["desde"] = round(max(d["desde"], espera), 3)
+                ruta_ = [q for q in ruta_ if q[0] >= d["desde"] - 1 / fps]
         if ruta_:
             d["x"], d["y"] = ruta_[0][1], ruta_[0][2]
             d["ruta"] = ruta_
