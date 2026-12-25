@@ -1051,8 +1051,11 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
               tramos=len(tramos), hechos=len(tramos) - len(faltan))
     aviso(f"  {slug}, {mo.formato}: {n} cuadros en {len(tramos)} tramos, faltan {len(faltan)} tramos y "
           f"{len(falta_render)} cuadros por dibujar")
-    # 4. El hilo que arma los tramos en cuanto tienen sus cuadros, y 5, el que codifica el video con los que ya están.
-    estado = {"error": None, "hecho": 0}
+    # 4. El hilo que arma los tramos en cuanto tienen sus cuadros, y 5, el que codifica el video con los que ya están. En el 4K
+    # y el reel, el segundo espera a que termine «En la práctica», y ella a las tarjetas (`_dibujar_lo_que_falta`).
+    estado = {"error": None, "hecho": 0, "tarjetas": threading.Event(), "practica": threading.Event()}
+    if not (de_practica and mo.formato in FORMATOS_AJUSTES):
+        estado["practica"].set()
     tmp = salida.with_suffix(".tmp.mp4")
 
     def codificar():
@@ -1062,6 +1065,8 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
                 estado["ya"] = True
                 return
             salida.parent.mkdir(parents=True, exist_ok=True)
+            if not _esperar("practica", estado):
+                return
             if _codificar_video(archivos, mo.formato, tam, fps, tmp, lambda: estado["error"] is not None):
                 estado["codificado"] = True
         except Exception as e:  # noqa: BLE001 (se informa en el hilo principal)
@@ -1074,16 +1079,18 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
             if a_la_vez:
                 poner_tarjetas()
                 nombrar_tramos()
+            estado["tarjetas"].set()
             hilo_video.start()
-            for k in faltan:
-                a, b = tramos[k]
-                necesarios = {rr[i] for i in range(a, b)}
-                while not all(r.exists() for r in necesarios):
-                    if estado["error"] is not None:
-                        return
-                    time.sleep(ESPERA)
+            esperan = {k: {rr[i] for i in range(*tramos[k])} for k in faltan}
+            while esperan:
+                # El primero que ya tiene todos sus cuadros: no siempre se dibujan en el orden del video.
+                k = next((k for k, q in esperan.items() if all(r.exists() for r in q)), None)
                 if estado["error"] is not None:
                     return
+                if k is None:
+                    time.sleep(ESPERA)
+                    continue
+                (a, b), necesarios = tramos[k], esperan.pop(k)
                 if not archivos[k].exists():
                     _codificar_tramo([args_de(i) for i in range(a, b)], tam, fps, archivos[k], max(1, _procesos() // 2))
                 estado["hecho"] += 1
@@ -1135,9 +1142,21 @@ def _leer(ruta: Path) -> dict:
         return {}
 
 
+def _esperar(que: str, estado: dict) -> bool:
+    """Espera a lo que marca `estado[que]`. False si antes hubo un error."""
+    while not estado[que].wait(ESPERA):
+        if estado["error"] is not None:
+            return False
+    return True
+
+
 def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso, estado) -> None:
     """Primero los cuadros quietos (un lote por escena y escala), después los que se mueven, un lote
-    por cada tramo seguido de una misma escena, en el orden del video."""
+    por cada tramo seguido de una misma escena, en el orden del video, y de última «En la práctica».
+
+    En el 4K y el reel, «En la práctica» va antes que el lote más largo (el estudio). Es la que más memoria pide, y va sin Edge y
+    sin el x264 del video, que tiene 2,1 GB en uso y no los suelta aunque no tenga qué codificar (medido el 25 dic): espera a las
+    tarjetas, y el x264 empieza al terminar ella, así que codifica mientras se dibuja lo que queda."""
     from .video import FORMATOS
     F = FORMATOS[mo.formato]
     dos = modelo.spec.plantilla is not None
@@ -1169,7 +1188,8 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
             corridas[-1][1].append(p)
         else:
             corridas.append((cual, [p]))
-    for (escena, _, luz, cielo), planos in corridas:
+    lotes = []
+    for cual, planos in corridas:
         pend, vistos = [], set()
         for p in planos:
             lista = mo.cuadros[p.desde:p.hasta]
@@ -1179,8 +1199,23 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
                 if r in falta and r not in vistos:
                     vistos.add(r)
                     pend.append((r, c, lista, j, fs[j]))
+        lotes.append((cual, planos, pend))
+
+    antes = "practica" in estado and not estado["practica"].is_set()
+    largo = [lotes.pop(max(range(len(lotes)), key=lambda i: len(lotes[i][2])))] if antes and lotes else []
+    for lote in [*lotes, None, *largo]:         # None: «En la práctica»
         if estado.get("error") is not None:
             return
+        if lote is None:
+            if antes and not estado["tarjetas"].is_set():
+                aviso(f"  {modelo.spec.slug}, {mo.formato}: «En la práctica» espera a que terminen las tarjetas")
+                if not _esperar("tarjetas", estado):
+                    return
+            _dibujar_practica(modelo, mo, rr, falta, aviso)
+            if antes:
+                estado["practica"].set()
+            continue
+        (escena, _, luz, cielo), planos, pend = lote
         info = escenas[escena] if luz is None else {**escenas[escena], "luz": luz}
         if cielo is not None:
             info = {**info, "aspecto": {**info["aspecto"], "hdri_giro": cielo}}
@@ -1188,8 +1223,6 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
                 mallas_de(mallas, planos[0]), aviso,
                 f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})",
                 cuantos_blender(False, F["tam"], len(pend)), trenza=TRENZA.get(mo.formato))
-    if estado.get("error") is None:
-        _dibujar_practica(modelo, mo, rr, falta, aviso)
 
 
 # --------------------------------------------------------------------------

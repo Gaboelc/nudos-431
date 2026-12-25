@@ -416,10 +416,25 @@ la memoria es lo que tiene en uso.
 - **Cuántos cuadros por Blender: 900, como está.** En el ballestrinque, el tercero empieza unos 300 cuadros antes de «lejos», casi nuevo.
 - **Cuánta memoria para empezar un 4K: 18,5 GB, no 15.** El de la noche empezó con 18,3 y bajó a 3,1: usó unos 15, y lo más ajustado con el
   Blender nuevo fue 3,2. Con 15 no llega al límite de 3.
-- **Para pedir menos (sin hacer):** que el `ffmpeg` del video, que está abierto y casi sin trabajo mientras se dibuja, empiece al terminar «En la
-  práctica». Son hasta 2,6 GB (comprometidos; no medí cuántos en uso): bastarían unos 16. Alarga el final lo que tarde en codificar, sin medir.
+- **Para pedir menos:** el `ffmpeg` del video, cerrado durante la escena (abajo).
 - **Sin medir:** el reel, las otras escenas de los 33 y 900 cuadros seguidos.
 - **De paso:** con 8e9b3a54, «En la práctica» del ballestrinque ya no está sellada (con 2c147a24 sí). En mi copia se volvió a armar en 1 min.
+
+### El `ffmpeg` del video, cerrado durante «En la práctica» (25 dic, rama `claude/ffmpeg-espera`; lo pidió la gestora)
+
+- **Lo que pesa, en seco:** el x264 del 4K, 2,1 GB en uso (2,6 comprometidos); el del reel, 0,6 (0,7). Codifica unos 7 cuadros por segundo en el
+  4K y 28 en el reel, con la computadora ocupada. Quieto no suelta nada, y sacarlo de la memoria (`EmptyWorkingSet`) no la deja
+  libre ni en un minuto: por eso no puede estar abierto.
+- **El orden nuevo, en el 4K y el reel:** los quietos, los lotes cortos (apertura y cierre), «En la práctica» y de último el más largo, el estudio.
+  El x264 se abre al terminar ella y codifica mientras se dibuja el estudio. Ella espera también a las tarjetas: así tampoco hay Edge.
+- **Los tramos** se arman en cuanto tienen sus cuadros, aunque no sea en orden: los de la escena no se quedan en el disco.
+- **Nada cambia en la imagen:** en el ballestrinque, las 11 995 rutas de cuadros son las de main y los lotes llevan los mismos cuadros, en otro orden. El
+  sello sale igual en el video de prueba, y la huella del atado sigue en a065faabdc5b65a0. Las previas, en el orden de siempre.
+- **El mp4 de x264 no se repite byte a byte,** y ya era así: dos corridas iguales sin este cambio dan archivos distintos, en el 4K y en el reel.
+- **Para empezar un 4K: 16,5 GB** (calculado: de 15,1 usados bajan 2,1, y quedan los 3 del límite y medio de margen). Falta verlo en un 4K entero.
+- **El final:** cuando se dibuja el último cuadro quedan por codificar unos 4 800, cerca de 11 min a esa velocidad; antes, unos 2 400. Son unos 5 min
+  más, menos lo que se ahorra por tener ya armados los tramos del cierre. Las tarjetas del ballestrinque tardaron unos 13 min y la
+  apertura con el cierre, 14: casi no hay espera. En el reel, sin medir.
 
 ## El asa de la taza en el video del amarre cuadrado (23 dic; Gabriel: «Rehacer el tramo»)
 
