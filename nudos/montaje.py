@@ -111,7 +111,7 @@ ACERCA_CRUCE = 0.07     # lo que se acerca a un cruce nuevo (en el logaritmo de 
 LIMITE_MANO = 0.3       # lo más que se corre el blanco hacia la mano, en fracción del medio alto
 # Los nudos en que la cámara no se corre hacia la mano cerca de una pausa con la punta a la vista (`video.ENCUADRE_PUNTA`): esa toma
 # ya la incluye, con el nudo junto al borde. En la cabeza de turco, el video cortaba una décima del nudo 1,5 s al tirar en el paso 4
-# y otros 1,5 s al empezar el 5 (25 dic). En los demás no se midió, y sus videos no cambian.
+# y otros 1,5 s al empezar el 5 (25 dic). En los demás no pasa (medido ese día; el nudo aguja roza el borde 0,8 s), y no cambian.
 PUNTA_SIN_MANO = {"cabeza-de-turco": 0.3}     # cuánto del corrimiento queda al llegar a esa pausa
 PUNTA_SUELTA = 1 / 3    # la parte del movimiento en que se deja de correr, o vuelve a correrse
 GIRO_ENTRE_PASOS = math.radians(60)   # en una plantilla, lo más que cambia el ángulo de la cámara de un paso al siguiente
