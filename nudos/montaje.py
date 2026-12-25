@@ -39,7 +39,8 @@ from . import camara as K
 # Los tiempos (s)
 # --------------------------------------------------------------------------
 CORTE = 0.35            # el cambio de escena, después de que empieza la tarjeta de capítulo
-CAPITULO = 1.9          # lo que dura la tarjeta de capítulo (2,6 la de la aplicación, con su título)
+CAPITULO = 1.9          # lo que dura la tarjeta de capítulo
+CAPITULO_TITULO = 2.6   # y la de la aplicación, con su título (planos.TRAS_TITULO sale de aquí)
 VOZ_CAPITULO = 0.8      # la voz empieza esto después de la tarjeta de capítulo
 DESPUES_CAPITULO = 1.75  # una tarjeta de contenido, no antes de esto desde la de capítulo
 TARJETA_ANTES = 0.25    # la tarjeta de un paso aparece esto antes de su voz
@@ -55,6 +56,8 @@ VOZ_PASOS = 0.6         # la voz del paso 1, después del corte
 VOZ_APERTURA = 1.0
 FIN_APERTURA = 1.0      # quieto después de la voz de la apertura
 MARGEN = {"materiales": 1.0, "verificacion": 1.2, "seguridad": 1.0}
+# Los que ya tienen su 4K final: en ellos la última frase de la seguridad se va 0,3 s antes que su tarjeta, y así quedan.
+SEGURIDAD_HECHA = ("as-de-guia", "eslinga-de-andamio", "amarre-cuadrado", "ballestrinque")
 MINIMO = {"apertura": 6.0, "materiales": 3.0}
 VOLTEAR = 1.4           # lo que tarda el nudo en voltearse
 # El capítulo de errores con el error animado (T21e; T22b, segunda parte): la velocidad de cada pieza.
@@ -1232,7 +1235,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         t0 = 0.0 if not caps else _pulso(t_fin_previo, pulso, voz_previa + 0.2)
         caps.append([nombre, t0])
         if con_tarjeta:
-            tarjeta(T._capitulo(nombre, t0, G.NOMBRES[nombre], sub, dura=2.6 if sub else CAPITULO))
+            tarjeta(T._capitulo(nombre, t0, G.NOMBRES[nombre], sub, dura=CAPITULO_TITULO if sub else CAPITULO))
         return t0
 
     def plano(capitulo_, escena, tipo, desde, **kw):
@@ -1368,8 +1371,9 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         t0 = capitulo("seguridad", t, ultima_voz)
         d = decir("seguridad", t0 + VOZ_CAPITULO)
         fin = d.fin + MARGEN["seguridad"]
-        tarjeta({"tipo": "seguridad", "desde": round(max(d.t - TARJETA_ANTES, t0 + DESPUES_CAPITULO), 3),
-                 "hasta": round(fin - 0.3, 3), "frases": frases_dichas(d)})
+        se_va = round(fin - 0.3, 3)
+        tarjeta({"tipo": "seguridad", "desde": round(max(d.t - TARJETA_ANTES, t0 + DESPUES_CAPITULO), 3), "hasta": se_va,
+                 "frases": frases_dichas(d, None if spec.slug in SEGURIDAD_HECHA else se_va)})
         plano("seguridad", "campamento", "quieto", t0 + CORTE, clave="seguridad")
         t, ultima_voz = fin, d.fin
     # ---- El cierre ----------------------------------------------------------------------
@@ -2534,8 +2538,9 @@ def palabras_de(d: Dicho) -> list[tuple[str, float, float]]:
     return [(p.texto, d.t + float(p.inicio), d.t + float(p.fin)) for p in d.locucion.palabras]
 
 
-def frases_dichas(d: Dicho) -> list[dict]:
-    """La seguridad frase por frase (por punto o punto y coma), con el tiempo de la voz."""
+def frases_dichas(d: Dicho, hasta_tarjeta: float | None = None) -> list[dict]:
+    """La seguridad frase por frase (por punto o punto y coma), con el tiempo de la voz. La última se queda hasta que se va
+    su tarjeta (`hasta_tarjeta`): si no, la tarjeta se veía un momento sin texto."""
     out, actual = [], []
     for texto, a, b in palabras_de(d):
         actual.append((texto, a, b))
@@ -2547,7 +2552,7 @@ def frases_dichas(d: Dicho) -> list[dict]:
     frases = []
     for k, f in enumerate(out):
         desde = f[0][1] - 0.15
-        hasta = (out[k + 1][0][1] - 0.15) if k + 1 < len(out) else f[-1][2] + 0.4
+        hasta = (out[k + 1][0][1] - 0.15) if k + 1 < len(out) else (hasta_tarjeta or f[-1][2] + 0.4)
         frases.append({"texto": " ".join(w for w, _, _ in f).rstrip(";"), "desde": round(desde, 3),
                        "hasta": round(hasta, 3)})
     return frases

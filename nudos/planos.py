@@ -38,6 +38,12 @@ from . import camara as K
 ENTRE_IDEAS = 0.3       # entre una idea de la voz y la siguiente
 VOZ_PLANO = 0.25        # la voz de un plano, después de su corte
 MOVER_PLANO = 0.3       # el motor se mueve, después del corte
+# La cuerda empieza a moverse cuando ya salió la tarjeta «En la práctica», en las escenas en que tapaba más de un tercio de lo
+# que se movía (la gestora, 25 dic, por «la tarjeta que no tape la cuerda», Gabriel, 22 dic). Mientras tanto se mueve la cámara:
+# en la margarita entra corrida, y en las demás llega desde un poco más lejos (LLEGA). En el fugitivo también tapa, pero
+# ahí el video duraría unos 2 s más.
+TRAS_TITULO = 2.25      # s: montaje.CAPITULO_TITULO menos montaje.CORTE
+LLEGA = (1.12, 0.0, 3.0)    # su `acerca_ancho`: solo con girar (0,3° por segundo), esos segundos se veían congelados
 CON_LA_VOZ = 0.1        # lo que va con una palabra empieza esto antes de ella
 ABRIR = 3.2             # lo que tarda la cámara en ir del nudo a la cumbrera (de golpe, 153 d/s²)
 ANTES_DE_QUIETO = 0.6   # y empieza, como mucho, esto antes de que el motor termine de moverse
@@ -197,7 +203,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # La margarita: el tendedero flojo y la margarita en medio, una punta que se aprieta, el tendedero tenso con su
     # ropa, prenda por prenda, y entero. Sin viento: su ficha dice que se deshace si la cuerda se sacude.
     "tendedero-largo": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 6", rampa=True),),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 6", rampa=True, espera=TRAS_TITULO),),
               ((0.0, "margarita"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "margarita-punta"),), minimo=5.0,
               cola=0.4),
@@ -246,7 +252,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # las vueltas que se traban cuando la tienda tira, la ráfaga en la tela y en el nudo, y de la estaca a la tienda.
     "viento-a-la-estaca": (
         Plano("atar", (Voz("para"), Voz("hace")),
-              (Motor("paso 1", 4.0, a="paso 4", rampa=True), Motor("correr", 2.0, espera=0.0)),
+              (Motor("paso 1", 4.0, a="paso 4", rampa=True, espera=TRAS_TITULO), Motor("correr", 2.0, espera=0.0)),
               ((0.0, "tensor"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("tensar", 1.0),), ((0.0, "tensor-cerca"),), minimo=5.0, cola=0.4),
         Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "viento-tela"),), minimo=3.0, sigue=True, pide="viento"),
@@ -258,7 +264,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # El de liberación rápida, en la anilla del mismo viento: primero aguanta una sola ráfaga (su ficha: con los
     # tirones que van y vienen se afloja), y después se suelta de un tirón del chicote, con el cierre.
     "viento-a-la-anilla": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True),),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True, espera=TRAS_TITULO),),
               ((0.0, "anilla"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "anilla-cerca"),), minimo=5.0, cola=0.4),
         # Al abrir, la cuerda tensa hasta la estaca, con su tensor ajustable.
@@ -273,7 +279,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # El pescador, en el viento roto: los dos nudos se atan separados, se corren hasta toparse, la ráfaga, y la
     # cuerda hasta la tienda.
     "viento-roto": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True, espera=TRAS_TITULO),),
               ((0.0, "pescador"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("paso 6", 1.0),), ((0.0, "pescador-cerca"),), minimo=5.0, cola=0.4),
         Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "viento-roto"),), minimo=3.0, sigue=True, pide="viento"),
@@ -285,7 +291,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # La media llave y dos cotes, en el árbol de atrás: aquí el viento sí cambia de dirección (su ficha). Sin cierre:
     # de lejos va callado.
     "viento-al-arbol": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True, espera=TRAS_TITULO),),
               ((0.0, "arbol"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "arbol-cerca"),), minimo=5.0, cola=0.4),
         # «La tienda se mueve, la cuerda cambia de dirección» espera a que el viento cambie de lado (`arbol.CAMBIA`).
@@ -310,7 +316,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # El rizo en la colchoneta enrollada, junto a la entrada: las dos U desde arriba, la colchoneta que empuja sin
     # tirones (su ficha: con un tirón se deforma), y de lejos, callado.
     "colchoneta-enrollada": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True, espera=TRAS_TITULO),),
               ((0.0, "colchoneta"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "colchoneta-arriba"),), minimo=5.0,
               cola=0.4),
@@ -390,7 +396,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # amarre y el asta que se para (no hay idea «arma»: se ve al abrir), la bandera que sube y el viento, y de lejos,
     # de los amarres a la bandera.
     "asta-de-dos-palos": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True, espera=TRAS_TITULO),),
               ((0.0, "amarre"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),),
               (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 0, 1)), Motor("paso 6", 3.0, a="paso 7", espera=0.0),
@@ -436,8 +442,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # La vuelta de escota: el cordel que alarga la cuerda de la esquina hasta el árbol C, la ráfaga que tira sin dejar
     # la cuerda floja (su ficha), y el cordel hasta el árbol con el toldo armado.
     "cuerda-del-toldo": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True),), ((0.0, "escota"),),
-              minimo=8.0),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True, espera=TRAS_TITULO),),
+              ((0.0, "escota"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "escota-cerca"),), minimo=5.0, cola=0.4),
         Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "esquina-c"),), minimo=3.0, sigue=True, pide="viento"),
         Plano("escota-en-el-viento", (), (), ((0.0, "escota-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
@@ -489,7 +495,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # cierre: al final la cámara se abre, callada, hasta el toldo entero, como en los otros nudos del comedor (Gabriel,
     # 9 dic).
     "punta-por-el-ojal": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True, espera=TRAS_TITULO),),
               ((0.0, "algodon"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("paso 6", 1.0),), ((0.0, "algodon-cerca"),), minimo=5.0, cola=0.4),
         # La punta pasa por el ojal unas cuantas veces: unos 6 s. Empieza en el corte, donde el cordel ya está cortado: si
@@ -503,7 +509,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # tiran, el tronco que sube horizontal desde la rama, y colgado. Sin cierre.
     "tronco-levantado": (
         Plano("atar", (Voz("para"), Voz("hace")),
-              (Motor("paso 1", 4.0, a="paso 7", rampa=True), Motor("poner las gazas", 2.0, espera=0.0)),
+              (Motor("paso 1", 4.0, a="paso 7", rampa=True, espera=TRAS_TITULO), Motor("poner las gazas", 2.0, espera=0.0)),
               ((0.0, "espanol"),), minimo=8.0),
         # El nudo aparece ya colgado en el corte: si el apretado esperara, se vería un momento acostado en el tronco.
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0, espera=0.0),), ((0.0, "espanol-cerca"),), minimo=5.0,
@@ -583,7 +589,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     # y el ballestrinque de cierre; al abrir la prueba (no hay idea «arma»), las patas se abren y el trípode se para,
     # la olla se llena, el amarre de cerca, quieto, y de lejos, el fogón.
     "tripode-del-fogon": (
-        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),),
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True, espera=TRAS_TITULO),),
               ((0.0, "amarre"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),),
               (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 1, 0)), Motor("paso 6", 3.0, espera=0.0)),
@@ -1164,7 +1170,7 @@ TOMAS = {
         "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (340.0, -480.0, 390.0), "alto": 1.6,
                         "angosto": (-5.0, -325.0, 110.0)},
         # La vuelta de escota, en la cuerda de la esquina del árbol C.
-        "escota": {"mira": (40.3, 343.1, 109.5), "pos": (-47.5, 376.9, 122.7), "alto": 1.3},
+        "escota": {"mira": (40.3, 343.1, 109.5), "pos": (-47.5, 376.9, 122.7), "alto": 1.3, "acerca_ancho": LLEGA},
         "escota-cerca": {"mira": (40.3, 343.1, 109.5), "pos": (-12.0, 363.0, 116.0), "alto": 1.3},
         "esquina-c": {"mira": (30.0, 300.0, 120.0), "pos": (-160.0, 420.0, 170.0), "angosto": (22.0, 297.0, 121.0), "alto": 2.5},
         "arbol-c": {"mira": (40.0, 250.0, 130.0), "pos": (-330.0, 700.0, 220.0), "alto": 1.6},
@@ -1192,7 +1198,7 @@ TOMAS = {
         # La cuerda de algodón con su refuerzo, junto al ojal 7 de la lona. El ojal, con la lona relajada, queda a
         # unos 1,5 m, y la punta con su refuerzo cuelga unos 15 d más abajo: el foco del lugar (175) es el del toldo
         # sin relajar.
-        "algodon": {"mira": (-134.0, 123.0, 142.0), "pos": (-120.0, 188.0, 150.0), "alto": 1.3},
+        "algodon": {"mira": (-134.0, 123.0, 142.0), "pos": (-120.0, 188.0, 150.0), "alto": 1.3, "acerca_ancho": LLEGA},
         # Con el ojal y la punta enteros, también en el vertical (Gabriel, 24 dic).
         "algodon-cerca": {"mira": (-134.0, 123.0, 142.0), "pos": (-127.0, 154.0, 146.0), "alto": 1.9,
                           "angosto": (-130.2, 120.0, 143.5)},
@@ -1283,7 +1289,7 @@ TOMAS = {
         # En el vertical, la margarita entera. La cámara entra con el doblez del paso 2, que viene de la izquierda, en los
         # dos formatos (Gabriel, 22 dic: «Apruebo con el arreglo»).
         "margarita": {"mira": (205.6, 142.8, 190.0), "pos": (180.5, 179.0, 187.0), "alto": 2.1, "entra": (0.9, 3.0),
-                      "entra_ancho": (0.4, 3.0)},
+                      "entra_ancho": (0.5, 7.0)},      # todavía entrando cuando nace el doblez, que espera a la tarjeta
         # Con la margarita entera: con la mira en una punta, el seno de la otra se salía del cuadro (22 dic). En el
         # vertical, también cuando se alarga al apretarla (23 dic).
         "margarita-punta": {"mira": (206.4, 141.6, 191.0), "pos": (193.4, 168.6, 193.0), "alto": 3.1},
@@ -1328,12 +1334,12 @@ TOMAS = {
         # El viento del alero de la esquina −y de la puerta: el nudo de liberación rápida en su anilla y el tensor
         # ajustable en el pie de su estaca.
         "tensor": {"mira": (137.5, -272.0, 8.0), "angosto": (133.8, -267.3, 8.0), "pos": (95.0, -306.0, 28.0),
-                   "alto": 1.3},
+                   "alto": 1.3, "acerca_ancho": LLEGA},
         "tensor-cerca": {"mira": (137.5, -272.0, 8.0), "pos": (112.0, -293.0, 19.0), "alto": 1.3},
         # El nudo de liberación rápida, entero mientras se ata en los dos formatos. El vertical lo ve más a lo largo del
         # chicote que sale: así cabe más cerca y, al soltarlo, la punta no deja el cuadro hasta que cae.
         "anilla": {"mira": (144.1, -137.6, 23.2), "angosto": (136.9, -142.4, 26.0), "pos": (106.6, -177.6, 43.2),
-                   "alto": 2.3, "lado": (-0.749, -0.159, 0.643)},
+                   "alto": 2.3, "lado": (-0.749, -0.159, 0.643), "acerca_ancho": LLEGA},
         "anilla-cerca": {"mira": (139.1, -132.7, 23.2), "angosto": (141.2, -133.3, 26.0), "pos": (118.6, -155.7, 34.2),
                          "alto": 2.1},
         "anilla-tensa": {"mira": (137.5, -200.0, 18.0), "angosto": (141.4, -203.1, 18.0), "pos": (20.0, -350.0, 100.0),
@@ -1343,14 +1349,15 @@ TOMAS = {
         "tienda-costado": {"mira": (30.0, -80.0, 70.0), "angosto": (84.2, -112.8, 70.0), "pos": (-260.0, -560.0, 200.0),
                            "alto": 1.6},
         # El viento roto del medio del costado −y, con el pescador a medio camino: cuelga unos 6 d más abajo que su foco.
-        "pescador": {"mira": (-1.0, -195.0, 15.0), "pos": (-52.0, -217.0, 33.0), "angosto": (-1.0, -192.5, 15.5), "alto": 1.9},
+        "pescador": {"mira": (-1.0, -195.0, 15.0), "pos": (-52.0, -217.0, 33.0), "angosto": (-1.0, -192.5, 15.5), "alto": 1.9,
+                    "acerca_ancho": LLEGA},
         "pescador-cerca": {"mira": (-1.0, -196.5, 14.5), "pos": (-33.0, -205.5, 24.5), "angosto": (-1.0, -195.5, 14.5), "alto": 2.6},
         "viento-roto": {"mira": (0.0, -165.0, 50.0), "pos": (-200.0, -430.0, 125.0), "alto": 1.5},
         # El viento de atrás va al árbol (−387,5, 0), a 1 m: con el sol de lado, porque el nudo mira a la tienda.
         # En un tronco de 20 cm los cotes quedan a unos 28 d de su eje: caben con las vueltas, y en el vertical se miran de
         # más lejos y más desde la tienda.
         "arbol": {"mira": (-377.0, 0.0, 125.0), "pos": (-338.0, -62.0, 140.0), "alto": 2.2, "angosto": (-369.0, 0.0, 125.0),
-                  "lado": (1.0, -0.7, 0.25)},
+                  "lado": (1.0, -0.7, 0.25), "acerca_ancho": LLEGA},
         # El horizontal mira más abajo y de más lejos: la punta, que cuelga derecho, cabe entera (la gestora, 23 dic).
         "arbol-cerca": {"mira": (-372.0, 0.0, 117.0), "pos": (-343.3, -52.3, 127.35), "alto": 1.826, "angosto": (-364.0, 0.0, 125.0),
                         "lado": (1.0, -1.0, 0.25)},
@@ -1370,7 +1377,7 @@ TOMAS = {
         # «colchoneta», más de cerca y más baja; y de lejos, la suya, con la tienda y la colchoneta enteras (Gabriel, 24 dic:
         # «Apruebo»). «entrada» queda como estaba para la linterna y la pañoleta.
         "colchoneta": {"mira": (183.0, -75.0, 18.0), "pos": (164.5, -106.3, 37.3), "angosto": (182.5, -75.0, 16.0),
-                       "alto": 2.28},
+                       "alto": 2.28, "acerca_ancho": LLEGA},
         "colchoneta-lejos": {"mira": (137.5, -8.0, 74.0), "pos": (510.0, -165.0, 126.0), "angosto": (137.5, -30.0, 68.0),
                              "alto": 1.45},
         "colchoneta-arriba": {"mira": (182.5, -75.0, 18.0), "pos": (172.0, -96.0, 64.0), "alto": 1.3},
@@ -1408,7 +1415,7 @@ TOMAS = {
                           "angosto": (-69.5, 0.8, 516.6)},
         "cornamusa": {"mira": (-4.5, -3.0, 150.0), "pos": (-54.5, -35.0, 156.0), "alto": 1.3},
         "cornamusa-cerca": {"mira": (-4.5, -3.0, 150.0), "pos": (-34.0, -22.0, 154.0), "alto": 1.3},
-        "amarre": {"mira": (2.0, 0.0, 266.0), "pos": (49.0, 30.0, 272.0), "alto": 1.3},
+        "amarre": {"mira": (2.0, 0.0, 266.0), "pos": (49.0, 30.0, 272.0), "alto": 1.3, "acerca_ancho": LLEGA},
         "amarre-cerca": {"mira": (2.0, 0.0, 266.0), "pos": (32.0, 18.0, 268.0), "alto": 1.65},
         # Los dos amarres, desde +x: desde −x, el viento que va a la estaca 2 pasa por delante.
         "amarres": {"mira": (2.0, 0.0, 287.5), "pos": (110.0, 180.0, 286.0), "alto": 1.3},
@@ -1426,7 +1433,7 @@ TOMAS = {
         # La leña (nudos/lugares.py, `lena`), con el sol de −x. La rama del árbol, a 3 m, va de x = 271 a −77 en
         # y = 150: de ella cuelgan el tronco de 10 cm (el as de guía español, en x = 130) y el atado (la vuelta de braza,
         # en x = 51). Las tomas de cerca van del lado del sol.
-        "espanol": {"mira": (130.6, 150.3, 22.0), "pos": (60.0, 175.0, 55.0), "alto": 1.3},
+        "espanol": {"mira": (130.6, 150.3, 22.0), "pos": (60.0, 175.0, 55.0), "alto": 1.3, "acerca_ancho": LLEGA},
         # El nudo colgado de sus firmes queda más alto que acostado en el tronco (Gabriel, 23 dic).
         "espanol-cerca": {"mira": (130.6, 150.3, 28.5), "pos": (85.0, 165.0, 46.5), "alto": 1.3},
         # La mira, abajo: el tronco se ve entero mientras sube (Gabriel, 24 dic: «Sí, bájala», del horizontal). En el vertical, más
@@ -1479,7 +1486,7 @@ TOMAS = {
         # El fogón (nudos/lugares.py, `fogon`): el amarre trípode en (0, 0, 195), sobre el aro de piedras. Todas con el
         # sol detrás (`dist`, `elev` y `giro`, como las de cerca del lugar); «amarre» es la del lugar aprobado. El
         # trípode y el fogón de lejos, en la misma dirección: la cámara se aleja sin girar.
-        "amarre": {"mira": (0.0, 0.0, 188.9), "dist": 78.0, "elev": 6.0, "giro": 0.0, "alto": 1.3},
+        "amarre": {"mira": (0.0, 0.0, 188.9), "dist": 78.0, "elev": 6.0, "giro": 0.0, "alto": 1.3, "acerca_ancho": LLEGA},
         "amarre-cerca": {"mira": (0.0, 0.0, 190.0), "angosto": (1.4, -2.5, 192.3), "dist": 52.0, "elev": 6.0,
                          "giro": 15.0, "alto": 1.5},
         # Al pararse, el amarre arranca acostado a la izquierda: en el vertical la cámara lo acompaña (Gabriel, 22 dic).

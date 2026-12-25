@@ -288,6 +288,30 @@ def test_sin_los_cuadros_del_motor_los_tiempos_son_casi_los_mismos(slug):
     assert sin.fin == pytest.approx(con.fin, abs=1.5) and sin.real == []
 
 
+# Los nudos en que la tarjeta «En la práctica» tapaba más de un tercio de lo que se movía, medido en su montaje.
+TRAS_EL_TITULO = ("margarita", "media-llave-y-dos-cotes", "amarre-tripode", "amarre-redondo", "rizo", "refuerzo-de-cabo", "pescador",
+                  "tensor-ajustable", "nudo-de-liberacion-rapida", "vuelta-de-escota", "as-de-guia-espanol")
+
+
+@pytest.mark.parametrize("slug", CON_PLANOS)
+def test_donde_la_tapaba_el_titulo_la_cuerda_lo_espera_y_el_video_no_se_alarga(slug, monkeypatch):
+    assert PL.TRAS_TITULO == pytest.approx(MO.CAPITULO_TITULO - MO.CORTE)
+    ap, hp = AP[slug](), _horario(slug, AP[slug]())
+    if slug not in TRAS_EL_TITULO:
+        assert all(m.espera != PL.TRAS_TITULO for p in _planos_de(slug) for m in p.motor)
+        return
+    assert hp.segmentos[0][0] == pytest.approx(hp.planos[0].desde + PL.TRAS_TITULO)
+    escena = cargar(slug).video.aplicacion.escena
+    primero, *otros = PL.PLANOS[escena]
+    toma = PL.TOMAS[PL.LUGAR[escena]][primero.camara[0][1]]           # y mientras espera, la cámara se mueve
+    assert ("entra_ancho" if slug == "margarita" else "acerca_ancho") in toma
+    antes = (replace(primero, motor=(replace(primero.motor[0], espera=PL.MOVER_PLANO), *primero.motor[1:])), *otros)
+    monkeypatch.setitem(PL.PLANOS, escena, antes)
+    sin = _horario(slug, ap)
+    assert [(t, c) for t, c, _ in hp.frases] == [(t, c) for t, c, _ in sin.frases] and hp.planos == sin.planos
+    assert hp.segmentos[len(primero.motor):] == sin.segmentos[len(primero.motor):]
+
+
 # Las voces que esperan al motor (`Voz.con`): lo que dicen, y en qué fase y a qué segundos de ella se ve, medido en la escena
 # armada. La cuerda del árbol cambia de lado con el viento (`arbol.CAMBIA`).
 SE_VE = {"tensor": ("Sopla el viento,", "viento", 0.0), "amarre-cuadrado": ("tablero.", "tablero", 0.0),
