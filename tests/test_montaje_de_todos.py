@@ -153,6 +153,30 @@ def _letreros_del_cierre(tarjeta) -> list:
                                (tarjeta["final"] + tarjeta["hasta"]) / 2)
 
 
+@pytest.mark.parametrize("slug", modelados())
+def test_la_previa_del_reel_mira_desde_el_mismo_lado_que_el_4k(slug, modelos):
+    """25 dic: el vertical gira el nudo hasta 90° y su previa no giraba, así que Gabriel aprobaba un reel que no era. En los 36,
+    los dos miran igual al empezar y al terminar cada paso, el apretado, la apertura, el cierre y lo demás del reel."""
+    from nudos import camara as K
+    modelo = modelos[slug]
+    tramos, voces = _tramos_atados(slug) + _sin_atar(modelo), M.voces_estimadas(G.reel(modelo.spec, por_que=True))
+
+    def lados(formato):
+        mo, d = M.montar_reel(modelo, tramos, formato, voces), {}
+        for k, p in enumerate(mo.planos):
+            cs = mo.cuadros[p.desde:p.hasta]
+            for n in sorted({c.paso for c in cs}):
+                suyos = [c.camara for c in cs if c.paso == n]
+                d[k, p.tipo, p.clave, n] = [K.angulos(suyos[i]) for i in (0, -1)]
+        return d
+    previa, final = lados("previa-vertical"), lados("vertical")
+    assert previa.keys() == final.keys()
+    for k, dos in previa.items():
+        for (_, polar, az), (_, polar4, az4) in zip(dos, final[k]):
+            assert abs(math.remainder(az - az4, 2 * math.pi)) < math.radians(2), k
+            assert abs(polar - polar4) < math.radians(2), k
+
+
 # La cámara del reel (desde dónde y a qué mira) al terminar el último paso y al empezar y terminar el cierre, en los que ya tienen su
 # 4K aprobado: con otra, sus cuadros se llamarían distinto y habría que dibujarlos otra vez. Sacada el 25 dic, antes del cambio.
 HECHAS = {
@@ -421,6 +445,8 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
     pausas = [(i / mo.fps, c) for i, c in enumerate(mo.cuadros)
               if c.capitulo == "pasos" and c.paso in pasos and c.fase == "pausa"]
     assert {c.paso for _, c in pausas} == pasos
+    atado = lambda c: V.entre_cruces(c.X, h) if (slug, c.paso, formato) in V.ENCUADRE_AL_NUDO else V.lo_atado(      # noqa: E731
+        P, c.paso, c.X, m.spec.plantilla is not None)
     for s, c in pausas:
         # La cuerda que se dibuja, con su grueso y con el firme de más, no roza la tarjeta.
         X = V.dibujada(c, h)[0]
@@ -429,7 +455,7 @@ def test_en_las_pausas_se_ve_la_punta(slug, formato, monkeypatch, tmp_path, con_
         xy = lado.proyectar(c.camara, X, css)
         for caja in (caja for desde, hasta, caja in tarjetas if desde <= s < hasta):
             assert lado.al_aire(xy, np.full(len(X), radio), caja) > 0, (c.paso, round(s, 1), caja)
-        for X, borde in ((V.puntas_vistas(c.X, h, P[c.paso]), 40), (V.lo_atado(P, c.paso, c.X, m.spec.plantilla is not None), 0)):
+        for X, borde in ((V.puntas_vistas(c.X, h, P.get(c.paso, P[max(P)]), c.paso not in P), 40), (atado(c), 0)):
             q = lado.proyectar(c.camara, X, css)
             assert (q > borde).all() and (np.array(css) - q > borde).all(), (c.paso, borde, q.min(axis=0), q.max(axis=0))
     monkeypatch.setattr(V, "ENCUADRE_PUNTA", {})

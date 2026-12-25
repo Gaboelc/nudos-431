@@ -122,19 +122,21 @@ ENCUADRE_PARTE = {("silla-de-bombero", 7): (0.0, 1.0), ("mariposa-alpina", 8): (
                   ("tensor", 5, "vertical"): (0.0, 0.0), ("tensor", 6, "vertical"): (0.25, 1.0)}
 # En las pausas, la punta de la cuerda se ve entera (Gabriel, 24 dic: «Sí, en todos»). Por nudo, paso y formato, cuánto se corre la
 # toma de llegada hacia la que encuadra lo atado y la punta (1, `_hacia_la_punta`): lo que hace falta para que la punta quede a 40 px
-# o más del borde. El paso que sigue sale de ahí. El que va después del último es el apretado. Medido con el montaje entero (24 dic).
+# o más del borde. El paso que sigue sale de ahí. El que va después del último es el apretado. Medido con el montaje entero (24 dic;
+# el reel de los que ya no giran, `REEL_GIRA`, otra vez el 25).
 ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
-    ("mariposa-alpina", "horizontal", {1: 0.65, 2: 0.75, 3: 0.7, 4: 0.4, 5: 0.15}), ("mariposa-alpina", "vertical", {1: 0.75}),
-    ("ocho", "horizontal", {1: 0.5, 2: 0.6}),
-    ("ballestrinque-doble", "horizontal", {1: 0.9, 2: 0.65}), ("ballestrinque-doble", "vertical", {1: 0.3, 2: 0.3}),
+    ("mariposa-alpina", "horizontal", {1: 0.65, 2: 0.75, 3: 0.7, 4: 0.4, 5: 0.15}),
+    ("mariposa-alpina", "vertical", {1: 0.75}),
+    ("ocho", "horizontal", {1: 0.5, 2: 0.6}), ("ocho", "vertical", {1: 0.5}), ("arnes-de-hombre", "vertical", {1: 0.8, 6: 0.8}),
+    ("ballestrinque-doble", "horizontal", {1: 0.9, 2: 0.65}), ("ballestrinque-doble", "vertical", {1: 0.85, 2: 0.5}),
     ("fugitivo", "horizontal", {2: 0.7}),
     # La 1 y, en el reel, la 2 alejan la cámara más de un 30 % (Gabriel, 24 dic: «Sí, los cuatro»).
     ("nudo-aguja", "horizontal", {1: 0.9, 2: 0.65, 4: 0.4}), ("nudo-aguja", "vertical", {1: 0.85, 2: 0.85, 3: 0.25}),
     ("nudo-de-liberacion-rapida", "horizontal", {3: 0.7}), ("nudo-de-liberacion-rapida", "vertical", {1: 0.6}),
-    ("pescador", "vertical", {1: 0.35}), ("pescador-doble", "vertical", {4: 0.75}), ("presilla-de-alondra", "vertical", {4: 0.15}),
-    ("rizo", "horizontal", {1: 0.75, 2: 0.6}), ("silla-de-bombero", "vertical", {3: 0.25, 4: 0.15, 5: 0.25}),
-    ("tensor", "horizontal", {5: 0.2}), ("tensor", "vertical", {5: 0.5}),
-    ("vuelta-de-escota", "horizontal", {2: 0.55, 3: 0.3}), ("vuelta-de-escota", "vertical", {2: 0.8, 3: 0.3}),
+    ("pescador-doble", "vertical", {4: 0.4}), ("presilla-de-alondra", "vertical", {4: 0.15}),
+    ("rizo", "horizontal", {1: 0.75, 2: 0.6}), ("rizo", "vertical", {1: 0.65, 2: 0.55, 6: 0.6}),
+    ("silla-de-bombero", "vertical", {3: 0.35, 4: 0.35, 5: 0.55}), ("tensor", "horizontal", {5: 0.2}),
+    ("vuelta-de-escota", "horizontal", {2: 0.55, 3: 0.3}), ("vuelta-de-escota", "vertical", {1: 0.8, 2: 0.1}),
     ("margarita", "horizontal", {1: 0.75}),
     ("vuelta-de-braza", "horizontal", {1: 0.85, 2: 0.65, 4: 0.35}), ("vuelta-de-braza", "vertical", {4: 0.4}),
     # La cabeza de turco se sale de la regla: la cola que falta tejer mide 127, 99, 69 y 40 d, y con la punta a la vista el nudo
@@ -143,6 +145,9 @@ ENCUADRE_PUNTA = {(nudo, paso, formato): parte for nudo, formato, partes in (
     # Con 1, la cámara llegaba siguiendo la punta, y el firme rozaba el borde al empezar la pausa.
     ("cabeza-de-turco", "horizontal", {4: 0.95}),
 ) for paso, parte in partes.items()}
+# Las que se corren así, pero contando solo el nudo y las puntas, sin el firme: en el reel, su firme largo dejaba el nudo terminado
+# contra el borde (el rizo, del 11 al 24 % del ancho; 25 dic).
+ENCUADRE_AL_NUDO = {("rizo", 1, "vertical"), ("rizo", 2, "vertical"), ("rizo", 6, "vertical"), ("arnes-de-hombre", 6, "vertical")}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
 RAMPA_VEL = 0.5            # s: lo que tarda un cambio de velocidad
@@ -979,6 +984,14 @@ def _con_minimo(pts: np.ndarray) -> np.ndarray:
     return np.vstack([pts, caja])
 
 
+# Los que giran en el reel: los que así se ven al menos un 5 % más grandes al terminar (25 dic; medidos en los 36), menos el prusik,
+# que mira como la ficha (Gabriel, 21 dic). El as de guía y el ballestrinque ganan menos, pero su 4K ya está aprobado así. La mariposa
+# y la vuelta de braza giran porque sin girar, para que se vea la punta en una pausa (la 3 y la 4), la cámara se alejaba más del 30 %.
+REEL_GIRA = {"eslinga-de-andamio", "fugitivo", "margarita", "media-llave-y-dos-cotes", "nudo-aguja", "nudo-de-liberacion-rapida",
+             "presilla-de-alondra", "tensor-ajustable", "as-de-guia", "ballestrinque", "mariposa-alpina",
+             "vuelta-de-braza"}
+
+
 def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None,
           elegidas: dict | None = None) -> tuple[dict, float]:
     """La toma de cada paso animado (al empezar, al terminar) en el formato, y el ángulo
@@ -1070,10 +1083,11 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
                 pts = pts[dentro]
         pts_de[n] = pts
     az_ficha = az_libre = az_de_la_ficha(spec)
-    if spec.plantilla is None and formato == "vertical" and parado is None:
+    if spec.plantilla is None and asp < 1 and parado is None and spec.slug in REEL_GIRA:
         # El vertical puede girar el nudo hasta 90° respecto de la ficha (Gabriel, 25 nov), para
-        # que salga lo más grande posible: el ángulo que deja la cámara más cerca del nudo
-        # terminado. Un apretado que se acerca solo (`ENCUADRE_CERCA`) no cambia el ángulo de los demás pasos.
+        # que salga más grande: el ángulo que deja la cámara más cerca del nudo
+        # terminado. La previa del reel, igual que el 4K (25 dic). Un apretado que se acerca solo
+        # (`ENCUADRE_CERCA`) no cambia el ángulo de los demás pasos.
         ultimo = max(n for n in pts_de if n in P or not justa)
         fin = enteros.get(ultimo, pts_de[ultimo])
         cands = [az_ficha + math.radians(30 * k) for k in range(-3, 4)]
@@ -1113,9 +1127,11 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             lejos = (toma(enteros[n], POLAR, az + g, asp, area, justa=justa) for g in (-GIRO / 2, GIRO / 2))
             out[n] = (*(_mezclar(a, c, u) for a, c, u in zip(lejos, out[n], parte)), az)
         for i, k in enumerate((n - 1, n)):      # la partida, con la punta donde la dejó el paso de antes; la llegada, con la suya
-            if parte := ENCUADRE_PUNTA.get((spec.slug, k, "vertical" if asp < 1 else "horizontal")):
+            clave = (spec.slug, k, "vertical" if asp < 1 else "horizontal")
+            if parte := ENCUADRE_PUNTA.get(clave):
                 X = P[k].puntos if k in P else movidos[k][-1]
-                c = _hacia_la_punta(out[n][i], lo_atado(P, k, X, spec.plantilla is not None),
+                atado = entre_cruces(X, h) if clave in ENCUADRE_AL_NUDO else lo_atado(P, k, X, spec.plantilla is not None)
+                c = _hacia_la_punta(out[n][i], atado,
                                     puntas_vistas(X, h, P.get(k, P[max(P)]), k not in P), az + (i - 0.5) * GIRO, asp, area, parte)
                 out[n] = (c, *out[n][1:]) if i == 0 else (out[n][0], c, az)
         if (justa and n not in P or n == parado) and n - 1 in out:       # el anillo se junta, o se levanta, desde la toma de antes
