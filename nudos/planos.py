@@ -735,6 +735,16 @@ def _reel_33(motor: tuple, prueba: str, cerca: str, lejos: str, pide: str | None
     )
 
 
+def _corre_y_traba(reel: tuple) -> tuple:
+    """El reel corto del tensor ajustable con el nudo de cerca, y la cámara con él, mientras se oye cómo se corre y se traba, y
+    después la tienda (Gabriel, 26 dic, con la previa): con la ráfaga en la tela, quedaba diminuto en el borde. El que lleva
+    «por-que» ya tiene su toma de cerca."""
+    from dataclasses import replace
+    prueba, lejos = reel[0]
+    return (replace(prueba, motor=(Motor("correr", 1.0, espera=0.1), Motor("tensar", 1.0, espera=0.0, sigue=True)),
+                    camara=((0.0, "tensor"), (0.3, "tensor"), (0.75, "tensor-corrido")), minimo=8.5, pide=None), lejos), reel[1]
+
+
 AL_PIE = 1.4            # s: lo que se ve el pie del saco, que se despega del pasto, antes de pasar a su nudo
 
 
@@ -780,7 +790,7 @@ REEL.update({
     # La cuerda se tensa hacia la 3 antes de atar las demás (Gabriel, 23 dic).
     "perimetro-de-estacas": tuple(_con_todo(r, "las otras estacas") for r in _reel_33(
         (Motor("tensar", 1.0, espera=0.1),), "perimetro-tenso", "estaca-cerca", "perimetro-lejos")),
-    "viento-a-la-estaca": _reel_33(_VIENTO, "viento-tela", "tensor-cerca", "tienda-costado", "viento"),
+    "viento-a-la-estaca": _corre_y_traba(_reel_33(_VIENTO, "viento-tela", "tensor-cerca", "tienda-costado", "viento")),
     "viento-a-la-anilla": _reel_33(_VIENTO, "anilla-tensa", "anilla-cerca", "tienda-costado", "viento"),
     "viento-roto": _reel_33(_VIENTO, "viento-roto", "pescador-cerca", "tienda-costado", "viento"),
     "viento-al-arbol": _reel_33(_VIENTO, "arbol-rafaga", "arbol-cerca", "arbol-lejos", "viento"),
@@ -1335,6 +1345,10 @@ TOMAS = {
         # ajustable en el pie de su estaca.
         "tensor": {"mira": (137.5, -272.0, 8.0), "angosto": (133.8, -267.3, 8.0), "pos": (95.0, -306.0, 28.0),
                    "alto": 1.3, "acerca_ancho": LLEGA},
+        # Hacia donde se corre el nudo, en el reel: caben él, corrido del todo, y el pie de la estaca. Desde el principio no,
+        # que se vería la unión de la cuerda (Gabriel, 22 dic: fuera del cuadro).
+        "tensor-corrido": {"mira": (137.5, -272.0, 8.0), "angosto": (134.65, -262.3, 8.0), "pos": (95.0, -306.0, 28.0),
+                           "alto": 1.5},
         "tensor-cerca": {"mira": (137.5, -272.0, 8.0), "pos": (112.0, -293.0, 19.0), "alto": 1.3},
         # El nudo de liberación rápida, entero mientras se ata en los dos formatos. El vertical lo ve más a lo largo del
         # chicote que sale: así cabe más cerca y, al soltarlo, la punta no deja el cuadro hasta que cae.

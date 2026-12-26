@@ -661,6 +661,23 @@ def test_el_ocho_junto_a_la_roldana_queda_sobre_el_subtitulo_del_reel():
     assert alto((-5.6, 2.9, 596.8)) < 0.6 and alto((-8.7, 3.0, 612.0)) > 0.04
 
 
+def test_el_reel_del_tensor_ajustable_muestra_el_nudo_que_se_corre_y_se_traba():
+    """Con la previa (26 dic) se oía cómo se corre y se traba, y se veía la tienda de lejos. La cámara va con el nudo: cabe entero
+    al empezar y corrido del todo, sobre el subtítulo, que empieza en el 65 % del alto, y con el pie de la estaca."""
+    from nudos import lugares as L
+    corto, largo = PL.REEL["viento-a-la-estaca"]
+    assert [m.de for m in corto[0].motor] == ["correr", "tensar"] and [p.clave for p in corto] == ["prueba", "lejos"]
+    assert [p.clave for p in largo] == ["prueba", "por-que", "lejos"] and largo[0].motor == PL._VIENTO
+    l = L.lugar("tienda")
+    tomas = PL.tomas(l, None, 9 / 16, (0.05, 0.22, 0.95, 0.62))
+    # Las esquinas del nudo en el motor, recién atado y corrido del todo.
+    for nombre, (x0, y0, z0), (x1, y1, z1) in ((corto[0].camara[0][1], (134.4, -271.2, 3.5), (139.7, -254.2, 7.2)),
+                                               (corto[0].camara[-1][1], (134.7, -251.2, 6.8), (139.1, -244.0, 9.9))):
+        puntos = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)] + [(137.5, -272.0, 0.0)]
+        q = np.array([MO._proyectar(tomas[nombre], np.array(p), (1080, 1920)) for p in puntos]) / (1080, 1920)
+        assert q[:, 0].min() > 0.05 and q[:, 0].max() < 0.95 and q[:, 1].min() > 0.22 and q[:, 1].max() < 0.63, nombre
+
+
 def test_el_prusik_de_la_cumbrera_cabe_entero_en_sus_tomas():
     """Quedaba cortado en el borde derecho de «prusik-cerca» y de «anillo»: miraban 16 d más allá (22 dic)."""
     l = U.lugar("comedor")
