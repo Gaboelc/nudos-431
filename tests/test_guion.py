@@ -508,4 +508,20 @@ def test_la_tarjeta_del_tripode_dice_menos_que_su_ficha_y_nada_mas_cambia(modelo
     # Las dos tarjetas de paso del montaje, la del video y la del reel, salen de ahí.
     assert inspect.getsource(montaje).count('"total": total, "titulo": G.titulo_en_video(spec, p.n)') == 2
     otros = [(t.slug, p.n) for t in map(cargar, sorted(SPECS.glob("*.yaml"))) for p in t.pasos if G.titulo_en_video(t, p.n) != p.titulo]
-    assert otros == [("amarre-tripode", 7)] == list(G.TITULO_EN_VIDEO)
+    # Los de los dos pescadores nombran la cuerda (test_el_video_dice_la_negra_y_la_ficha_la_azul).
+    assert set(otros) == set(G.TITULO_EN_VIDEO) and [x for x in otros if "pescador" not in x[0]] == [("amarre-tripode", 7)]
+
+
+@pytest.mark.parametrize("slug", ["pescador", "pescador-doble"])
+def test_el_video_dice_la_negra_y_la_ficha_la_azul(slug):
+    """Gabriel, 26 dic: «Sí, la negra». La cuerda azul de la ficha es negra en el video, y lo único azul que se ve ahí es la
+    punta de la crema. Nada que se dice o se lee en el video o en el reel la llama azul; la ficha sigue igual."""
+    from nudos import montaje
+    s = cargar(slug)
+    dichos = [t for p in G.partes(s) + G.reel(s)
+              for t in (p.voz, *(p.tarjeta.get(k) for k in ("titulo", "etiqueta", "texto"))) if t]
+    dichos += [montaje._correcto(s), *(G.titulo_en_video(s, p.n) for p in s.pasos), *(o.voz for o in s.error.otros)]
+    assert not [t for t in dichos if "azul" in t.lower()]
+    assert sum("la negra" in t for t in dichos) >= 7
+    ficha = [t for p in s.pasos for t in (p.titulo, p.texto)]
+    assert any("la azul" in t for t in ficha) and not any("negra" in t for t in ficha)

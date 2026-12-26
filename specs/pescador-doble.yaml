@@ -232,7 +232,7 @@ pasos:
       Pon las cuerdas lado a lado: la azul llega por la izquierda y la crema por la derecha.
       Deja unos 40 cm de cada chicote junto a la otra cuerda.
     voz: >-
-      Primero, pon las cuerdas lado a lado: la azul llega por la izquierda, y la crema, por la
+      Primero, pon las cuerdas lado a lado: la negra llega por la izquierda, y la crema, por la
       derecha. Deja unos cuarenta centímetros de cada chicote junto a la otra cuerda.
     trazado:
       azul: [azul-firme, azul-recto, azul-u]
@@ -246,7 +246,7 @@ pasos:
       Lleva el chicote de la azul hacia el fondo por encima de la crema. Rodea las dos
       cuerdas y vuelve hacia ti por debajo de las dos.
     voz: >-
-      Paso 2 de 6: la primera vuelta de la azul. Lleva su chicote hacia el fondo, por encima de
+      Paso 2 de 6: la primera vuelta de la negra. Lleva su chicote hacia el fondo, por encima de
       la crema. Rodea las dos cuerdas, y vuelve hacia ti por debajo de las dos.
     trazado:
       azul: [azul-firme, azul-vuelta1, azul-cae1]
@@ -262,7 +262,7 @@ pasos:
       firme de la azul.
     voz: >-
       Ahora da otra vuelta igual alrededor de las dos cuerdas, junto a la primera, y más cerca
-      del firme de la azul.
+      del firme de la negra.
     trazado:
       azul: [azul-firme, azul-vuelta1, azul-vuelta2, azul-cae2]
       crema: [crema-firme, crema-recto, crema-u]
@@ -295,7 +295,7 @@ pasos:
       azul y da dos vueltas alrededor de las dos cuerdas, la segunda más cerca del firme de
       la crema.
     voz: >-
-      Haz lo mismo del otro lado: lleva el chicote de la crema hacia ti, por encima de la azul,
+      Haz lo mismo del otro lado: lleva el chicote de la crema hacia ti, por encima de la negra,
       y da dos vueltas alrededor de las dos cuerdas, la segunda más cerca del firme de la crema.
     trazado:
       azul: [azul-firme, azul-vuelta1, azul-vuelta2, azul-mete]

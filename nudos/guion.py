@@ -310,7 +310,14 @@ def _frase(texto: str, dos_puntos: bool = False) -> str:
 
 # El título de un paso que en la ficha dice más de lo que cabe en el video (Gabriel, 24 dic: la tarjeta del trípode dice
 # solo «Termina el ballestrinque», y su ficha sigue igual). Va aquí y no en la especificación, como `montaje.CORRECTO`.
-TITULO_EN_VIDEO = {("amarre-tripode", 7): "Termina el ballestrinque"}
+# Y el que nombra la cuerda azul de la ficha: en el video esa cuerda es negra (Gabriel, 26 dic: «Sí, la negra»).
+TITULO_EN_VIDEO = {
+    ("amarre-tripode", 7): "Termina el ballestrinque",
+    ("pescador", 4): "Rodea las dos cuerdas con la negra",
+    ("pescador", 5): "Mete el chicote de la negra",
+    ("pescador-doble", 2): "Da una vuelta con la negra",
+    ("pescador-doble", 4): "Mete el chicote de la negra",
+}
 
 
 def titulo_en_video(spec, n: int) -> str:
