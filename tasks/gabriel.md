@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La previa entera de la vuelta de cornamusa** (25 dic, 21:07), en `D:/nudos/escenas-33/videos-main/vuelta-de-cornamusa`. La gestora la revisó por láminas y recomienda aprobarla; se muestra junto con las que siguen. Dos detalles: en el primer error, la tarjeta tapa la punta del chicote, no el cruce; en el reel, el subtítulo pasa un momento sobre la cuerda en los pasos 1, 2 y 4.
+- **Las previas enteras de la vuelta de cornamusa y del as de guía español** (25 dic, 23:14), en `D:/nudos/escenas-33/videos-main/<nudo>`. La gestora las revisó por láminas y recomienda aprobarlas. Antes del 4K del español se corrige una tarjeta de «Seguridad» que empieza en minúscula. El puño de mono va después, cuando se repita el final de su reel.
 - **Dos marcas de «Cómo saber que quedó bien», sin tocar** (25 dic, 10:15): en el as de guía, con el 4K ya aprobado, la segunda queda más abajo de donde el chicote pasa por la gaza pequeña; en la eslinga de andamio, la segunda señala la tabla y no el seno (`D:/nudos/atar-33/sesion/marcas-25dic`).
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
 - **Probar con cuerda el ballestrinque doble con las vueltas del lado equivocado:** el texto dice que «se corre apenas lo cargas», y en la simulación el mal hecho aguanta y el bien hecho se corre 4 cm. Átalo de las dos formas en un palo delgado y tira del firme a lo largo del palo: ¿cuál se corre? De paso, en el fugitivo: ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
