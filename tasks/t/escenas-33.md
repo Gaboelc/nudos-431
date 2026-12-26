@@ -260,6 +260,14 @@ Los croquis y las previas están en `D:/nudos/escenas-33/`.
 - **El reel del puño terminaba detrás del fondo (25 dic), en `main` (6c19f4f9).** Sus últimos 2,7 s salían borrosos: «rama-lejos» empezaba a 39 d de la pared del lugar y, al alejarse, terminaba 38 d detrás. Va a 1,5 veces y no a 1,6. `test_ninguna_camara_que_se_aleja_termina_detras_del_fondo` mira todas las tomas que se alejan. Medido cuadro por cuadro en los 32 con escena guardada (`guiones/camara_al_fondo.py`): ninguna otra cámara queda detrás; la que menos tiene es el reel del redondo, con 43 d. Las previas con colores planos no dibujan el fondo.
 - **Los subtítulos de los reels, medidos en los 36 (25 dic; `guiones/subtitulo_tapa.py`):** tapan más de una quinta parte de lo resaltado, y solo un momento, en el ballestrinque doble (28 %) y la mariposa (21 %). La gestora: nada cambia antes de los 4K; en sus previas, mirar que no tapen el cruce del paso.
 - **Detalles para después de los 4K:** en el español, la tercera tarjeta de seguridad empieza en minúscula, porque la frase se parte en el punto y coma; en la cornamusa, la tarjeta del primer error tapa la punta del chicote.
+- **Las previas enteras, 26 dic por la tarde:**
+  - **Aprobadas además** (Gabriel, «Apruebo las tres»): vuelta de escota, nudo aguja y fugitivo. La tercera tarjeta del español, en minúscula, ya está arreglada en `main` (4073a084, 54a1f7e9).
+  - **«La negra»** (4644db2a): las 11 frases, grabadas. Las previas de los dos pescadores van al final de la fila, y Gabriel ve las dos enteras.
+  - **La fila** se cortó a las 6:51, al actualizarse la aplicación, y sigue con `guiones/fila_26dic_b.sh`: liberación, tensor ajustable, media llave, presilla, braza, cabeza de turco, puño, los dos pescadores y la eslinga. Lo hecho y lo visto, en `D:/nudos/escenas-33/previas/marcha.txt` y `notas.md`.
+  - **Revisadas por láminas, con su cierre, sin oírlas; esperan a Gabriel:** simple, rizo, ocho, margarita, arnés, ocho doble, trípode y redondo.
+  - **La eslinga de barril** no se dibujaba (`KeyError: 'balde'`): `aspecto.anfitrion` solo nombra los cuerpos de madera. Arreglo en `claude/eslinga-balde` (788ddc03), con `render/blender/video_cuerpos.py`; ninguna huella cambia y ningún otro nudo mueve algo que no sea de madera. Falta verla dibujada. Entra a la fila al crear `previas/eslinga-lista.txt`.
+  - **El tirón del arnés y el subtítulo del ocho** (`claude/arnes-y-ocho`, cde0f267, espera el sí de Gabriel): `arnes.sin_bajones` (5 cuadros de la previa) y la mira vertical de `roldana-cerca` (269 cuadros del reel). Tocar `nudos/escenas33` vence «En la práctica» de los 33 (`video.codigo_33`): se integra con `claude/antes-de-los-4k` y nunca con la fila andando.
+  - **El mismo tirón en otros nudos:** ninguno en los 19 vaivenes mirados de 15 nudos (`guiones/vaiven.py`, `mira_vaiven.py`). Faltan los que no tienen previa nueva.
 
 ## Para la próxima sesión
 
