@@ -1876,6 +1876,37 @@ def test_los_guiones_de_los_33_importan_su_cuerda():
         assert "\nimport cuerda_33 " in (RAIZ / g).read_text(encoding="utf-8"), g
 
 
+def test_el_balde_que_se_mueve_lleva_su_guion_y_los_palos_no():
+    """`aspecto.anfitrion` no le ponía el nombre del cuerpo a lo que no es madera, y video.py no encontraba el balde
+    (la previa de la eslinga, 26 dic). Los palos y la tabla siguen con el guion de siempre."""
+    from nudos.cuerpos_video import mallas
+    from nudos.spec import cargar
+    info = {"aspecto": {"naranja": A.NARANJA_33}}
+    balde = mallas(cargar("eslinga-de-barril"))
+    assert {m["cuerpo"] for m in balde} == {"balde"} and A.guion(info, balde) == RAIZ / A.GUION_CUERPOS
+    quieto = [{k: v for k, v in m.items() if k != "cuerpo"} for m in balde]      # el anfitrión de la ficha, que no se mueve
+    for otras in ((), quieto, mallas(cargar("eslinga-de-andamio")), mallas(cargar("amarre-redondo"))):
+        assert A.guion(info, otras) == RAIZ / A.GUION_AJUSTES
+        assert A.guion({}, otras) == V.RENDER_VIDEO
+
+
+def test_video_cuerpos_le_pone_su_nombre_a_cada_cuerpo(monkeypatch):
+    """`video_cuerpos.anfitrion`, con un aspecto.py de mentira que no lo pone, como el de verdad con el plástico."""
+    import importlib.util
+    import sys
+    from types import ModuleType
+    asp = ModuleType("aspecto")
+    asp.anfitrion = lambda i, m, nuevo, palo=None, textura="anillos": {"i": i, "palo": palo, "textura": textura}
+    monkeypatch.setitem(sys.modules, "aspecto", asp)
+    monkeypatch.setitem(sys.modules, "video_ajustes", ModuleType("video_ajustes"))
+    monkeypatch.setattr(sys, "path", list(sys.path))       # el guion agrega su carpeta
+    de = importlib.util.spec_from_file_location("video_cuerpos_de_prueba", RAIZ / A.GUION_CUERPOS)
+    de.loader.exec_module(importlib.util.module_from_spec(de))
+    assert asp.anfitrion(3, {"rol": "plastico", "cuerpo": "balde"}, True, None, "rollizo") == {
+        "i": 3, "palo": None, "textura": "rollizo", "cuerpo": "balde"}
+    assert "cuerpo" not in asp.anfitrion(0, {"rol": "plastico"}, True)
+
+
 def test_cada_cuerda_toma_la_cinta_de_su_estilo(monkeypatch):
     """`cuerda_33.materiales`, con un aspecto.py de mentira: la clara, la suya; la negra y sin «cintas», la del lote."""
     import importlib.util
