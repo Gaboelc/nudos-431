@@ -2630,8 +2630,9 @@ def palabras_de(d: Dicho) -> list[tuple[str, float, float]]:
 
 def frases_dichas(d: Dicho, hasta_tarjeta: float | None = None) -> list[dict]:
     """La seguridad frase por frase (por punto o punto y coma), con el tiempo de la voz. La última se queda hasta que se va
-    su tarjeta (`hasta_tarjeta`): si no, la tarjeta se veía un momento sin texto. Y cada una empieza en mayúscula, también la que
-    va después de un punto y coma, que sale sola en la tarjeta. Los que ya tienen su 4K van sin `hasta_tarjeta` y quedan igual."""
+    su tarjeta (`hasta_tarjeta`): si no, la tarjeta se veía un momento sin texto. Y cada una sale sola en la
+    tarjeta: la de antes de un punto y coma termina en punto, y la de después empieza en mayúscula. Los que ya tienen su 4K van
+    sin `hasta_tarjeta` y quedan igual."""
     out, actual = [], []
     for texto, a, b in palabras_de(d):
         actual.append((texto, a, b))
@@ -2646,7 +2647,7 @@ def frases_dichas(d: Dicho, hasta_tarjeta: float | None = None) -> list[dict]:
         hasta = (out[k + 1][0][1] - 0.15) if k + 1 < len(out) else (hasta_tarjeta or f[-1][2] + 0.4)
         texto = " ".join(w for w, _, _ in f).rstrip(";")
         if hasta_tarjeta is not None:
-            texto = texto[:1].upper() + texto[1:]
+            texto = texto[:1].upper() + texto[1:] + "." * f[-1][0].endswith(";")
         frases.append({"texto": texto, "desde": round(desde, 3), "hasta": round(hasta, 3)})
     return frases
 
