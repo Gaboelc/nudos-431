@@ -245,6 +245,20 @@ def test_la_seguridad_no_se_queda_sin_texto_y_los_que_ya_tienen_su_4k_no_cambian
         assert t["frases"][:-1] == antes[:-1] and t["frases"][-1] == {**antes[-1], "hasta": t["hasta"]} != antes[-1]
 
 
+@pytest.mark.parametrize("slug", ["as-de-guia-espanol", "ballestrinque-doble", "as-de-guia", "eslinga-de-andamio"])
+def test_cada_tarjeta_de_seguridad_empieza_en_mayuscula(slug, modelos):
+    """25 dic: la frase se parte en el punto y coma, y la tarjeta que sigue empezaba en minúscula («esa práctica se hace…»). Cambia
+    solo lo escrito: ni las demás letras, ni los tiempos, ni la voz con sus subtítulos. Los que ya tienen su 4K quedan igual."""
+    texto = " ".join(modelos[slug].spec.video.seguridad.split())
+    d = _dicho(texto, 3.0)
+    antes, ahora = MO.frases_dichas(d), MO.frases_dichas(d, 60.0)
+    assert any(f["texto"][0].islower() for f in antes)
+    assert all(f["texto"][0].isupper() for f in ahora)
+    assert [(f["texto"][0].lower() + f["texto"][1:], f["desde"]) for f in ahora] == \
+        [(f["texto"][0].lower() + f["texto"][1:], f["desde"]) for f in antes]
+    assert " ".join(" ".join(x) for _, _, x in MO.subtitulos([d])).split() == texto.split()
+
+
 def test_los_subtitulos_caben_en_dos_lineas_y_duran_lo_que_deben():
     textos = ["Primero, decide qué tan grande quieres la gaza, y deja bastante cuerda libre. Esa punta suelta "
               "es el chicote; el tramo largo, el que sube, es el firme.",
