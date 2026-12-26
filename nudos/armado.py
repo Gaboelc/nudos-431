@@ -97,6 +97,9 @@ TRES_AJUSTES = {"muestras": 24, "sin_trazado": True, "sin_temblor": True}
 FORMATOS_AJUSTES = ("horizontal", "vertical")
 PILOTOS_HECHOS = ("as-de-guia", "eslinga-de-andamio", "amarre-cuadrado")
 GUION_AJUSTES = "render/blender/video_ajustes.py"
+# El mismo, para los lotes con un cuerpo que se mueve y no es de madera (el balde de la eslinga de barril). No entra en
+# ninguna huella: los cuadros que lo piden no se podían dibujar antes.
+GUION_CUERPOS = "render/blender/video_cuerpos.py"
 # La cinta de la punta en los videos de los 33 (Gabriel, «C, blanca», 22 dic), en la mesa y en «En la práctica»: junto al
 # naranja más vivo del tramo resaltado, la roja casi se confunde (tasks/t/aspecto-videos.md). Va en todos los formatos,
 # también en las previas. Los tres pilotos, la ficha y el visor siguen con la roja: aquí, y no en nudos/aspecto.py ni en
@@ -208,10 +211,12 @@ def _con_ajustes(info: dict) -> bool:
     return bool({"sin_trazado", "sin_temblor"} & info.get("ajustes", {}).keys()) or "naranja" in info.get("aspecto", {})
 
 
-def guion(info: dict) -> Path:
+def guion(info: dict, mallas=()) -> Path:
     """El guion de Blender que dibuja los cuadros de una escena: render/blender/video.py o, en los 33,
-    GUION_AJUSTES."""
+    GUION_AJUSTES; con un cuerpo que se mueve y no es de madera entre las `mallas`, GUION_CUERPOS."""
     from .video import RAIZ, RENDER_VIDEO
+    if any(m.get("cuerpo") and m["rol"] not in ("madera", "testa") for m in mallas):
+        return RAIZ / GUION_CUERPOS
     return RAIZ / GUION_AJUSTES if _con_ajustes(info) else RENDER_VIDEO
 
 
@@ -646,7 +651,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                                         trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
                                         None if c.visible is None and s[0] == 0 else s, c.cuerpos, *(() if trenza is None else (trenza,)))
                         f.add_done_callback(grupo.al_terminar())
-                return _Blender(guion(info), lote, [p[0] for p in parte], soltar, GPU_VIDEO), dar
+                return _Blender(guion(info, mallas), lote, [p[0] for p in parte], soltar, GPU_VIDEO), dar
             _Grupo(aviso, nombre, len(pendientes)).dibujar(pendientes, abrir, cuantos)
 
 
