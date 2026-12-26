@@ -155,6 +155,8 @@ MARCA_APRETADA = {
     "vuelta-de-braza": {"Tres vueltas en su tramo": (22, 84, 73), "Juntas y apretadas": (22, 84, 56)},
     "vuelta-de-cornamusa": {"Una vez bajo cada cuerno": (24, 46, 41)},
 }
+# Las etiquetas que van a la izquierda de su ✓: a la derecha tapaban el borde del nudo que señalan (la previa del rizo, 26 dic).
+ETIQUETA_IZQUIERDA = {"rizo": ("Por el mismo borde", "Queda plano")}
 # Lo que gira la luz del estudio en ese capítulo (25 dic). En la vuelta de braza, el enrollado queda en la cara del palo que da la
 # espalda a la ventana, y con la cuerda negra casi no se veía. El capítulo empieza con un corte de toma: la luz no salta en una.
 LUZ_REVISA = {"vuelta-de-braza": math.radians(70)}
@@ -1371,7 +1373,8 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
                                "region": suya[:2] if suya else _en_el_terminado(P, X_f, vis_f, region_mira(modelo, P, r.mira)),
                                "punto": suya[2] if suya else None, "toma": suya[3] if suya and len(suya) > 3 else {},
                                "tarjeta": {"tipo": "revisa", "desde": round(d.t - TARJETA_ANTES, 3),
-                                           "hasta": round(d.fin + 0.9, 3), "etiqueta": r.etiqueta or ""}})
+                                           "hasta": round(d.fin + 0.9, 3), "etiqueta": r.etiqueta or "",
+                                           **({"izquierda": True} if r.etiqueta in ETIQUETA_IZQUIERDA.get(spec.slug, ()) else {})}})
             tt = d.fin + MARGEN["verificacion"]
         plano("verificacion", "estudio", "revisa", t0)
         t, ultima_voz = tt, revisiones[-1]["fin"]

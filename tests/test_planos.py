@@ -653,7 +653,8 @@ def test_en_el_vertical_la_toma_se_aleja_y_lo_que_mira_sube_al_medio_de_su_area(
 
 def test_el_ocho_junto_a_la_roldana_queda_sobre_el_subtitulo_del_reel():
     """El subtítulo empieza en el 65 % del alto (la previa, 26 dic); la argolla de la roldana sigue en el cuadro."""
-    l = U.lugar("asta")
+    from nudos import lugares as L
+    l = L.lugar("asta")
     h, v = PL.tomas(l, None, 16 / 9)["roldana-cerca"], PL.tomas(l, None, 9 / 16, (0.05, 0.22, 0.95, 0.62))["roldana-cerca"]
     assert np.allclose(h["target"], PL.TOMAS["asta"]["roldana-cerca"]["mira"])                      # el horizontal no cambia
     alto = lambda p: MO._proyectar(v, np.array(p), (1080, 1920))[1] / 1920                         # noqa: E731

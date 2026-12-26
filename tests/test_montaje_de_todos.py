@@ -111,6 +111,7 @@ def _revisa_las_marcas(modelo, mo) -> None:
     from scipy.spatial import cKDTree
     slug, (W, H) = modelo.spec.slug, V.FORMATOS[mo.formato]["css"]
     marcas = [t for t in mo.tarjetas if t["tipo"] == "revisa"]
+    assert tuple(t["etiqueta"] for t in marcas if "izquierda" in t) == M.ETIQUETA_IZQUIERDA.get(slug, ()), "una etiqueta cambió"
     suyas = M.MARCA_APRETADA.get(slug, {})
     assert set(suyas) <= {t["etiqueta"] for t in marcas}, "una etiqueta cambió en la especificación"
     if not marcas:
@@ -144,6 +145,7 @@ def _revisa_las_marcas(modelo, mo) -> None:
         assert cKDTree(otras).query(X[k] + np.arange(0.5, 14.0, 0.05)[:, None] * u)[0].min() > 0.45, t["etiqueta"]
         # La etiqueta (letra de 36 px, a 54 del punto) cabe entera cuando la cámara ya llegó: cada letra, media de alto a lo sumo.
         x = t["ruta"][len(t["ruta"]) // 2][1]
+        x = W - x if "izquierda" in t else x
         assert x > 36 and x + 54 + 52 + 18 * len(t["etiqueta"]) < W, t["etiqueta"]
         # Y lo que encuadra está en el cuadro.
         xy = np.array([M._proyectar(c.camara, p, (W, H)) for p in X[int(a / h):int(b / h) + 1:5]])

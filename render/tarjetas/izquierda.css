@@ -1,0 +1,3 @@
+/* La etiqueta de una ✓ a su izquierda: ver izquierda.js. La ✓ se queda en su punto. */
+.t-revisa.izquierda { flex-direction: row-reverse; translate: calc(72px - 100%) 0; }
+.t-revisa.izquierda .etiqueta { margin-left: 0; margin-right: 18px; transform-origin: right center; }
