@@ -40,6 +40,7 @@ SIGUE = (133.0, -376.0) # donde la cuerda del otro lado llega a su línea, camin
 ALZA, ASA = 16.0, 6.0   # d: lo que la mano alza la cuerda para pasarla por encima de la vuelta, y qué tan derecha la lleva
 ABRAZA = 20.0           # d: de la testa al principio de la vuelta de braza
 CHICOTE = 10.0          # d: el chicote de la vuelta de braza, desde ella
+VUELVE, BAJON = 1.2, 0.5    # s y seno: lo que la punta baja de golpe y vuelve en menos de eso no lo sigue la cuerda del otro lado
 DOBLA = 5.0             # d: el radio con que dobla la cuerda entre un arnés y otro
 PASA = 1.5              # d: lo que sigue derecha la cuerda al pasar el canto de la testa
 TENSO_ALTO = 7.0        # d: el alto del nudo tenso sobre la tierra
@@ -97,14 +98,31 @@ def suelta(p, tp, q, tq, largo: float, lado) -> np.ndarray:
     return T.pata(p, tp, q, tq, largo=largo, comba=np.asarray(lado, float) - Z, radio=DOBLA, apoya=4.0, n=400)
 
 
-def del_otro_lado(p, t) -> np.ndarray:
+def sin_bajones(t) -> np.ndarray:
+    """Hacia dónde lleva la mano la cuerda en cada cuadro, `t`, sin los ratos en que la punta baja más de BAJON y vuelve en menos
+    de VUELVE s: la cuerda que sigue los agrandaba, y a cuatro veces la velocidad daba un tirón (la previa, 26 dic)."""
+    from scipy.ndimage import grey_closing
+    t = np.array(t, float)
+    n = 2 * (_q(VUELVE) // 2) + 1
+    z = grey_closing(np.pad(t[:, 2], n, mode="edge"), n)[n:-n]
+    baja = np.flatnonzero(z - t[:, 2] > 1e-9)
+    for r in np.split(baja, np.flatnonzero(np.diff(baja) > 1) + 1):
+        if len(r) and (z - t[:, 2])[r].max() > BAJON:
+            t[r, :2] *= (np.sqrt(1.0 - z[r] ** 2) / np.maximum(np.hypot(*t[r, :2].T), 1e-9))[:, None]
+            t[r, 2] = z[r]
+    return t
+
+
+def del_otro_lado(p, t, sigue=None) -> np.ndarray:
     """La cuerda que sigue de donde la lleva la mano (en p, hacia t) hasta su línea, camino a las otras dos gazas. Si la mano
-    va en contra, la cuerda pasa alzada por encima: así la vuelta queda hecha en medio de la cuerda."""
+    va en contra, la cuerda pasa alzada por encima: así la vuelta queda hecha en medio de la cuerda. `sigue`: hacia dónde sigue
+    después de la mano, si no es hacia t (`sin_bajones`); entre las dos dobla repartido."""
+    sigue = t if sigue is None else sigue
     q, va = np.array([*SIGUE, T.SUELO]), np.array([0.0, -1.0, 0.0])
     d = (q - p) / np.linalg.norm(q - p)
     alza = ALZA * float(P.suave(((1.0 - t @ d) / 2 - 0.3) / 0.4)) * Z
     m = min(ASA, np.linalg.norm(q - p) / 5)
-    B = np.array([p, p + m * t, p + 1.6 * m * t + alza, (p + q) / 2 * [1, 1, 0] + T.SUELO * Z + 0.8 * alza, q - 20.0 * va, q])
+    B = np.array([p, p + m * (t + sigue) / 2, p + 1.6 * m * sigue + alza, (p + q) / 2 * [1, 1, 0] + T.SUELO * Z + 0.8 * alza, q - 20.0 * va, q])
     u = np.linspace(0.0, 1.0, 300)[:, None]
     n = len(B) - 1
     C = sum(math.comb(n, i) * u ** i * (1 - u) ** (n - i) * b for i, b in enumerate(B))
@@ -198,28 +216,34 @@ def armar(Xs, fases: dict, fallas: list, d: dict, braza, distancias, camara=None
     K = P.largo(T.pata(hecho[-1], va, *llega(P.en_el_mundo(M, Xs[lejos])), radio=DOBLA)) + HOLGURA
     hechas = {}
 
-    def cuadro(k: float, D: float, sube: float) -> np.ndarray:
+    def en_la_tierra(k: float, D: float, sube: float) -> tuple[np.ndarray, int, np.ndarray]:
+        """El atado en su lugar, el nodo donde lo suelta la mano del otro lado y hacia dónde lo lleva."""
         i = min(int(k), len(Xs) - 1)
         x = Xs[i] + (k - i) * (Xs[min(i + 1, len(Xs) - 1)] - Xs[i])
         Y = P.en_el_mundo(M, sacada(x, D, sube))
+        j = len(Y) - 1 - SIN_PUNTA
+        return Y, j, P.salida(Y, j, -1, 2) * -1.0
+
+    def cuadro(Y: np.ndarray, j: int, t: np.ndarray, sigue: np.ndarray) -> np.ndarray:
         q, tq = llega(Y)
         clave = tuple(np.round(np.r_[q, tq], 4))
         if clave not in hechas:
             hechas[clave] = suelta(hecho[-1], va, q, tq, K, (0.5, 0.0, 0.0))
-        j = len(Y) - 1 - SIN_PUNTA
-        cola = del_otro_lado(Y[j], P.salida(Y, j, -1, 2) * -1.0)
+        cola = del_otro_lado(Y[j], t, sigue)
         return T.desde(np.vstack([hecho[:-1], hechas[clave][:-1], Y[SIN_PUNTA:j], cola]), 0.0, H, 0, N - 1)
 
     a5, fin = fases["paso 5"][1], len(Xs) - 1
-    X = [cuadro(k, 0.0, 0.0) for k in range(a5 - _q(SACA_DESDE) + 1)]
+    casos = [(k, 0.0, 0.0) for k in range(a5 - _q(SACA_DESDE) + 1)]
     out = {f: v for f, v in fases.items() if f.startswith("paso")}
     from .levantar import suave
     for i in range(1, _q(SACA_S) + 1):
         w = float(suave(i / _q(SACA_S)))
-        X.append(cuadro(min(a5 - _q(SACA_DESDE) + i, a5), SACA * w, SUBE * float(P.suave(1.5 * w))))
-    out["paso 5"] = (fases["paso 5"][0], len(X) - 1)
+        casos.append((min(a5 - _q(SACA_DESDE) + i, a5), SACA * w, SUBE * float(P.suave(1.5 * w))))
+    out["paso 5"] = (fases["paso 5"][0], len(casos) - 1)
     n = int(round((fin - a5) * DESPACIO))
-    X += [cuadro(a5 + (fin - a5) * i / n, SACA, SUBE) for i in range(1, n + 1)]
+    casos += [(a5 + (fin - a5) * i / n, SACA, SUBE) for i in range(1, n + 1)]
+    puestos = [en_la_tierra(*x) for x in casos]
+    X = [cuadro(*x, s) for x, s in zip(puestos, sin_bajones([t for _, _, t in puestos]))]
     out["apretar"] = (out["paso 5"][1], len(X) - 1)
     n_atado = len(X)
     # El arrastre.

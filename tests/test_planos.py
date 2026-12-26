@@ -651,6 +651,15 @@ def test_en_el_vertical_la_toma_se_aleja_y_lo_que_mira_sube_al_medio_de_su_area(
         assert y / 1920 == pytest.approx(0.42, abs=0.02), nombre
 
 
+def test_el_ocho_junto_a_la_roldana_queda_sobre_el_subtitulo_del_reel():
+    """El subtítulo empieza en el 65 % del alto (la previa, 26 dic); la argolla de la roldana sigue en el cuadro."""
+    l = U.lugar("asta")
+    h, v = PL.tomas(l, None, 16 / 9)["roldana-cerca"], PL.tomas(l, None, 9 / 16, (0.05, 0.22, 0.95, 0.62))["roldana-cerca"]
+    assert np.allclose(h["target"], PL.TOMAS["asta"]["roldana-cerca"]["mira"])                      # el horizontal no cambia
+    alto = lambda p: MO._proyectar(v, np.array(p), (1080, 1920))[1] / 1920                         # noqa: E731
+    assert alto((-5.6, 2.9, 596.8)) < 0.6 and alto((-8.7, 3.0, 612.0)) > 0.04
+
+
 def test_el_prusik_de_la_cumbrera_cabe_entero_en_sus_tomas():
     """Quedaba cortado en el borde derecho de «prusik-cerca» y de «anillo»: miraban 16 d más allá (22 dic)."""
     l = U.lugar("comedor")
