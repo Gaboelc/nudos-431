@@ -4,6 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **Dos previas enteras: tensor ajustable y media llave y dos cotes** (26 dic, 16:13), en `D:/nudos/escenas-33/videos-main/<nudo>`. La gestora las revisó por láminas y recomienda aprobarlas, con un cambio en el reel del tensor ajustable: de 0:32 a 0:43 se ve la tienda de lejos mientras la voz explica cómo se corre y se traba el nudo; se propone mostrar el nudo de cerca (`D:/nudos/informe-24dic/tensor-ajustable/reel-propuesta-croquis.png`). Hay cuatro frases que oír, en `D:/nudos/informe-24dic/para-ver/frases`.
 - **Dos marcas de «Cómo saber que quedó bien», sin tocar** (25 dic, 10:15): en el as de guía, con el 4K ya aprobado, la segunda queda más abajo de donde el chicote pasa por la gaza pequeña; en la eslinga de andamio, la segunda señala la tabla y no el seno (`D:/nudos/atar-33/sesion/marcas-25dic`).
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
 - **Probar en el fugitivo:** ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
