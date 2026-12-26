@@ -6,7 +6,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 - **Dos marcas de «Cómo saber que quedó bien», sin tocar** (25 dic, 10:15): en el as de guía, con el 4K ya aprobado, la segunda queda más abajo de donde el chicote pasa por la gaza pequeña; en la eslinga de andamio, la segunda señala la tabla y no el seno (`D:/nudos/atar-33/sesion/marcas-25dic`).
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
-- **El otro error del ballestrinque doble** (26 dic, 15:34): probado con cuerda, no se corre de ninguna de las dos formas, y el texto dice que sí. La gestora recomienda quitar «Las vueltas del lado equivocado» de la ficha, el video y el libro, y que la precaución diga «puede correrse». Su previa espera esto.
 - **Probar en el fugitivo:** ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
 - **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`): ya pide la tapa transparente y la de atrás. Nada del libro lo frena.
 - **Los videos en 4K, nudo por nudo** (23 dic: «Necesito empezar a sacar los 4K lo antes posible»): **los finales los corre él, con un comando**; las pruebas, las sesiones. Primero el pedazo del as de guía con el prusik corregido (la sesión del prusik prueba el comando); después, cada nudo en cuanto apruebe su previa entera, con `D:/nudos/render-4k-nudo.ps1`, que se está escribiendo.
