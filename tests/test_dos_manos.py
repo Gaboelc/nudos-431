@@ -184,14 +184,14 @@ def test_cada_nudo_lleva_su_modulo_y_su_huella():
     """El error guardado del ballestrinque y el de la braza no se vencen por los módulos nuevos."""
     from nudos import cache, firme_acostado, video
     casos = {"ballestrinque": (E, []), "vuelta-de-braza": (firme_acostado, ["firme_acostado"]),
-             "nudo-de-liberacion-rapida": (C, ["dos_manos", "tira_del_chicote"])}
+             "nudo-de-liberacion-rapida": (C, ["dos_manos", "tira_del_chicote", "suelta_en_u"])}
     for slug, (modulo, archivos) in casos.items():
         assert video.falla_en_el_poste(cargar(slug)) == (modulo, tuple(f"nudos/{a}.py" for a in ["en_su_poste", *archivos])), slug
     assert video.falla_en_el_poste(cargar("as-de-guia")) is None
     assert video.falla_en_el_poste(cargar("simple")) is None
     assert video.falla_en_el_poste(cargar("constrictor")) is None            # su error va quieto
     # Ninguno entra al código del atado: agregarlos no vence los 36.
-    assert not {f"nudos.{m}" for m in ("dos_manos", *video.EN_EL_POSTE)} & set(cache.cierre("nudos.animar"))
+    assert not {f"nudos.{m}" for m in ("dos_manos", "suelta_en_u", *video.EN_EL_POSTE)} & set(cache.cierre("nudos.animar"))
 
 
 def test_el_otro_error_sale_con_su_falla():

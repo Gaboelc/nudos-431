@@ -335,7 +335,7 @@ CODIGO_FALLAS = ("nudos/fallas.py", "nudos/fisica/cuerpos.py", "nudos/fisica/aco
 # uno con sus NUDOS, y los archivos de cada uno que van en la huella del error. No se juntan en uno: cambiar un archivo
 # pide atar otra vez los errores que lo llevan.
 EN_EL_POSTE = {"firme_acostado": ("nudos/firme_acostado.py",),
-               "tira_del_chicote": ("nudos/dos_manos.py", "nudos/tira_del_chicote.py")}
+               "tira_del_chicote": ("nudos/dos_manos.py", "nudos/tira_del_chicote.py", "nudos/suelta_en_u.py")}
 
 
 def falla_en_el_poste(spec) -> tuple | None:
@@ -362,7 +362,7 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     ninguno`) y otro va animado, solo trae `otras` (`_solo_otros`). Si los dos van animados, el otro se suma
     a lo guardado del principal, sin entrar en su huella (`_sumar_otro`)."""
     from . import fallas as con_cuerpos
-    from . import firme_acostado, palos_en_uso
+    from . import firme_acostado, palos_en_uso, suelta_en_u
     from .animar import animar_error, falla, pasos_con_error, terminar_con_error
     spec = modelo.spec
     if spec.error is not None and spec.error.uso == "ninguno":
@@ -393,7 +393,7 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
         return None
     t = time.time()
     aviso(f"  {spec.slug}: atando el error con el motor (unos 20 min)")
-    with firme_acostado.atando(spec):
+    with firme_acostado.atando(spec), suelta_en_u.atando(modelo):
         e = animar_error(spec, modelo)
         pasos = pasos_con_error(spec)
         tramos = terminar_con_error(spec, modelo, pasos)
