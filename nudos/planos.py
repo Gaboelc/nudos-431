@@ -1307,7 +1307,7 @@ TOMAS = {
         # La misma, 50 d más abajo en el horizontal: con «rama», el puño colgado quedaba 1 s fuera del cuadro.
         "rama-baja": {"mira": (-640.0, -6.0, 300.0), "pos": (-610.0, 540.0, 270.0), "alto": 1.5, "angosto": (-640.0, -6.0, 350.0)},
         "puno-colgado": {"mira": (-655.5, -11.2, 170.0), "pos": (-690.0, -80.0, 180.0), "alto": 1.3},
-        "rama-lejos": {"mira": (-600.0, 0.0, 300.0), "pos": (-540.0, 900.0, 320.0), "alto": 1.6},
+        "rama-lejos": {"mira": (-600.0, 0.0, 300.0), "pos": (-540.0, 900.0, 320.0), "alto": 1.5},
     },
     "tienda": {
         # La tienda (nudos/lugares.py, `tienda`), con la cumbrera a lo largo de x y la puerta hacia +x; el sol viene
