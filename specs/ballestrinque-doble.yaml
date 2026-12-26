@@ -25,7 +25,7 @@ verificacion:
 # Texto propio. Pendiente: que Gabriel lo revise.
 precauciones:
   - Solo aguanta si tiras a lo largo del poste, hacia el lado de las dos vueltas. Si tiras
-    hacia un costado o hacia el otro lado, se corre.
+    hacia un costado o hacia el otro lado, puede correrse.
   - En un palo liso o mojado, o con una cuerda resbalosa, como las de polipropileno, puede
     deslizarse aunque esté bien hecho. Pruébalo primero con poca carga.
   - Antes de cargarlo, aprieta bien las vueltas. Si quedan flojas, el nudo resbala hasta
@@ -86,12 +86,12 @@ video:
       - idea: cierre
         dice: >-
           Eso sí, tira siempre a lo largo del poste y hacia el lado de las dos vueltas: hacia un
-          costado, el nudo se corre.
+          costado, el nudo puede correrse.
   # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: solo aguanta si tiras a lo largo del poste, hacia el lado de las dos vueltas;
-    hacia un costado, o hacia el otro lado, se corre. Y en un palo liso o mojado, o con una
-    cuerda resbalosa, pruébalo primero con poca carga.
+    hacia un costado, o hacia el otro lado, puede correrse. Y en un palo liso o mojado, o con
+    una cuerda resbalosa, pruébalo primero con poca carga.
   cierre: >-
     Ya sabes hacer el ballestrinque doble. Y si quieres sujetar un cordino cerrado a otra
     cuerda, y que agarre hacia los dos lados, el que sigue es el prusik.
@@ -235,19 +235,6 @@ error:
   encuadre:
     x: [-1.5, 5.0]
     y: [-4.5, 3.5]
-  otros:
-    - titulo: Las vueltas del lado equivocado
-      texto: >-
-        Si das las dos primeras vueltas hacia el lado contrario al que tira el firme, el nudo
-        se corre apenas lo cargas. Fíjate antes hacia dónde va a tirar la carga y da las
-        vueltas hacia ese lado.
-      voz: >-
-        Otro error es dar las dos primeras vueltas hacia el lado contrario al que tira el firme:
-        el nudo se corre apenas lo cargas. Antes de empezar, fíjate hacia dónde va a tirar la
-        carga, y da las vueltas hacia ese lado.
-      falla: >-
-        Con las dos primeras vueltas del lado contrario, al tirar del firme a lo largo del poste
-        el nudo resbala apenas se carga.
 
 terminado:
   encuadre:

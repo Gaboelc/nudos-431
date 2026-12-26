@@ -1,4 +1,6 @@
 """Las formas de los «otros errores» que se ven quietos en el video (nudos/otros.py y specs/otros/)."""
+from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -11,7 +13,7 @@ from nudos import otros as O
 from nudos.animar import poses_atado
 from nudos.construir import construir
 from nudos.cruces import encontrar_cruces, ocurrencias, secuencia_obtenida
-from nudos.spec import SpecError, cargar
+from nudos.spec import OtroError, SpecError, cargar
 
 CON_FORMA = sorted(p.stem for p in O.CARPETA.glob("*.yaml"))
 
@@ -350,7 +352,6 @@ def test_con_tres_vueltas_en_cada_juego_es_el_puno_de_la_plantilla():
 # Por cada forma trazada, los cruces que dice su texto: los que van al revés que en el paso bien hecho, los de más y los que
 # faltan. Los demás son los del paso.
 CRUCES_MAL = [
-    ("ballestrinque-doble", "Las vueltas del lado equivocado", "", "", "1 2"),  # los de las dos vueltas con el firme
     ("cabeza-de-turco", "Empezar a tejer por encima", "5 6 7 8", "", ""),       # los cuatro del primer tejido, al revés
     ("cabeza-de-turco", "Cruzar la primera pasada", "", "33", ""),              # la segunda pasada, sobre la primera
     ("constrictor", "Apretarlo sobre algo plano", "", "", ""),
@@ -508,20 +509,15 @@ def test_el_nudo_del_tensor_queda_junto_al_palo(modelos):
     assert luz(O.construida(m.spec, f)) < 1.7 and luz(m.pasos[f.paso - 1]) > 3.5
 
 
-def test_las_vueltas_del_ballestrinque_doble_van_del_otro_lado(modelos):
-    """El firme tira hacia +x: bien hechas, las dos vueltas avanzan hacia él; mal hechas, se alejan."""
-    m = modelos("ballestrinque-doble")
-    f = O.formas(m.spec)["Las vueltas del lado equivocado"]
-    mal, bien = O.construida(m.spec, f), m.pasos[f.paso - 1]
-    assert np.asarray(bien.puntos)[0][0] > 12 and np.asarray(mal.puntos)[0][0] > 12
-    assert np.asarray(bien.puntos)[-1][0] > 2.5 and np.asarray(mal.puntos)[-1][0] < -2.5
-
-
 def test_con_cola_el_chicote_suelto_se_dobla_como_en_el_paso(modelos, monkeypatch, tmp_path):
     """En el ballestrinque doble iba derecho y se cortaba con el borde, mientras el del paso se doblaba. Sin quiebre donde
-    se unen."""
+    se unen. Ese error ya no sale (Gabriel, 26 dic): su forma queda aquí para probar «cola»."""
     m = modelos("ballestrinque-doble")
-    f = O.formas(m.spec)["Las vueltas del lado equivocado"]
+    titulo = "Las vueltas del lado equivocado"
+    con_otro = replace(m.spec, error=replace(m.spec.error, otros=(OtroError(titulo, ""),)))
+    monkeypatch.setattr(O, "CARPETA", Path(__file__).parent / "formas_otros")
+    m = replace(m, spec=con_otro)
+    f = O.formas(m.spec)[titulo]
     p = poses_atado(m)[f.paso - 1]
     X, Y = np.asarray(p.puntos), np.asarray(O.pose(m, _otro(m.spec, f.titulo)).puntos)
     n = int(20 / p.h)          # de la cola, 26 d
@@ -532,7 +528,7 @@ def test_con_cola_el_chicote_suelto_se_dobla_como_en_el_paso(modelos, monkeypatc
     assert np.degrees(np.arccos(np.clip((u[1:] * u[:-1]).sum(axis=1), -1, 1))).max() < 13.5     # radio de 0,85 d
     _escribe(monkeypatch, tmp_path, "ballestrinque-doble", titulo=f.titulo, corta=None, trazado=["firme"], cola="derecha")
     with pytest.raises(SpecError, match="«cola» solo puede ser «paso»"):
-        O.formas(cargar("ballestrinque-doble"))
+        O.formas(m.spec)
 
 
 def test_empezar_por_el_cuerno_cercano_es_el_del_lado_del_firme():

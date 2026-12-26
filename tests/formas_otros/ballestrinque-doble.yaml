@@ -1,4 +1,5 @@
-# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/ballestrinque-doble.yaml.
+# La forma de un otro error que ya no sale: Gabriel lo probó con cuerda y el nudo no se corrió (26 dic de 2026). Se queda para
+# las pruebas de «cola», que no usa ninguna otra forma (tests/test_otros.py).
 formas:
   # El firme tira hacia la derecha y las dos primeras vueltas van hacia la izquierda: no le pasan por encima (faltan los cruces 1
   # y 2), así que no lo aprietan contra el poste.
