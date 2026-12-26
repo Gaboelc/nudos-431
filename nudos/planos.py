@@ -1399,7 +1399,8 @@ TOMAS = {
         "ocho": {"mira": (-3.1, -8.3, 104.0), "pos": (-19.1, 19.7, 108.0), "alto": 1.3},
         "ocho-cerca": {"mira": (-3.1, -8.3, 104.0), "pos": (-13.4, 8.9, 106.8), "alto": 1.3},
         "roldana": {"mira": (-8.7, 3.0, 604.0), "pos": (-60.0, 55.0, 616.0), "alto": 1.3},
-        "roldana-cerca": {"mira": (-8.7, 3.0, 606.0), "pos": (-35.0, 30.0, 610.0), "alto": 1.3},
+        # En el vertical, 4 d más abajo: el subtítulo tapaba el nudo mientras dice cómo se cruza (la previa, 26 dic).
+        "roldana-cerca": {"mira": (-8.7, 3.0, 606.0), "pos": (-35.0, 30.0, 610.0), "alto": 1.3, "angosto": (-8.7, 3.0, 602.0)},
         "asta-entera": {"mira": (-20.0, 0.0, 345.0), "pos": (-460.0, 1100.0, 330.0), "alto": 1.2},
         # Con el nudo y el ojo del destorcedor enteros (Gabriel, 24 dic).
         "aguja": {"mira": (-9.7, 0.8, 570.0), "pos": (-54.3, 18.6, 568.5), "alto": 1.3},

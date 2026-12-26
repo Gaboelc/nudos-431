@@ -198,6 +198,21 @@ def test_el_arnes_esta_en_ESCENAS_con_las_fases_que_piden_sus_planos(tres):
     assert fin == len(tres.X) - 1 and len({len(x) for x in tres.X}) == 1
 
 
+def test_la_cuerda_del_otro_lado_no_sigue_un_bajon_de_la_mano():
+    """A cuatro veces la velocidad, el bajón de medio segundo era un tirón (la previa, 26 dic). Lo que baja y se queda, igual."""
+    z = np.full(400, 0.5)
+    z[100:140] -= 0.9 * np.sin(np.linspace(0.0, np.pi, 40))                 # baja y vuelve en 0,7 s
+    z[200:240] -= 0.2 * np.sin(np.linspace(0.0, np.pi, 40))                 # apenas
+    z[300:] = -0.4                                                          # baja y se queda
+    t = np.column_stack([-np.sqrt(1 - z ** 2), 0 * z, z])
+    s = A.sin_bajones(t)
+    assert np.linalg.norm(s, axis=1) == pytest.approx(1.0) and s[100:140, 2].min() > 0.45
+    assert (s[:100] == t[:100]).all() and (s[140:] == t[140:]).all()
+    p = np.array([132.8, -280.0, 1.4])
+    alto = lambda s: np.ptp([A.del_otro_lado(p, *x)[:, 2].max() for x in zip(t[95:145:5], s[95:145:5])])    # noqa: E731
+    assert alto(t) > 2.5 and alto(s) < 0.4 * alto(t)
+
+
 def test_el_arnes_no_tiene_fallas(tres):
     assert tres.fallas == []
 
