@@ -2478,6 +2478,24 @@ def test_ninguna_camara_queda_detras_del_fondo_del_lugar(asp, area):
     assert not cerca
 
 
+@pytest.mark.parametrize("asp, area", [(16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))])
+def test_ninguna_camara_que_se_aleja_termina_detras_del_fondo(asp, area):
+    """25 dic: el reel del puño de mono empezaba su última toma a 39 d de la pared y, alejándose 6 s, terminaba 38 d detrás: 2,7 s
+    borrosos. Con 7 s de alejarse, a ninguna le faltan menos de 15 d (la cámara además se mece un poco)."""
+    videos = {e: [PL.PLANOS[e]] if asp > 1 else PL.REEL[e] for e in PL.LUGAR if e in (PL.PLANOS if asp > 1 else PL.REEL)}
+    assert len(videos) > 25
+    cerca = {}
+    for escena, versiones in videos.items():
+        T = PL.tomas(L.lugar(PL.LUGAR[escena]), None, asp, area)
+        for p in (p for planos in versiones for p in planos if p.aleja):
+            c = T[p.camara[-1][1]]
+            mira = np.asarray(c["target"], float)
+            falta = _hasta_el_fondo(PL.LUGAR[escena], mira + np.exp(7.0 * p.aleja) * (np.asarray(c["pos"], float) - mira))
+            if falta < 15.0:
+                cerca[f"{escena}/{p.clave}"] = round(falta)
+    assert not cerca
+
+
 def test_en_el_vertical_el_asta_cabe_entera_mientras_se_para_y_con_la_bandera():
     """`asta-se-para` se mira desde otro lado, con las tres estacas; `asta-entera`, más cerca (Gabriel, 22 dic: «Apruebo»)."""
     l = L.lugar("asta")
