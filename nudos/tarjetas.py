@@ -32,6 +32,9 @@ LLAMADO_JS = CARPETA / "llamado.js"
 # La tarjeta del paso ajustada y del lado libre, en los 33: también aparte, solo si alguna trae «lado» (nudos/lado.py).
 LADO_CSS = CARPETA / "lado.css"
 LADO_JS = CARPETA / "lado.js"
+# La etiqueta de una ✓ a su izquierda: también aparte, solo si alguna trae «izquierda» (montaje.ETIQUETA_IZQUIERDA).
+IZQUIERDA_CSS = CARPETA / "izquierda.css"
+IZQUIERDA_JS = CARPETA / "izquierda.js"
 # px de CSS: la letra del nombre en el cierre, donde con la de siempre no cabe (25 dic). En el video (168) llegaba al borde o pasaba
 # a dos renglones, y va en uno, con el margen de la izquierda; en el reel (150) pasaba a tres y la dirección bajaba hasta el nudo.
 # Va aparte de tarjetas.css, para que las tarjetas de los demás no se venzan. Que quepan todos lo mira tests/test_tarjetas.py.
@@ -399,6 +402,10 @@ def _con_lado(tarjetas: list[dict]) -> bool:
     return any("lado" in d for d in tarjetas)
 
 
+def _con_izquierda(tarjetas: list[dict]) -> bool:
+    return any("izquierda" in d for d in tarjetas)
+
+
 def letra_cierre(nombre: str, formato: str) -> dict:
     """Lo que lleva la tarjeta del cierre si el nombre no cabe con la letra de siempre (`formato`: «horizontal» o «vertical»)."""
     n = LETRA_CIERRE.get((nombre, formato))
@@ -409,8 +416,9 @@ def _css_letra(tarjetas: list[dict]) -> str:
     return "".join("\n" + LETRA_CSS % d["letra"] for d in tarjetas if "letra" in d)
 
 
-def _css_js(llamado: bool, lado: bool = False) -> tuple[str, str]:
-    """tarjetas.css y tarjetas.js; con `llamado`, seguidos de llamado.css y llamado.js, y con `lado`, de lado.css y lado.js."""
+def _css_js(llamado: bool, lado: bool = False, izquierda: bool = False) -> tuple[str, str]:
+    """tarjetas.css y tarjetas.js; con `llamado`, seguidos de llamado.css y llamado.js; con `lado`, de lado.css y lado.js, y con
+    `izquierda`, de izquierda.css e izquierda.js."""
     css, js = ((CARPETA / f"tarjetas.{x}").read_text(encoding="utf-8") for x in ("css", "js"))
     if llamado:
         css += "\n" + LLAMADO_CSS.read_text(encoding="utf-8")
@@ -418,6 +426,9 @@ def _css_js(llamado: bool, lado: bool = False) -> tuple[str, str]:
     if lado:
         css += "\n" + LADO_CSS.read_text(encoding="utf-8")
         js += "\n" + LADO_JS.read_text(encoding="utf-8")
+    if izquierda:
+        css += "\n" + IZQUIERDA_CSS.read_text(encoding="utf-8")
+        js += "\n" + IZQUIERDA_JS.read_text(encoding="utf-8")
     return css, js
 
 
@@ -425,7 +436,7 @@ def pagina_video(tarjetas: list[dict], formato: str) -> str:
     """La página que dibuja las tarjetas de un video en Edge: `formato` es «horizontal» (1920 × 1080
     de CSS) o «vertical» (1080 × 1920)."""
     datos = {"formato": formato, "tarjetas": tarjetas, "logo": _datos(LOGO, "image/svg+xml"), "fondo": None}
-    css, js = _css_js(_con_llamado(tarjetas), _con_lado(tarjetas))
+    css, js = _css_js(_con_llamado(tarjetas), _con_lado(tarjetas), _con_izquierda(tarjetas))
     css += _css_letra(tarjetas)
     pagina = PAGINA_VIDEO
     for marca, valor in (("/*FUENTES*/", _fuentes()),
@@ -449,6 +460,8 @@ def huella_video(tarjetas: list[dict], formato: str, tam, fps: int, n: int) -> s
         partes += (LLAMADO_CSS.read_bytes(), LLAMADO_JS.read_bytes())
     if _con_lado(tarjetas):
         partes += (LADO_CSS.read_bytes(), LADO_JS.read_bytes())
+    if _con_izquierda(tarjetas):
+        partes += (IZQUIERDA_CSS.read_bytes(), IZQUIERDA_JS.read_bytes())
     if _css_letra(tarjetas):
         partes += (_css_letra(tarjetas),)
     for parte in partes:

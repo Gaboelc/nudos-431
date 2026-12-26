@@ -289,6 +289,23 @@ def test_sin_llamado_la_pagina_y_la_huella_de_las_tarjetas_son_las_de_antes(tmp_
     assert T.pagina_video(con, "vertical").count("/* otro */") == 2
 
 
+def test_la_etiqueta_a_la_izquierda_solo_entra_donde_se_pide(monkeypatch, tmp_path):
+    """26 dic, el rizo: la página y la huella de los demás son las de antes, y ni se leen sus archivos."""
+    args = ("horizontal", (1920, 1080), 60, 960)
+    sin = _tarjetas_de_prueba()
+    con = [{**d, "izquierda": True} if d["tipo"] == "revisa" else d for d in sin]
+    antes = T.pagina_video(sin, "horizontal"), T.huella_video(sin, *args)
+    suyos = [p.read_text(encoding="utf-8") for p in (T.IZQUIERDA_CSS, T.IZQUIERDA_JS)]
+    assert not any(x in antes[0] for x in suyos) and all(x in T.pagina_video(con, "horizontal") for x in suyos)
+    huella = T.huella_video(con, *args)
+    for nombre in ("IZQUIERDA_CSS", "IZQUIERDA_JS"):
+        monkeypatch.setattr(T, nombre, tmp_path / nombre)
+    assert (T.pagina_video(sin, "horizontal"), T.huella_video(sin, *args)) == antes
+    for nombre in ("IZQUIERDA_CSS", "IZQUIERDA_JS"):
+        (tmp_path / nombre).write_text("/* otro */", encoding="utf-8")
+    assert T.huella_video(con, *args) not in (huella, antes[1])
+
+
 def test_la_letra_del_cierre_solo_cambia_donde_el_nombre_no_cabe():
     """25 dic: la letra más chica va aparte de tarjetas.css; sin ella, la página y la huella son las de antes (la huella, parte por
     parte, en la prueba del llamado)."""
