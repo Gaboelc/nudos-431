@@ -1969,7 +1969,7 @@ def test_el_motor_no_cambia_de_huella():
     assert all("render" not in Path(r).parts for r in cierre)
 
 
-def _hacer_de_mentira(tmp_path, monkeypatch, duracion: float = 50.0, veces: int = 1):
+def _hacer_de_mentira(tmp_path, monkeypatch, duracion: float = 50.0, veces: int = 1, solo=None):
     """`armado.hacer` con la previa y el reel, sin atar, montar ni dibujar: las pistas, lo pegado y los avisos."""
     from nudos import guion as G
     from nudos import mezcla as MZ
@@ -2004,7 +2004,7 @@ def _hacer_de_mentira(tmp_path, monkeypatch, duracion: float = 50.0, veces: int 
     monkeypatch.setattr(MZ, "pegar", pegar)
     modelo = SimpleNamespace(spec=SimpleNamespace(slug="as-de-guia"), fallas=[])
     for _ in range(veces):
-        A.hacer(modelo, previa=True, aviso=lambda *a: avisos.append(str(a[0]) if a else ""))
+        A.hacer(modelo, previa=True, solo=solo, aviso=lambda *a: avisos.append(str(a[0]) if a else ""))
     return pistas, pegados, avisos
 
 
@@ -2014,6 +2014,14 @@ def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, mo
     mezcla llega al video sin dibujar nada. No hay firma del audio que lo salte (la de `video_pasos` es de los videos de T18)."""
     pistas, pegados, _ = _hacer_de_mentira(tmp_path, monkeypatch, veces=2)
     assert len(pistas) == len(pegados) == 4 and len(set(pegados)) == 2
+
+
+def test_la_previa_hace_solo_el_formato_que_se_le_pide(tmp_path, monkeypatch):
+    """`--previa --solo vertical` dibujaba también el video entero (27 dic: 15 min de más en el arnés de hombre)."""
+    for solo, nombres in ((None, ["as-de-guia-previa.mp4", "as-de-guia-previa-vertical.mp4"]),
+                          ("horizontal", ["as-de-guia-previa.mp4"]), ("vertical", ["as-de-guia-previa-vertical.mp4"])):
+        _, pegados, _ = _hacer_de_mentira(tmp_path, monkeypatch, solo=solo)
+        assert [p.name for p in pegados] == nombres, solo
 
 
 def test_un_reel_de_mas_de_90_s_se_avisa(tmp_path, monkeypatch):

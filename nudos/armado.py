@@ -1388,7 +1388,8 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     """El video completo de un nudo ya construido con el motor (T22b): lo ata (o lee su atado),
     genera las voces (o, con `estimadas`, usa lo que durarían, sin voz), lo monta, lo arma y le
     pega la pista. Con `previa`, el video y el reel en 960 × 540 y 540 × 960 a 30 cuadros por
-    segundo; si no, en 4K y en 1080 × 1920 a 60, con la copia del visor. Escribe también los
+    segundo; si no, en 4K y en 1080 × 1920 a 60, con la copia del visor. Con `solo`, «horizontal» o «vertical»,
+    hace nada más ese, también en la previa. Escribe también los
     subtítulos (.srt) y la descripción con los capítulos para YouTube. Si la cuerda se arruga en ondas,
     la previa lo avisa y el 4K se detiene antes de dibujar, salvo con `con_ondas`."""
     from . import guion as G
@@ -1401,8 +1402,8 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     os.environ["NUDOS_MOTOR"] = "1"
     if modelo.fallas:
         raise VideoError(f"{slug}: el nudo tiene fallas con el motor:\n  " + "\n  ".join(modelo.fallas))
-    formatos = [("previa", False), ("previa-vertical", True)] if previa else [
-        (f, f == "vertical") for f in ("horizontal", "vertical") if solo in (None, f)]
+    formatos = [({"horizontal": "previa", "vertical": "previa-vertical"}[f] if previa else f, f == "vertical")
+                for f in ("horizontal", "vertical") if solo in (None, f)]
     AV.marcar(aviso, "formatos", lista=[f for f, _ in formatos])
     t0 = time.time()
     tramos, _ = atar(modelo)
