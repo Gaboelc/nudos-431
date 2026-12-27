@@ -747,14 +747,15 @@ def _corre_y_traba(reel: tuple) -> tuple:
 
 def _aguanta_y_se_deshace(reel: tuple) -> tuple:
     """El reel corto de la vuelta de braza (Gabriel, 26 dic, con la previa): el atado sube, y su nudo se ve de cerca con «mientras
-    tiras, aguanta» y otra vez, ya en el suelo, mientras se deshace a la velocidad del video. De lejos no se veía ninguna de las
-    dos cosas. Los cortes van en la pausa antes de cada frase. El que lleva «por-que» no cambia."""
+    tiras, aguanta» y otra vez, ya en el suelo, mientras se deshace, apenas más rápido que en el video para que el reel dure lo
+    mismo que antes. De lejos no se veía ninguna de las dos cosas. Los cortes van en la pausa antes de cada frase. El que lleva
+    «por-que» no cambia."""
     from dataclasses import replace
     prueba = reel[0][0]
     return (replace(prueba, camara=((0.0, "atado-empieza"),)),
-            Plano("aguanta", (), (), ((0.0, "braza-arriba"),), minimo=2.0, sigue=True, empieza=("subir", 3.0)),
-            Plano("deshacer", (), (Motor("deshacer", 4.0, espera=0.0),), ((0.0, "braza-cerca"),), minimo=4.9,
-                  silencio=1.0)), reel[1]
+            Plano("aguanta", (), (), ((0.0, "braza-aguanta"),), minimo=2.0, sigue=True, empieza=("subir", 3.0)),
+            Plano("deshacer", (), (Motor("deshacer", 4.5, espera=0.0),), ((0.0, "braza-deshace"),), minimo=4.3,
+                  silencio=_USO_REEL)), reel[1]
 
 
 AL_PIE = 1.4            # s: lo que se ve el pie del saco, que se despega del pasto, antes de pasar a su nudo
@@ -828,7 +829,8 @@ REEL.update({
                                "viento"),
     "punta-por-el-ojal": _reel_33((Motor("pasar", 1.0, espera=0.1),), "ojal-algodon", "algodon-cerca", "algodon"),
     "tronco-levantado": _reel_33((Motor("levantar", 1.0, espera=0.1),), "tronco-sube", "espanol-arriba", "rama-lejos"),
-    "atado-de-lena": _aguanta_y_se_deshace(_reel_33((Motor("subir", 1.0, espera=0.1),), "atado-sube", "braza-arriba", "lena-oeste")),
+    "atado-de-lena": _aguanta_y_se_deshace(_reel_33((Motor("subir", 1.0, espera=0.1),), "atado-sube", "braza-arriba",
+                                                    "lena-oeste")),
     "tronco-entre-varios": _reel_33((Motor("arrastrar", 1.0, espera=0.1),), "arneses-tiran", "arnes-cerca",
                                     "lena-sur"),
     "tronco-disparejo": _reel_33((Motor("arrastrar", 1.0, espera=0.1),), "silla-tira", "silla-cerca", "lena-norte"),
@@ -1480,6 +1482,9 @@ TOMAS = {
         "atado-sube": {"mira": (51.0, 150.0, 60.0), "ancho": (51.0, 150.0, 42.0), "pos": (-150.0, 190.0, 90.0), "alto": 1.5},
         # El del reel, que lo muestra solo al empezar a subir: más abajo, para que el subtítulo no lo tape (26 dic).
         "atado-empieza": {"mira": (51.0, 150.0, 30.0), "pos": (-150.0, 190.0, 60.0), "alto": 1.2},
+        # Las del reel de cerca: el nudo mientras sube, y en el suelo con su chicote, los dos por encima del subtítulo.
+        "braza-aguanta": {"mira": (50.0, 148.0, 18.0), "pos": (-20.0, 171.0, 35.2), "alto": 1.3},
+        "braza-deshace": {"mira": (51.4, 153.3, 5.0), "pos": (20.0, 133.0, 22.0), "alto": 1.75},
         "braza-arriba": {"mira": (50.0, 147.5, 40.0), "pos": (-20.0, 170.5, 57.2), "alto": 1.15},
         # En el vertical, al atado y más cerca: con la mira del horizontal quedaba chico y medio afuera (25 dic).
         "lena-oeste": {"mira": (-40.0, 40.0, 70.0), "pos": (-650.0, 260.0, 240.0), "alto": 1.15, "angosto": (35.0, 140.0, 60.0)},

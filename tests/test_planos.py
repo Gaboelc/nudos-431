@@ -678,6 +678,24 @@ def test_el_reel_del_tensor_ajustable_muestra_el_nudo_que_se_corre_y_se_traba():
         assert q[:, 0].min() > 0.05 and q[:, 0].max() < 0.95 and q[:, 1].min() > 0.22 and q[:, 1].max() < 0.63, nombre
 
 
+def test_el_reel_de_la_vuelta_de_braza_muestra_el_nudo_que_aguanta_y_se_deshace():
+    """Con la previa (26 dic), «mientras tiras, aguanta» y «se deshace casi sola» se oían con el atado de lejos. El nudo se ve de
+    cerca en las dos, sobre el subtítulo, que empieza en el 65 % del alto. El que lleva «por-que» no cambia."""
+    from nudos import lugares as L
+    corto, largo = PL.REEL["atado-de-lena"]
+    assert [p.clave for p in corto] == ["prueba", "aguanta", "deshacer"] and corto[1].empieza == ("subir", 3.0)
+    assert [m.de for m in corto[2].motor] == ["deshacer"]
+    assert [p.clave for p in largo] == ["prueba", "por-que", "lejos"] and largo[0].camara[0][1] == "atado-sube"
+    tomas = PL.tomas(L.lugar("lena"), None, 9 / 16, (0.05, 0.22, 0.95, 0.62))
+    # Los bordes del nudo en el motor: al empezar «aguanta», al terminarla y recién llegado al suelo.
+    for clave, puntos in (("aguanta", ((51.4, 141.3, 4.3), (47.8, 146.8, 17.5))),
+                          ("aguanta", ((47.3, 150.3, 34.7), (49.5, 143.8, 19.7), (44.2, 152.5, 26.0))),
+                          ("deshacer", ((52.0, 148.5, 11.4), (45.3, 159.3, 5.7), (50.4, 150.6, 0.6)))):
+        toma = next(p for p in corto if p.clave == clave).camara[0][1]
+        q = np.array([MO._proyectar(tomas[toma], np.array(p), (1080, 1920)) for p in puntos]) / (1080, 1920)
+        assert q[:, 0].min() > 0.05 and q[:, 0].max() < 0.95 and q[:, 1].min() > 0.12 and q[:, 1].max() < 0.655, (clave, q)
+
+
 def test_el_prusik_de_la_cumbrera_cabe_entero_en_sus_tomas():
     """Quedaba cortado en el borde derecho de «prusik-cerca» y de «anillo»: miraban 16 d más allá (22 dic)."""
     l = U.lugar("comedor")
@@ -873,8 +891,10 @@ def test_el_reel_sigue_mostrando_el_uso_despues_de_la_voz(slug, cuadros):
     assert hp.fin >= hp.ultima_voz + G.USO_REEL - 1e-3
     # El saco sube en dos planos: su pie, que se despega del pasto, y el nudo (`planos._al_pie`). La aduja, de cerca y entera
     # (`planos._de_cerca`).
-    en_medio = {"constrictor": ["nudo-que-sube"], "adujado": ["vueltas"]}.get(slug, [])
-    assert [e.clave for e in hp.planos] == ["prueba", *en_medio, "lejos"]
+    # La vuelta de braza termina de cerca, con el nudo que se deshace (`planos._aguanta_y_se_deshace`).
+    sigue = {"constrictor": ["nudo-que-sube", "lejos"], "adujado": ["vueltas", "lejos"],
+             "vuelta-de-braza": ["aguanta", "deshacer"]}.get(slug, ["lejos"])
+    assert [e.clave for e in hp.planos] == ["prueba", *sigue]
 
 
 @pytest.mark.parametrize("slug", CON_PLANOS)
