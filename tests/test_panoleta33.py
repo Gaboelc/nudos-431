@@ -188,7 +188,12 @@ def test_las_tomas_ven_la_panoleta_entera_y_el_anillo_donde_esta(escena, aspecto
     for clave, k in (("por-que", 0), ("anillo-quieto", fin)):
         for toma in planos[clave]:
             cabe(toma, np.asarray(escena.X[k])[::4], 0.1)
-    assert PL.REEL[N.ESCENA][0][0].camara[0][1] == "panoleta"
+    # El reel corto: el anillo de cerca con las puntas por dentro y, con la cámara quieta, mientras sube (Gabriel, 27 dic).
+    abajo, sube = PL.REEL[N.ESCENA][0]
+    assert not abajo.motor and [m.de for m in sube.motor] == ["subir"] and sube.empieza == "y lo subes"
+    for toma, k in (*((t, 0) for _, t in abajo.camara), *((t, k) for _, t in sube.camara for k in (0, fin))):
+        cabe(toma, np.asarray(escena.X[k])[::4], 0.1)
+    assert PL.REEL[N.ESCENA][1][0].camara[0][1] == "panoleta"
 
 
 def test_el_dibujo_pone_la_panoleta_y_quita_la_linterna(escena, tmp_path):

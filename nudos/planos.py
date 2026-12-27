@@ -96,7 +96,8 @@ class Plano:
     sigue después de su voz (`cola`) y, si la espera, lo que sigue callado después de la última
     (`silencio`). Con `sigue`, no espera a su voz: termina en el plano siguiente. `pide` es lo que le falta
     al motor, si todavía no lo tiene (PIDE). Con `empieza` (fase, segundos), el corte cae cuando el motor lleva esos
-    segundos de esa fase, contados a velocidad real, y no cuando termina el plano de antes: el motor sigue andando."""
+    segundos de esa fase, contados a velocidad real, y no cuando termina el plano de antes: el motor sigue andando. Con
+    unas palabras (`empieza="y lo subes"`), cae CON_LA_VOZ antes de que la voz las diga."""
     clave: str
     voces: tuple = ()
     motor: tuple = ()
@@ -107,7 +108,7 @@ class Plano:
     sigue: bool = False
     aleja: float = 0.0
     pide: str | None = None
-    empieza: tuple | None = None
+    empieza: tuple | str | None = None
 
 
 FIN_CAPITULO = 1.5      # s después de la última voz (montaje.MARGEN de la aplicación)
@@ -791,10 +792,34 @@ def _de_cerca(planos: tuple, cerca: str, clave: str, hasta: tuple) -> tuple:
             *planos[1:])
 
 
+def _al_oirlo(reel: tuple, *cortes: tuple) -> tuple:
+    """El reel corto con el nudo de cerca mientras la voz lo nombra (Gabriel, 27 dic): de lejos no se veía. Cada corte es (las
+    palabras con las que empieza, su toma), y el último llega hasta el final; sin toma, es el plano de lejos. La voz y la
+    duración son las mismas. El que lleva «por-que» ya tiene su toma de cerca."""
+    from dataclasses import replace
+    prueba, lejos = reel[0]
+    planos = [replace(lejos, empieza=dice) if toma is None else
+              Plano("de-cerca", (), (), ((0.0, toma),), minimo=1.0, sigue=True, empieza=dice, pide=lejos.pide)
+              for dice, toma in cortes]
+    planos[-1] = replace(planos[-1], minimo=LEJOS_REEL, silencio=_USO_REEL, sigue=False)
+    return (prueba, *planos), reel[1]
+
+
+def _sube_al_decirlo(reel: tuple) -> tuple:
+    """El reel corto de la cabeza de turco (Gabriel, 27 dic): el anillo de cerca, con las puntas por dentro, y sube con «y lo
+    subes»; antes subía al empezar y lo que seguía era la tienda de lejos."""
+    from dataclasses import replace
+    prueba, _ = reel[0]
+    return (replace(prueba, motor=(), camara=((0.0, "anillo-abajo-a"), (1.0, "anillo-abajo-b"))),
+            Plano("sube", (), (Motor("subir", 1.0, espera=0.0),), ((0.0, "anillo-sube"),), minimo=LEJOS_REEL,
+                  silencio=_USO_REEL, empieza="y lo subes")), reel[1]
+
+
 # Con «por-que», su plano muestra el nudo que ya carga: los firmes tensos, la vuelta sobre su seno, el puño colgado.
 _COLGAR_ARGOLLAS = (Motor("colgar", 1.0, espera=0.1), *_VIENTO)
 REEL.update({
-    "tendedero-de-argollas": _reel_33(_COLGAR_ARGOLLAS, "carga", "mariposa-viento", "tendedero-b", "viento"),
+    "tendedero-de-argollas": _al_oirlo(_reel_33(_COLGAR_ARGOLLAS, "carga", "mariposa-viento", "tendedero-b", "viento"),
+                                       ("y aguanta", "mariposa-viento")),
     # De lejos se ve hasta la tierra, y la ropa aparecía en el aire: se corta con toda ya colgada, apenas cuelga la
     # pañoleta; las dos medias van fuera del cuadro de la prueba.
     "tendedero-largo": tuple(_con_todo(r, "ropa", 4.6) for r in _reel_33(
@@ -804,13 +829,15 @@ REEL.update({
     "perimetro-de-estacas": tuple(_con_todo(r, "las otras estacas") for r in _reel_33(
         (Motor("tensar", 1.0, espera=0.1),), "perimetro-tenso", "estaca-cerca", "perimetro-lejos")),
     "viento-a-la-estaca": _corre_y_traba(_reel_33(_VIENTO, "viento-tela", "tensor-cerca", "tienda-costado", "viento")),
-    "viento-a-la-anilla": _reel_33(_VIENTO, "anilla-tensa", "anilla-cerca", "tienda-costado", "viento"),
-    "viento-roto": _reel_33(_VIENTO, "viento-roto", "pescador-cerca", "tienda-costado", "viento"),
+    "viento-a-la-anilla": _al_oirlo(_reel_33(_VIENTO, "anilla-tensa", "anilla-cerca", "tienda-costado", "viento"),
+                                    ("el viento se ancla", "anilla-cerca"), ("y en la estaca", None)),
+    "viento-roto": _al_oirlo(_reel_33(_VIENTO, "viento-roto", "pescador-cerca", "tienda-costado", "viento"),
+                             ("unes las dos partes", "pescador-cerca")),
     "viento-al-arbol": _reel_33(_VIENTO, "arbol-rafaga", "arbol-cerca", "arbol-lejos", "viento"),
     "linterna-en-la-entrada": _reel_33((Motor("colgar", 1.0, espera=0.1),), "linterna", "palo-cerca", "tienda-lejos"),
     "colchoneta-enrollada": _reel_33((Motor("empujar", 1.0, espera=0.1),), "colchoneta", "colchoneta-arriba",
                                      "colchoneta-lejos"),
-    "anillo-de-panoleta": _reel_33((Motor("subir", 1.0, espera=0.1),), "panoleta", "anillo-b", "entrada"),
+    "anillo-de-panoleta": _sube_al_decirlo(_reel_33((Motor("subir", 1.0, espera=0.1),), "panoleta", "anillo-b", "entrada")),
     "driza-en-la-roldana": _reel_33((Motor("correr", 1.0, espera=0.1),), "roldana", "roldana-cerca", "asta-entera"),
     "destorcedor-de-la-bandera": _reel_33((Motor("izar", 1.0, espera=0.1), *_VIENTO), "bandera-driza", "aguja-cerca",
                                           "bandera-aguja", "viento"),
@@ -823,7 +850,8 @@ REEL.update({
                                "poste-lejos", "viento"),
     "farol-del-comedor": _reel_33((Motor("colgar", 1.0, espera=0.1),), "mesa-farol", "farol-cerca", "comedor-mesa"),
     "cuerda-del-toldo": _reel_33(_VIENTO, "esquina-c", "escota-cerca", "arbol-c", "viento"),
-    "anillo-del-prusik": _reel_33(_VIENTO, "esquina-a", "anillo-viento", "toldo-a", "viento"),
+    "anillo-del-prusik": _al_oirlo(_reel_33(_VIENTO, "esquina-a", "anillo-viento", "toldo-a", "viento"),
+                                   ("firme", "anillo-viento")),
     "esquina-en-la-cumbrera": _reel_33(_VIENTO, "esquina-a", "prusik-cerca", "toldo-a", "viento"),
     "cumbrera-tensa": _reel_33((Motor("paso 6", 1.0, espera=0.1), *_VIENTO), "cumbrera-b", "tensor-b-cerca", "toldo-b",
                                "viento"),
@@ -836,10 +864,10 @@ REEL.update({
     "tronco-disparejo": _reel_33((Motor("arrastrar", 1.0, espera=0.1),), "silla-tira", "silla-cerca", "lena-norte"),
     "lona-de-la-lena": _reel_33(_VIENTO, "lona-viento", "poste-cerca", "pila-lona", "viento"),
     "tripode-del-fogon": _reel_33((Motor("llenar", 1.0, espera=0.1),), "tripode", "amarre-cerca", "fogon-lejos"),
-    "diagonales-de-la-mesa": _reel_33((Motor("ollas", 1.0, espera=0.1),), "mesa-diagonal", "diagonal-cerca",
-                                      "mesa-lejos"),
-    "balde-en-el-poste": _reel_33((Motor("llenar", 1.0, espera=0.1),), "balde-colgado", "poste-balde-cerca",
-                                  "balde-lejos"),
+    "diagonales-de-la-mesa": _al_oirlo(_reel_33((Motor("ollas", 1.0, espera=0.1),), "mesa-diagonal", "diagonal-cerca",
+                                                "mesa-lejos"), ("se unen", "diagonal-cerca")),
+    "balde-en-el-poste": _al_oirlo(_reel_33((Motor("llenar", 1.0, espera=0.1),), "balde-colgado", "poste-balde-cerca",
+                                            "balde-lejos"), ("el ballestrinque doble", "poste-balde-cerca"), ("con él", None)),
     "saco-de-arroz": tuple(_al_pie(r, "saco-pie", "saco-nudo") for r in _reel_33(
         (Motor("levantar", 1.0, espera=0.1),), "saco-sube-cerca", "saco-cerca", "saco-lejos")),
     "cuerda-en-el-gancho": tuple(_de_cerca(r, "aduja-cerca", "vueltas", PRIMERA_VUELTA) for r in _reel_33(
@@ -1074,7 +1102,10 @@ def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, p
         return cuando(segs, min(f[0] + int(round(s * FPS_MOTOR)), f[1])) if f is not None else None
 
     def corte(p: Plano | None) -> float | None:
-        """Cuándo llega el motor a donde empieza el plano (`Plano.empieza`), si lo dice y la escena tiene esa fase."""
+        """Cuándo llega el motor a donde empieza el plano (`Plano.empieza`), si lo dice y la escena tiene esa fase, o la voz a
+        esas palabras."""
+        if p is not None and isinstance(p.empieza, str):
+            return _al_decir(dichas, p.empieza) - CON_LA_VOZ
         f = fase(ap, p.empieza[0]) if p is not None and p.empieza is not None and ap is not None else None
         return cuando(segs, f[0] + int(round(p.empieza[1] * FPS_MOTOR))) if f is not None else None
 
@@ -1120,6 +1151,18 @@ def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, p
         if p.pide is not None and ap is not None and falta(ap, p.pide, sopla):
             e.pendiente = PIDE[p.pide]
     return Horario(hechos, segs, salida, hechos[-1].hasta, fin_voz)
+
+
+def _al_decir(dichas: dict, texto: str) -> float:
+    """Cuándo empieza la voz a decir `texto`, unas palabras seguidas de una de las frases ya puestas."""
+    from .voz import _clave
+    busca = [_clave(w) for w in texto.split()]
+    for ini, f in dichas.values():
+        ps = [_clave(w.texto) for w in f.palabras]
+        for i in range(len(ps) - len(busca) + 1):
+            if ps[i:i + len(busca)] == busca:
+                return ini + float(f.palabras[i].inicio)
+    raise ValueError(f"La voz de «En la práctica» no dice «{texto}», donde empieza un plano: cámbialo en nudos/planos.py.")
 
 
 def _instantes(p: Plano, a: float, b: float, palabra, quieto: float) -> list[tuple[float, str]]:
@@ -1415,6 +1458,8 @@ TOMAS = {
         "anillo-abajo-a": {"mira": (142.5, 0.0, 91.5), "pos": (161.6, -22.0, 94.0), "alto": 1.3},
         "anillo-abajo-b": {"mira": (142.5, 0.0, 91.5), "pos": (171.6, 0.0, 95.0), "alto": 1.3},
         "anillo-abajo-c": {"mira": (142.5, 0.0, 91.5), "pos": (161.6, 22.0, 94.0), "alto": 1.3},
+        # Para el vertical: el anillo cabe abajo y arriba, y se ve subir sin que la cámara se mueva.
+        "anillo-sube": {"mira": (142.5, 0.0, 97.0), "pos": (171.6, 0.0, 100.5), "alto": 1.9},
         "anillo-a": {"mira": (142.5, 0.0, 102.5), "pos": (161.6, -22.0, 105.0), "alto": 1.3},
         "anillo-b": {"mira": (142.5, 0.0, 102.5), "pos": (171.6, 0.0, 106.0), "alto": 1.3},
         "anillo-c": {"mira": (142.5, 0.0, 102.5), "pos": (161.6, 22.0, 105.0), "alto": 1.3},
