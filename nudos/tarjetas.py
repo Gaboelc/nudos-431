@@ -181,13 +181,17 @@ def _capitulo(cap: str, desde: float, titulo: str, sub: str = "", dura: float = 
             "icono": ICONOS[cap], "cap": cap}
 
 
+# «…, el que sigue es la vuelta de escota.» El amarre cuadrado, ya en 4K, dice «el que necesitas es».
+_SIGUE = re.compile(r"\bel que (?:sigue|necesitas) es (?:el |la )?([^.,;:]+)")
+
+
 def _siguiente(spec) -> str:
-    """El nudo que nombra el cierre (para la pantalla final), sacado de sus alternativas."""
-    cierre = (spec.video.cierre or "").casefold()
-    for a in spec.alternativas:
-        if a.nudo.casefold() in cierre:
-            return a.nudo
-    return spec.alternativas[0].nudo if spec.alternativas else "el nudo que sigue"
+    """El nudo que sigue: el que nombra la voz en el cierre, después de «el que sigue es»."""
+    m = _SIGUE.search(" ".join((spec.video.cierre or "").split()))
+    if m is None:
+        raise ValueError(f"{spec.slug}: «video.cierre» no dice «el que sigue es …», y de ahí sale el nudo que sigue: "
+                         f"{spec.video.cierre!r}")
+    return m[1][0].upper() + m[1][1:]
 
 
 def horizontal(spec, otro=None) -> tuple[list[dict], list[tuple[str, float]]]:
