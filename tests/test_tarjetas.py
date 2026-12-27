@@ -51,6 +51,29 @@ def test_las_frases_de_la_seguridad():
     assert fs[0]["desde"] == 1.0 and all(a["hasta"] == b["desde"] for a, b in zip(fs, fs[1:]))
 
 
+def test_el_que_sigue_es_el_nudo_que_dice_la_voz_en_el_cierre():
+    """27 dic: en cuatro nudos, la descripción de YouTube nombraba otro: el pescador doble decía «Pescador», que está dentro de su
+    propio nombre, y no la vuelta de escota."""
+    from dataclasses import replace
+
+    from nudos import SPECS
+    specs = {p.stem: cargar(p.stem) for p in SPECS.glob("*.yaml")}
+    nombres = {s.nombre for s in specs.values()}
+    sigue = {slug: T._siguiente(s) for slug, s in specs.items()}
+    assert len(sigue) == 36
+    for slug, n in sigue.items():
+        assert n in nombres and n != specs[slug].nombre, (slug, n)
+        assert re.search(rf" es (el |la )?{re.escape(n)}[.,]", specs[slug].video.cierre, re.I), (slug, n)
+    assert (sigue["pescador-doble"], sigue["as-de-guia-espanol"], sigue["ballestrinque-doble"], sigue["adujado"]) == (
+        "Vuelta de escota", "Silla de bombero", "Prusik", "Refuerzo de cabo")
+    assert sigue["amarre-cuadrado"] == "Amarre diagonal"     # «el que necesitas es»
+    # Un cierre que no lo dice, o que falta, se avisa con el nudo.
+    s = specs["pescador-doble"]
+    for cierre in ("Ya sabes hacer el pescador doble.", None):
+        with pytest.raises(ValueError, match="pescador-doble: .*el que sigue es"):
+            T._siguiente(replace(s, video=replace(s.video, cierre=cierre)))
+
+
 def test_cada_paleta_tiene_todos_sus_colores_y_se_lee_bien():
     paletas = T.paletas()
     assert "sitio" in paletas and len(paletas) >= 5
