@@ -4,6 +4,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **La previa entera de la vuelta de braza** (26 dic, 19:25), en `D:/nudos/escenas-33/videos-main/vuelta-de-braza`. La gestora la revisó por láminas y recomienda aprobarla, con un cambio en el reel: de 1:17 a 1:24, mientras la voz dice que aguanta y que se deshace casi sola, mostrar el nudo de cerca, con las tomas del video de 3:33 a 3:51. Hay cuatro frases que oír, en `D:/nudos/informe-24dic/para-ver/frases` (7 a 10).
+- **La marca «Dos ahorcados en cada hueco» del amarre trípode** (26 dic, 19:25): el ✓ cae en el palo; en `claude/marca-del-tripode` (5019deb4) cae sobre los ahorcados. Antes y después: `D:/nudos/atar-33/sesion/repaso-previas/tripode-antes-y-despues.png`. La gestora recomienda el cambio; entraría directo en su 4K.
 - **Dos marcas de «Cómo saber que quedó bien», sin tocar** (25 dic, 10:15): en el as de guía, con el 4K ya aprobado, la segunda queda más abajo de donde el chicote pasa por la gaza pequeña; en la eslinga de andamio, la segunda señala la tabla y no el seno (`D:/nudos/atar-33/sesion/marcas-25dic`).
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
 - **Probar en el fugitivo:** ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
