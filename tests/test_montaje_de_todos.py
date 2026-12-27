@@ -129,6 +129,9 @@ def _revisa_las_marcas(modelo, mo) -> None:
         c = mo.cuadros[round((t["desde"] + t["hasta"]) / 2 * mo.fps)]
         X, k = np.asarray(c.X, float), int(round(s / h))
         assert b <= len(X) * h, t["etiqueta"]
+        # Enfoca su punto o el que pide su toma: el trípode, el de la previa aprobada, para que sus cuadros no cambien de nombre.
+        toma = suyas[t["etiqueta"]][3] if len(suyas[t["etiqueta"]]) > 3 else {}
+        assert c.foco == pytest.approx(X[int(round(toma.get("foco", s) / h))] + np.array([0.0, 0.0, 0.5])), t["etiqueta"]
         # El nudo: de donde la cuerda se toca por primera vez con otra parte suya a la última.
         i, j = np.array(list(cKDTree(X).query_pairs(1.3))).T
         lejos = np.abs(i - j) * h > 4.0

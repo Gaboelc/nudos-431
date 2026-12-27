@@ -129,10 +129,13 @@ MARCA_ARRIBA = {"amarre-cuadrado": ("vueltas",)}
 # Las marcas de «Cómo saber que quedó bien» que no señalaban lo que dicen (25 dic): al apretar, la cuerda corre por el nudo, y el
 # tramo de la especificación, medido en el último paso, se iba con ella (en la braza, 23 d, hasta la punta). Por nudo y etiqueta:
 # desde dónde hasta dónde encuadra la cámara y el punto de la ✓, en d a lo largo de la cuerda ya apretada, y, si hace falta, lo que
-# cambia de su toma: la altura (`polar`, desde la vertical) o la parte del cuadro que usa (`area`, para que quepa la etiqueta).
+# cambia de su toma: la altura (`polar`, desde la vertical), la parte del cuadro que usa (`area`, para que quepa la etiqueta) o el
+# punto que enfoca, si no es el de la ✓ (`foco`, en d; el foco va en el nombre del cuadro).
 # Un nudo que se vuelve a atar los mueve: lo cuida test_montaje_de_todos.
 MARCA_APRETADA = {
     "amarre-diagonal": {"La vuelta de braza, apretada": (0, 73.8, 25)},
+    # 26 dic: la ✓ caía en el palo. Encuadra y enfoca lo mismo que la previa aprobada: ningún cuadro cambia de nombre.
+    "amarre-tripode": {"Dos ahorcados en cada hueco": (380.62, 453, 410, {"foco": 416.8})},
     "arnes-de-hombre": {"La gaza sale a un costado": (28, 86, 62), "Sobre la vuelta, bajo el firme": (34, 80, 66)},
     "as-de-guia-espanol": {"Dos gazas arriba, firmes abajo": (40, 192, 71), "Un lazo abraza cada gaza": (54, 80, 172)},
     "constrictor": {"Salen bajo la diagonal": (21, 59, 23)},
@@ -2604,7 +2607,8 @@ def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_pr
             x, y = _proyectar(lista[j].camara, p, (W, H))
             ruta_.append([round(t_desde + j / fps, 4), round(x, 1), round(y, 1)])
             if lista[j].foco is None:
-                lista[j].foco = p
+                foco = r.get("toma", {}).get("foco")
+                lista[j].foco = p if foco is None else X[int(round(foco / h))] + np.array([0.0, 0.0, 0.5])
         if r is revisiones[0] and modelo.spec.slug not in MARCA_SIN_ESPERA:
             espera = pt["a"] / fps + CAPITULO
             if any(t < espera and _sobre_el_letrero(x, y, W) for t, x, y in ruta_ if t >= d["desde"]):
