@@ -64,6 +64,8 @@ PROCESOS_PRACTICA = 2
 # creciendo, y uno nuevo vuelve a la del principio con los mismos cuadros (medido el 25 dic en el ballestrinque: de unos 7,5 a
 # 9,5 GB en uso, y otra vez 7,4; tasks/t/aspecto-videos.md). Cada cambio son unos 50 s: los 2 700 de esa escena van en 3 partes.
 CADA_BLENDER = 900        # cuadros: los que dibuja cada uno, como mucho
+# También en la previa: en la del pescador doble subió de 7,8 a 10,1 GB en 18 min y se cortó con 2,7 libres (27 dic).
+CADA_BLENDER_PREVIA = 300
 # Varios Blender a la vez (NUDOS_BLENDERS dice cuántos, y con 1 va uno solo). Dos sirven donde la tarjeta espera al
 # procesador, en el estudio y la mesa: en la previa, 0,23 s por cuadro contra 0,28 (30 nov). En 4K, con OpenGL, uno la
 # ocupaba entera (30 nov); con Vulkan y los ajustes de la 28, la tarjeta pasaba de 1 a 1,5 s de cada cuadro en 0 % mientras
@@ -833,7 +835,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
                     f.add_done_callback(grupo.al_terminar(
                         lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json", mas)))
             return _Blender(guion_blender, lote, [r for r, _ in parte], soltar, GPU_PRACTICA), dar
-        cada = CADA_BLENDER if mo.formato in FORMATOS_AJUSTES else None
+        cada = CADA_BLENDER if mo.formato in FORMATOS_AJUSTES else CADA_BLENDER_PREVIA
         _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend), "practica", cada).dibujar(
             pend, abrir, cuantos_blender(True, tam, len(pend)))
     shutil.rmtree(trabajo, ignore_errors=True)

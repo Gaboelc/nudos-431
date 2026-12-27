@@ -475,12 +475,20 @@ def test_si_se_cae_despues_de_cambiar_de_blender_sigue_por_los_de_su_trozo(pract
     assert [len(b.trabajos) for b in todos.abiertos] == [10, 4, 6] and all(r.read_bytes() for r in rr)
 
 
-def test_en_la_previa_la_practica_va_con_un_solo_blender(practica, blenders, monkeypatch):
-    monkeypatch.setattr(A, "CADA_BLENDER", 10)
+def test_en_la_previa_la_practica_tambien_cambia_de_blender(practica, blenders, monkeypatch):
+    """Con partes más chicas que las del 4K, uno después de otro, y los mismos cuadros una sola vez."""
+    assert A.CADA_BLENDER_PREVIA < A.CADA_BLENDER
+    monkeypatch.setattr(A, "CADA_BLENDER_PREVIA", 11)
     modelo, mo, rr = practica(33)
-    todos = blenders()
+    hechos = []
+
+    def mira(b, k, t):
+        assert all(x.codigo is not None for x in todos.abiertos[:b.n])
+        hechos.append(int(Path(t["salida"]).name[2:6]))
+        return True
+    todos = blenders(mira)
     A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
-    assert [len(b.trabajos) for b in todos.abiertos] == [33]
+    assert [len(b.trabajos) for b in todos.abiertos] == [11, 11, 11] and hechos == list(range(33))
 
 
 def test_los_trozos_van_seguidos_y_parejos():
