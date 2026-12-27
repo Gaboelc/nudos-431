@@ -4,13 +4,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Aprobar la previa de la cabeza de turco** (mostrada el 27 dic, 08:35), con un cambio en el reel, de 1:11 a 1:20: el anillo de cerca con las puntas por dentro, y que suba justo con «lo subes». Y oír tres frases: la apertura, «La cabeza de turco es el anillo…» y «Lo subes por las dos puntas…».
-- **El nudo de cerca en otros cinco reels** (preguntado el 27 dic, 08:45, junto con la cabeza de turco): pescador, pescador doble, amarre diagonal, ballestrinque doble y mariposa alpina, mientras la voz habla del nudo. Ni la voz ni la duración cambian.
-- **Aprobar la previa del puño de mono** (mostrada el 27 dic, 08:50), video y reel, tal como está. Y oír «Nada las sujeta» (1:55).
-- **Aprobar las previas del pescador y del pescador doble** (mostradas el 27 dic, 10:35), con el nudo de cerca en los reels, que va en la pregunta de los seis. Y oír cinco frases: «Mete el chicote de la…» en los dos reels y «unes las dos partes con un pescador» (video, 2:28).
-- **Aprobar la previa de la eslinga de barril** (mostrada el 27 dic, 11:15), video y reel, tal como está. Y oír dos frases: el paso 4 en el video (0:49) y «Pon el barril…» en el reel (0:08).
-- **Aprobar la previa de la liberación rápida** (mostrada el 27 dic, 11:33), con un cambio en el reel, de 1:04 a 1:07: el nudo de cerca en la anilla. Va con la pregunta de los reels, que ya son siete.
-- **La marca «Chicotes hacia afuera» del pescador doble** (preguntada el 27 dic, 10:37): moverla de las vueltas al chicote crema, donde sale del nudo. `D:/nudos/atar-33/sesion/repaso-previas/pescador-doble/marca-4.png`.
 - **Dos marcas de «Cómo saber que quedó bien», sin tocar** (25 dic, 10:15): en el as de guía, con el 4K ya aprobado, la segunda queda más abajo de donde el chicote pasa por la gaza pequeña; en la eslinga de andamio, la segunda señala la tabla y no el seno (`D:/nudos/atar-33/sesion/marcas-25dic`).
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
 - **Probar en el fugitivo:** ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
