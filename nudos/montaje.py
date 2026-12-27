@@ -147,7 +147,9 @@ MARCA_APRETADA = {
     "ocho": {"Salen por lados opuestos": (10, 46, 39), "Encima y debajo, alternando": (16, 40, 22),
              "Sobra el ancho de tu mano": (18, 58.8, 58.3, {"area": (0.05, 0.05, 0.72, 0.78)})},
     "ocho-doble": {"Sobra el ancho de tu mano": (118, 160.3, 159.9)},
-    "pescador-doble": {"Vueltas juntas, sin montarse": (164, 196, 180)},
+    # 27 dic: «Chicotes hacia afuera» caía en un tramo tapado por la vuelta. Encuadra y enfoca lo mismo que la previa.
+    "pescador-doble": {"Vueltas juntas, sin montarse": (164, 196, 180),
+                       "Chicotes hacia afuera": (178.7, 199.2, 194.7, {"foco": 189.0})},
     "puno-de-mono": {"Tres sobre tres en cada cara": (122, 470, 269), "El chicote, escondido": (122, 470, 412),
                      "Redondo y firme": (122, 470, 375)},
     "rizo": {"Queda plano": (72, 95.3, 80)},
