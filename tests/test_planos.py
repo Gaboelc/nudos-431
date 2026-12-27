@@ -696,6 +696,49 @@ def test_el_reel_de_la_vuelta_de_braza_muestra_el_nudo_que_aguanta_y_se_deshace(
         assert q[:, 0].min() > 0.05 and q[:, 0].max() < 0.95 and q[:, 1].min() > 0.12 and q[:, 1].max() < 0.655, (clave, q)
 
 
+@pytest.mark.parametrize("slug,palabras,tomas_", [
+    ("cabeza-de-turco", ("y",), ("anillo-abajo-a", "anillo-sube")),
+    ("pescador", ("unes",), ("viento-roto", "pescador-cerca")),
+    ("pescador-doble", ("firme",), ("esquina-a", "anillo-viento")),
+    ("amarre-diagonal", ("se",), ("mesa-diagonal", "diagonal-cerca")),
+    ("mariposa-alpina", ("y",), ("carga", "mariposa-viento")),
+    ("nudo-de-liberacion-rapida", ("el", "y"), ("anilla-tensa", "anilla-cerca", "tienda-costado")),
+    ("ballestrinque-doble", ("el", "con"), ("balde-colgado", "poste-balde-cerca", "balde-lejos"))])
+def test_en_siete_reels_el_nudo_se_ve_de_cerca_mientras_la_voz_lo_nombra(slug, palabras, tomas_):
+    """De lejos no se veía (Gabriel, 27 dic). Cada corte cae CON_LA_VOZ antes de su palabra, y el reel dura y dice lo mismo que
+    con la prueba y el plano de lejos (`planos._reel_33`)."""
+    spec = cargar(slug)
+    escena, voz = spec.video.aplicacion.escena, MO.voces_estimadas(G.reel(spec, por_que=True))["aplicacion"]
+    ap = _fases(FASES_33[slug], "viento" if slug in VIENTO else None)
+    corto, largo = PL.REEL[escena]
+    hp = PL.horario(escena, ap, {"para": voz}, 20.0, planos=corto)
+    ini = hp.frases[0][0]
+    assert tuple(e.camara[0][1] for e in hp.planos) == tomas_
+    for e, palabra in zip(hp.planos[1:], palabras):
+        w = min(voz.palabras, key=lambda w: abs(ini + w.inicio - PL.CON_LA_VOZ - e.desde))
+        assert abs(ini + w.inicio - PL.CON_LA_VOZ - e.desde) < 1e-3 and w.texto.strip(",.:").lower() == palabra
+    # Como era: los mismos movimientos en la prueba, y de lejos hasta el final.
+    motor = tuple(m for p in corto for m in p.motor)
+    antes = PL.horario(escena, ap, {"para": voz}, 20.0, planos=PL._reel_33(motor, tomas_[0], tomas_[1], tomas_[-1])[0])
+    assert abs(hp.fin - antes.fin) < 1e-3 and [a for a, *_ in hp.frases] == [a for a, *_ in antes.frases]
+    assert [p.clave for p in largo] == ["prueba", "por-que", "lejos"]
+
+
+def test_un_plano_que_empieza_con_palabras_que_la_voz_no_dice_avisa():
+    voz = MO.voces_estimadas(G.reel(cargar("pescador"), por_que=True))["aplicacion"]
+    with pytest.raises(ValueError, match="no dice «amarras las dos»"):
+        PL._al_decir({("para", 0): (0.0, voz)}, "amarras las dos")
+
+
+def test_el_anillo_de_la_panoleta_sube_entero_sobre_el_subtitulo():
+    """La cámara no se mueve: el anillo cabe abajo y arriba, y el subtítulo empieza en el 65 % del alto."""
+    from nudos import lugares as L
+    t = PL.tomas(L.lugar("tienda"), None, 9 / 16, (0.05, 0.22, 0.95, 0.62))["anillo-sube"]
+    for z in (90.4, 103.6):         # el borde de abajo antes de subir y el de arriba al terminar (el motor)
+        q = np.array([MO._proyectar(t, np.array((x, y, z)), (1080, 1920)) for x in (139.8, 145.2) for y in (-2.7, 2.7)]) / (1080, 1920)
+        assert q[:, 0].min() > 0.05 and q[:, 0].max() < 0.95 and q[:, 1].min() > 0.12 and q[:, 1].max() < 0.65, q
+
+
 def test_el_prusik_de_la_cumbrera_cabe_entero_en_sus_tomas():
     """Quedaba cortado en el borde derecho de «prusik-cerca» y de «anillo»: miraban 16 d más allá (22 dic)."""
     l = U.lugar("comedor")
@@ -893,7 +936,11 @@ def test_el_reel_sigue_mostrando_el_uso_despues_de_la_voz(slug, cuadros):
     # (`planos._de_cerca`).
     # La vuelta de braza termina de cerca, con el nudo que se deshace (`planos._aguanta_y_se_deshace`).
     sigue = {"constrictor": ["nudo-que-sube", "lejos"], "adujado": ["vueltas", "lejos"],
-             "vuelta-de-braza": ["aguanta", "deshacer"]}.get(slug, ["lejos"])
+             "vuelta-de-braza": ["aguanta", "deshacer"],
+             # El nudo de cerca mientras la voz lo nombra (`planos._al_oirlo`, `planos._sube_al_decirlo`).
+             "cabeza-de-turco": ["sube"], **dict.fromkeys(("pescador", "pescador-doble", "amarre-diagonal", "mariposa-alpina"),
+                                                          ["de-cerca"]),
+             **dict.fromkeys(("nudo-de-liberacion-rapida", "ballestrinque-doble"), ["de-cerca", "lejos"])}.get(slug, ["lejos"])
     assert [e.clave for e in hp.planos] == ["prueba", *sigue]
 
 
