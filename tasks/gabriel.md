@@ -8,7 +8,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
 - **Probar en el fugitivo:** ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
 - **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`): ya pide la tapa transparente y la de atrás. Nada del libro lo frena.
-- **Los videos en 4K, de a pocos** (27 dic: uno o dos por semana): **los finales los corre él, con un comando.** Todavía no: la gestora prepara la cola y le avisa. Primero, as de guía español y eslinga de barril.
+- **Correr la cola de los 4K, ya lista** (28 dic, 17:50): as de guía español y eslinga de barril, unas 7 horas. Antes, cerrar Brave y lo que no uses: pide 16,5 GB libres, y si no los hay, espera. El comando: `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. Se puede cortar con Ctrl+C y lanzar otra vez: sigue donde quedó.
 
 Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
 - Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13): el mensaje (`mensaje.txt`, corregido el 23 dic: se imprime de a pocos) y dos PDF de muestra, en `D:/nudos/imprenta`. **Ya se puede mandar** (23 dic): las pruebas con cuerda están hechas. Lo manda él.
