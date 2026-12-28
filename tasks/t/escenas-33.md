@@ -291,10 +291,12 @@ Los croquis y las previas están en `D:/nudos/escenas-33/`.
   - Liberación rápida: el video, igual; en el reel, 278 cuadros (1:03,5 a 1:12,7). Se habían dicho 229: la cuenta era corta y las tomas son las del croquis. Los cambios de Blender a mitad del dibujo no se notan.
   - Cabeza de turco: el video, igual; en el reel, 281 cuadros (1:10,6 a 1:20,0).
   - Sus cuadros sueltos los borra la gestora. Los del ocho, el tensor ajustable y la braza se quedan.
-- **Falta dibujar:** la braza; las previas de constrictor, amarre diagonal, ballestrinque doble y mariposa, con sus voces antes; y los reels del ocho y del tensor ajustable (`--solo vertical`, que en la previa sirve desde fa196631).
+  - Braza (el reel) y constrictor (la previa entera): terminados y revisados el 28; falta que Gabriel los apruebe. Las voces del constrictor, sí: «Se oyen bien».
+- **Falta dibujar** (28 dic, 8:00): «En la práctica» y el montaje del amarre diagonal, el ballestrinque doble y la mariposa; y los reels del ocho y del tensor ajustable (`--solo vertical`, que en la previa sirve desde fa196631). Lo demás de esos tres se dibujó con Brave abierto (`guiones/adelanta2.py`), y sus voces ya están.
+- **Revisado sin Blender lo dibujado de los tres** (`guiones/junta_tramos.py`, `tramos_revisa.py`): no parpadea. Salieron dos arreglos, en 22ced79b (`claude/seguridad-y-etiqueta`): la etiqueta «Sale bajo la diagonal» del ballestrinque doble va a la izquierda, y «Seguridad» de la mariposa, de cerca. Comparados los 36 montajes (`montajes_todos2.py`, `compara_dos_arreglos.py`): los otros 34, idénticos.
 - **La memoria:** en «En la práctica», Blender llega a unos 10 GB en uso y reserva hasta 21, y no cabe con Brave abierto. Desde 5410f998 la previa cambia de Blender cada 300 cuadros. El corte (`guiones/corte.sh`): menos de 3 GB libres en tres lecturas seguidas, menos de 2 en una, o menos de 3 por reservar. El registro, cada 10 s: `previas/registro/memoria_27dic.txt`.
-- **Sigue sola:** `guiones/espera_brave.sh` lanza `guiones/fila_noche.sh` cuando Brave lleva 10 minutos cerrado y hay 13 GB libres y 24 por reservar; termina a las 9:00 del 28. Lo hecho queda en `previas/fila-noche/*.ok`. Con `D:/nudos/escenas-33/PARA-PREVIAS`, para al terminar el nudo que esté.
-- **Las dos frases del ballestrinque doble** («puede correrse»): el texto, con el sí de la gestora. Se graban en su turno y se recortan con `guiones/recorta_frases.py`; Gabriel las ve y las oye con la previa.
+- **Sigue sola:** `guiones/espera_brave.sh` lanza `guiones/fila_noche.sh` cuando Brave lleva 10 minutos cerrado y hay 13 GB libres y 24 por reservar; termina a las 13:00 del 28, y le da el rato a la disco móvil hasta las 8:15. Lo hecho queda en `previas/fila-noche/*.ok`. Con `D:/nudos/escenas-33/PARA-PREVIAS`, para al terminar el nudo que esté.
+- **Las dos frases del ballestrinque doble** («puede correrse»): el texto, con el sí de la gestora. Grabadas y recortadas (`guiones/recorta_frases.py`); Gabriel las tiene para oírlas.
 
 ## Para la próxima sesión
 
