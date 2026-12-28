@@ -4,7 +4,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Oír el nombre en la voz del constrictor** (27 dic, 21:13): ¿dice «constrictor»? Frases 22 a 26, en `D:/nudos/informe-24dic/para-ver/frases/`. Las que suenen mal se graban otra vez.
 - **Dos marcas de «Cómo saber que quedó bien», sin tocar** (25 dic, 10:15): en el as de guía, con el 4K ya aprobado, la segunda queda más abajo de donde el chicote pasa por la gaza pequeña; en la eslinga de andamio, la segunda señala la tabla y no el seno (`D:/nudos/atar-33/sesion/marcas-25dic`).
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
 - **Probar en el fugitivo:** ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
