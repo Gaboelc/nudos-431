@@ -290,12 +290,12 @@ Los croquis y las previas están en `D:/nudos/escenas-33/`.
   - Pescador doble: en el video cambia solo la etiqueta «Chicotes hacia afuera» (1:59,0 a 2:03,8); en el reel, 152 cuadros (0:58,4 a 1:03,4).
   - Liberación rápida: el video, igual; en el reel, 278 cuadros (1:03,5 a 1:12,7). Se habían dicho 229: la cuenta era corta y las tomas son las del croquis. Los cambios de Blender a mitad del dibujo no se notan.
   - Cabeza de turco: el video, igual; en el reel, 281 cuadros (1:10,6 a 1:20,0).
-  - Sus cuadros sueltos los borra la gestora. Los del ocho, el tensor ajustable y la braza se quedan.
-  - Braza (el reel) y constrictor (la previa entera): terminados y revisados el 28; falta que Gabriel los apruebe. Las voces del constrictor, sí: «Se oyen bien».
-- **La fila, completa** (28 dic, 12:28). Todo revisado y mandado a la gestora; falta que Gabriel lo apruebe. Láminas en `D:/nudos/informe-24dic/<nudo>/`. El audio montado no lo oyó la sesión.
-  - **Amarre diagonal** (4:21 y 0:57): sin parpadeos; la punta cuelga libre entre las dos patas de la mesa. El video se volvió a montar a las 12:56 con d05fcb1f (`guiones/monta_solo.py`, que no dibuja): solo cambia la etiqueta de la braza (1:50,7 a 1:57,7), que deja ver el chicote y tapa el medio de las tres vueltas; se propuso dejarla. La previa de antes, en `previas/diagonal-28dic-antes/`.
+  - Sus cuadros sueltos los borra la gestora. Los del ocho, el tensor ajustable y la braza se quedaron hasta la aprobación del 28.
+  - Braza (el reel) y constrictor (la previa entera): terminados y revisados el 28; aprobados ese día (abajo). Las voces del constrictor, sí: «Se oyen bien».
+- **La fila, completa** (28 dic, 12:28). **Aprobada por Gabriel** (28 dic, 14:31: «Apruebo las siete»): el diagonal, el ballestrinque doble, la mariposa, los reels del ocho y del tensor ajustable, y también la braza y el constrictor. Con eso quedan aprobadas las 33 previas. La gestora ya borró los cuadros sueltos de las siete. Láminas en `D:/nudos/informe-24dic/<nudo>/`. El audio montado no lo oyó la sesión.
+  - **Amarre diagonal** (4:21 y 0:57): sin parpadeos; la punta cuelga libre entre las dos patas de la mesa. El video se volvió a montar a las 12:56 con d05fcb1f (`guiones/monta_solo.py`, que no dibuja): solo cambia la etiqueta de la braza (1:50,7 a 1:57,7), que deja ver el chicote y tapa el medio de las tres vueltas; se queda así. La previa de antes, en `previas/diagonal-28dic-antes/`.
   - **Ballestrinque doble** (3:34 y 1:06): sin parpadeos; «Sale bajo la diagonal» ya no tapa la diagonal; el vaivén, 1,6 d como mucho.
-  - **Mariposa alpina** (4:01 y 1:06): sin parpadeos; «Seguridad», de cerca y con buena luz. **Para mirar:** de 3:01 a 3:04 las otras dos argollas se atan de lejos y muy rápido, y la cuerda da latigazos (hasta 26 d; las otras estacas del ballestrinque, aprobadas, 12,6). No es un salto: `test_saltos` pasa, también con la argolla 3. Se propuso dejarlo.
+  - **Mariposa alpina** (4:01 y 1:06): sin parpadeos; «Seguridad», de cerca y con buena luz. **Para mirar:** de 3:01 a 3:04 las otras dos argollas se atan de lejos y muy rápido, y la cuerda da latigazos (hasta 26 d; las otras estacas del ballestrinque, aprobadas, 12,6). No es un salto: `test_saltos` pasa, también con la argolla 3. Se queda así.
   - **Reel del ocho:** cambian 269 cuadros (0:30,2 a 0:39,1), los previstos; el subtítulo ya no tapa el nudo.
   - **Reel del tensor ajustable:** cambian 346 cuadros (0:31,7 a 0:43,2): el nudo corre de cerca y después la tienda, ya tensa. El video de estos dos, sin tocar.
 - **Revisado sin Blender lo dibujado de los tres** (`guiones/junta_tramos.py`, `tramos_revisa.py`): no parpadea. Salieron dos arreglos, en 22ced79b (`claude/seguridad-y-etiqueta`): la etiqueta «Sale bajo la diagonal» del ballestrinque doble va a la izquierda, y «Seguridad» de la mariposa, de cerca. Comparados los 36 montajes (`montajes_todos2.py`, `compara_dos_arreglos.py`): los otros 34, idénticos.
@@ -306,20 +306,17 @@ Los croquis y las previas están en `D:/nudos/escenas-33/`.
 
 ## Para la próxima sesión
 
-1. Lee `tasks/t/planos-33.md` entero (es corto en lo que importa: «Cómo van los 33» y «Las fases…»), `tasks/t/t21e.md` hasta «Archivos y órdenes» y `tasks/t/practica.md`.
-2. Antes de programar, agrupa las fases que se repiten entre escenas (apretar con los dos firmes, tensar hacia un punto, correr por una cuerda o un ojal, colgar un objeto, izar, viento que mueve la cuerda) y propón a la gestora qué pieza común sale de cada grupo y en qué orden van las escenas, de la más sencilla y repetida a la más rara. La gestora se lo muestra a Gabriel.
-3. Una escena a la vez: su código, su prueba y una previa de la escena sola (960 × 540), mandada a la gestora. Gabriel ve la primera de cada grupo; las demás del mismo grupo, en tanda.
-4. Las escenas de los nudos que todavía no atan (tensor, adujado, ocho doble, refuerzo de cabo, mariposa alpina, silla de bombero, arnés de hombre, as de guía español, prusik) van al final: parten del nudo atado.
+Las 33 previas están aprobadas; siguen los 4K, que los lanza Gabriel y cuya cola lleva la gestora. No corras nada pesado sin avisarle. No hay nada a medias en esta rama.
 
 ## Qué falta
 
 - [x] La propuesta de piezas comunes y el orden, aprobada por Gabriel.
-- [ ] Cada escena de los 33 con sus fases en el motor, su prueba y su previa vista.
+- [x] Cada escena de los 33 con sus fases en el motor, su prueba y su previa vista.
 - [ ] `referencia` y `comparar`: ningún nudo hecho se mueve, y las escenas de los tres pilotos no cambian.
 
 ## Qué espera a Gabriel
 
-- Las previas y las preguntas de «Cómo va cada escena».
+- Nada de esta tarea: aprobó las últimas siete previas el 28 dic.
 
 ## Archivos y órdenes
 
