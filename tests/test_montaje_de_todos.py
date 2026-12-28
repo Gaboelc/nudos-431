@@ -102,6 +102,8 @@ def _mas_alla_del_limite(modelo, mo) -> dict:
 
 # Las ✓ que van en el chicote, fuera del nudo.
 EN_EL_CHICOTE = {"El chicote queda suelto", "Sobra el ancho de tu mano"}
+# Lo que nombra la voz y su etiqueta no puede tapar, en d a lo largo de la cuerda: el chicote enrollado del diagonal (28 dic).
+SIN_TAPAR = {"amarre-diagonal": {"La vuelta de braza, apretada": (0, 19)}}
 
 
 def _revisa_las_marcas(modelo, mo) -> None:
@@ -150,6 +152,12 @@ def _revisa_las_marcas(modelo, mo) -> None:
         x = t["ruta"][len(t["ruta"]) // 2][1]
         x = W - x if "izquierda" in t else x
         assert x > 36 and x + 54 + 52 + 18 * len(t["etiqueta"]) < W, t["etiqueta"]
+        if t["etiqueta"] in SIN_TAPAR.get(slug, {}):
+            de, hasta = (int(d / h) for d in SIN_TAPAR[slug][t["etiqueta"]])
+            dx, dy = (np.array([M._proyectar(c.camara, p, (W, H)) for p in X[de:hasta + 1]])
+                      - M._proyectar(c.camara, X[k], (W, H))).T
+            dx = -dx if "izquierda" in t else dx
+            assert not ((dx > 54) & (dx < 54 + 52 + 18 * len(t["etiqueta"])) & (np.abs(dy) < 42)).any(), t["etiqueta"]
         # Y lo que encuadra está en el cuadro.
         xy = np.array([M._proyectar(c.camara, p, (W, H)) for p in X[int(a / h):int(b / h) + 1:5]])
         assert ((xy > 0) & (xy < (W, H))).all(axis=1).mean() > 0.97, t["etiqueta"]

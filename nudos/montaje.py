@@ -161,8 +161,9 @@ MARCA_APRETADA = {
     "vuelta-de-cornamusa": {"Una vez bajo cada cuerno": (24, 46, 41)},
 }
 # Las etiquetas que van a la izquierda de su ✓: a la derecha tapaban lo que señalan. En el rizo, el borde del nudo (26 dic); en el
-# ballestrinque doble, la diagonal que nombra la voz (28 dic).
-ETIQUETA_IZQUIERDA = {"rizo": ("Por el mismo borde", "Queda plano"), "ballestrinque-doble": ("Sale bajo la diagonal",)}
+# ballestrinque doble, la diagonal que nombra la voz, y en el amarre diagonal, el chicote enrollado (28 dic).
+ETIQUETA_IZQUIERDA = {"rizo": ("Por el mismo borde", "Queda plano"), "ballestrinque-doble": ("Sale bajo la diagonal",),
+                      "amarre-diagonal": ("La vuelta de braza, apretada",)}
 # Lo que gira la luz del estudio en ese capítulo (25 dic). En la vuelta de braza, el enrollado queda en la cara del palo que da la
 # espalda a la ventana, y con la cuerda negra casi no se veía. El capítulo empieza con un corte de toma: la luz no salta en una.
 LUZ_REVISA = {"vuelta-de-braza": math.radians(70)}
