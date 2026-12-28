@@ -160,8 +160,9 @@ MARCA_APRETADA = {
     "vuelta-de-braza": {"Tres vueltas en su tramo": (22, 84, 73), "Juntas y apretadas": (22, 84, 56)},
     "vuelta-de-cornamusa": {"Una vez bajo cada cuerno": (24, 46, 41)},
 }
-# Las etiquetas que van a la izquierda de su ✓: a la derecha tapaban el borde del nudo que señalan (la previa del rizo, 26 dic).
-ETIQUETA_IZQUIERDA = {"rizo": ("Por el mismo borde", "Queda plano")}
+# Las etiquetas que van a la izquierda de su ✓: a la derecha tapaban lo que señalan. En el rizo, el borde del nudo (26 dic); en el
+# ballestrinque doble, la diagonal que nombra la voz (28 dic).
+ETIQUETA_IZQUIERDA = {"rizo": ("Por el mismo borde", "Queda plano"), "ballestrinque-doble": ("Sale bajo la diagonal",)}
 # Lo que gira la luz del estudio en ese capítulo (25 dic). En la vuelta de braza, el enrollado queda en la cara del palo que da la
 # espalda a la ventana, y con la cuerda negra casi no se veía. El capítulo empieza con un corte de toma: la luz no salta en una.
 LUZ_REVISA = {"vuelta-de-braza": math.radians(70)}
@@ -199,6 +200,11 @@ APERTURA_LADO = {"refuerzo-de-cabo": (math.radians(13), math.radians(4), 0.1),
                  "mariposa-alpina": (math.radians(-10), math.radians(-5), 0.3)}
 # Y el azimut del cierre de esos dos en el video: desde la toma más cercana, el firme subía por detrás del nombre.
 CIERRE_LADO = {"puno-de-mono": math.radians(-73), "mariposa-alpina": math.radians(-66)}
+# Y el azimut de «Seguridad» en la mariposa, también de cerca (28 dic): con todo el firme y de lejos, el nudo medía cerca del 5 %
+# del alto. Va encima de su tarjeta; desde ahí se ven la gaza abierta y los dos firmes, y no asoma el canto de la mesa. El puño, ya
+# aprobado, se queda como está.
+SEGURIDAD_LADO = {"mariposa-alpina": math.radians(132)}
+AREA_SEGURIDAD = (0.20, 0.08, 0.95, 0.60)
 AREA_APERTURA = (0.32, 0.06, 0.95, 0.70)   # el nudo, lejos de la tarjeta del nombre (abajo a la izquierda)
 # En el cierre, el nudo va abajo: el nombre ocupa la izquierda a media altura y, en los últimos 10 s,
 # los elementos de YouTube la derecha (T22a). En el reel, entre el nombre y los subtítulos.
@@ -1753,6 +1759,10 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         Z = math.exp(TASA_FINAL * n / fps)
         zooms = Z * np.exp(-TASA_FINAL * np.arange(n) / fps)
         return Quieto(X_f, _ancho(c, Z), "campamento", None, vis_f, centro_f, Z), zooms
+    if clave == "seguridad" and modelo.spec.slug in SEGURIDAD_LADO:
+        nudo_c, centro_c = _solo_el_nudo(modelo.spec, X_f, modelo.pasos[-1].h, nudo_f, centro_f)
+        cam = toma_nudo(X_f, POLAR_APERTURA, SEGURIDAD_LADO[modelo.spec.slug], AREA_SEGURIDAD, 6.0, nudo_c)
+        return Quieto(X_f, _ancho(cam, 1.0), "campamento", None, vis_f, centro_c, float(sube[-1])), sube
     if clave == "seguridad" or clave == "aplicacion":
         lejos = 2.1 if clave == "seguridad" else 1.5
         sol = _sol(modelo.spec, az_base - GIRO_APERTURA / 2) if clave == "seguridad" else None

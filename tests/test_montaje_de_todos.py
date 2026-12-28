@@ -341,13 +341,14 @@ def _canto_a_la_vista(mesa, camara, asp: float) -> bool:
 def test_la_apertura_y_el_cierre_del_puno_y_la_mariposa_van_de_cerca(slug, modelos, monkeypatch):
     """25 dic (Gabriel, 23 dic: «Más cerca»): el nudo ocupa más del triple que con todo el firme, entero y con su punta; en
     la apertura no asoma el canto de la mesa, y la cuerda no pasa por detrás del título ni del nombre del cierre. Lo demás del
-    campamento, y el sol, quedan como estaban."""
+    campamento, menos la seguridad de la mariposa, y el sol, quedan como estaban."""
     from nudos.cruces import encontrar_cruces
     from nudos.lado import proyectar
     modelo = modelos[slug]
     tramos = _tramos_atados(slug)
     ahora = _montajes(modelo, tramos)
-    for tabla in ("SOLO_EL_NUDO", "APERTURA_LADO", "CIERRE_LADO"):
+    otra_seguridad = slug in M.SEGURIDAD_LADO
+    for tabla in ("SOLO_EL_NUDO", "APERTURA_LADO", "CIERRE_LADO", "SEGURIDAD_LADO"):
         monkeypatch.setattr(M, tabla, {})
     for mo, antes in zip(ahora, _montajes(modelo, tramos)):
         mesa = A.info_escena(modelo, mo, "campamento", mallas_anfitrion(modelo))["mesa"]
@@ -359,6 +360,15 @@ def test_la_apertura_y_el_cierre_del_puno_y_la_mariposa_van_de_cerca(slug, model
             assert (p.tipo, p.desde, p.hasta) == (q.tipo, q.desde, q.hasta)
             for i in range(p.desde, p.hasta, 30):
                 c, d = mo.cuadros[i].camara, antes.cuadros[i].camara
+                if p.clave == "seguridad" and otra_seguridad:
+                    # 28 dic, la mariposa: de cerca, entero, encima de su tarjeta (hasta el 61 % del alto) y sin el canto.
+                    c, d = (M.equivalente(m.cuadros[i].camara, m.cuadros[i].zoom) for m in (mo, antes))
+                    xy, de_antes = proyectar(c, X, (1, 1)), proyectar(d, X, (1, 1))
+                    assert np.ptp(xy[nudo, 1]) > 3 * np.ptp(de_antes[nudo, 1])
+                    cerca = xy[nudo.start:]
+                    assert (cerca > 0.02).all() and (cerca < 0.98).all() and cerca[:, 1].max() < 0.55
+                    assert not _canto_a_la_vista(mesa, c, asp), i
+                    continue
                 if p.tipo not in ("orbita", "cierre", "final"):
                     assert np.array_equal(c["pos"], d["pos"]) and np.array_equal(c["target"], d["target"]), p
                     continue

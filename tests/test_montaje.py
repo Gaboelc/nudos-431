@@ -612,6 +612,7 @@ def test_solo_el_puno_y_la_mariposa_encuadran_el_nudo_sin_el_firme():
     h = float(np.linalg.norm(np.diff(X, axis=0), axis=1).mean())
     nudo, centro = X[5:], np.array([1.0, 2.0, 0.8])
     assert MO.SOLO_EL_NUDO == {"puno-de-mono", "mariposa-alpina"} == set(MO.CIERRE_LADO)
+    assert set(MO.SEGURIDAD_LADO) == {"mariposa-alpina"}
     for slug in [p.stem for p in SPECS.glob("*.yaml")]:
         solo, c = MO._solo_el_nudo(SimpleNamespace(slug=slug), X, h, nudo, centro)
         if slug not in MO.SOLO_EL_NUDO:
