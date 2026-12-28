@@ -282,6 +282,17 @@ Los croquis y las previas están en `D:/nudos/escenas-33/`.
   - **Ballestrinque doble:** ya no lleva el error «Las vueltas del lado equivocado» (Gabriel, «Sí, quítalo»); en `main`.
   - **El mismo tirón en otros nudos:** ninguno en los 19 vaivenes mirados de 15 nudos (`guiones/vaiven.py`, `mira_vaiven.py`). Faltan los que no tienen previa nueva.
 
+**La tarde del 27 de diciembre: los pedazos y las cuatro previas que faltan.** Todo lo de arriba ya está en `main`, y «En la práctica» de los 33 está armada con ese código (terminó a las 17:28).
+- **El cuadro con luz de la mesa del amarre diagonal,** bien: la diagonal llega a la pata y su punta no toca la cuerda (`D:/nudos/informe-24dic/amarre-diagonal/punta-de-la-diagonal.png`).
+- **Terminados y comparados con lo aprobado** (`guiones/compara_previas.py`, cuadro a cuadro); falta que Gabriel los vea:
+  - Arnés, el video: solo cambian los 5 cuadros del tirón de 2:07 (lo comparó la gestora con su copia).
+  - Pescador: el video, igual; en el reel cambian 139 cuadros (0:41,7 a 0:46,3), los previstos.
+  - Pescador doble, el video: cambia solo la etiqueta «Chicotes hacia afuera» (1:59,0 a 2:03,8), ya aprobada. Su reel quedó a medias.
+- **Falta dibujar,** unas 5 o 6 horas: el reel del pescador doble; liberación rápida, cabeza de turco y braza; las previas de constrictor, amarre diagonal, ballestrinque doble y mariposa, con sus voces antes; y los reels del ocho y del tensor ajustable (`--solo vertical`, que en la previa sirve desde fa196631). Los cuadros del arnés, del ocho y del tensor ajustable ya no estaban.
+- **La memoria:** en «En la práctica», Blender llega a unos 10 GB en uso y reserva hasta 21, y no cabe con Brave abierto. Desde 5410f998 la previa cambia de Blender cada 300 cuadros. El corte (`guiones/corte.sh`): menos de 3 GB libres en tres lecturas seguidas, menos de 2 en una, o menos de 3 por reservar. El registro, cada 10 s: `previas/registro/memoria_27dic.txt`.
+- **Sigue sola:** `guiones/espera_brave.sh` lanza `guiones/fila_noche.sh` cuando Brave lleva 10 minutos cerrado y hay 13 GB libres y 24 por reservar; termina a las 9:00 del 28. Lo hecho queda en `previas/fila-noche/*.ok`. Con `D:/nudos/escenas-33/PARA-PREVIAS`, para al terminar el nudo que esté.
+- **Las dos frases del ballestrinque doble** («puede correrse»): el texto, con el sí de la gestora. Se graban en su turno y se recortan con `guiones/recorta_frases.py`; Gabriel las ve y las oye con la previa.
+
 ## Para la próxima sesión
 
 1. Lee `tasks/t/planos-33.md` entero (es corto en lo que importa: «Cómo van los 33» y «Las fases…»), `tasks/t/t21e.md` hasta «Archivos y órdenes» y `tasks/t/practica.md`.
