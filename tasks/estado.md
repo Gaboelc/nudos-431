@@ -1,11 +1,11 @@
 # Dónde estamos
 
-Al 28 dic de 2026, 23:33. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 28 dic de 2026, 23:41. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
-**En una línea:** fase 5. Los tres pilotos están terminados y en el sitio. De los otros 33, todos están atados y con su escena de «En la práctica». **Las 33 previas están aprobadas** (28 dic, 14:31), y el ballestrinque ya tiene su 4K. Siguen los 32 videos en 4K, de a pocos.
+**En una línea:** fase 5. Los tres pilotos están terminados y en el sitio. De los otros 33, todos están atados y con su escena de «En la práctica». **Las 33 previas están aprobadas** (28 dic, 14:31), y el ballestrinque ya tiene su 4K. Los otros 32 videos en 4K están en la cola, revisados: los corre Gabriel, de a pocos.
 
-- **LA COLA DE LOS 4K, CON 30** (28 dic, 23:33): por pedido de Gabriel (22:51), `D:/nudos/4k/fila.txt` tiene, en este orden: as de guía español, eslinga de barril, silla de bombero, ballestrinque doble, diagonal, presilla de alondra, prusik, simple, ocho, ocho doble, mariposa, rizo, vuelta de escota, pescador, pescador doble, nudo aguja, media llave y dos cotes, tensor, tensor ajustable, adujado, refuerzo de cabo, constrictor, trípode, redondo, cabeza de turco, puño de mono, margarita, arnés de hombre, vuelta de braza y cornamusa. `fila.ps1 -Revisar` da «TODO LISTO» en los 30, unas 105 horas en total; la lanza y la corta él. **Faltan la liberación rápida y el fugitivo,** que van después de la media llave: esperan la medida en 4K de la tienda y la lona (`D:/nudos/suite-gestora/mide-4k/espera.sh`, cuando haya 15 GB libres). La cola de antes, en `fila.txt.antes-28dic`. Mientras corra, no se integra código a `main`.
-- **LOS 4K, DE A POCOS** (Gabriel, 27 dic, 19:43): se suben uno o dos videos por semana; los 4K se van haciendo y agregando a `D:/nudos/4k/fila.txt` a medida que están listos (`fila.ps1` la lee otra vez antes de cada nudo y salta los terminados). Hay cuatro hechos: as de guía, amarre cuadrado, eslinga de andamio y ballestrinque. **Para seguir,** en el orden que anuncia la voz («el que sigue es…»), propuesto por la gestora: as de guía español, eslinga de barril y silla de bombero, que ya tienen la previa aprobada sin nada pendiente; después el ballestrinque doble, ya aprobado (28 dic). **28 dic, 14:40:** los dos primeros ya están en la cola, `render-4k` está en `main` (6e0ee5d8), el mínimo quedó en 16,5 GB y `fila.ps1 -Revisar` da «TODO LISTO». **Los 32 que faltan pasaron la revisión.** **La suite, sobre 6e0ee5d8, pasa** (17:45): 5091 sin Blender, 31 de los saltos con las escenas de verdad, y las de Blender. Los nueve lugares pasan (la última, la tienda, a las 22:28). **La cola está lista para que Gabriel la lance.** La medida en 4K de la lona y la tienda hace falta solo antes del fugitivo y de la liberación rápida.
+- **LA COLA DE LOS 4K, COMPLETA: LOS 32** (28 dic, 23:42): por pedido de Gabriel (22:51), `D:/nudos/4k/fila.txt` tiene, en este orden: as de guía español, eslinga de barril, silla de bombero, ballestrinque doble, diagonal, presilla de alondra, prusik, simple, ocho, ocho doble, mariposa, rizo, vuelta de escota, pescador, pescador doble, nudo aguja, media llave y dos cotes, liberación rápida, fugitivo, tensor, tensor ajustable, adujado, refuerzo de cabo, constrictor, trípode, redondo, cabeza de turco, puño de mono, margarita, arnés de hombre, vuelta de braza y cornamusa. **Los 32 pasaron la revisión;** son unas 112 horas, y la lanza y la corta él. **La tienda y la lona al viento, medidas en 4K** (24 cuadros de cada una, `D:/nudos/suite-gestora/mide-4k`): la liberación rápida usa 13,0 GB de memoria y deja 0,4 libres en la tarjeta; el fugitivo, 11,9 GB y 0,6; de 2 a 2,7 s por cuadro. Caben empezando con 16,5 GB, pero la liberación queda justa (3,5 GB libres, y se corta con 3): si se corta, sigue sola donde quedó, hasta cuatro veces, y después pasa al siguiente. No se midió una escena entera de esas dos. La cola de antes, en `fila.txt.antes-28dic`. Mientras corra, no se integra código a `main`.
+- **LOS 4K, DE A POCOS** (Gabriel, 27 dic, 19:43): se suben uno o dos videos por semana; los 4K se van haciendo y agregando a `D:/nudos/4k/fila.txt` a medida que están listos (`fila.ps1` la lee otra vez antes de cada nudo y salta los terminados). Hay cuatro hechos: as de guía, amarre cuadrado, eslinga de andamio y ballestrinque. **Para seguir,** en el orden que anuncia la voz («el que sigue es…»), propuesto por la gestora: as de guía español, eslinga de barril y silla de bombero, que ya tienen la previa aprobada sin nada pendiente; después el ballestrinque doble, ya aprobado (28 dic). **28 dic, 14:40:** los dos primeros ya están en la cola, `render-4k` está en `main` (6e0ee5d8), el mínimo quedó en 16,5 GB y `fila.ps1 -Revisar` da «TODO LISTO». **Los 32 que faltan pasaron la revisión.** **La suite, sobre 6e0ee5d8, pasa** (17:45): 5091 sin Blender, 31 de los saltos con las escenas de verdad, y las de Blender. Los nueve lugares pasan (la última, la tienda, a las 22:28). **La cola está lista para que Gabriel la lance.** La lona y la tienda ya están medidas en 4K (28 dic, 23:40).
 - **LA FILA DE LOS 4K, TERMINADA** (la lanzó la gestora a las 21:43, con el «Sí a todo»; tarea en `D:/nudos/suite-gestora/fila-4k-24dic.log`). **El amarre cuadrado, listo a las 22:20:** `amarre-cuadrado-4k-asa-corregida.mp4` (4:07) y `amarre-cuadrado-vertical-asa-corregida.mp4` (0:56), en `D:/nudos/build/videos/amarre-cuadrado`. La gestora lo miró en 24 cuadros: el asa azul ya no vuela a los 3:21 ni queda en el pasto. El sonido no se ha oído. **El 4K del ballestrinque, listo a la 1:24** (`D:/nudos/build/videos/ballestrinque/ballestrinque-4k.mp4`, 3:16), mirado en 20 cuadros por la gestora, sin oír el sonido. Se cortó una vez, a las 00:53, y siguió solo: en «En la práctica», Blender creció de 7,2 a 12,3 GB en 48 minutos hasta dejar 2,9 libres. **Antes de los otros 32, que Blender se reinicie cada cierto número de cuadros en esa escena.** Lo prepara la sesión del aspecto, solo en código. **Su vertical, listo a la 1:45** (`ballestrinque-vertical.mp4`, 0:50), también mirado en 20 cuadros. La copia para el visor está en `render-4k/videos/ballestrinque.mp4`: se lleva a `main` cuando Gabriel apruebe el video. **El as de guía, listo a las 2:06** (`D:/nudos/escenas-g2/corte-asg/4k-cumbrera/as-de-guia-4k-corregido.mp4`, 3:34), mirado en 16 cuadros. **La fila terminó entera en 4 h 23 min.** El mínimo para empezar un 4K subió a **18,5 GB** (`render-4k-nudo.ps1` y `.py`; las copias de antes, en `D:/nudos/respaldo`).
 - **LA PUNTA A LA VISTA, MEDIDA EN LOS OTROS 15** (25 dic, 03:20; 40 pausas, horizontal y reel; `D:/nudos/turco/bordes-marcados.png`): el corte de la cabeza de turco no se repite. **El pescador doble, en el reel, paso 5:** el primer nudo sale cortado por la derecha, hasta un 37 %, durante 5,9 s, por la cámara de cerca del 19 dic; se le señala a Gabriel cuando vea esa previa, sin cambiarlo antes. El nudo aguja roza el borde 0,8 s en el paso 2 del horizontal: la gestora lo deja.
 - **Arreglos antes de los 4K** (26 dic, 15:02): el de la eslinga de barril (el balde), en `main` (628df22d); su previa va al final de la fila, con 4007 de 5903 cuadros hechos. Los del arnés (video, 2:07) y del ocho (reel, 0:30 a 0:37), preparados en `claude/arnes-y-ocho` (cde0f267): entran junto con `claude/antes-de-los-4k`, porque vencen la «En la práctica» de los 33. El del rizo (etiquetas, 1:30 a 1:42), preparado en la misma rama (4e46dd4e): solo se vuelve a montar. Gabriel los aprobó con las previas (15:09); el del arnés y el del ocho se le muestran dibujados antes de sus 4K.
@@ -118,7 +118,7 @@ Al 28 dic de 2026, 23:33. Lo edita solo la gestora, y al cerrar lo pone al día,
 | 3 | El paso de IA y la operación | Cerrada |
 | 4 | Los 30 nudos restantes | Cerrada |
 | 5 | Blender, el motor de física y los videos | En curso |
-| 6 | El libro y la primera edición | T11 y T12, adelantados; T13 espera a la fase 5 |
+| 6 | El libro y la primera edición | T11 y T12, terminadas; de T13, el PDF está armado y falta la imprenta |
 
 ## El avance
 
@@ -134,14 +134,14 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas, la voz y las escenas nuevas, aprobadas |
 | La previa y el 4K de los tres pilotos | 5 | 3 | 100 | La previa con todo lo nuevo y el 4K, hechos y aprobados («Ya los ví, está bien», 3 dic) |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 100 | Los 33 textos, los lugares y los planos de cada nudo, aprobados y en `main` |
-| Los 36 videos (T19) | 5 | 9 | 65 | Estimado: las 33 previas, aprobadas (28 dic), y el 4K del ballestrinque, hecho. Faltan los otros 32 videos en 4K |
+| Los 36 videos (T19) | 5 | 9 | 65 | Estimado: las 33 previas, aprobadas (28 dic), y el 4K del ballestrinque, hecho. Los otros 32 videos en 4K están en la cola, listos para que Gabriel la corra |
 | El material inicial del libro (T11) | 6 | 4 | 100 | En `main` desde el 2 dic (4c7564b), con la portada D2; aprobado por Gabriel |
 | Los anexos de la Wak y de la Tropa (T12) | 6 | 5 | 100 | En `main` desde el 2 dic (4c7564b), «Sí, como están»; lo que responda la dirigencia de la Tropa entra antes de T13 |
 | La edición 1 y la imprenta (T13) | 6 | 9 | 60 | Estimado: el PDF de 80 páginas está armado con las 36 fichas dibujadas de nuevo (24 dic). Faltan la imprenta y el primer ejemplar |
 
 ## El próximo punto de control
 
-**Los videos en 4K.** Las 33 previas ya están aprobadas (28 dic). Para pasarlo, Gabriel corre la cola con su comando y ve cada video final; se hacen de a pocos (Gabriel, 27 dic). La gestora prepara la cola y le avisa.
+**Los videos en 4K.** Las 33 previas ya están aprobadas (28 dic). Para pasarlo, Gabriel corre la cola con su comando y ve cada video final; se hacen de a pocos (Gabriel, 27 dic). La cola ya tiene los 32. Conviene correr primero dos y verlos antes de seguir: son los primeros con las escenas nuevas, y nadie ha oído el sonido montado.
 
 ## El flujo
 
@@ -157,45 +157,41 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La eslinga de barril: la ficha corregida, aprobada, atada por Gabriel y publicada | hecho | «Los nudos que todavía no atan» | 0 |
 | La silla de bombero entera, con el apretado nuevo, aprobada | hecho | Gabriel | 0 |
 | El ballestrinque doble y la liberación rápida, atados en su lugar | hecho | «El atado de los 33» | 0 |
-| Las escenas de «En la práctica» de los 33 | ahora | «Las escenas de “En la práctica” de los 33» | 0 |
+| Las escenas de «En la práctica» de los 33 | hecho | «Las escenas de “En la práctica” de los 33» | 0 |
 | La previa rápida, en `main` | hecho | «La previa rápida de cada nudo» | 0 |
 | El aspecto: la mesa, la cinta, la luz, la tarjeta y el brillo, elegidos y en `main` | hecho | «El aspecto de los videos» | 0 |
 | El atado de los 33, en `main` | hecho | «El atado de los 33» | 0 |
 | Las escenas de los 33, en `main` y encendidas, con la mesa grande, los errores y las voces | hecho | «Las escenas de “En la práctica” de los 33» | 0 |
 | El as de guía español, la silla y el arnés, en `main` | hecho | «Los nudos que todavía no atan» | 0 |
-| Las previas enteras de los 33, vistas por Gabriel | ahora | «Las escenas de “En la práctica” de los 33»; faltan 4 | 0 |
-| Los 4K de los 33 (calculado el 24 dic) | después | Gabriel, cuando no use la computadora | 110 |
+| Las 33 previas enteras, aprobadas | hecho | Gabriel (28 dic) | 0 |
+| La cola de los 4K: los 32 nudos, revisados y listos | hecho | La gestora (28 dic) | 0 |
+| Los 32 videos en 4K que faltan: 112 horas de máquina, unas 16 noches a dos por noche | después | Gabriel corre la cola y ve cada video | 112 |
+| Subir los videos a YouTube, uno o dos por semana | después | Gabriel | 0 |
 | El libro: la edición 1 (T13), armada con las 36 fichas dibujadas otra vez; falta la imprenta | ahora | «El libro: la edición 1» | 0 |
 
 ## Los frentes abiertos
 
 | Frente | Archivo | Dónde va | Lo que lo bloquea |
 |---|---|---|---|
-| El atado de los 33 | `tasks/t/atado-33.md` | En `main` (812328dd); 15 nudos sellados. El fugitivo ató con su apretado y la media llave del árbol, sin el gancho. Gabriel aprobó el fugitivo. Aprieta cuatro nudos en `atado-33-tensor-pegado`: los cuatro, aprobados. La media llave del árbol va más apretada que la ficha (Gabriel, 22 dic). Falta probar el balde lleno y mostrárselo | Que Gabriel apruebe los terminados, y juntar las tres ramas |
-| Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: la ficha, el movimiento y el apretado con las vueltas juntas, aprobados, y el filtro 1, pasado; la ficha entera, aprobada (e40e2a14) | Sus pruebas, el turno de la tarjeta y su suite |
-| Los nudos que no ataban | `tasks/t/no-atan.md` | Los ocho, en `main` (7a4da749). Falta la eslinga de barril, que nunca ató: la ficha corregida y el movimiento de su guía propia, aprobados; en `claude/eslinga-de-barril-guia`. Y tres terminados más apretados, aprobados, en `claude/apretar-tres` | Atar los tres pasos con el motor, y el filtro 1 |
-| Las escenas de los 33 | `tasks/t/escenas-33.md` | En `main` (e973f4a3), apagadas. El saco, el balde y el puño de mono, aprobados. Se rehacen la liberación (el apretado C), el atado de leña (el nudo en el medio y de frente) y el perímetro (casi sin aire al tensarse), y vuelven a Gabriel | Esas tres previas y conectar el dibujo de cada una en el video |
-| El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, la cinta (blanca en la negra, azul marino en la crema), la luz C, la tarjeta al lado libre y el brillo B, elegidos | El video corto con todo junto, que ve Gabriel |
-| El atado por paso y lo que queda de la suite | `tasks/t/revision-22dic.md` | Aprobados | Las integraciones |
-| YouTube | `tasks/t/youtube.md` | Gabriel sube el as de guía; los números, del 24 al 31 dic | Gabriel |
-| El libro | `tasks/t/fase-6.md` | T11 y T12, en `main` | T13 espera a los videos y a la imprenta (D8) |
+| Los videos en 4K (T19) | `D:/nudos/4k/fila.txt` | Cuatro hechos (as de guía, amarre cuadrado, eslinga de andamio y ballestrinque); los otros 32, en la cola | Que Gabriel corra la cola y vea cada video |
+| El libro | `tasks/t/fase-6.md` | El PDF de 80 páginas, armado con las 36 fichas (24 dic). Falta armarlo otra vez con la ficha del ballestrinque doble corregida el 26 dic, y publicar esa página en el sitio | La respuesta de la imprenta, y el permiso de Gabriel para publicar |
+| YouTube | `tasks/t/youtube.md` | Un video o dos por semana; los números del as de guía se miran del 24 al 31 dic | Gabriel los sube |
+
+Cerrados, con todo en `main`: el atado de los 33, los nudos de dos cuerdas, los que no ataban, las escenas de los 33, el aspecto de los videos y la revisión del 22 dic.
 
 ## Las sesiones vivas
 
-El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo que hizo cada una está en su archivo de tarea.
+Ninguna trabaja ahora. Lo que hizo cada una está en su archivo de tarea.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| El prusik en el video | Los pasos 2 a 4 atan sin fallas (d6f86c34) y Gabriel aprobó el movimiento y el apretado con las vueltas juntas (8ac3f475); la ficha entera, aprobada, y el filtro 1, pasado. Sus tres más apretados, cerrados y subidos (02d291d8). Ahora trae `main` al prusik (`claude/prusik-con-main`); después, la previa, las dos imágenes definitivas y la integración, detrás de los diez | En marcha | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
-| El atado de los 33 | Su rama entró a `main` (812328dd). Selló 15 nudos. Junta los diez más apretados: la junta, hecha en su carpeta, corre sus pruebas. El salto del final del tensor ajustable ya estaba corregido en su rama (cdd1a38f), y se comprueba atándolo con el código junto; después, la suite y el sello | En marcha | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
-| Los nudos que todavía no atan | La eslinga de barril, atada entera con el motor y con el paso 4 sin la pausa (bd8984ec); termina como la ficha (Gabriel, 23 dic) y entra a `main` después de la junta de los diez. Sus tres apretados, cerrados (de2548b5) | En espera de la junta de los diez | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
-| Las escenas de «En la práctica» de los 33 | La leña, aprobada con un arreglo (Gabriel, 23 dic): al final, la punta queda acostada. La liberación con el apretado C, aprobada (Gabriel, 23 dic). El perímetro, con todos los tramos tensos (Gabriel, 23 dic): sus dos previas, listas (35c113c3). El saco pasó sus pruebas (a9d06083, `claude/escenas-33-saco-main`) y entra después de la junta de los diez, junto con `claude/escenas-33-fila`; falta la suite entera | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
-| Prueba: las telas que se mueven | La bandera, la tienda, lo colgado en el tendedero y la lona de la leña, con el motor: `tasks/t/prueba-telas.md`. Gabriel eligió «Las cuatro» (23 dic): la bandera, la tienda, la lona y la toalla. Se programa sin integrar | En marcha | local_79ddaec9-d5d4-4950-b6f6-e9db1e7bb552 |
-| Prueba: el pasto que se mece un poco | Una toma de 5 segundos, quieto y mecido, y su parpadeo: `tasks/t/prueba-pasto.md`. Sin integrar | Gabriel dijo que sí (23 dic): se mide en 4K y con la cámara en movimiento, y se programa sin integrar | local_a3aff6b3-bd7a-4f2e-ac29-02a90b76eb94 |
-| Prueba: la cuerda que se aplasta donde aprieta | El as de guía terminado, en tres grados: `tasks/t/prueba-cuerda.md`. Gabriel eligió «Más junta» (23 dic): no se aplasta, y la ficha del as de guía se aprieta más. Está en la junta de los diez (79cc3178) | Terminada; la ficha entera, aprobada el 23 dic; falta publicarla | local_665da547-3f8f-4dfa-a613-db5155eeac1c |
-| Prueba: la tela que guarda arrugas | La fricción interna de la tela, en la bandera y en un paño: `tasks/t/prueba-arrugas.md`. Gabriel eligió «Solo dibujadas» (23 dic): la opción del motor no entra, y están dibujadas en cuatro telas (`dd852817` y `8aeb00dd`, solo esos dos entran en la segunda tanda). Al conectar los 33 al video, `render/blender/lugares.py` tiene que entrar en la huella de «En la práctica». El almacén entero llega a 10,6 GB en Blender a 1080 | Terminada; entra en la segunda tanda | local_57a2ef32-5941-49af-8227-d7903e90c18d |
-| La previa rápida de cada nudo | Terminada, en `main`; se puede archivar cuando Gabriel diga | Quieta | local_1f238737-561d-4916-a560-3a3561f2560c |
-| El aspecto de los videos: mesa, luz y cuerda | La mesa con todo junto, aprobada con el arreglo de la tarjeta (Gabriel, 23 dic), que se programa ahora. El video corto está entero, mesa y perímetro (af372ad1), y espera a Gabriel. Cargando la escena por partes, a 1080 llegó a 9,2 GB en tramos de 100 cuadros, con 4,0 libres (se empieza con 14 GB libres; con 12 se cortó): el 4K de los 33 no se programa sin medir antes el pico. Ahora, la tarjeta en vertical, más chica y con el nudo 50 px más abajo (la eligió la gestora esta noche), y la carga por partes para los 33 | En marcha | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
+| Las escenas de «En la práctica» de los 33 | Terminada: las 33 escenas y sus previas, aprobadas. Libre por si un 4K pide un arreglo | Quieta | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
+| El atado de los 33 | Terminada: los 33, atados y sellados. Libre por si un 4K pide un arreglo | Quieta | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
+| Las telas que se mueven | Terminada, en `main`; lo último, la revisión de la bandera de la cornamusa (28 dic) | Quieta | local_79ddaec9-d5d4-4950-b6f6-e9db1e7bb552 |
+| El aspecto de los videos: mesa, luz y cuerda | Terminada, en `main` | Quieta | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
+| El libro: la edición 1 | El PDF, armado; espera a la imprenta | Quieta | local_62891400-3156-4979-907d-441e4958794f |
+| Los nudos que todavía no atan; El prusik en el video | Terminadas, en `main` | Quieta | local_bf30ee69-4618-4038-894c-5b83d5e19692 y local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
+| Las pruebas del motor: la cuerda, las arrugas, el pasto y la previa rápida | Terminadas; no se archivan hasta que Gabriel lo diga | Quieta | local_665da547-3f8f-4dfa-a613-db5155eeac1c, local_57a2ef32-5941-49af-8227-d7903e90c18d, local_a3aff6b3-bd7a-4f2e-ac29-02a90b76eb94 y local_1f238737-561d-4916-a560-3a3561f2560c |
 | YouTube: subir los videos y crecer en vistas | Espera los números del as de guía, del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 | El reel que nombra el nudo; Lugares de T19; T8 | Terminadas, en `main`; se pueden archivar cuando Gabriel diga | Quieta | local_ea872171, local_6f04867b y local_c2de7ba4 |
 

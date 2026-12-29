@@ -4,20 +4,17 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **Correr la cola de los 4K, completa** (28 dic, 23:42): los 32 videos que faltan, unas 3 h 30 cada uno, dos por noche. Conviene correr primero dos, el as de guía español y la eslinga de barril, y verlos antes de seguir. Antes, cerrar Brave y lo que no uses: pide 16,5 GB libres, y si no los hay, espera. El comando: `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. No se detiene sola: se corta con Ctrl+C, y al lanzarla otra vez sigue donde quedó.
 - **Dos marcas de «Cómo saber que quedó bien», sin tocar** (25 dic, 10:15): en el as de guía, con el 4K ya aprobado, la segunda queda más abajo de donde el chicote pasa por la gaza pequeña; en la eslinga de andamio, la segunda señala la tabla y no el seno (`D:/nudos/atar-33/sesion/marcas-25dic`).
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
-- **Probar en el fugitivo:** ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
-- **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`): ya pide la tapa transparente y la de atrás. Nada del libro lo frena.
-- **Correr la cola de los 4K, ya lista** (28 dic, 23:33): 30 videos, de a los que quieras por noche (unas 3 h 30 cada uno). Empieza con el as de guía español y la eslinga de barril. Antes, cerrar Brave y lo que no uses: pide 16,5 GB libres, y si no los hay, espera. El comando: `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. Se puede cortar con Ctrl+C y lanzar otra vez: sigue donde quedó.
-
-Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
-- Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13): el mensaje (`mensaje.txt`, corregido el 23 dic: se imprime de a pocos) y dos PDF de muestra, en `D:/nudos/imprenta`. **Ya se puede mandar** (23 dic): las pruebas con cuerda están hechas. Lo manda él.
+- **Probar en el fugitivo, antes de su 4K** (es el 19 de la cola): ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
+- **Mandarle el mensaje a la imprenta** (`D:/nudos/imprenta/mensaje.txt`, con dos PDF de muestra al lado): pregunta el sangrado, el perfil de color, el formato del archivo (D8) y el precio de a pocos ejemplares, y pide la tapa transparente y la de atrás. Nada del libro lo frena.
 
 ## Cuando estén
 
-- **La media llave del árbol, con la línea ya tensa** (23 dic, «Sí, ya tensa»): se rehace la previa.
+- **Publicar la página del ballestrinque doble,** con la ficha corregida el 26 dic, y ver el libro armado otra vez con ella: antes de la imprenta.
 - **La promoción pagada en YouTube** (`tasks/t/youtube.md`, «La promoción pagada»): con 5 a 10 videos y la prueba A/B del as de guía terminada, una prueba de $100 ($50 el mejor largo y $50 su short, 7 días, crecimiento del público, español). Lo decide y lo paga él.
-- Los tres pilotos en 4K y en vertical.
+- Cada video en 4K con su reel, a medida que salga de la cola.
 
 ## Puede esperar
 
