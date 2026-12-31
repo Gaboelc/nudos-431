@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Correr la cola de los 4K, completa** (28 dic, 23:42): los 32 videos que faltan, unas 3 h 30 cada uno, dos por noche. Conviene correr primero dos, el as de guía español y la eslinga de barril, y verlos antes de seguir. Antes, cerrar Brave y lo que no uses: pide 16,5 GB libres, y si no los hay, espera. El comando: `powershell -ExecutionPolicy Bypass -File D:\nudos\4k\fila.ps1`. No se detiene sola: se corta con Ctrl+C, y al lanzarla otra vez sigue donde quedó.
+- **Ver y oír los diez 4K nuevos, antes de subirlos** (31 dic): primero el ocho y el as de guía español, que van en la semana 2. Están en `D:/nudos/build/videos/<nudo>/`, el `-4k.mp4` y el `-vertical.mp4`. La gestora ya miró la imagen; falta el sonido. La cola sigue corriendo sola.
 - **Dos marcas de «Cómo saber que quedó bien», sin tocar** (25 dic, 10:15): en el as de guía, con el 4K ya aprobado, la segunda queda más abajo de donde el chicote pasa por la gaza pequeña; en la eslinga de andamio, la segunda señala la tabla y no el seno (`D:/nudos/atar-33/sesion/marcas-25dic`).
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.
 - **Probar en el fugitivo, antes de su 4K** (es el 19 de la cola): ¿un tirón del chicote lo suelta aunque la cuerda del otro lado siga tensa, como dice la voz?
