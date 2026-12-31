@@ -51,8 +51,8 @@ Gabriel (31 dic): «voy a ir subiendo los vídeos, apróximadamente unos 2 o 3 p
 - Oficial: un video que va mal no castiga al canal, y mezclar shorts y largos tampoco; el feed de Shorts prefiere lo reciente ([16559651](https://support.google.com/youtube/answer/16559651)).
 - Hype pide de 500 a 500 000 suscriptores y estar en el Programa de socios: todavía no aplica ([15509925](https://support.google.com/youtube/answer/15509925)).
 
-**El plan propuesto** (Gabriel no lo ha aprobado)
-1. Cambiar la apertura de los reels: de 1 a 2 s del nudo trabajando («En la práctica»), de cerca, con lo que resuelve en pantalla, y directo al paso 1. Probarla en uno y comparar.
+**El plan propuesto** (la apertura, no: Gabriel, 31 dic; lo demás no lo ha contestado)
+1. ~~Cambiar la apertura~~ **«No, como está»** (Gabriel, 31 dic): los reels abren como hoy, y no se vuelve a proponer sin datos nuevos. Lo propuesto era: de 1 a 2 s del nudo trabajando («En la práctica»), de cerca, con lo que resuelve en pantalla, y directo al paso 1. Probarla en uno y comparar.
 2. Títulos: primero el uso y después el nombre. Reemplaza el punto 2 de la guía corta. El del as de guía no se cambia: sus clics están bien.
 
 | Nudo | Título del largo |
