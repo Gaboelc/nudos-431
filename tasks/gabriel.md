@@ -4,6 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **Subir a YouTube el ballestrinque y el amarre cuadrado** (31 dic): todo para copiar está en `D:/nudos/youtube/ballestrinque/campos-youtube.md` y `D:/nudos/youtube/amarre-cuadrado/campos-youtube.md`, con la miniatura al lado. Del amarre cuadrado, los archivos `-asa-corregida.mp4`.
 - **Ver y oír los diez 4K nuevos, antes de subirlos** (31 dic): primero el ocho y el as de guía español, que van en la semana 2. Están en `D:/nudos/build/videos/<nudo>/`, el `-4k.mp4` y el `-vertical.mp4`. La gestora ya miró la imagen; falta el sonido. La cola sigue corriendo sola.
 - **Dos marcas de «Cómo saber que quedó bien», sin tocar** (25 dic, 10:15): en el as de guía, con el 4K ya aprobado, la segunda queda más abajo de donde el chicote pasa por la gaza pequeña; en la eslinga de andamio, la segunda señala la tabla y no el seno (`D:/nudos/atar-33/sesion/marcas-25dic`).
 - **El libro armado, para hojearlo** (24 dic, 17:22): `D:/nudos/libro/edicion-1.pdf`, 80 páginas y 115 MB, con las 340 imágenes a 300 ppp. Sin prisa.

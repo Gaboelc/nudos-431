@@ -74,6 +74,8 @@ Gabriel (31 dic): «voy a ir subiendo los vídeos, apróximadamente unos 2 o 3 p
 5. Sin prueba A/B hasta que un largo pase de unas 1000 impresiones (cifra de la gestora, no oficial). Sin pagar promoción hasta tener de 5 a 10 videos y un short con 55 % o más.
 6. Medir a los 7 días de cada short «Se quedaron para mirar». Con cinco shorts, comparar la mediana con el 37 % de hoy.
 
+**Hechos (31 dic):** los campos y las miniaturas del ballestrinque y del amarre cuadrado, en `D:/nudos/youtube/<nudo>/`. La plantilla es `miniatura-b.html` del as de guía, con interlineado de 1,0 para que la tilde no toque la letra de arriba.
+
 **Falta de Gabriel:** la curva de retención del short y las fuentes de tráfico de los dos.
 
 ## Lo que se encontró (3 dic)
